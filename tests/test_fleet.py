@@ -35,14 +35,6 @@ ROOT = fleet.repo_root(__file__)
 PARENT_WORKFLOW_PIN = "main"  # 🔁 own sources follow main (2026-11-28)
 
 
-# Node sources and the shared checks stay on accepted upstream commits with exact bytes.
-ACCEPTED = {
-    "vendor/xprobe.py",
-    "vendor/cli_args.py",
-    "vendor/fleet_check.py",
-}  # 🔁 locked destinations; they follow main
-
-
 def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
     fleet.check_lock(ROOT)
 
