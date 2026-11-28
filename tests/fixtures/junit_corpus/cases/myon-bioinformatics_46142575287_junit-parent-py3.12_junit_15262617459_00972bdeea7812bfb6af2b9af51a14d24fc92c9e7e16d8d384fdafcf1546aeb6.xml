@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="45" tests="2927" time="96.393" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_action_uses" name="test_live_workflows_match_parent_style" time="0.008"><failure message="AssertionError: assert ['.github/wor...hanges@main)'] == []&#10;  &#10;  Left contains one more item: '.github/workflows/reusable-change-detection.yml:46: 親の reusable workflow は .github/workflows/*.yml@40桁SHA か @main (myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@main)'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;  - []&#10;  + [&#10;  +     '.github/workflows/reusable-change-detection.yml:46: 親の reusable workflow '&#10;[+3 more lines; full report in element text]">def test_live_workflows_match_parent_style():
+&gt;       assert uses.style_problems(ROOT) == []
+E       AssertionError: assert ['.github/wor...hanges@main)'] == []
+E         
+E         Left contains one more item: '.github/workflows/reusable-change-detection.yml:46: 親の reusable workflow は .github/workflows/*.yml@40桁SHA か @main (myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@main)'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     '.github/workflows/reusable-change-detection.yml:46: 親の reusable workflow '
+E         +     'は .github/workflows/*.yml@40桁SHA か @main '
+E         +     '(myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@main)',
+E         + ]
+
+tests/test_action_uses.py:21: AssertionError</failure></testcase></testsuite></testsuites>

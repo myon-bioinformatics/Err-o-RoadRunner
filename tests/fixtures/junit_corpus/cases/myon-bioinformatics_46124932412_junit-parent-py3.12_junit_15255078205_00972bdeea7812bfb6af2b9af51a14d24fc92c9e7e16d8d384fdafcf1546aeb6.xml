@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="45" tests="2925" time="95.398" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_gh_ops_api" name="test_no_unlisted_parent_write_surface" time="0.046"><failure message="AssertionError: unlisted GitHub write surface: .github/workflows/reusable-follow-main.yml&#10;assert not ['.github/workflows/reusable-follow-main.yml']">def test_no_unlisted_parent_write_surface():
+        extra = [path for path in _write_files() if path not in ALLOW]
+&gt;       assert not extra, "unlisted GitHub write surface: " + ", ".join(extra)
+E       AssertionError: unlisted GitHub write surface: .github/workflows/reusable-follow-main.yml
+E       assert not ['.github/workflows/reusable-follow-main.yml']
+
+tests/test_gh_ops_api.py:1129: AssertionError</failure></testcase></testsuite></testsuites>

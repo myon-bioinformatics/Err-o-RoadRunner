@@ -1,0 +1,2028 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="57" skipped="0" tests="60" time="1.976" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_junit_collection" name="test_failures_preserve_provenance_and_redact" time="0.023"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_failures_preserve_provena0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_failures_preserve_provena0')
+
+    def test_failures_preserve_provenance_and_redact(tmp_path):
+        xml = b'&lt;testsuite&gt;&lt;testcase classname="a" name="b[secret]"&gt;&lt;failure message="secret"&gt;secret&lt;/failure&gt;&lt;/testcase&gt;&lt;testcase name="c"&gt;&lt;error&gt;secret&lt;/error&gt;&lt;/testcase&gt;&lt;testcase name="skip"&gt;&lt;skipped type="pytest.xfail"&gt;secret&lt;/skipped&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job1/result.xml': xml, 'job2/result.xml': xml})
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_failures_preserve_provena0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_failures_preserve_provena0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_stated_commit_sha_reaches_summary_and_every_case[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches0')
+sha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+    @pytest.mark.parametrize('sha', ['a' * 40, 'A' * 40, 'aB09' * 16])
+    def test_stated_commit_sha_reaches_summary_and_every_case(tmp_path, sha):
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase name="b"&gt;&lt;error/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_stated_commit_sha_reaches_summary_and_every_case[AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches1/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches1')
+sha = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+
+    @pytest.mark.parametrize('sha', ['a' * 40, 'A' * 40, 'aB09' * 16])
+    def test_stated_commit_sha_reaches_summary_and_every_case(tmp_path, sha):
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase name="b"&gt;&lt;error/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches1/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches1/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_stated_commit_sha_reaches_summary_and_every_case[aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches2/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches2')
+sha = 'aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09'
+
+    @pytest.mark.parametrize('sha', ['a' * 40, 'A' * 40, 'aB09' * 16])
+    def test_stated_commit_sha_reaches_summary_and_every_case(tmp_path, sha):
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase name="b"&gt;&lt;error/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches2/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_stated_commit_sha_reaches2/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_empty_commit_sha_keeps_null" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_empty_commit_sha_keeps_nu0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_empty_commit_sha_keeps_nu0')
+
+    def test_empty_commit_sha_keeps_null(tmp_path):
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'}, commit_sha='')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:75: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_empty_commit_sha_keeps_nu0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_empty_commit_sha_keeps_nu0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_commit_sha_fails_closed[abc123]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_0')
+sha = 'abc123'
+
+    @pytest.mark.parametrize('sha', ['abc123', 'g' * 40, 'a' * 41, 'refs/heads/main', 'a' * 39 + '\n'])
+    def test_invalid_commit_sha_fails_closed(tmp_path, sha):
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_commit_sha_fails_closed[gggggggggggggggggggggggggggggggggggggggg]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_1/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_1')
+sha = 'gggggggggggggggggggggggggggggggggggggggg'
+
+    @pytest.mark.parametrize('sha', ['abc123', 'g' * 40, 'a' * 41, 'refs/heads/main', 'a' * 39 + '\n'])
+    def test_invalid_commit_sha_fails_closed(tmp_path, sha):
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_1/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_1/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_commit_sha_fails_closed[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_2/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_2')
+sha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+    @pytest.mark.parametrize('sha', ['abc123', 'g' * 40, 'a' * 41, 'refs/heads/main', 'a' * 39 + '\n'])
+    def test_invalid_commit_sha_fails_closed(tmp_path, sha):
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_2/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_2/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_commit_sha_fails_closed[refs/heads/main]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_3/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_3')
+sha = 'refs/heads/main'
+
+    @pytest.mark.parametrize('sha', ['abc123', 'g' * 40, 'a' * 41, 'refs/heads/main', 'a' * 39 + '\n'])
+    def test_invalid_commit_sha_fails_closed(tmp_path, sha):
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_3/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_3/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_commit_sha_fails_closed[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_4/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_4')
+sha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
+
+    @pytest.mark.parametrize('sha', ['abc123', 'g' * 40, 'a' * 41, 'refs/heads/main', 'a' * 39 + '\n'])
+    def test_invalid_commit_sha_fails_closed(tmp_path, sha):
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_4/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_commit_sha_fails_4/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before- -AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai0')
+sha = ' AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', whitespace = ' '
+position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before- -aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai1/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai1')
+sha = ' aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09'
+whitespace = ' ', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai1/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai1/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before- -]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai2/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai2')
+sha = ' ', whitespace = ' ', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai2/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai2/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\n-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai3/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai3')
+sha = '\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', whitespace = '\n'
+position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai3/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai3/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\n-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai4/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai4')
+sha = '\naB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09'
+whitespace = '\n', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai4/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai4/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\n-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai5/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai5')
+sha = '\n', whitespace = '\n', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai5/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai5/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\t-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai6/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai6')
+sha = '\tAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', whitespace = '\t'
+position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai6/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai6/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\t-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai7/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai7')
+sha = '\taB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09'
+whitespace = '\t', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai7/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai7/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\t-]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai8/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai8')
+sha = '\t', whitespace = '\t', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai8/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai8/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\r\n-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai9/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai9')
+sha = '\r\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', whitespace = '\r\n'
+position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai9/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai9/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\r\n-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai10/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai10')
+sha = '\r\naB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09'
+whitespace = '\r\n', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai10/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai10/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\r\n-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai11/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai11')
+sha = '\r\n', whitespace = '\r\n', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai11/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai11/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\xa0-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai12/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai12')
+sha = '\xa0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', whitespace = '\xa0'
+position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai12/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai12/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\xa0-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai13/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai13')
+sha = '\xa0aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09'
+whitespace = '\xa0', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai13/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai13/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[before-\xa0-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai14/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai14')
+sha = '\xa0', whitespace = '\xa0', position = 'before'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai14/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai14/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after- -AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai15/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai15')
+sha = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ', whitespace = ' '
+position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai15/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai15/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after- -aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai16/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai16')
+sha = 'aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09 '
+whitespace = ' ', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai16/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai16/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after- -]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai17/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai17')
+sha = ' ', whitespace = ' ', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai17/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai17/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\n-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai18/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai18')
+sha = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n', whitespace = '\n'
+position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai18/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai18/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\n-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai19/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai19')
+sha = 'aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09\n'
+whitespace = '\n', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai19/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai19/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\n-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai20/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai20')
+sha = '\n', whitespace = '\n', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai20/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai20/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\t-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai21/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai21')
+sha = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\t', whitespace = '\t'
+position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai21/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai21/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\t-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai22/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai22')
+sha = 'aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09\t'
+whitespace = '\t', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai22/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai22/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\t-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai23/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai23')
+sha = '\t', whitespace = '\t', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai23/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai23/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\r\n-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai24/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai24')
+sha = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\r\n', whitespace = '\r\n'
+position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai24/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai24/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\r\n-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai25/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai25')
+sha = 'aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09\r\n'
+whitespace = '\r\n', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai25/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai25/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\r\n-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai26/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai26')
+sha = '\r\n', whitespace = '\r\n', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai26/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai26/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\xa0-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai27/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai27')
+sha = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\xa0', whitespace = '\xa0'
+position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai27/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai27/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\xa0-aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai28/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai28')
+sha = 'aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09aB09\xa0'
+whitespace = '\xa0', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai28/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai28/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_commit_sha_whitespace_fails_closed[after-\xa0-]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai29/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai29')
+sha = '\xa0', whitespace = '\xa0', position = 'after'
+
+    @pytest.mark.parametrize('sha', ['A' * 40, 'aB09' * 16, ''])
+    @pytest.mark.parametrize('whitespace', [' ', '\n', '\t', '\r\n', '\u00a0'])
+    @pytest.mark.parametrize('position', ['before', 'after'])
+    def test_commit_sha_whitespace_fails_closed(tmp_path, sha, whitespace, position):
+        sha = whitespace + sha if position == 'before' else sha + whitespace
+        xml = b'&lt;testsuite&gt;&lt;testcase name="a"&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'job/a.xml': xml}, commit_sha=sha)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai29/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_commit_sha_whitespace_fai29/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_no_report_is_not_success" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_no_report_is_not_success0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_no_report_is_not_success0')
+
+    def test_no_report_is_not_success(tmp_path):
+&gt;       result, summary, cases = run_collection(tmp_path, {})
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_no_report_is_not_success0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_no_report_is_not_success0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_malformed_and_oversized_are_not_silent" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_malformed_and_oversized_a0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_malformed_and_oversized_a0')
+
+    def test_malformed_and_oversized_are_not_silent(tmp_path):
+&gt;       result, summary, cases = run_collection(tmp_path, {'a.xml': b'not XML secret', 'b.xml': b'x' * 1_000_001})
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_malformed_and_oversized_a0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_malformed_and_oversized_a0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_truncated_cases_are_recorded" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_truncated_cases_are_recor0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_truncated_cases_are_recor0')
+
+    def test_truncated_cases_are_recorded(tmp_path):
+        xml = b'&lt;testsuite&gt;' + b'&lt;testcase name="b"&gt;&lt;failure/&gt;&lt;/testcase&gt;' * 1001 + b'&lt;/testsuite&gt;'
+&gt;       result, summary, cases = run_collection(tmp_path, {'a.xml': xml})
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_truncated_cases_are_recor0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_truncated_cases_are_recor0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_report_count_is_bounded" time="0.021"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_report_count_is_bounded0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_report_count_is_bounded0')
+
+    def test_report_count_is_bounded(tmp_path):
+&gt;       result, summary, cases = run_collection(tmp_path, {f'{i}.xml': b'&lt;testsuite/&gt;' for i in range(101)})
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:118: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_report_count_is_bounded0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_report_count_is_bounded0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_partial_matrix_is_incomplete" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_partial_matrix_is_incompl0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_partial_matrix_is_incompl0')
+
+    def test_partial_matrix_is_incomplete(tmp_path):
+        expected = [f'junit-py3.{i}/pytest-3.{i}.xml' for i in range(9, 15)]
+&gt;       result, summary, _ = run_collection(tmp_path, {name: b'&lt;testsuite&gt;&lt;testcase name="ok"/&gt;&lt;/testsuite&gt;' for name in expected[:-1]}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_partial_matrix_is_incompl0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_partial_matrix_is_incompl0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_full_matrix_is_complete" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_full_matrix_is_complete0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_full_matrix_is_complete0')
+
+    def test_full_matrix_is_complete(tmp_path):
+        expected = [f'junit-py3.{i}/pytest-3.{i}.xml' for i in range(9, 15)]
+&gt;       result, summary, _ = run_collection(tmp_path, {name: b'&lt;testsuite&gt;&lt;testcase name="ok"/&gt;&lt;/testsuite&gt;' for name in expected}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_full_matrix_is_complete0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_full_matrix_is_complete0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_extra_cannot_replace_missing_report" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_extra_cannot_replace_miss0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_extra_cannot_replace_miss0')
+
+    def test_extra_cannot_replace_missing_report(tmp_path):
+&gt;       result, summary, _ = run_collection(tmp_path, {'job1/a.xml': b'&lt;testsuite/&gt;', 'stray/b.xml': b'&lt;testsuite/&gt;'}, ['job1/a.xml', 'job2/b.xml'])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_extra_cannot_replace_miss0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_extra_cannot_replace_miss0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_extra_with_complete_expected_set_still_fails" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_extra_with_complete_expec0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_extra_with_complete_expec0')
+
+    def test_extra_with_complete_expected_set_still_fails(tmp_path):
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;', 'job/b.xml': b'&lt;testsuite/&gt;'}, ['job/a.xml'])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:145: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_extra_with_complete_expec0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_extra_with_complete_expec0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_expectation_fails_closed[expected0]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails0')
+expected = []
+
+    @pytest.mark.parametrize('expected', [[], ['job/a.xml', 'job/a.xml'], ['../a.xml'], ['job/../a.xml'], 'job/a.xml', None])
+    def test_invalid_expectation_fails_closed(tmp_path, expected):
+        # JSON null is supplied explicitly instead of invoking helper defaults.
+        if expected is None:
+            expected = {'unexpected': 'shape'}
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;'}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_expectation_fails_closed[expected1]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails1/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails1')
+expected = ['job/a.xml', 'job/a.xml']
+
+    @pytest.mark.parametrize('expected', [[], ['job/a.xml', 'job/a.xml'], ['../a.xml'], ['job/../a.xml'], 'job/a.xml', None])
+    def test_invalid_expectation_fails_closed(tmp_path, expected):
+        # JSON null is supplied explicitly instead of invoking helper defaults.
+        if expected is None:
+            expected = {'unexpected': 'shape'}
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;'}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails1/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails1/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_expectation_fails_closed[expected2]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails2/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails2')
+expected = ['../a.xml']
+
+    @pytest.mark.parametrize('expected', [[], ['job/a.xml', 'job/a.xml'], ['../a.xml'], ['job/../a.xml'], 'job/a.xml', None])
+    def test_invalid_expectation_fails_closed(tmp_path, expected):
+        # JSON null is supplied explicitly instead of invoking helper defaults.
+        if expected is None:
+            expected = {'unexpected': 'shape'}
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;'}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails2/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails2/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_expectation_fails_closed[expected3]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails3/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails3')
+expected = ['job/../a.xml']
+
+    @pytest.mark.parametrize('expected', [[], ['job/a.xml', 'job/a.xml'], ['../a.xml'], ['job/../a.xml'], 'job/a.xml', None])
+    def test_invalid_expectation_fails_closed(tmp_path, expected):
+        # JSON null is supplied explicitly instead of invoking helper defaults.
+        if expected is None:
+            expected = {'unexpected': 'shape'}
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;'}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails3/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails3/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_expectation_fails_closed[job/a.xml]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails4/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails4')
+expected = 'job/a.xml'
+
+    @pytest.mark.parametrize('expected', [[], ['job/a.xml', 'job/a.xml'], ['../a.xml'], ['job/../a.xml'], 'job/a.xml', None])
+    def test_invalid_expectation_fails_closed(tmp_path, expected):
+        # JSON null is supplied explicitly instead of invoking helper defaults.
+        if expected is None:
+            expected = {'unexpected': 'shape'}
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;'}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails4/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails4/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_expectation_fails_closed[None]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails5/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails5')
+expected = {'unexpected': 'shape'}
+
+    @pytest.mark.parametrize('expected', [[], ['job/a.xml', 'job/a.xml'], ['../a.xml'], ['job/../a.xml'], 'job/a.xml', None])
+    def test_invalid_expectation_fails_closed(tmp_path, expected):
+        # JSON null is supplied explicitly instead of invoking helper defaults.
+        if expected is None:
+            expected = {'unexpected': 'shape'}
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': b'&lt;testsuite/&gt;'}, expected)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails5/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_expectation_fails5/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_or_truncated_report_does_not_fill_slot[]" time="0.019"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo0/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo0')
+xml = b''
+
+    @pytest.mark.parametrize('xml', [b'', b'&lt;bad/&gt;', b'&lt;testsuite&gt;' + b'&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;' * 1001 + b'&lt;/testsuite&gt;'])
+    def test_invalid_or_truncated_report_does_not_fill_slot(tmp_path, xml):
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': xml}, ['job/a.xml'])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo0/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo0/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_or_truncated_report_does_not_fill_slot[&lt;bad/&gt;]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo1/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo1')
+xml = b'&lt;bad/&gt;'
+
+    @pytest.mark.parametrize('xml', [b'', b'&lt;bad/&gt;', b'&lt;testsuite&gt;' + b'&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;' * 1001 + b'&lt;/testsuite&gt;'])
+    def test_invalid_or_truncated_report_does_not_fill_slot(tmp_path, xml):
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': xml}, ['job/a.xml'])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo1/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo1/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_invalid_or_truncated_report_does_not_fill_slot[xml2]" time="0.020"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo2/identity/collection.json'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo2')
+xml = b'&lt;testsuite&gt;&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase&gt;&lt;f.../&gt;&lt;/testcase&gt;&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+
+    @pytest.mark.parametrize('xml', [b'', b'&lt;bad/&gt;', b'&lt;testsuite&gt;' + b'&lt;testcase&gt;&lt;failure/&gt;&lt;/testcase&gt;' * 1001 + b'&lt;/testsuite&gt;'])
+    def test_invalid_or_truncated_report_does_not_fill_slot(tmp_path, xml):
+&gt;       result, summary, _ = run_collection(tmp_path, {'job/a.xml': xml}, ['job/a.xml'])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_junit_collection.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_junit_collection.py:47: in run_collection
+    summary = json.loads((tmp_path / 'identity/collection.json').read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo2/identity/collection.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_invalid_or_truncated_repo2/identity/collection.json'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase></testsuite></testsuites>
