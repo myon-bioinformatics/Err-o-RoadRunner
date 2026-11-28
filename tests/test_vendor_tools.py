@@ -89,9 +89,6 @@ MODULES = (
     "yourself.py",
     "xprobe.py",
     "gh_ops.py",
-    "check_evidence.py",
-    "check_png.py",
-    "jsonl_digest.py",
     "cli_args.py",
     "gh_identity.py",
 )
