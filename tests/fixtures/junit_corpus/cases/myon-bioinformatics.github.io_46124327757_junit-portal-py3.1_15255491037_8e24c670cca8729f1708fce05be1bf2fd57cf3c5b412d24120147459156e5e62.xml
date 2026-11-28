@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="17" tests="485" time="26.128" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_the_screen_carries_the_site_chrome_once_and_every_door_is_a_panel" time="0.006"><failure message="AssertionError: tools/index.html&#10;assert (0 == 1)&#10; +  where 0 = len([])&#10; +    where [] = &lt;built-in method findall of re.Pattern object at 0x&lt;addr&gt;&gt;('&lt;!doctype html&gt;\n&lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;&lt;meta name=&quot;description&quot; content=&quot;myon-bioinformatics の道具を 1 つの画面で。🚪 で道具を選び、🏠 ...th,mulberry32,doorDraw,doorOptions,bindDoor};\nif(typeof document!==&quot;undefined&quot;)bindDoor();\n&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n')&#10;[+1 more line; full report in element text]">def test_the_screen_carries_the_site_chrome_once_and_every_door_is_a_panel():
+        """🧰 tools_chrome + PySaiyanWeBoo's chrome on the screen: the board with the clock, 🏠, ⭐ ⚙️ and ☰ ⋯ for its own (☰ lists
+        nothing of other pages); and 🚪 tools_door: PySaiyanWeBoo's Door-to-Door with 🏠 and every 🧰 Tools link, each a #panel of it.
+        Its panels' own headers (🌍) are theirs: the site's parts come once."""
+        import html
+        import re
+        import pysaiyanweboo as ui
+        chrome = ui.component_parts('chrome')['js']                    # 🌐 a page keeps, of the body's words, only those it holds
+        module = (re.compile(re.escape('&lt;script type="module"&gt;' + chrome[:chrome.index('CHROME_TEXT=')]) + '.*?' + re.escape(chrome[-64:] + '&lt;/script&gt;&lt;div class="ui-door-foot"&gt;&lt;div class="ui-door ui-door-compact" id="door" data-ui-door '), re.S),
+                  '&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;&lt;script type="module"&gt;' + PAGES.tools_door(ui)['js'] + '&lt;/script&gt;&lt;/body&gt;')
+        assert PAGES.tools_door(ui)['js'] == ui.js_source('door.js') and 'addEventListener("pageshow",fill)' in module[1]   # PySaiyanWeBoo's door.js alone
+        cards = [html.escape(card['title']) for card in PAGES.load_module('front_page', 'scripts/front_page.py').PORTAL]
+        assert sorted(p.relative_to(SITE).as_posix() for p in SITE.rglob('*.html') if 'media' not in p.parts) == ['index.html', PAGES.SHELL_PAGE]   # 🧰 two pages
+        for name in (PAGES.SHELL_PAGE,):
+            page = full = (SITE / name).read_text(encoding='utf-8')
+            first = page.index('data-tools-panel', page.index('&lt;section id="home"') + 32)   # 🧰 the screen's own chrome, not what its panels hold
+            page = page[:page.rindex('&lt;section id="', 0, first)] + page[page.index('&lt;script&gt;(()=&gt;{const panels='):]
+            prefix = '../' * name.count('/')
+            body = re.search(r'&lt;body[^&gt;]*&gt;', page)
+            assert '&lt;div class="ui-board"' in page and page.count('&lt;div class="ui-door-foot"&gt;') == 1, name   # 📟 🚪
+            lang = 'ja' if '&lt;html lang="ja"' in page else 'en'                          # 🌐 the chrome starts in the page's own language
+            assert page[body.end():].startswith(f'&lt;div class="ui-chrome ui-world-head" id="tools-chrome" data-ui-chrome lang="{lang}" data-words="'), name
+            assert all(card['words'].keys() &lt;= set(json.loads(html.unescape(re.search(r'data-words="([^"]*)"', page)[1]))) for card in PAGES._front_module().PORTAL if 'words' in card), name
+            assert page.count('&lt;div class="ui-chrome') == 1 and '&lt;span class="ui-board-clock" data-clock&gt;--:--:--&lt;/span&gt;' in page, name
+&gt;           assert len(module[0].findall(page)) == 1 and page.count(module[1]) == 1 and page.count('&lt;div class="ui-door-foot"&gt;') == 1, name
+E           AssertionError: tools/index.html
+E           assert (0 == 1)
+E            +  where 0 = len([])
+E            +    where [] = &lt;built-in method findall of re.Pattern object at 0x&lt;addr&gt;&gt;('&lt;!doctype html&gt;\n&lt;html lang="ja"&gt;&lt;head&gt;&lt;meta name="description" content="myon-bioinformatics の道具を 1 つの画面で。🚪 で道具を選び、🏠 ...th,mulberry32,doorDraw,doorOptions,bindDoor};\nif(typeof document!=="undefined")bindDoor();\n&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n')
+E            +      where &lt;built-in method findall of re.Pattern object at 0x&lt;addr&gt;&gt; = re.compile('&lt;script\\ type="module"&gt;const\\ CHROME_LANGS=\\["ja","en","fr","es","pt","ar","zh","ru","id","de","sw"\\],.*?i\\-board\'\\);if\\(board\\)bindBoard\\(board\\);return\\ el\\}\\)\\}\\\n\\\nbindChrome\\(, re.DOTALL).findall
+
+tests/test_site.py:488: AssertionError</failure></testcase></testsuite></testsuites>

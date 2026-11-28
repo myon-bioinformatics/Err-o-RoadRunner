@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="6416" time="107.693" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages" name="test_views_join_or_frame_each_document_and_one_owner_holds_each_id" time="0.023"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'distinct lowercase names'&#10;  Actual message: 'the a view has no document'">def test_views_join_or_frame_each_document_and_one_owner_holds_each_id():
+        """🧰 views_html: 🏠 lists the views in order; a joined view brings its &lt;head&gt;'s own parts and its &lt;body&gt; as a template, links rebased
+        to the page (a link to itself: its #name), the shared sheet left to the page; a framed app (one with its own CSP, unless told) runs
+        whole in a srcdoc frame whose files load from the root, whose #links stay in it and whose links to the page's views open them
+        there. One owner per id."""
+        from html import unescape
+        gif = ('&lt;!doctype html&gt;&lt;html lang="ja"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;🎞 GIF工房&lt;/title&gt;&lt;style&gt;' + ui.bundled_css() + '.g{}&lt;/style&gt;'
+               '&lt;link rel="icon" href="x.png"&gt;&lt;/head&gt;&lt;body class="ui-elements"&gt;&lt;main id="gif-main"&gt;&lt;a href="./"&gt;↺&lt;/a&gt;&lt;a href="./?w=8"&gt;8&lt;/a&gt;'
+               '&lt;img src="../media/a.gif"&gt;&lt;/main&gt;&lt;script type="module" src="./gif.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;')
+        app = ('&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta http-equiv="Content-Security-Policy" content="script-src \'self\'"&gt;&lt;title&gt;App&lt;/title&gt;&lt;/head&gt;&lt;body&gt;'
+               '&lt;a href="#part"&gt;part&lt;/a&gt;&lt;section id="part"&gt;p&lt;/section&gt;&lt;a href="../#gif"&gt;🎞&lt;/a&gt;&lt;a href="https://me.example/tools/#gif"&gt;abs&lt;/a&gt;'
+               '&lt;a href="https://other.example/"&gt;↗&lt;/a&gt;&lt;a href="./other.html"&gt;file&lt;/a&gt;&lt;script src="app.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;')
+        page = ui.views_html([{"source": "tools/#gif", "document": gif, "about": "画像を並べて GIF に。端末の中で。"},
+                              {"source": "tools/app/index.html", "document": app, "title": "🖼️ 工房"}],   # 🔒 its own CSP: framed
+                             site="https://me.example/", home={"title": "🧰 Tools", "heading": "🧰 Tools", "about": "ひとつの画面。"}, reserved=("door",))
+        told = ui.views_html([{"source": "tools/app/index.html", "document": app, "framed": False}, {"source": "tools/#gif", "document": gif, "framed": True}])
+        assert "&lt;iframe" in told[told.index('&lt;section id="gif"'):] and "&lt;iframe" not in told[told.index('&lt;section id="app"'):told.index('&lt;section id="gif"')]
+        assert page.startswith('&lt;section id="home" data-ui-view data-title="🧰 Tools" data-about="[&amp;quot;ひとつの画面。&amp;quot;]"&gt;')
+        assert '&lt;ul class="ui-view-index"&gt;&lt;li&gt;&lt;a href="#gif"&gt;🎞 GIF工房&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href="#app"&gt;🖼️ 工房&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;' in page
+        joined = page[page.index('&lt;section id="gif"'):page.index('&lt;section id="app"')]
+        assert joined.startswith('&lt;section id="gif" class="ui-elements" data-ui-view data-title="🎞 GIF工房" data-about="[&amp;quot;画像を並べて GIF に。&amp;quot;, &amp;quot;端末の中で。&amp;quot;]" hidden&gt;&lt;template&gt;&lt;style&gt;.g{}&lt;/style&gt;')
+        assert ui.bundled_css() not in joined and "&lt;title&gt;" not in joined and 'rel="icon"' not in joined and "&lt;meta" not in joined
+        assert '&lt;a href="#gif"&gt;↺&lt;/a&gt;&lt;a href="./?w=8"&gt;8&lt;/a&gt;&lt;img src="./../media/a.gif"&gt;' in joined and '&lt;script type="module" src="./gif.js"&gt;' in joined
+        framed = unescape(page[page.index('srcdoc="') + 8:page.index('"&gt;&lt;/iframe&gt;')])
+        assert '&lt;section id="app" data-ui-view data-title="🖼️ 工房" data-routes="part" hidden&gt;&lt;template&gt;&lt;iframe class="ui-view-frame" title="🖼️ 工房"' in page
+        assert framed.index('&lt;base href="./app/"&gt;') &lt; framed.index("Content-Security-Policy")         # before its own CSP, which governs what follows
+        assert '&lt;a href="#part"&gt;' in framed and '&lt;a target="_top" href="/tools/#gif"&gt;🎞&lt;/a&gt;&lt;a target="_top" href="/tools/#gif"&gt;abs&lt;/a&gt;' in framed
+        assert '&lt;a target="_top" href="https://other.example/"&gt;' in framed and '&lt;a target="_top" href="/tools/app/other.html"&gt;' in framed
+        assert '&lt;script src="/tools/app/app.js"&gt;&lt;/script&gt;' in framed
+        with pytest.raises(ValueError, match="the b view shares ids"):
+            ui.views_html([{"source": "tools/#a", "document": '&lt;p id="x"&gt;&lt;/p&gt;'}, {"source": "tools/#b", "document": '&lt;p id="x"&gt;&lt;/p&gt;'}])
+        with pytest.raises(ValueError, match="shares ids"):
+            ui.views_html([{"source": "tools/#a", "document": '&lt;p id="door"&gt;&lt;/p&gt;'}], reserved=("door",))
+        other = ui.views_html([{"source": "tools/b/index.html", "document": '&lt;p id="x"&gt;&lt;/p&gt;', "repository": "me/b"}, {"source": "tools/#a", "document": '&lt;p id="x"&gt;&lt;/p&gt;'}])
+        assert "⏸ この道具は id がほかとぶつかる" in other and "https://github.com/me/b" in other    # another repository's (listed first): ⏸, not a broken page
+        missing = ui.views_html([{"source": "tools/c/index.html", "document": None, "repository": "me/c"}])
+        assert "⏸ この道具は、このビルドでは作っていない。" in missing and "https://github.com/me/c" in missing   # ⏸ a tool this build did not make
+        with pytest.raises(ValueError, match="no document"):
+            ui.views_html([{"source": "tools/#a", "document": ""}])
+&gt;       with pytest.raises(ValueError, match="distinct lowercase names"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'distinct lowercase names'
+E         Actual message: 'the a view has no document'
+
+tests/test_pages.py:7021: AssertionError</failure></testcase></testsuite></testsuites>

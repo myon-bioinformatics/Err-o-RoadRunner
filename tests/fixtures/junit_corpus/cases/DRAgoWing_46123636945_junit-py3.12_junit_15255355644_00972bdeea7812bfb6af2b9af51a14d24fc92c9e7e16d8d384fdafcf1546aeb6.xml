@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="300" time="13.920" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_no_sibling_imports" name="test_no_sibling_subproject_imports" time="0.262"><failure message="AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/test_ffss.py', 'import:vendor'), ('tests/test_figures.py', 'import:vendor'), ('tests/test_heatmap_page.py', 'import:vendor'), ('tests/test_stdlib_paths.py', 'import:vendor')]&#10;assert not {('tests/test_ffss.py', 'import:vendor'), ('tests/test_figures.py', 'import:vendor'), ('tests/test_heatmap_page.py', 'import:vendor'), ('tests/test_stdlib_paths.py', 'import:vendor')}">def test_no_sibling_subproject_imports():
+        unexpected = find_uses() - KNOWN_EXCEPTIONS
+&gt;       assert not unexpected, f"Aoi の兄弟サブプロジェクトか scripts/ を使っている: {sorted(unexpected)}"
+E       AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/test_ffss.py', 'import:vendor'), ('tests/test_figures.py', 'import:vendor'), ('tests/test_heatmap_page.py', 'import:vendor'), ('tests/test_stdlib_paths.py', 'import:vendor')]
+E       assert not {('tests/test_ffss.py', 'import:vendor'), ('tests/test_figures.py', 'import:vendor'), ('tests/test_heatmap_page.py', 'import:vendor'), ('tests/test_stdlib_paths.py', 'import:vendor')}
+
+tests/test_no_sibling_imports.py:85: AssertionError</failure></testcase><testcase classname="tests.test_vendor_lock" name="test_checker_accepts_this_repository" time="0.001"><failure message="AssertionError: assert ['cli_args.py...s は path の昇順'] == []&#10;  &#10;  Left contains 5 more items, first extra item: 'cli_args.py: destination は vendor/cli_args/cli_args.py'&#10;  &#10;  Full diff:&#10;  - []&#10;  + [&#10;  +     'cli_args.py: destination は vendor/cli_args/cli_args.py',&#10;  +     'cli_args.py: vendor/cli_args にファイルがない',&#10;  +     'LICENSE: destination は vendor/cli_args/LICENSE',&#10;  +     'LICENSE: vendor/cli_args にファイルがない',&#10;  +     'files は path の昇順',&#10;  + ]">def test_checker_accepts_this_repository():
+        """写しと lock の行の照合そのものは tests/test_fleet.py（親の fleet_check.check_lock）。"""
+&gt;       assert lock.problems(ROOT) == []
+E       AssertionError: assert ['cli_args.py...s は path の昇順'] == []
+E         
+E         Left contains 5 more items, first extra item: 'cli_args.py: destination は vendor/cli_args/cli_args.py'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     'cli_args.py: destination は vendor/cli_args/cli_args.py',
+E         +     'cli_args.py: vendor/cli_args にファイルがない',
+E         +     'LICENSE: destination は vendor/cli_args/LICENSE',
+E         +     'LICENSE: vendor/cli_args にファイルがない',
+E         +     'files は path の昇順',
+E         + ]
+
+tests/test_vendor_lock.py:23: AssertionError</failure></testcase></testsuite></testsuites>

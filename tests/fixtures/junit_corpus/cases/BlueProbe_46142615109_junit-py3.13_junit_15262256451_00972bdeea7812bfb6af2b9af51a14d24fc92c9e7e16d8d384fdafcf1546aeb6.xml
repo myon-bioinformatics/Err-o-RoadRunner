@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="3" tests="491" time="3.615" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.001"><failure message="AssertionError: ['9d39adca921c233bb65b4a0cf80c61b7f7e00b5b', 'main', 'main', 'main', 'main']&#10;assert {'9d39adca921...0b5b', 'main'} == {'main'}&#10;  &#10;  Extra items in the left set:&#10;  '9d39adca921c233bb65b4a0cf80c61b7f7e00b5b'&#10;  &#10;  Full diff:&#10;    {&#10;  +     '9d39adca921c233bb65b4a0cf80c61b7f7e00b5b',&#10;        'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        refs = fleet.parent_refs(ROOT)  # mutable and shortened references are captured too
+        assert refs, "shared parent references must remain observable"
+&gt;       assert set(refs) == {PARENT_WORKFLOW_PIN}, refs
+E       AssertionError: ['9d39adca921c233bb65b4a0cf80c61b7f7e00b5b', 'main', 'main', 'main', 'main']
+E       assert {'9d39adca921...0b5b', 'main'} == {'main'}
+E         
+E         Extra items in the left set:
+E         '9d39adca921c233bb65b4a0cf80c61b7f7e00b5b'
+E         
+E         Full diff:
+E           {
+E         +     '9d39adca921c233bb65b4a0cf80c61b7f7e00b5b',
+E               'main',
+E           }
+
+tests/test_fleet.py:58: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_actions_use_reviewed_full_shas_and_version_comments" time="0.001"><failure message="AssertionError: ci.yml: uses: myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@9d39adca921c233bb65b4a0cf80c61b7f7e00b5b: no version comment">def test_actions_use_reviewed_full_shas_and_version_comments():
+&gt;       assert fleet.check_actions(ROOT, ACTION_PINS)  # 全 uses: が 40 桁 SHA + 版コメント、かつレビュー済みの pin
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fleet.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+pins = {'actions/setup-node': '949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0', 'astral-sh/setup-uv': '68559e99cc807c1eb7e...ba805825da76410c181273ba90b1 # v7.0.1', 'actions/upload-artifact': 'cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2'}
+workflow = '*.y*ml'
+
+    def check_actions(root, pins=None, workflow="*.y*ml") -&gt; list:
+        """Verify every ``uses: owner/repo[/path]@ref`` of the workflows; return ``(action, ref, version)`` rows.
+    
+        Each ref is a full 40-hex SHA followed by a ``# vN[.N[.N]]`` version
+        comment; only the parent's reusable workflows (no release tags) pass on
+        the SHA alone, with version ``None``. 🔁 The owner's own repositories may use ``@main`` (version
+        ``None``, no pin to review). ``pins`` maps every action in use to
+        its reviewed ``"&lt;sha&gt;"`` or ``"&lt;sha&gt; # &lt;version&gt;"``. Local ``./`` and
+        ``docker://`` steps are not refs to pin and are left out.
+        """
+        rows = []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                use = re.fullmatch(r"\s*(?:-\s+)?uses:\s*['\"]?([^\s'\"#]+)['\"]?\s*(?:#\s*(.*?))?\s*", line)
+                if not use or use[1].startswith(("./", "docker://")):
+                    continue
+                where = f"{path.name}: {line.strip()}"
+                action, _, ref = use[1].partition("@")
+                following = ref == "main" and action.split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+                assert following or re.fullmatch(r"[0-9a-f]{40}", ref), f"{where}: not a full SHA"
+                version = use[2] if re.fullmatch(r"v\d+(?:\.\d+){0,2}", use[2] or "") else None
+                if not action.startswith(PARENT + "/.github/workflows/") and not following:
+&gt;                   assert version, f"{where}: no version comment"
+                           ^^^^^^^
+E                   AssertionError: ci.yml: uses: myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@9d39adca921c233bb65b4a0cf80c61b7f7e00b5b: no version comment
+
+vendor/fleet_check.py:288: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="45" tests="2938" time="107.773" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_gh_ops_api" name="test_reviewed_write_files_still_contain_a_write" time="0.068"><failure message="AssertionError: reviewed write file no longer matches: .github/workflows/reusable-follow-main.yml&#10;assert not ['.github/workflows/reusable-follow-main.yml']">def test_reviewed_write_files_still_contain_a_write():
+        found = set(_write_files())
+        missing = [path for path in ALLOW if path not in found]
+&gt;       assert not missing, "reviewed write file no longer matches: " + ", ".join(missing)
+E       AssertionError: reviewed write file no longer matches: .github/workflows/reusable-follow-main.yml
+E       assert not ['.github/workflows/reusable-follow-main.yml']
+
+tests/test_gh_ops_api.py:1125: AssertionError</failure></testcase></testsuite></testsuites>

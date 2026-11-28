@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="19" tests="302" time="20.175" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ascii_artist_cli" name="test_main_guard_subprocess" time="0.102"><failure message="AssertionError: assert (0, '**\r\n**\r\n', '') == (0, '**\n**\n', '')&#10;  &#10;  At index 1 diff: '**\r\n**\r\n' != '**\n**\n'&#10;  &#10;  Full diff:&#10;    (&#10;        0,&#10;  -     '**\n'&#10;  +     '**\r\n'&#10;  ?         ++&#10;  -     '**\n',&#10;  +     '**\r\n',&#10;  ?         ++&#10;        '',&#10;    )">def test_main_guard_subprocess():
+        p = run_cli(ROOT / "ascii_artist.py", "square", "2",
+                    python_options=("-S",), timeout=60)
+&gt;       assert (p.returncode, p.stdout, p.stderr) == (0, "**\n**\n", "")
+E       AssertionError: assert (0, '**\r\n**\r\n', '') == (0, '**\n**\n', '')
+E         
+E         At index 1 diff: '**\r\n**\r\n' != '**\n**\n'
+E         
+E         Full diff:
+E           (
+E               0,
+E         -     '**\n'
+E         +     '**\r\n'
+E         ?         ++
+E         -     '**\n',
+E         +     '**\r\n',
+E         ?         ++
+E               '',
+E           )
+
+tests\test_ascii_artist_cli.py:109: AssertionError</failure></testcase></testsuite></testsuites>
