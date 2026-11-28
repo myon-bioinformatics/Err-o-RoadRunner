@@ -437,10 +437,11 @@ def write_wheel_build_pyproject(sandbox: Path, pyproject_state: str, version: st
 
 def build_wheel(sandbox: Path, wheel_dir: Path) -> Path:
     proc = cli_args.run_command(
-        cli_args.Command((sys.executable, "-m", "pip", "wheel", str(sandbox), "-w", str(wheel_dir), "-q"))
+        cli_args.Command(("uv", "build", "--wheel", "--python", sys.executable,
+                          "--out-dir", str(wheel_dir), "-q", str(sandbox)))
     )
     if proc.returncode != 0:
-        raise RuntimeError(f"pip wheel failed: {proc.stderr}")
+        raise RuntimeError(f"uv build failed: {proc.stderr}")
     wheels = list(wheel_dir.glob("*.whl"))
     if not wheels:
         raise RuntimeError("no wheel produced")
@@ -467,7 +468,8 @@ def run_version_cli(
         prefix = sandbox / "prefix"
         assert wheel is not None
         installed = cli_args.run_command(
-            cli_args.Command((sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--prefix", str(prefix), str(wheel)))
+            cli_args.Command(("uv", "pip", "install", "--python", sys.executable, "-q",
+                              "--no-deps", "--no-index", "--prefix", str(prefix), str(wheel)))
         )
         assert installed.returncode == 0, installed.stderr
         console = next(prefix.rglob("erroroadrunner"), None)
