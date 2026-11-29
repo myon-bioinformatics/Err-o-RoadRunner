@@ -79,6 +79,7 @@ def test_latest_python_policy_is_applied_during_setup_only():
 # ──── repo_layout ─────────────────────────────────────────────────
 
 ROOT_MODULES = (
+    "erroroadrunner.py",
     "triage.py",
     "sentinel.py",
     "squad.py",

@@ -108,10 +108,10 @@ jobs:
         run: uv sync --locked
       - name: Compile
         id: compile
-        run: uv run --locked python -m compileall -q triage.py sentinel.py errlib
+        run: uv run --locked python -m compileall -q erroroadrunner.py triage.py sentinel.py squad.py errlib
       - name: Import smoke
         id: import_smoke
-        run: uv run --locked python -c "import triage, sentinel, errlib.actions_log, errlib.junit_redact, errlib.project_version"
+        run: uv run --locked python -c "import erroroadrunner, triage, sentinel, squad, errlib.actions_log, errlib.junit_redact, errlib.project_version"
       - name: Record setup JUnit
         if: ${{ !cancelled() }}
         env:

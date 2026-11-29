@@ -1,8 +1,8 @@
 # ErrORR footprint (`errorr-footprint/v1`)
 
-ErrORR already prints a triage report and, on sentinel escalation only, a
-`sentinel-report/v1` JSON file. Neither is a fleet record: no workflow uploads
-the sentinel JSON, and the JUnit goldens are text. This schema is the small
+ErrORR prints a triage report and can write a `sentinel-report/v1` JSON file
+on `run` escalation or an explicit `squad` investigation. Neither is a fleet
+record: no workflow uploads the sentinel JSON, and the JUnit goldens are text. This schema is the small
 stable shape those observations need before ONTO can draw them.
 
 The files under `docs/usage/` are a snapshot. Refresh them from a checkout:

@@ -7,6 +7,8 @@ import importlib.util
 import sys, tomllib
 from pathlib import Path
 
+import pytest
+
 
 def load_vendored(name, relpath):
     """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
@@ -44,14 +46,15 @@ def test_standalone_and_package_agree_on_traceback(tmp_path):
     target = tmp_path / 'ErroRR.py'
     build(target)
     text = 'Traceback (most recent call last):\n  File "app.py", line 1, in <module>\nValueError: bad input\n'
-    single = execute(target, '--paste', stdin=text, cwd=tmp_path)
-    package = execute(ROOT / 'triage.py', '--paste', stdin=text, cwd=tmp_path)
+    single = execute(target, 'triage', '--paste', stdin=text, cwd=tmp_path)
+    package = execute(ROOT / 'erroroadrunner.py', 'triage', '--paste', stdin=text, cwd=tmp_path)
     assert single.returncode == package.returncode == 0
     for expected in ('python exception type: ValueError', 'python exception message: bad input'):
         assert expected in single.stdout and expected in package.stdout
 
 
-def test_standalone_supports_digest_and_sentinel(tmp_path):
+@pytest.mark.parametrize('command', ['run', 'sentinel'])
+def test_standalone_supports_digest_and_wrapped_command(tmp_path, command):
     target = tmp_path / 'ErroRR.py'
     build(target)
     xml = tmp_path / 'result.xml'
@@ -59,9 +62,9 @@ def test_standalone_supports_digest_and_sentinel(tmp_path):
     digest = execute(target, 'digest', str(xml), cwd=tmp_path)
     assert digest.returncode == 1
     assert 'case' in digest.stdout
-    command = execute(target, 'sentinel', '--print-triage', '--', sys.executable, '-c', 'raise ValueError("demo")', cwd=tmp_path)
-    assert command.returncode != 0
-    assert 'python exception type: ValueError' in command.stdout
+    result = execute(target, command, '--print-triage', '--', sys.executable, '-c', 'raise ValueError("demo")', cwd=tmp_path)
+    assert result.returncode == 1, result.stderr
+    assert 'python exception type: ValueError' in result.stdout
 
 
 def test_standalone_generation_is_deterministic(tmp_path):
@@ -77,7 +80,7 @@ def test_standalone_actions_log(tmp_path):
     log = tmp_path / 'actions.log'
     log.write_bytes((ROOT / 'tests/fixtures/actions_logs/python_fail.log').read_bytes())
     single = execute(target, '--actions-log', str(log), cwd=tmp_path)
-    package = execute(ROOT / 'triage.py', '--actions-log', str(log), cwd=tmp_path)
+    package = execute(ROOT / 'erroroadrunner.py', '--actions-log', str(log), cwd=tmp_path)
     assert single.returncode == package.returncode == 0
     assert 'python exception type: AssertionError' in single.stdout and 'python exception type: AssertionError' in package.stdout
 
@@ -133,6 +136,16 @@ def test_common_package_preserves_bundle_and_command_names(tmp_path):
     run = run_cli(out / "erroroadrunner.py", "ValueError:", "example", python_options=("-S",), cwd=tmp_path)
     assert run.returncode == 0, run.stderr
     assert "possible Python exception" in run.stdout
+    harness = '''import sys
+sys.path.insert(0, sys.argv[1])
+import erroroadrunner
+assert erroroadrunner.main(['triage', 'ValueError:', 'imported tool']) == 0
+assert erroroadrunner.main(['run', '--squads', 'none', '--', sys.executable, '-c', 'raise SystemExit(7)']) == 7
+assert sys.modules['erroroadrunner'] is erroroadrunner
+'''
+    imported = run_command(Command((sys.executable, '-S', '-c', harness, str(out))), cwd=tmp_path)
+    assert imported.returncode == 0, imported.stderr
+    assert "possible Python exception" in imported.stdout
     second = run_cli(ROOT / "scripts/build_standalone.py", "--uv-tool", str(out), python_options=("-S",))
     assert second.returncode != 0
     assert (out / "erroroadrunner.py").read_bytes() == olnm.read_bytes()

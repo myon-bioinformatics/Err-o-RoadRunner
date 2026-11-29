@@ -13,6 +13,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = {
+    # The generated uv-tool module itself is named erroroadrunner. Keep its
+    # embedded implementation separate so importing the tool cannot recurse.
+    '_erroroadrunner_entry': 'erroroadrunner.py',
     'errlib': 'errlib/__init__.py',
     'errlib.error_input': 'errlib/error_input.py',
     'errlib.junit_redact': 'errlib/junit_redact.py',
@@ -49,8 +52,8 @@ def main(argv=None):
     finder = _BundledModules()
     sys.meta_path.insert(0, finder)
     try:
-        from triage import main as run_triage
-        return run_triage(argv)
+        from _erroroadrunner_entry import main as run
+        return run(argv)
     finally:
         sys.meta_path.remove(finder)
         for name in _SOURCES:
@@ -65,8 +68,8 @@ if __name__ == '__main__':
 def build_uv_tool(out: Path) -> dict:
     """Package the standalone bundle with Aoi's pinned builder (vendor/uv_tool_build.py).
 
-    Only the temporary package module uses a lowercase name (erroroadrunner.py), as
-    required by the common builder; its bytes equal ErroRR.py.
+    The package module is named erroroadrunner.py, as required by the common
+    builder; its bytes equal ErroRR.py and its embedded entry uses a private name.
     """
     spec = importlib.util.spec_from_file_location(
         "_err_uv_tool_build", ROOT / "vendor/uv_tool_build.py")
@@ -75,10 +78,10 @@ def build_uv_tool(out: Path) -> dict:
     with tempfile.TemporaryDirectory(prefix="err-uv-tool-") as temporary:
         entry = Path(temporary) / "erroroadrunner.py"
         entry.write_text(build(), encoding="utf-8", newline="\n")
-        # triage is embedded by build(), not a runtime dependency.
+        # The entry is embedded by build(), not a runtime dependency.
         return builder.build(
             [entry], out, name="err-o-roadrunner", version="0.6.0",
-            allow_imports=["triage"])
+            allow_imports=["_erroroadrunner_entry"])
 
 
 def main(argv=None) -> None:

@@ -1,4 +1,4 @@
-"""Parallel error squads for sentinel GO escalation (stdlib only)."""
+"""Parallel specialist investigations for Err-o-RoadRunner (stdlib only)."""
 
 from __future__ import annotations
 
@@ -97,19 +97,6 @@ class SquadContext:
     web_endpoints: tuple[str, ...]
     timeout: float
     project_root_explicit: bool = False
-
-
-def parse_squads_flag(value: str) -> frozenset[str]:
-    raw = (value or "").strip().lower()
-    if not raw or raw == "none":
-        return frozenset()
-    if raw == "all":
-        return frozenset(ALL_SQUADS)
-    names = {part.strip().lower() for part in raw.split(",") if part.strip()}
-    unknown = names - set(ALL_SQUADS)
-    if unknown:
-        raise ValueError(f"invalid --squads names: {', '.join(sorted(unknown))}")
-    return frozenset(names)
 
 
 def _cap_redacted_operand(fragment: str) -> str:

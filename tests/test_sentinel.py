@@ -15,28 +15,30 @@ from unittest import mock
 import pytest
 
 from errlib.junit_redact import find_corpus_leaks
-from sentinel import (
+from erroroadrunner import (
     _fix_rules,
     build_escalation_report,
     build_fix_candidates,
     build_groups,
-    EXIT_GO,
-    EXIT_STOP,
     extract_normalized_errors,
     FORMAT_FULL,
     FORMAT_PORCELAIN,
     FORMAT_SHORT,
     FORMAT_TABLE,
-    is_go_signal,
-    is_stop_signal,
     parse_group_by,
     render_stdout_format,
     render_stop_stdout,
+    run_command,
+    SCHEMA_VERSION,
+)
+from sentinel import (
+    EXIT_GO,
+    EXIT_STOP,
+    is_go_signal,
+    is_stop_signal,
     RingBuffer,
-    run_sentinel,
     run_wrapped_command,
     RunOutcome,
-    SCHEMA_VERSION,
     TIMEOUT_EXIT,
     WatchState,
 )
@@ -68,7 +70,7 @@ def _run_sentinel(
     env: dict[str, str] | None = None,
     **kwargs: str | bool,
 ) -> cli_args.CommandResult:
-    command = cli_args.Command((sys.executable, "-m", "triage", "sentinel"))
+    command = cli_args.Command((sys.executable, "-m", "erroroadrunner", "run"))
     for key, value in kwargs.items():
         flag = "--" + key.replace("_", "-")
         if value is True:
@@ -88,8 +90,8 @@ def test_success_does_not_write_report_json(tmp_path: Path) -> None:
 
 @pytest.mark.sentinel
 def test_exit_zero_does_not_invoke_triage_classifier() -> None:
-    with mock.patch("sentinel._call_triage") as triage_mock:
-        code = run_sentinel(["--", "true"])
+    with mock.patch("erroroadrunner._call_triage") as triage_mock:
+        code = run_command(["--", "true"])
     assert code == 0
     triage_mock.assert_not_called()
 
@@ -97,15 +99,15 @@ def test_exit_zero_does_not_invoke_triage_classifier() -> None:
 @pytest.mark.sentinel
 def test_junit_not_scanned_on_exit_zero_without_junit_flag() -> None:
     with mock.patch("sentinel.junit_has_failures") as junit_mock:
-        assert run_sentinel(["--", "true"]) == 0
+        assert run_command(["--", "true"]) == 0
     junit_mock.assert_not_called()
 
 
 @pytest.mark.sentinel
 def test_exit_mode_signal_stop_and_go() -> None:
-    assert run_sentinel(["--exit-mode", "signal", "--", "true"]) == EXIT_STOP
+    assert run_command(["--exit-mode", "signal", "--", "true"]) == EXIT_STOP
     assert (
-        run_sentinel(["--exit-mode", "signal", "--", "sh", "-c", "exit 3"])
+        run_command(["--exit-mode", "signal", "--", "sh", "-c", "exit 3"])
         == EXIT_GO
     )
 
@@ -289,16 +291,21 @@ def test_actions_log_included_in_escalation(tmp_path: Path) -> None:
 
 
 @pytest.mark.sentinel
-def test_escalation_failure_preserves_child_exit_code(tmp_path: Path) -> None:
+def test_escalation_failure_preserves_child_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     report_path = tmp_path / "report.json"
+    secret = "private-diagnostic-value"
     with mock.patch(
-        "sentinel.build_escalation_report",
-        side_effect=RuntimeError("sentinel broke"),
+        "erroroadrunner.build_escalation_report",
+        side_effect=RuntimeError(f"api_key={secret}"),
     ):
-        code = run_sentinel(
+        code = run_command(
             ["--report-json", str(report_path), "--", "sh", "-c", "exit 7"],
         )
     assert code == 7
+    notice = capsys.readouterr().err
+    assert "RuntimeError" in notice
+    assert secret not in notice
+    assert "<redacted>" in notice
 
 
 @pytest.mark.sentinel

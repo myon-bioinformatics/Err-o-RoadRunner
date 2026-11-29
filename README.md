@@ -14,7 +14,7 @@ Researching the cause of a Python, Node, Go or TypeScript failure, or a GitHub A
   <img src="docs/assets/repository-concept-v0.png" alt="Err-o-RoadRunner concept diagram: the flow from an error through triage and the stdout report to the next action, with supported inputs and design principles" width="900">
 </p>
 
-*The diagram shows the core `triage` flow; `sentinel` adds always-on monitoring and escalation on top. The “single module triage.py” label reflects the diagram’s original scope.*
+*The diagram shows the core `triage` flow; `erroroadrunner.py` now controls command monitoring with `sentinel` and escalation to triage and squads. The “single module triage.py” label reflects the diagram’s original scope.*
 
 *Icon and concept artwork were generated with Microsoft 365 Copilot.*
 
@@ -28,7 +28,7 @@ The supplied diagram summarizes the failure-triggered, read-only triage flow. Ma
 
 ![Err-o-RoadRunner concept: investigate CI failures through detection, known-pattern matching and FOUND, NOT FOUND or HINT reports](docs/images/repository-concept-v2.png)
 
-This complementary supplied panel shows the challenges, roles and intended outcomes alongside the flow above. Detection relies on failure information passed by the caller or wrapper, not background monitoring. Investigation time savings are a design goal, not a measured guarantee. The optional `sentinel` wrapper now available in the CLI provides light capture for an explicitly wrapped command and escalates on failure; the two supplied panels are not a complete inventory of that wrapper’s behavior.
+This complementary supplied panel shows the challenges, roles and intended outcomes alongside the flow above. Detection relies on failure information passed by the caller or wrapper, not background monitoring. Investigation time savings are a design goal, not a measured guarantee. The `run` command provides light capture for an explicitly wrapped command and escalates on failure; the two supplied panels are not a complete inventory of that wrapper’s behavior.
 
 ## What it does
 
@@ -47,8 +47,8 @@ This complementary supplied panel shows the challenges, roles and intended outco
 
 ## Design principles (draft)
 
-1. **Light until escalation:** plain `triage` stays off until invoked; the optional **`sentinel`** wrapper keeps only a small ring buffer and redacted env snapshot while a command runs, then runs full triage when something fails.
-2. **Python standard library only:** the entry points are root-level modules (`triage.py`, `sentinel.py`, `squad.py`); their shared helpers (`actions_log`, `junit_redact`, `project_version`) live in the `errlib/` package, so import them as `errlib.junit_redact` and so on.
+1. **Light until escalation:** `erroroadrunner run` uses `sentinel` to capture an explicitly wrapped command in small ring buffers. Successful commands return without loading triage or squads; failure triggers investigation.
+2. **Python standard library only:** `erroroadrunner.py` is the integrated entry point and controls the failure path. `sentinel.py` monitors commands, `triage.py` parses evidence, and `squad.py` carries out specialist investigations. Shared helpers live in the `errlib/` package.
 3. **Node is optional:** Node stack parsing is regex-based on log text; no Node runtime is required for triage.
 4. **Read-only:** it never changes code or settings, and it never posts or sends anything.
 5. **Separates facts from guesses:** it shows `FOUND` and `NOT FOUND` explicitly, and labels inferences as `HINT`.
@@ -57,7 +57,7 @@ This complementary supplied panel shows the challenges, roles and intended outco
 
 ## Status
 
-**Current slice:** read-only triage for Python tracebacks, Node stacks, Go panics and compiler errors, TypeScript compiler diagnostics, JUnit XML (pytest including rewritten `assert` / `DID NOT RAISE` / `import file mismatch`, Playwright reporter blocks, Flutter test descriptions), `flutter test --machine` JSON lines (`--test-events`), and downloaded GitHub Actions job logs (`--actions-log`). The JUnit rules are measured against the harvested failure-corpus goldens (`tests/fixtures/junit_corpus`, 592 events from 24 repositories as of 2026-11-24; `scripts/usage_graph.py` applies the same rule as `scripts/harvest_corpus.py classify` to those committed goldens and reports 587 well handled / 5 partial; source `docs/usage/triage-events.jsonl`). `tests/fixtures/junit_corpus/classification.json` was regenerated with `scripts/harvest_corpus.py classify` on 2026-11-24 (599 manifest rows, including 7 rows that share a golden with another row: 594 well handled / 5 partial). The 5 partial cases are Flutter JUnit files whose `<error>` only says "Test failed. See exception logs above."; the exception itself is in the runner log (`--log`) or `--test-events`. Go and TypeScript detection is best effort and reported as `HINT`. Summarize a downloaded CI artifact zip (or directory / single XML or JSON) in place with `digest` (JUnit counts and failing cases, receipt JSON fields, extension counts for everything else). Wrap commands with **`sentinel`** for always-on light capture and automatic escalation plus JSON for agents (`docs/sentinel-report-schema.md`).
+**Current slice:** read-only triage for Python tracebacks, Node stacks, Go panics and compiler errors, TypeScript compiler diagnostics, JUnit XML (pytest including rewritten `assert` / `DID NOT RAISE` / `import file mismatch`, Playwright reporter blocks, Flutter test descriptions), `flutter test --machine` JSON lines (`--test-events`), and downloaded GitHub Actions job logs (`--actions-log`). The JUnit rules are measured against the harvested failure-corpus goldens (`tests/fixtures/junit_corpus`, 592 events from 24 repositories as of 2026-11-24; `scripts/usage_graph.py` applies the same rule as `scripts/harvest_corpus.py classify` to those committed goldens and reports 587 well handled / 5 partial; source `docs/usage/triage-events.jsonl`). `tests/fixtures/junit_corpus/classification.json` was regenerated with `scripts/harvest_corpus.py classify` on 2026-11-24 (599 manifest rows, including 7 rows that share a golden with another row: 594 well handled / 5 partial). The 5 partial cases are Flutter JUnit files whose `<error>` only says "Test failed. See exception logs above."; the exception itself is in the runner log (`--log`) or `--test-events`. Go and TypeScript detection is best effort and reported as `HINT`. Summarize a downloaded CI artifact zip (or directory / single XML or JSON) in place with `digest` (JUnit counts and failing cases, receipt JSON fields, extension counts for everything else). Wrap commands with **`run`** for light capture and automatic escalation plus JSON for agents (`docs/sentinel-report-schema.md`).
 
 ## Fleet footprint
 
@@ -84,12 +84,12 @@ uv sync
 After installing, run:
 
 ```bash
-uv run erroroadrunner --exit-code "$?" --stderr /path/to/stderr.txt --junit reports/junit.xml
+uv run erroroadrunner triage --exit-code "$?" --stderr /path/to/stderr.txt --junit reports/junit.xml
 ```
 
 ### Version string policy
 
-`--version` and `triage.__version__` resolve in this order:
+`--version`, `erroroadrunner.__version__`, and `triage.__version__` resolve in this order:
 
 1. **`pyproject.toml` next to `triage.py`** when the file is readable UTF-8, parses as TOML with stdlib `tomllib`, `[project]` name matches `err-o-roadrunner` under [PEP 503](https://peps.python.org/pep-0503/) normalization, and `version` is a non-empty string after stripping.
 2. **Installed distribution metadata** for `err-o-roadrunner` (for example after `pip install`).
@@ -105,11 +105,26 @@ python3 triage.py --exit-code 1 --log failure.log --project-root .
 
 ### Entry point
 
-Use `triage.py` from a checkout, or the installed `erroroadrunner` command.
-The command maps to `triage:main`. The packaged distribution includes the
-supporting modules. This is not a standalone single-file distribution; see
-the standalone `ErroRR.py` builder below. `triage.py` remains available as
-the checkout entry.
+Use `erroroadrunner.py` from a checkout, `python -m erroroadrunner`, or the
+installed `erroroadrunner` command. The console command maps to
+`erroroadrunner:main`; all three reach the same controller.
+
+| Command | Responsibility |
+| --- | --- |
+| `erroroadrunner run -- COMMAND ...` | Monitor a command with sentinel, then invoke triage and the selected squads on failure. Preserve the child exit code by default. |
+| `erroroadrunner triage ...` | Parse an existing error, stderr/log file, JUnit report, or test-event stream. |
+| `erroroadrunner squad --junit PATH ...` | Investigate saved JUnit evidence with the selected squads, without rerunning the failed command. |
+| `erroroadrunner digest PATH ...` | Summarize downloaded artifacts and report failed or unverifiable inputs. |
+
+Arguments without a subcommand still enter triage, so existing pasted-error
+and `--stderr` calls keep working. `sentinel` is an alias for `run`; existing
+`triage.py sentinel ...` and `sentinel.py ...` invocations forward to the same
+controller. There is one implementation of the failure path.
+
+The package includes all supporting modules. For a standalone single-file
+entry, build `ErroRR.py` as described below. Shared workflows can obtain the
+package or generated bundle once and call this entry; consumers do not need
+local copies of the parsers or a separate dispatch layer.
 
 ### Paste an error directly
 
@@ -167,7 +182,7 @@ python -S /path/to/pinned/Err-o-RoadRunner/triage.py digest artifacts/*/browser.
 ```
 
 Consumers keep build/server startup and BrowserTestKit plans locally. Use the
-existing `sentinel --exit-mode child --report-json ... -- COMMAND ...` around each
+`run --exit-mode child --report-json ... -- COMMAND ...` around each
 recorder to preserve command/timeout failures, including failures before a receipt
 can be written. Keep its original exit status in the parent batch: digesting only
 available receipts cannot detect a missing attempt. Sentinel writes JSON only on
@@ -201,17 +216,17 @@ The default triage mode always exits `0` after printing a report. The `digest` s
 
 Triage does not re-raise the original failure; it always aims to print a report instead of crashing.
 
-### Sentinel wrapper (stop on exit 0, go otherwise)
+### Run a command with sentinel (stop on exit 0, go otherwise)
 
 Logic is **inverted** from “treat non-zero as failure”:
 
-- **stop:** wrapped command exits `0` with no timeout, signal, or JUnit failure — sentinel returns immediately. The classifier and JSON report **do not run** (minimal normal-path cost).
+- **stop:** wrapped command exits `0` with no timeout, signal, or JUnit failure — the controller returns immediately. The classifier and JSON report **do not run** (minimal normal-path cost).
 - **go:** anything else (non-zero exit, timeout, signal, JUnit failure/error, wrapper error) — full triage runs and an optional JSON report is emitted.
 
 By default (`--exit-mode child`), the process exit code is still the **wrapped command’s** code (CI-safe; timeout → `124`, not found → `127`, not executable → `126`). For agents, `--exit-mode signal` uses RoadRunner codes: `0` = stop (no investigation), `1` = go (investigation ran). Exit `0` with only a traceback on stderr stays **stop** unless you pass **`--go-on-stderr-traceback`**. See **`docs/sentinel-exit-codes.md`**.
 
 ```bash
-uv run erroroadrunner sentinel --report-json /tmp/sentinel.json --print-triage --summary -- \
+uv run erroroadrunner run --report-json /tmp/sentinel.json --print-triage --summary -- \
   uv run pytest -q tests/test_triage.py
 ```
 
@@ -222,7 +237,7 @@ See **`docs/sentinel-report-schema.md`** for the stable `sentinel-report/v1` JSO
 Command:
 
 ```bash
-python3 triage.py sentinel --report-json /tmp/sentinel.json --print-triage -- \
+python3 erroroadrunner.py run --report-json /tmp/sentinel.json --print-triage -- \
   python3 -c "raise RuntimeError('demo failure')"
 ```
 
@@ -255,6 +270,27 @@ Fragment of `/tmp/sentinel.json`:
   ]
 }
 ```
+
+### Investigate saved evidence with squads
+
+Use `squad` when CI has already produced JUnit files. It reads the supplied
+evidence and runs the selected investigations without executing the failed
+command again:
+
+```bash
+uv run erroroadrunner squad --junit reports/junit.xml --offline \
+  --project-root . --format short --report-json reports/investigation.json
+```
+
+Repeat `--junit` for matrix variants. `code,history` are enabled by default;
+`--squads all --offline` also records the web squad as skipped. The same grouping,
+report formats, record limits, and squad budgets used by `run` are available.
+
+The command prints its report by default and returns `0` when analysis finishes,
+even when the supplied JUnit contains failures. Invalid CLI arguments, missing
+or unreadable files, malformed XML, and non-JUnit XML return `2`. This is an
+analysis result, not a replacement for the original test exit status. JSON uses
+`mode: "evidence"` and empty command fields because no test command was launched.
 
 ## Real report examples
 
@@ -589,16 +625,17 @@ run may still leave a missing report.
 
 ### Component boundaries
 
-- `triage.py`: user-facing checkout entry and failure parsing, reporting, and
-  the `digest` dispatch. The installed `erroroadrunner` command maps to
-  `triage:main`.
-- `errlib/error_input.py`: standalone stdlib helper for recognizing possible
-  one-line Python exception names, without CLI or network dependencies.
-- `errlib/junit_redact.py` and `errlib/project_version.py`: shared redaction and
-  version helpers used by the backend.
-- `sentinel.py` and `squad.py`: command monitoring and optional investigation
-  helpers. They are loaded for their respective features rather than by the
-  entry point at import time.
+| Module | Responsibility |
+| --- | --- |
+| `erroroadrunner.py` | CLI dispatch, error-triggered control flow, triage/squad coordination, report assembly and output. This is the installed console entry. |
+| `sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, and stop/go detection. |
+| `triage.py` | Evidence parsing and classification, the plain report, and artifact digest. |
+| `squad.py` | JUnit failure records, code/history/web investigations, and hypothesis merging. |
+| `errlib/` | Shared error-input, Actions-log, redaction, and version helpers. |
+
+The controller uses sentinel for monitoring and loads triage and squads only
+when needed. Both `run` escalation and explicit `squad` investigation use the
+same report assembly; the standalone bundle uses this controller too.
 
 The packaged distribution includes these components. A genuinely standalone
 single file is produced by `scripts/build_standalone.py` (`ErroRR.py`); the
@@ -610,7 +647,8 @@ From a complete source checkout, build the standalone file using Python 3.11+:
 
 ```bash
 python scripts/build_standalone.py dist/ErroRR.py
-python dist/ErroRR.py ModuleNotFoundError: No module named example
+python dist/ErroRR.py triage ModuleNotFoundError: No module named example
+python dist/ErroRR.py run -- python -c "raise RuntimeError('demo')"
 python dist/ErroRR.py --paste
 ```
 
@@ -644,8 +682,8 @@ builder requires lowercase module names; it is byte-identical to `ErroRR.py`.
 The only console command is `erroroadrunner`. The distribution name and
 version remain `err-o-roadrunner` and `0.6.0`.
 There are no Python runtime dependencies; packaging requires setuptools.
-The source checkout's multi-file Hatch distribution is unchanged. These are
-alternative installation forms of the same distribution, not two packages to
+The source checkout's multi-file Hatch distribution uses the same controller.
+These are alternative installation forms of the same distribution, not two packages to
 install together. This proposal does not wire OLNM or register the bundle in
 the parent vendor catalog. The Aoi consumer record must follow actual adoption.
 

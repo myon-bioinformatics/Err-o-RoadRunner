@@ -15,15 +15,15 @@ from unittest import mock
 import pytest
 
 import squad
-from sentinel import (
+from erroroadrunner import (
     build_escalation_report,
     build_groups,
     dedupe_multisource_triage,
     parse_group_by,
+    parse_squads_flag,
     resolve_default_corpus_dirs,
-    RunOutcome,
-    WatchState,
 )
+from sentinel import RunOutcome, WatchState
 from tests.support import CORPUS_CASES, corpus_cases, ROOT, run_benchmark
 
 
@@ -291,7 +291,7 @@ def test_web_squad_offline_skips_network_and_redacts_queries() -> None:
 @pytest.mark.sentinel
 def test_web_squad_not_in_default_squads() -> None:
     assert squad.SQUAD_WEB not in squad.DEFAULT_SQUADS
-    assert squad.SQUAD_WEB not in squad.parse_squads_flag("code,history")
+    assert squad.SQUAD_WEB not in parse_squads_flag("code,history")
 
 
 @pytest.mark.sentinel
@@ -461,17 +461,17 @@ from pathlib import Path
 
 root = Path({root})
 sys.path.insert(0, str(root))
-from sentinel import run_sentinel
+from erroroadrunner import main
 
 before = set(sys.modules)
-code = run_sentinel(["--", "true"])
+code = main(["run", "--", "true"])
 assert code == 0
 after = set(sys.modules)
 new = after - before
 bad = sorted(
     name
     for name in new
-    if name == "squad"
+    if name in {{"triage", "squad"}}
     or name.startswith("urllib")
     or name == "http.client"
 )
@@ -492,7 +492,7 @@ def _median_subprocess_seconds(cmd: list[str], *, rounds: int = 8) -> float:
 
 
 @pytest.mark.sentinel
-def test_sentinel_stop_path_does_not_import_squad_or_urllib() -> None:
+def test_run_stop_path_does_not_import_triage_squad_or_urllib() -> None:
     probe = _STOP_PATH_IMPORT_PROBE.format(root=repr(str(ROOT)))
     completed = cli_args.run_command(cli_args.Command((sys.executable, "-c", probe)), cwd=ROOT)
     assert completed.returncode == 0, completed.stderr or completed.stdout
