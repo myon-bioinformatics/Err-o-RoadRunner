@@ -34,7 +34,8 @@ JUNIT_ENTRIES = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exi
 def test_junit_corpus_golden(entry: dict) -> None:
     xml_path = CORPUS / entry["xml"]
     if entry.get("sha256"):
-        assert hashlib.sha256(xml_path.read_bytes()).hexdigest() == entry["sha256"]
+        with xml_path.open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == entry["sha256"]
     golden_path = CORPUS / entry["golden"]
     expected = normalize_report(golden_path.read_text(encoding="utf-8"))
     actual = normalize_report(triage_cli("--junit", xml_path))

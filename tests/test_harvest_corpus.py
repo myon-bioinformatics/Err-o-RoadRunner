@@ -486,7 +486,8 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
     prepared_entries = json.loads((corpus / "manifest.json").read_text())
     for entry in prepared_entries:
         xml = corpus / entry["xml"]
-        assert entry["sha256"] == hashlib.sha256(xml.read_bytes()).hexdigest()
+        with xml.open("rb") as stream:
+            assert entry["sha256"] == hashlib.file_digest(stream, "sha256").hexdigest()
         for path in (xml, corpus / entry["golden"]):
             assert find_corpus_leaks(path.read_text()) == []
         assert "FOUND: junit failures" in (corpus / entry["golden"]).read_text()
