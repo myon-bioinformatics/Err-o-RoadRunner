@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import importlib.util
-import os, statistics, subprocess, sys, time
+import json, os, statistics, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
@@ -605,6 +605,71 @@ def _junit(path: Path, failures: list[tuple[str, str]]) -> str:
         failure.text = f"{error_type}: {message}"
     ET.ElementTree(suite).write(path, encoding="unicode")
     return str(path)
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize(
+    ("inside_artifact", "failing_python", "passing_python"),
+    [(Path(), "3.11", "3.15"), (Path("results"), "3.11", "3.15"), (Path(), "3.x", "3.15")],
+    ids=["direct", "nested", "latest-lane"],
+)
+def test_downloaded_artifact_directories_preserve_passing_matrix_variants(
+    tmp_path: Path, inside_artifact: Path, failing_python: str, passing_python: str,
+) -> None:
+    paths = []
+    for python, failures in ((failing_python, [("ValueError", "alpha")]), (passing_python, [])):
+        path = tmp_path / f"junit-py{python}" / inside_artifact / "junit.xml"
+        path.parent.mkdir(parents=True)
+        paths.append(_junit(path, failures))
+    report_path = tmp_path / "report.json"
+    result = cli_args.run_cli(
+        ROOT / "erroroadrunner.py", "squad",
+        "--junit", paths[0], "--junit", paths[1], "--project-root", str(tmp_path),
+        "--squads", "none", "--offline", "--format", "short",
+        "--report-json", str(report_path), cwd=ROOT,
+    )
+    assert result.returncode == 0, result.stderr
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["matrix"] == {
+        "total": 2, "failing": 1, "axes": {"python": 2, "flavor": 1},
+    }
+    record = report["records"][0]
+    assert record["artifact"] == f"junit-py{failing_python}"
+    assert record["variants"] == [f"py{failing_python}"]
+    assert record["variant_axes"]["python"] == [f"py{failing_python}"]
+    assert [hyp["classification"] for hyp in report["hypotheses"]] == ["python-specific"]
+    assert "M fails on all" not in result.stdout
+    assert squad.parse_matrix_variant(paths[1]) == {"python": f"py{passing_python}", "flavor": "junit"}
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize(
+    "relative_path",
+    ["junit-py3.15/junit-py3.11.xml", "junit-py3.15/junit-py3.11/results/junit.xml"],
+    ids=["basename-precedence", "nearest-artifact-directory"],
+)
+def test_artifact_metadata_uses_the_most_specific_known_name(tmp_path: Path, relative_path: str) -> None:
+    path = tmp_path / relative_path
+    path.parent.mkdir(parents=True)
+    _junit(path, [("ValueError", "alpha")])
+    record = squad.merge_failure_records([path])[0]
+    assert record["variants"] == ["py3.11"]
+    assert record["variant_axes"]["python"] == ["py3.11"]
+    assert squad.parse_matrix_variant(str(path)) == {"python": "py3.11", "flavor": "junit"}
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("directory", ["cache-3.15", "tmp-junit-py3.15", "junit-unrecognized"])
+def test_artifact_metadata_ignores_arbitrary_parent_directories(tmp_path: Path, directory: str) -> None:
+    path = tmp_path / directory / "junit.xml"
+    path.parent.mkdir()
+    _junit(path, [("ValueError", "alpha")])
+    record = squad.merge_failure_records([path])[0]
+    assert record["artifact"] == "junit.xml"
+    assert record["variant"] == "unknown"
+    assert record["variants"] == []
+    assert not record.get("variant_axes")
+    assert squad.parse_matrix_variant(str(path)) is None
 
 
 @pytest.mark.sentinel

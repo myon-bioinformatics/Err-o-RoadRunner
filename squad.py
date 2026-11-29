@@ -19,7 +19,7 @@ DEFAULT_SQUADS = (SQUAD_CODE, SQUAD_HISTORY)
 
 GITHUB_SEARCH_API = "https://api.github.com/search/issues"
 
-_PYTEST_VARIANT_RE = re.compile(r"junit-(py3\.\d+)", re.I)
+_PYTEST_VARIANT_RE = re.compile(r"junit-(py3\.(?:\d+|x(?![a-z0-9])))", re.I)
 _FLUTTER_CORE_VARIANT_RE = re.compile(r"junit-flutter-core-(\d+)", re.I)
 _FLUTTER_REFACTOR_VARIANT_RE = re.compile(r"junit-flutter-refactor", re.I)
 _PLAYWRIGHT_E2E_VARIANT_RE = re.compile(r"junit-playwright-e2e", re.I)
@@ -197,6 +197,25 @@ def variant_from_artifact(path: str) -> str:
         if variant:
             return variant
     return "unknown"
+
+
+def _artifact_label(path: Path) -> str:
+    """Keep flat artifact names or recover their nearest download directory.
+
+    Actions downloads commonly place a generic ``junit.xml`` beneath an
+    artifact directory such as ``junit-py3.15``. Only known artifact names
+    supply metadata; ordinary checkout and temporary directories do not.
+    """
+    name = path.name
+    if variant_from_artifact(name) != "unknown" or _variant_axes_from_artifact(name):
+        return name
+    for parent in path.parents:
+        candidate = parent.name
+        if not candidate.lower().startswith(("junit-", "test-report-")):
+            continue
+        if variant_from_artifact(candidate) != "unknown" or _variant_axes_from_artifact(candidate):
+            return candidate
+    return name
 
 
 def _local_tag(elem: ET.Element) -> str:
@@ -465,7 +484,7 @@ def parse_junit_failure_records(path: Path) -> list[dict[str, Any]]:
     except (OSError, ET.ParseError):
         return []
 
-    artifact = path.name
+    artifact = _artifact_label(path)
     variant = variant_from_artifact(artifact)
     records: list[dict[str, Any]] = []
 
@@ -563,7 +582,7 @@ def merge_failure_records(
     merged: dict[str, dict[str, Any]] = {}
     matrix_ctx = _matrix_context_from_paths(paths)
     for path in paths:
-        path_axes = _variant_axes_from_artifact(path.name) or {}
+        path_axes = _variant_axes_from_artifact(_artifact_label(path)) or {}
         for rec in parse_junit_failure_records(path):
             key = str(rec["test_id"])
             variant = rec.get("variant") or "unknown"
@@ -1883,12 +1902,13 @@ VARIANT_AXES_PARSERS.append(parse_junit_py_variant_axes)
 
 def parse_matrix_variant(path: str) -> dict[str, str] | None:
     """Parse CI matrix axes from ``test-report``, ``junit-py``, or ``junit-controlled`` artifacts."""
+    artifact = _artifact_label(Path(path))
     for parser in (
         parse_test_report_variant_axes,
         parse_junit_controlled_variant_axes,
         parse_junit_py_variant_axes,
     ):
-        axes = parser(path)
+        axes = parser(artifact)
         if axes:
             return axes
     return None
@@ -1897,7 +1917,7 @@ def parse_matrix_variant(path: str) -> dict[str, str] | None:
 def _matrix_context_from_paths(paths: Sequence[Path]) -> dict[str, Any]:
     axis_sets: dict[str, set[str]] = {"os": set(), "python": set(), "flavor": set()}
     for path in paths:
-        axes = _variant_axes_from_artifact(path.name)
+        axes = _variant_axes_from_artifact(_artifact_label(path))
         if not axes:
             continue
         for key, value in axes.items():

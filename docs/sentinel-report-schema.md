@@ -70,7 +70,7 @@ Built from a static rule table over triage lines. Deduped by `(kind, loc)`, sort
 | `line` | number | Optional failing line. |
 | `variants` | string[] | Python versions seen across artifacts (e.g. `py3.11` … `py3.15`). |
 | `variant_axes` | object | Optional. Distinct matrix axis values seen for this failure (`os`, `python`, `flavor` string lists). |
-| `artifact` | string | Representative source XML filename. |
+| `artifact` | string | Representative source artifact label: the XML filename, or a recognized artifact directory when the filename is generic. |
 | `language` | string \| null | Optional; from `LANGUAGE_DETECTORS` in `squad.py` (e.g. `python` for pytest JUnit). |
 | `assert_left` | string | Optional. Redacted left-hand pytest assert operand (max 80 chars). |
 | `assert_right` | string | Optional. Redacted right-hand operand or `None` / `not None` for `is` asserts. |
@@ -88,7 +88,7 @@ failures on different variants do not establish one matrix-invariant failure.
 | `failing` | number | Distinct matrix cells (parsed from artifact names) that contain at least one merged failure. |
 | `total` | number | Number of `--junit` artifacts in this escalation. |
 
-Axis parsing (`parse_matrix_variant` in `squad.py`) recognizes `test-report-<os>-py<ver>`, `junit-py<ver>`, and `junit-controlled-*` filenames.
+Axis parsing (`parse_matrix_variant` in `squad.py`) recognizes `test-report-<os>-py<ver>`, `junit-py<ver>`, and `junit-controlled-*` names. Recognized XML filenames take precedence; otherwise the nearest recognized artifact directory supplies the metadata, as in `junit-py3.15/junit.xml`. The latest lane keeps its symbolic `py3.x` label rather than guessing the interpreter version.
 
 ## `squads[]` / `hypotheses[]`
 
