@@ -2,23 +2,30 @@
 
 Stable schema id: **`sentinel-report/v1`**
 
-The `erroroadrunner sentinel` wrapper keeps a low-cost ring buffer while a command runs.
+The `erroroadrunner run` controller uses `sentinel.py` to keep a low-cost ring buffer while a command runs, then coordinates triage and squads when investigation is needed. The `sentinel` command alias produces the same report.
 
 **Stop / go (inverted logic):** wrapped exit `0` with no timeout, signal, or JUnit failure is a **stop** signal — triage and this JSON are **not** produced. Any other outcome is **go** — the read-only `triage.py` pipeline runs and an optional JSON document is written.
 
 Process exit codes: see **`docs/sentinel-exit-codes.md`** (`--exit-mode child` vs `signal`).
+
+`erroroadrunner squad --junit PATH` explicitly investigates saved evidence with
+the same report builder and formats. Its report is marked `mode: "evidence"`;
+there is no wrapped command or child exit status. The CLI returns `0` when
+analysis completes and `2` for invalid arguments or unverifiable input. Passing
+JUnit files remain valid evidence and produce no synthetic failure records or groups.
 
 ## Top-level fields
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `schema` | string | Always `sentinel-report/v1` for this revision. |
-| `mode` | string | `escalated` when the report is produced. |
+| `mode` | string | `escalated` for a wrapped command failure; `evidence` for an explicit `squad` investigation of saved JUnit. |
 | `escalation_reasons` | string[] | Machine tags, e.g. `non_zero_exit`, `timeout`, `signal:SIGTERM`, `junit_failure`. |
-| `command` | object | `argv`, shell-safe `reproduce_command`, optional `cwd`. |
+| `command` | object | `argv`, shell-safe `reproduce_command`, optional `cwd`. Evidence-only investigation has empty `argv` and `reproduce_command`; no test command was launched. |
 | `timing` | object | `elapsed_seconds`, `started_monotonic`. |
-| `outcome` | object | `exit_code` (normalized, `124` on timeout), `raw_exit_code`, `timed_out`, `signal` (child), `termination_signal` (sentinel kill), `junit_failure`. |
-| `capture` | object | Redacted `stdout_tail` and `stderr_tail` from ring buffers. |
+| `outcome` | object | `exit_code` (normalized, `124` on timeout), `raw_exit_code`, `timed_out`, `signal` (child), `termination_signal` (sentinel kill), `junit_failure`. Evidence-only reports have null `exit_code` and `raw_exit_code`; JUnit failures remain evidence. |
+| `capture` | object | Redacted `stdout_tail` and `stderr_tail` from ring buffers. Empty for an evidence-only investigation. |
+| `evidence` | object | Present in evidence mode; `junit_paths` lists the redacted source paths. |
 | `environment` | object | Redacted env summary (`variable_names`, `values_redacted`, …). |
 | `triage` | object | `found`, `not_found`, `hints` lists (same semantics as CLI triage lines). |
 | `locations` | object[] | Parsed file/line hints from FOUND lines. |
@@ -26,7 +33,7 @@ Process exit codes: see **`docs/sentinel-exit-codes.md`** (`--exit-mode child` v
 | `human_summary` | string | Markdown block suitable for logs or `GITHUB_STEP_SUMMARY`. |
 | `fix_candidates` | object[] | Optional. Suggested fixes (never executed). See below. |
 | `groups` | object | Optional. Aggregated normalized errors. See below. |
-| `records` | object[] | Optional. Per-testcase JUnit failure records (merged across `--junit` / `--corpus`). See below. |
+| `records` | object[] | Optional. Per-testcase JUnit failure records (merged across `--junit`; `--corpus` is history evidence only). See below. |
 | `squads` | object[] | Optional. Parallel squad results (`name`, `status`, `elapsed_ms`, `findings`, …). |
 | `hypotheses` | object[] | Optional. Merged hypotheses (`id`, `summary`, `confidence`, `explains`, `source_squads`). |
 | `matrix` | object | Optional. Summary of CI matrix coverage across `--junit` artifacts. See below. |
@@ -63,7 +70,7 @@ Built from a static rule table over triage lines. Deduped by `(kind, loc)`, sort
 | `line` | number | Optional failing line. |
 | `variants` | string[] | Python versions seen across artifacts (e.g. `py3.11` … `py3.15`). |
 | `variant_axes` | object | Optional. Distinct matrix axis values seen for this failure (`os`, `python`, `flavor` string lists). |
-| `artifact` | string | Representative source XML filename. |
+| `artifact` | string | Representative source artifact label: the XML filename, or a recognized artifact directory when the filename is generic. |
 | `language` | string \| null | Optional; from `LANGUAGE_DETECTORS` in `squad.py` (e.g. `python` for pytest JUnit). |
 | `assert_left` | string | Optional. Redacted left-hand pytest assert operand (max 80 chars). |
 | `assert_right` | string | Optional. Redacted right-hand operand or `None` / `not None` for `is` asserts. |
@@ -81,7 +88,7 @@ failures on different variants do not establish one matrix-invariant failure.
 | `failing` | number | Distinct matrix cells (parsed from artifact names) that contain at least one merged failure. |
 | `total` | number | Number of `--junit` artifacts in this escalation. |
 
-Axis parsing (`parse_matrix_variant` in `squad.py`) recognizes `test-report-<os>-py<ver>`, `junit-py<ver>`, and `junit-controlled-*` filenames.
+Axis parsing (`parse_matrix_variant` in `squad.py`) recognizes `test-report-<os>-py<ver>`, `junit-py<ver>`, and `junit-controlled-*` names. Recognized XML filenames take precedence; otherwise the nearest recognized artifact directory supplies the metadata, as in `junit-py3.15/junit.xml`. The latest lane keeps its symbolic `py3.x` label rather than guessing the interpreter version.
 
 ## `squads[]` / `hypotheses[]`
 
@@ -110,13 +117,13 @@ Each **normalized error** (inside `buckets[].errors`) includes:
 | `message` | string | Raw message excerpt. |
 | `source_line` | string | Primary FOUND line. |
 
-Detection uses **stdlib regex rules only** in `sentinel.py`; unknown types become `generic`.
+Report grouping uses **stdlib regex rules only** in `erroroadrunner.py`; unknown types become `generic`.
 
 CLI: `--group-by KEY[,KEY]` (`error_type`, `language`, `phase`, `signature`, `location`, `kind`; default `error_type`), `--sort {count,first_seen,name}`.
 
 ## Stdout formats (`--format`)
 
-Affects **stdout only** on escalation (or STOP for `short`). `--report-json` always writes the full schema above.
+Affects **stdout only** on escalation, explicit evidence investigation, or STOP for `short`. `--report-json` always writes the full schema above.
 
 | Format | Behavior |
 |--------|----------|
@@ -156,10 +163,10 @@ Inside `triage.found`, `triage.not_found`, and `triage.hints`, strings match the
 ## CLI
 
 ```bash
-uv run erroroadrunner sentinel --report-json /tmp/sentinel.json --print-triage --format short --group-by error_type,language -- \
+uv run erroroadrunner run --report-json /tmp/sentinel.json --print-triage --format short --group-by error_type,language -- \
   uv run pytest -q tests/test_example.py
 
-uv run erroroadrunner sentinel --timeout 600 --junit reports/junit.xml --summary -- \
+uv run erroroadrunner run --timeout 600 --junit reports/junit.xml --summary -- \
   make test
 ```
 

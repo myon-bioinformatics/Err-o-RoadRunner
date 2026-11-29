@@ -1872,13 +1872,50 @@ def _digest_members(source: str, max_bytes: int) -> Iterator[tuple[str, bytes | 
         raise FileNotFoundError(source)
 
 
-def _digest_parse_junit_xml(data: bytes) -> ET.Element:
+def parse_junit_document(data: bytes) -> ET.Element:
     if _JUNIT_UNSAFE_XML_RE.search(data):
         raise ValueError("DOCTYPE/ENTITY declarations are refused")
     try:
         return ET.fromstring(data)
     except ET.ParseError as exc:
         raise ValueError(f"invalid XML: {exc}") from exc
+
+
+def validate_junit_paths(paths: Sequence[str]) -> bool:
+    """Validate complete saved JUnit inputs and return whether they contain failures.
+
+    Both testcase failures/errors and suite-level collection errors are evidence.
+    Match local XML names just as the diagnostic parser does, including namespaced
+    JUnit. Scan every document completely so an early failure cannot hide an
+    unreadable, malformed, or oversized input later in the requested set.
+    """
+    if not paths:
+        raise ValueError("at least one JUnit input is required")
+    failed = False
+    for raw in paths:
+        read_report = Report()
+        text = safe_read_text(Path(raw), read_report)
+        if text is None:
+            raise ValueError(f"cannot read JUnit {raw}: {'; '.join(read_report.not_found)}")
+        # The shared reader tolerates truncation for text triage; saved XML must
+        # be complete even if a valid document happens to fit before the limit.
+        if any(line.startswith("input truncated (") for line in read_report.found):
+            raise ValueError(f"JUnit input exceeds {MAX_READ_BYTES} bytes: {raw}")
+        try:
+            root = parse_junit_document(text.encode("utf-8"))
+            if root.tag.split("}")[-1] not in ("testsuite", "testsuites"):
+                raise ValueError(f"unsupported root: {root.tag}")
+            for element in _bounded_xml_iter(root):
+                tag = element.tag.split("}")[-1]
+                if tag == "testcase":
+                    failed = any(child.tag.split("}")[-1] in ("failure", "error")
+                                 for child in element) or failed
+                elif tag == "testsuite":
+                    failed = any(child.tag.split("}")[-1] == "error"
+                                 for child in element) or failed
+        except ValueError as exc:
+            raise ValueError(f"invalid JUnit {raw}: {exc}") from exc
+    return failed
 
 
 def _digest_failure_detail(elem: ET.Element, testcase: ET.Element, width: int) -> str:
@@ -1894,7 +1931,7 @@ def _digest_failure_detail(elem: ET.Element, testcase: ET.Element, width: int) -
 def _digest_junit_summary(
     name: str, data: bytes, width: int, failures: list[str]
 ) -> str:
-    root = _digest_parse_junit_xml(data)
+    root = parse_junit_document(data)
     totals: collections.Counter[str] = collections.Counter()
     for case in root.iter("testcase"):
         totals["tests"] += 1
@@ -2168,9 +2205,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv and argv[0] == "digest":
         return run_digest(argv[1:])
     if argv and argv[0] == "sentinel":
-        from sentinel import run_sentinel
+        from erroroadrunner import run_command
 
-        return run_sentinel(argv[1:])
+        return run_command(argv[1:])
+    return run_triage(argv)
+
+
+def run_triage(argv: Sequence[str] | None = None) -> int:
+    """Analyze supplied evidence without dispatching monitoring or squads."""
     parser = build_parser()
     try:
         args = parser.parse_args(argv)

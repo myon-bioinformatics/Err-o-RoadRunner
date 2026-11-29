@@ -13,6 +13,7 @@ from unittest import mock
 
 import pytest
 
+import erroroadrunner
 import triage
 from errlib.project_version import (
     DISTRIBUTION_NAME,
@@ -50,11 +51,12 @@ def test_pyproject_name_is_err_o_roadrunner_distribution() -> None:
 def test_triage_version_matches_pyproject_in_checkout() -> None:
     expected = read_pyproject_version(PYPROJECT)
     assert expected is not None
-    assert triage.__version__ == expected
+    assert erroroadrunner.__version__ == triage.__version__ == expected
 
 
-def test_cli_version_flag_matches_pyproject_in_checkout() -> None:
-    proc = cli_args.run_cli(ROOT / "triage.py", "--version", cwd=ROOT)
+@pytest.mark.parametrize("entry", ["erroroadrunner.py", "triage.py"])
+def test_cli_version_flag_matches_pyproject_in_checkout(entry: str) -> None:
+    proc = cli_args.run_cli(ROOT / entry, "--version", cwd=ROOT)
     assert proc.returncode == 0
     expected = read_pyproject_version(PYPROJECT)
     assert expected is not None
@@ -78,7 +80,7 @@ def test_unknown_version_string_constant() -> None:
 # Covered: 249 cells exercised by test_version_resolution_matrix_cell.
 
 
-# Run triage from SANDBOX without the ambient err-o-roadrunner install (``python -c``, argv as before).
+# Run the integrated entry from SANDBOX without the ambient err-o-roadrunner install (``python -c``, argv as before).
 ISOLATED_RUNNER = [sys.executable, "-c", '''
 import importlib.util, runpy, sys
 from pathlib import Path
@@ -92,40 +94,40 @@ def _scrub_site_packages() -> None:
     ]
 
 
-def _run_as_script(sandbox: Path, triage_args: list[str]) -> None:
-    sys.argv = ["triage.py", *triage_args]
-    runpy.run_path(str(sandbox / "triage.py"), run_name="__main__")
+def _run_as_script(sandbox: Path, erroroadrunner_args: list[str]) -> None:
+    sys.argv = ["erroroadrunner.py", *erroroadrunner_args]
+    runpy.run_path(str(sandbox / "erroroadrunner.py"), run_name="__main__")
 
 
-def _run_as_module(sandbox: Path, triage_args: list[str]) -> None:
-    triage_path = sandbox / "triage.py"
-    spec = importlib.util.spec_from_file_location("triage", triage_path)
+def _run_as_module(sandbox: Path, erroroadrunner_args: list[str]) -> None:
+    erroroadrunner_path = sandbox / "erroroadrunner.py"
+    spec = importlib.util.spec_from_file_location("erroroadrunner", erroroadrunner_path)
     if spec is None or spec.loader is None:
-        raise RuntimeError("failed to load triage module spec")
+        raise RuntimeError("failed to load erroroadrunner module spec")
     module = importlib.util.module_from_spec(spec)
-    sys.modules["triage"] = module
+    sys.modules["erroroadrunner"] = module
     spec.loader.exec_module(module)
-    sys.argv = ["triage", *triage_args]
+    sys.argv = ["erroroadrunner", *erroroadrunner_args]
     raise SystemExit(module.main())
 
 
 def main(argv: list[str]) -> None:
     if len(argv) < 2:
-        raise SystemExit("usage: ISOLATED_RUNNER SANDBOX [--as-module] [triage argv...]")
+        raise SystemExit("usage: ISOLATED_RUNNER SANDBOX [--as-module] [erroroadrunner argv...]")
     sandbox = Path(argv[1]).resolve()
     rest = list(argv[2:])
     as_module = False
     if rest and rest[0] == "--as-module":
         as_module = True
         rest = rest[1:]
-    triage_args = rest or ["--version"]
+    erroroadrunner_args = rest or ["--version"]
     _scrub_site_packages()
     if str(sandbox) not in sys.path:
         sys.path.insert(0, str(sandbox))
     if as_module:
-        _run_as_module(sandbox, triage_args)
+        _run_as_module(sandbox, erroroadrunner_args)
     else:
-        _run_as_script(sandbox, triage_args)
+        _run_as_script(sandbox, erroroadrunner_args)
 
 
 main(sys.argv)
@@ -137,9 +139,9 @@ WHEEL_BUILD_PREFIX = (
 )
 WHEEL_BUILD_SUFFIX = (
     "\n[project.scripts]\n"
-    'erroroadrunner = "triage:main"\n'
+    'erroroadrunner = "erroroadrunner:main"\n'
     "\n[tool.hatch.build.targets.wheel]\n"
-    'only-include = ["triage.py", "errlib"]\n'
+    'only-include = ["erroroadrunner.py", "triage.py", "sentinel.py", "squad.py", "errlib"]\n'
 )
 CHECKOUT_VERSION = "7.7.7"
 META_VERSION = "1.2.3"
@@ -388,8 +390,9 @@ def wheel_pyproject_version(metadata_state: str) -> str:
 
 
 def copy_runtime_modules(sandbox: Path) -> None:
-    """Copy triage.py and the errlib package into ``sandbox`` (no caches)."""
-    shutil.copy2(ROOT / "triage.py", sandbox / "triage.py")
+    """Copy the runtime modules and errlib package into ``sandbox`` (no caches)."""
+    for name in ("erroroadrunner.py", "triage.py", "sentinel.py", "squad.py"):
+        shutil.copy2(ROOT / name, sandbox / name)
     shutil.copytree(
         ROOT / "errlib",
         sandbox / "errlib",
@@ -448,6 +451,22 @@ def build_wheel(sandbox: Path, wheel_dir: Path) -> Path:
     return wheels[0]
 
 
+def install_wheel_console(prefix: Path, wheel: Path) -> tuple[Path, dict[str, str]]:
+    installed = cli_args.run_command(
+        cli_args.Command(("uv", "pip", "install", "--python", sys.executable, "-q",
+                          "--no-deps", "--no-index", "--prefix", str(prefix), str(wheel)))
+    )
+    assert installed.returncode == 0, installed.stderr
+    console = next(prefix.rglob("erroroadrunner"), None)
+    if console is None:
+        raise RuntimeError("erroroadrunner console script not found after wheel install")
+    site = prefix / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    local_site = prefix / "local" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "dist-packages"
+    paths = [str(p) for p in (site, local_site) if p.is_dir()]
+    # The installed wheel only; the caller's PYTHONPATH is dropped.
+    return console, {"PYTHONPATH": os.pathsep.join(paths)}
+
+
 def run_version_cli(
     *,
     sandbox: Path,
@@ -465,25 +484,32 @@ def run_version_cli(
         cmd = [*ISOLATED_RUNNER, str(sandbox), "--version"]
         cwd = sandbox.parent
     elif run_mode == "wheel_console":
-        prefix = sandbox / "prefix"
         assert wheel is not None
-        installed = cli_args.run_command(
-            cli_args.Command(("uv", "pip", "install", "--python", sys.executable, "-q",
-                              "--no-deps", "--no-index", "--prefix", str(prefix), str(wheel)))
-        )
-        assert installed.returncode == 0, installed.stderr
-        console = next(prefix.rglob("erroroadrunner"), None)
-        if console is None:
-            raise RuntimeError("erroroadrunner console script not found after wheel install")
+        console, env = install_wheel_console(sandbox / "prefix", wheel)
         cmd = [str(console), "--version"]
         cwd = sandbox
-        site = prefix / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
-        local_site = prefix / "local" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "dist-packages"
-        paths = [str(p) for p in (site, local_site) if p.is_dir()]
-        env = {"PYTHONPATH": os.pathsep.join(paths)}  # the installed wheel only; the caller's PYTHONPATH is dropped
     else:
         raise ValueError(run_mode)
     return cli_args.run_command(cli_args.Command(cmd), cwd=cwd, env=cli_args.build_env(env))
+
+
+def test_installed_wheel_runs_and_triages_from_other_cwd(tmp_path: Path) -> None:
+    wheel = build_wheel(ROOT, tmp_path / "wheels")
+    console, env = install_wheel_console(tmp_path / "prefix", wheel)
+    env = cli_args.build_env(env)
+    child = cli_args.run_command(
+        cli_args.Command((str(console), "run", "--print-triage", "--squads", "none", "--",
+                          sys.executable, "-c", 'raise ValueError("wheel failure")')),
+        cwd=tmp_path, env=env,
+    )
+    assert child.returncode == 1, child.stderr
+    assert "python exception type: ValueError" in child.stdout
+    report = cli_args.run_command(
+        cli_args.Command((str(console), "triage", "ValueError:", "wheel", "failure")),
+        cwd=tmp_path, env=env,
+    )
+    assert report.returncode == 0, report.stderr
+    assert "possible Python exception" in report.stdout
 
 
 def matrix_totals() -> tuple[int, int, int]:
@@ -787,4 +813,4 @@ def test_mutation_guard_unknown_when_no_version_sources(
 def test_repo_checkout_version_matches_pyproject() -> None:
     expected = read_pyproject_version(ROOT / "pyproject.toml")
     assert expected is not None
-    assert triage.__version__ == expected
+    assert erroroadrunner.__version__ == triage.__version__ == expected

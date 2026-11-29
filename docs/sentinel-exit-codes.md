@@ -1,13 +1,13 @@
 # Sentinel exit codes
 
-Sentinel uses **inverted control flow** relative to “fail if non-zero”:
+`erroroadrunner run` uses sentinel monitoring and **inverted control flow** relative to “fail if non-zero”:
 
 | Wrapped outcome | Sentinel signal | Classifier / report |
 |-----------------|-----------------|---------------------|
 | Exit `0`, no timeout/signal, no JUnit failure | **stop** | Not run |
 | Anything else (non-zero exit, timeout, signal, JUnit failure/error, wrapper error) | **go** | Full triage + optional JSON |
 
-## `--exit-mode` (how the sentinel process itself exits)
+## `--exit-mode` (how the `run` command exits)
 
 ### `child` (default, CI-safe)
 
@@ -19,7 +19,7 @@ Returns the **wrapped command’s exit code**, with these normalizations:
 | Command not found | `127` |
 | Command not executable | `126` |
 
-Escalation and reports do not change this code. If escalation code crashes, the wrapped code is still returned.
+Escalation and reports do not change this code. If escalation code crashes, the wrapped code is still returned. The `sentinel` alias and legacy `sentinel.py` entry use the same controller and exit policy.
 
 ### `signal` (agent / orchestrator hook)
 
@@ -36,10 +36,10 @@ Wrapper CLI misuse (missing command, bad flags) still returns `2` in both modes.
 
 ```bash
 # CI: preserve pytest/make exit codes
-erroroadrunner sentinel -- pytest -q
+erroroadrunner run -- pytest -q
 
-# Agent: branch on 0 vs 1 from sentinel itself
-erroroadrunner sentinel --exit-mode signal --report-json /tmp/report.json -- make test
+# Agent: branch on 0 vs 1 from the investigation controller
+erroroadrunner run --exit-mode signal --report-json /tmp/report.json -- make test
 if [ $? -eq 1 ]; then
   agent-read /tmp/report.json
 fi

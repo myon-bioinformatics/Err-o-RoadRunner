@@ -1,6 +1,21 @@
 # Sentinel error squads
 
-On the **go** path of `erroroadrunner sentinel` (escalation on failure), JUnit failures are broken down into machine-readable **records**, and parallel **squads** gather extra clues. No network is used by default.
+On the **go** path of `erroroadrunner run` (escalation on failure), JUnit failures are broken down into machine-readable **records**, and parallel **squads** gather extra clues. No network is used by default.
+
+For saved CI evidence, the same controller is available without a wrapped
+command:
+
+```bash
+erroroadrunner squad --junit reports/junit.xml --offline \
+  --format short --report-json reports/investigation.json
+```
+
+At least one `--junit` is required and can be repeated for matrix variants.
+The report is printed by default; `--report-json` and `--summary` also work.
+This command returns `0` after completed analysis, even for failing tests, and
+`2` for invalid arguments or unverifiable JUnit input. The report uses
+`mode: "evidence"` and empty command fields. It does not rerun the failed test.
+The `run` command keeps its original child/signal exit policy.
 
 ## Purpose
 
@@ -97,4 +112,4 @@ Optional fields in `docs/sentinel-report-schema.md`:
 - **porcelain**: `squad` lines — columns are `squad`, name, `status`, elapsed ms, findings count (tab-separated).
 - **table**: a column per squad name to the right of the group table (each `status` on the TOTAL row).
 
-The implementation is in `squad.py` (standard library only) and is called from `sentinel.py` on go.
+The investigation implementation is in `squad.py` (standard library only). `erroroadrunner.py` calls it on the `run` failure path or for an explicit `squad` investigation; `sentinel.py` owns command monitoring only.
