@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites id="" name="" tests="13" failures="1" skipped="0" errors="0" time="6.190522"><testsuite name="node-unit.spec.ts" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;" tests="3" failures="1" skipped="0" time="2.738" errors="0"><testcase name="platform fixture state machines and Node runtime contract" classname="node-unit.spec.ts" time="1.317"><system-out>
+
+[[ATTACHMENT|../browserless-node/node-unit-platform-fixture-f7032-s-and-Node-runtime-contract/error-context.md]]
+
+</system-out>
+<failure message="" type="expect.toBe">
+  node-unit.spec.ts:14:7 › platform fixture state machines and Node runtime contract ───────────────
+
+    Error: 
+    ✔ workspace selects Node 26 and this test uses a supported runtime (2.023204ms)
+    ✖ notification and location queries do not request location coordinates (1035.993446ms)
+    ✔ permission probe records each change with a new generation (1.681665ms)
+    ✔ unsupported and broken permission APIs are distinct (3.294322ms)
+    ✔ unknown permission values are never copied into evidence (1.255531ms)
+    ✔ fetch recovery cannot reuse the previous completed generation (1.458429ms)
+    ✔ upload supports selection, rejection and reset without reading contents (1.176895ms)
+    ℹ tests 7
+    ℹ suites 0
+    ℹ pass 6
+    ℹ fail 1
+    ℹ cancelled 0
+    ℹ skipped 0
+    ℹ todo 0
+    ℹ duration_ms 1121.518234
+
+    ✖ failing tests:
+
+    test at tests/node-unit/page_inspect_scenario_fixture.test.mjs:34:1
+    ✖ notification and location queries do not request location coordinates (1035.993446ms)
+      Error: Script execution timed out after 1000ms
+          at Script.runInContext (node:vm:150:12)
+          at Script.runInNewContext (node:vm:155:17)
+          at Object.runInNewContext (node:vm:311:38)
+          at fixture (file://&lt;runner-work&gt;/tests/node-unit/page_inspect_scenario_fixture.test.mjs:25:6)
+          at TestContext.&lt;anonymous&gt; (file://&lt;runner-work&gt;/tests/node-unit/page_inspect_scenario_fixture.test.mjs:35:13)
+          at Test.runInAsyncScope (node:async_hooks:226:14)
+          at Test.run (node:internal/test_runner/test:1402:25)
+          at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+          at Test.postRun (node:internal/test_runner/test:1542:19)
+          at Test.run (node:internal/test_runner/test:1467:12) {
+        code: 'ERR_SCRIPT_EXECUTION_TIMEOUT'
+      }
+
+
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+        at test at tests/node-unit/page_inspect_scenario_fixture.test.mjs:34:1
+        at &lt;runner-work&gt;/tests/browserless/node-unit.spec.ts:21:76
+
+    Error Context: ../../test-results/browserless-node/node-unit-platform-fixture-f7032-s-and-Node-runtime-contract/error-context.md
+
+</failure>
+</testcase></testsuite></testsuites>

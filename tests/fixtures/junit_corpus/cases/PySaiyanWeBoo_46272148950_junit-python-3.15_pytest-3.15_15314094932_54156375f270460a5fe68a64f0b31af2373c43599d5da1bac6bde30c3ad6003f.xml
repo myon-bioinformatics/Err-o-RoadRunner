@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="6526" time="141.406" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.003"><failure message="AssertionError: ['main', 'main', 'main', 'main', '105f14c58285757b8e70d849a15c8ecbe4108261', 'main', ...]&#10;assert {'105f14c5828...8261', 'main'} == {'main'}&#10;  &#10;  Extra items in the left set:&#10;  '105f14c58285757b8e70d849a15c8ecbe4108261'&#10;  &#10;  Full diff:&#10;    {&#10;  +     '105f14c58285757b8e70d849a15c8ecbe4108261',&#10;        'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        parent_workflow_pin = "main"  # 🔁 own sources follow main
+        pins = []
+        for path in sorted((ROOT / ".github/workflows").glob("*")):
+            if path.suffix not in (".yml", ".yaml"):
+                continue
+            text = path.read_text(encoding="utf-8")
+            # Capture mutable and shortened references too, rather than ignoring them.
+            pins.extend(re.findall(r"uses:\s*['\"]?" + re.escape(PARENT) + r"/[^\s@'\"]+@([^\s'\"]+)", text))
+            lines = text.splitlines()
+            for i, line in enumerate(lines):
+                if re.fullmatch(r"\s+repository:\s*['\"]?" + re.escape(PARENT) + r"['\"]?\s*", line):
+                    refs = [re.fullmatch(r"\s+ref:\s*['\"]?([^\s'\"]+)['\"]?\s*", item) for item in lines[i + 1:i + 12]]
+                    if not any(re.fullmatch(r"\s+path:\s*['\"]?\.vendor-sync-tools['\"]?\s*", item) for item in lines[i + 1:i + 12]):
+                        pins.append(next((m.group(1) for m in refs if m), None))
+        assert pins, "shared parent references must remain observable"
+&gt;       assert set(pins) == {parent_workflow_pin}, pins
+E       AssertionError: ['main', 'main', 'main', 'main', '105f14c58285757b8e70d849a15c8ecbe4108261', 'main', ...]
+E       assert {'105f14c5828...8261', 'main'} == {'main'}
+E         
+E         Extra items in the left set:
+E         '105f14c58285757b8e70d849a15c8ecbe4108261'
+E         
+E         Full diff:
+E           {
+E         +     '105f14c58285757b8e70d849a15c8ecbe4108261',
+E               'main',
+E           }
+
+tests/test_tooling.py:528: AssertionError</failure></testcase></testsuite></testsuites>

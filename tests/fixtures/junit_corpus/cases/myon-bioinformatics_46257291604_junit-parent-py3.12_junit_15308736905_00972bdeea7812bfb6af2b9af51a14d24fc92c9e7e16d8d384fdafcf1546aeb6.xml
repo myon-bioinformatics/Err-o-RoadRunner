@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="48" tests="2973" time="108.402" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_audit_pages.PublicationTests" name="test_fleet_section_is_published_with_the_snapshot_and_never_blocks_it" time="0.581"><failure message="ValueError: site has home, tools, items, words, door and foot">self = &lt;test_audit_pages.PublicationTests testMethod=test_fleet_section_is_published_with_the_snapshot_and_never_blocks_it&gt;
+
+    def test_fleet_section_is_published_with_the_snapshot_and_never_blocks_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'dist'
+            seen = []
+            report = {'schema': 'vendor-fleet-report/1', 'status': 'unavailable', 'error': 'OSError'}
+            with patch.object(build, 'public_repositories', return_value=['Demo']), patch.object(ci, 'audit', return_value=snapshot()):
+&gt;               build.build(out, fleet=lambda names, before: seen.append((names, before)) or report)
+
+tests/test_audit_pages.py:248: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:473: in build
+    write_workspace(workspace_snapshot, evidence, history, stage, source_root, previous=before,
+scripts/unified_operations.py:1553: in write_workspace
+    (Path(stage) / 'index.html').write_text(dashboard_page(ui, data, head=head), encoding='utf-8')
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1538: in dashboard_page
+    return site_chrome(ui, page)                # 🧰 the views' names are ☰'s and 🏠's list; the site's other pages are the header's and 🚪's
+           ^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1510: in site_chrome
+    return ui.add_site_chrome(page, [{'label': ' '.join(label[::2]), 'href': href} for label, href in places], title='AUDIT',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...(){return current}};\n}\n\nbindViews();\n&lt;/script&gt;&lt;script type="module" src="pswb-scroll.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+links = [{'label': '🏠 継続監査', 'href': './index.html'}, {'label': '📄 レポート', 'href': './report.html'}, {'label': '🗃️ フォーマットラボ', '...l'}, {'label': '🗜️ 圧縮', 'href': './compaction.html'}, {'label': '📏 ベンチ', 'href': './nano-environment-benchmarks.html'}]
+title = 'AUDIT'
+site = {'door': [{'emoji': '🏠', 'label': '継続監査', 'href': './index.html'}, {'emoji': '📄', 'label': 'レポート', 'href': './report.h...mpaction.html'}, {'emoji': '📏', 'label': 'ベンチ', 'href': './nano-environment-benchmarks.html'}], 'here': './index.html'}
+views = None, _back_nav = False, _test_id = None
+
+    def add_site_chrome(page: str, links: Any, *, title: str = "GUIDE", site: Any = None, views: dict[str, str] | None = None,
+                        _back_nav: bool = False, _test_id: str | None = None) -&gt; str:
+        """🧰 The header, side and foot every page of a site carries, on a built page (one that has them keeps them). ``links`` are the
+        places it leads to (``[{"label": "🏠 ポートフォリオ", "href": …}, …]``, 1 to 8, each label an emoji and words): the first is 🏠.
+    
+        Header: the chrome (``chrome_html``) — 📟 a board named ``title`` that says what the page is (its ``&lt;meta name="description"&gt;``,
+        else the muted line under its heading, else a line any page can carry: its title and where 🚪 🏠 lead) and where the links lead,
+        🫧 the round face that follows the pointer, 🏠, the other links by their emoji, ⭐ ⚙️. Side: ☰ the page's own sections, ⋯.
+        Foot: the door (``door_html(foot=True)``) — 🚪 the links and 📌 this page as a pull-down, 📦 the page's size. ⭐ and 🌐 are kept
+        under the chrome's default id, so every page of one origin shares them, as 🎨 (⚙️'s colors, bindTheme's choice) is. A page whose
+        CSP lists its scripts or styles gets the parts' hashes listed (``add_part``).
+    
+        🌐 Every word these parts put on the page follows ⚙️'s language: the chrome's own, 🫧's, the foot's, a link named by a catalogue
+        word (the way back's ポートフォリオ and GitHub リポジトリ, found by its words) and the stand-in line of a page that says nothing of
+        itself; the page's own words stay as they are. The page's ``&lt;html lang&gt;`` says the language of its own words (``page_language``),
+        and the chrome starts in it. Colors a page does not carry yet (the token-only themes, github-like) come with the chrome.
+    
+        What the page declares for the header (``chrome_rows_script``) is placed (``chrome_hosting``), and ``views``, a screen's panels
+        (name → document), bring theirs while they show. ``site`` is what a site of its own says instead (all optional, data only):
+        ``home`` (🏠's href, or false: none; default the first link), ``tools`` (the header's emoji, ``_chrome_tools``), ``items`` (the
+        board's lines after the page's own; default the links), ``words`` (its names in 🌐's languages), ``door`` (🚪's pages, each
+        ``{emoji, label, href}``; default the links and 📌 this page) and ``foot`` (links after the pull-down, as ``door_html``'s)."""
+        if '&lt;div class="ui-door-foot"&gt;' in page:
+            return page
+        site = {} if site is None else site
+        if not isinstance(site, dict) or set(site) - {"home", "tools", "items", "words", "door", "foot"}:
+&gt;           raise ValueError("site has home, tools, items, words, door and foot")
+E           ValueError: site has home, tools, items, words, door and foot
+
+.venv/lib/python3.12/site-packages/pysaiyanweboo.py:2361: ValueError</failure></testcase><testcase classname="tests.test_audit_pages.PublicationTests" name="test_success_builds_relocatable_ui_report_data_and_history" time="0.391"><failure message="ValueError: site has home, tools, items, words, door and foot">self = &lt;test_audit_pages.PublicationTests testMethod=test_success_builds_relocatable_ui_report_data_and_history&gt;
+
+    def test_success_builds_relocatable_ui_report_data_and_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/'dist'
+            manifest=Path(tmp)/'pages-links.json'
+            manifest.write_text('{"sites":[{"base_url":"https://example.github.io/Demo/"}]}', encoding='utf-8')
+            with patch.object(build,'public_repositories',return_value=['Demo']),patch.object(ci,'audit',return_value=snapshot()) as audit:
+&gt;               build.build(out, pages_links_manifest=manifest)
+
+tests/test_audit_pages.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:473: in build
+    write_workspace(workspace_snapshot, evidence, history, stage, source_root, previous=before,
+scripts/unified_operations.py:1553: in write_workspace
+    (Path(stage) / 'index.html').write_text(dashboard_page(ui, data, head=head), encoding='utf-8')
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1538: in dashboard_page
+    return site_chrome(ui, page)                # 🧰 the views' names are ☰'s and 🏠's list; the site's other pages are the header's and 🚪's
+           ^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1510: in site_chrome
+    return ui.add_site_chrome(page, [{'label': ' '.join(label[::2]), 'href': href} for label, href in places], title='AUDIT',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...(){return current}};\n}\n\nbindViews();\n&lt;/script&gt;&lt;script type="module" src="pswb-scroll.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+links = [{'label': '🏠 継続監査', 'href': './index.html'}, {'label': '📄 レポート', 'href': './report.html'}, {'label': '🗃️ フォーマットラボ', '...l'}, {'label': '🗜️ 圧縮', 'href': './compaction.html'}, {'label': '📏 ベンチ', 'href': './nano-environment-benchmarks.html'}]
+title = 'AUDIT'
+site = {'door': [{'emoji': '🏠', 'label': '継続監査', 'href': './index.html'}, {'emoji': '📄', 'label': 'レポート', 'href': './report.h...mpaction.html'}, {'emoji': '📏', 'label': 'ベンチ', 'href': './nano-environment-benchmarks.html'}], 'here': './index.html'}
+views = None, _back_nav = False, _test_id = None
+
+    def add_site_chrome(page: str, links: Any, *, title: str = "GUIDE", site: Any = None, views: dict[str, str] | None = None,
+                        _back_nav: bool = False, _test_id: str | None = None) -&gt; str:
+        """🧰 The header, side and foot every page of a site carries, on a built page (one that has them keeps them). ``links`` are the
+        places it leads to (``[{"label": "🏠 ポートフォリオ", "href": …}, …]``, 1 to 8, each label an emoji and words): the first is 🏠.
+    
+        Header: the chrome (``chrome_html``) — 📟 a board named ``title`` that says what the page is (its ``&lt;meta name="description"&gt;``,
+        else the muted line under its heading, else a line any page can carry: its title and where 🚪 🏠 lead) and where the links lead,
+        🫧 the round face that follows the pointer, 🏠, the other links by their emoji, ⭐ ⚙️. Side: ☰ the page's own sections, ⋯.
+        Foot: the door (``door_html(foot=True)``) — 🚪 the links and 📌 this page as a pull-down, 📦 the page's size. ⭐ and 🌐 are kept
+        under the chrome's default id, so every page of one origin shares them, as 🎨 (⚙️'s colors, bindTheme's choice) is. A page whose
+        CSP lists its scripts or styles gets the parts' hashes listed (``add_part``).
+    
+        🌐 Every word these parts put on the page follows ⚙️'s language: the chrome's own, 🫧's, the foot's, a link named by a catalogue
+        word (the way back's ポートフォリオ and GitHub リポジトリ, found by its words) and the stand-in line of a page that says nothing of
+        itself; the page's own words stay as they are. The page's ``&lt;html lang&gt;`` says the language of its own words (``page_language``),
+        and the chrome starts in it. Colors a page does not carry yet (the token-only themes, github-like) come with the chrome.
+    
+        What the page declares for the header (``chrome_rows_script``) is placed (``chrome_hosting``), and ``views``, a screen's panels
+        (name → document), bring theirs while they show. ``site`` is what a site of its own says instead (all optional, data only):
+        ``home`` (🏠's href, or false: none; default the first link), ``tools`` (the header's emoji, ``_chrome_tools``), ``items`` (the
+        board's lines after the page's own; default the links), ``words`` (its names in 🌐's languages), ``door`` (🚪's pages, each
+        ``{emoji, label, href}``; default the links and 📌 this page) and ``foot`` (links after the pull-down, as ``door_html``'s)."""
+        if '&lt;div class="ui-door-foot"&gt;' in page:
+            return page
+        site = {} if site is None else site
+        if not isinstance(site, dict) or set(site) - {"home", "tools", "items", "words", "door", "foot"}:
+&gt;           raise ValueError("site has home, tools, items, words, door and foot")
+E           ValueError: site has home, tools, items, words, door and foot
+
+.venv/lib/python3.12/site-packages/pysaiyanweboo.py:2361: ValueError</failure></testcase><testcase classname="tests.test_audit_pages.GithubEvidencePagesTests" name="test_pages_and_source_archive_include_evidence" time="0.059"><failure message="ValueError: site has home, tools, items, words, door and foot">self = &lt;test_audit_pages.GithubEvidencePagesTests testMethod=test_pages_and_source_archive_include_evidence&gt;
+
+    def test_pages_and_source_archive_include_evidence(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)/'dist'
+            with patch.object(build,'public_repositories',return_value=['Demo']), patch.object(ci,'audit',return_value=snapshot()), patch.object(ci,'integration_status',return_value={'repository':'Demo','ci':'UNKNOWN'}):
+&gt;               build.build(out)
+
+tests/test_audit_pages.py:478: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:473: in build
+    write_workspace(workspace_snapshot, evidence, history, stage, source_root, previous=before,
+scripts/unified_operations.py:1553: in write_workspace
+    (Path(stage) / 'index.html').write_text(dashboard_page(ui, data, head=head), encoding='utf-8')
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1538: in dashboard_page
+    return site_chrome(ui, page)                # 🧰 the views' names are ☰'s and 🏠's list; the site's other pages are the header's and 🚪's
+           ^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1510: in site_chrome
+    return ui.add_site_chrome(page, [{'label': ' '.join(label[::2]), 'href': href} for label, href in places], title='AUDIT',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...(){return current}};\n}\n\nbindViews();\n&lt;/script&gt;&lt;script type="module" src="pswb-scroll.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+links = [{'label': '🏠 継続監査', 'href': './index.html'}, {'label': '📄 レポート', 'href': './report.html'}, {'label': '🗃️ フォーマットラボ', '...l'}, {'label': '🗜️ 圧縮', 'href': './compaction.html'}, {'label': '📏 ベンチ', 'href': './nano-environment-benchmarks.html'}]
+title = 'AUDIT'
+site = {'door': [{'emoji': '🏠', 'label': '継続監査', 'href': './index.html'}, {'emoji': '📄', 'label': 'レポート', 'href': './report.h...mpaction.html'}, {'emoji': '📏', 'label': 'ベンチ', 'href': './nano-environment-benchmarks.html'}], 'here': './index.html'}
+views = None, _back_nav = False, _test_id = None
+
+    def add_site_chrome(page: str, links: Any, *, title: str = "GUIDE", site: Any = None, views: dict[str, str] | None = None,
+                        _back_nav: bool = False, _test_id: str | None = None) -&gt; str:
+        """🧰 The header, side and foot every page of a site carries, on a built page (one that has them keeps them). ``links`` are the
+        places it leads to (``[{"label": "🏠 ポートフォリオ", "href": …}, …]``, 1 to 8, each label an emoji and words): the first is 🏠.
+    
+        Header: the chrome (``chrome_html``) — 📟 a board named ``title`` that says what the page is (its ``&lt;meta name="description"&gt;``,
+        else the muted line under its heading, else a line any page can carry: its title and where 🚪 🏠 lead) and where the links lead,
+        🫧 the round face that follows the pointer, 🏠, the other links by their emoji, ⭐ ⚙️. Side: ☰ the page's own sections, ⋯.
+        Foot: the door (``door_html(foot=True)``) — 🚪 the links and 📌 this page as a pull-down, 📦 the page's size. ⭐ and 🌐 are kept
+        under the chrome's default id, so every page of one origin shares them, as 🎨 (⚙️'s colors, bindTheme's choice) is. A page whose
+        CSP lists its scripts or styles gets the parts' hashes listed (``add_part``).
+    
+        🌐 Every word these parts put on the page follows ⚙️'s language: the chrome's own, 🫧's, the foot's, a link named by a catalogue
+        word (the way back's ポートフォリオ and GitHub リポジトリ, found by its words) and the stand-in line of a page that says nothing of
+        itself; the page's own words stay as they are. The page's ``&lt;html lang&gt;`` says the language of its own words (``page_language``),
+        and the chrome starts in it. Colors a page does not carry yet (the token-only themes, github-like) come with the chrome.
+    
+        What the page declares for the header (``chrome_rows_script``) is placed (``chrome_hosting``), and ``views``, a screen's panels
+        (name → document), bring theirs while they show. ``site`` is what a site of its own says instead (all optional, data only):
+        ``home`` (🏠's href, or false: none; default the first link), ``tools`` (the header's emoji, ``_chrome_tools``), ``items`` (the
+        board's lines after the page's own; default the links), ``words`` (its names in 🌐's languages), ``door`` (🚪's pages, each
+        ``{emoji, label, href}``; default the links and 📌 this page) and ``foot`` (links after the pull-down, as ``door_html``'s)."""
+        if '&lt;div class="ui-door-foot"&gt;' in page:
+            return page
+        site = {} if site is None else site
+        if not isinstance(site, dict) or set(site) - {"home", "tools", "items", "words", "door", "foot"}:
+&gt;           raise ValueError("site has home, tools, items, words, door and foot")
+E           ValueError: site has home, tools, items, words, door and foot
+
+.venv/lib/python3.12/site-packages/pysaiyanweboo.py:2361: ValueError</failure></testcase><testcase classname="tests.test_unified_operations.UnifiedOperationsTests" name="test_script_injection_is_escaped" time="0.023"><failure message="ValueError: site has home, tools, items, words, door and foot">self = &lt;test_unified_operations.UnifiedOperationsTests testMethod=test_script_injection_is_escaped&gt;
+
+    def test_script_injection_is_escaped(self):
+        snap,ev=self.values();ev['records'][1]['title']='&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;'
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);ui=root/'site/ui';ui.mkdir(parents=True);stage=root/'out';stage.mkdir()
+            (ui/'research-audit.json').write_text(json.dumps({'note': '&lt;/script&gt;&lt;script&gt;alert(2)&lt;/script&gt;', 'sources': {}, 'cases': []}))
+            (ui/'operations-data.json').write_text('[]')
+&gt;           write_workspace(snap,ev,{'weeks':[]},stage,root,ui=pswb)
+
+tests/test_unified_operations.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/unified_operations.py:1553: in write_workspace
+    (Path(stage) / 'index.html').write_text(dashboard_page(ui, data, head=head), encoding='utf-8')
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1538: in dashboard_page
+    return site_chrome(ui, page)                # 🧰 the views' names are ☰'s and 🏠's list; the site's other pages are the header's and 🚪's
+           ^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1510: in site_chrome
+    return ui.add_site_chrome(page, [{'label': ' '.join(label[::2]), 'href': href} for label, href in places], title='AUDIT',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...(){return current}};\n}\n\nbindViews();\n&lt;/script&gt;&lt;script type="module" src="pswb-scroll.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+links = [{'label': '🏠 継続監査', 'href': './index.html'}, {'label': '📄 レポート', 'href': './report.html'}, {'label': '🗃️ フォーマットラボ', '...l'}, {'label': '🗜️ 圧縮', 'href': './compaction.html'}, {'label': '📏 ベンチ', 'href': './nano-environment-benchmarks.html'}]
+title = 'AUDIT'
+site = {'door': [{'emoji': '🏠', 'label': '継続監査', 'href': './index.html'}, {'emoji': '📄', 'label': 'レポート', 'href': './report.h...mpaction.html'}, {'emoji': '📏', 'label': 'ベンチ', 'href': './nano-environment-benchmarks.html'}], 'here': './index.html'}
+views = None, _back_nav = False, _test_id = None
+
+    def add_site_chrome(page: str, links: Any, *, title: str = "GUIDE", site: Any = None, views: dict[str, str] | None = None,
+                        _back_nav: bool = False, _test_id: str | None = None) -&gt; str:
+        """🧰 The header, side and foot every page of a site carries, on a built page (one that has them keeps them). ``links`` are the
+        places it leads to (``[{"label": "🏠 ポートフォリオ", "href": …}, …]``, 1 to 8, each label an emoji and words): the first is 🏠.
+    
+        Header: the chrome (``chrome_html``) — 📟 a board named ``title`` that says what the page is (its ``&lt;meta name="description"&gt;``,
+        else the muted line under its heading, else a line any page can carry: its title and where 🚪 🏠 lead) and where the links lead,
+        🫧 the round face that follows the pointer, 🏠, the other links by their emoji, ⭐ ⚙️. Side: ☰ the page's own sections, ⋯.
+        Foot: the door (``door_html(foot=True)``) — 🚪 the links and 📌 this page as a pull-down, 📦 the page's size. ⭐ and 🌐 are kept
+        under the chrome's default id, so every page of one origin shares them, as 🎨 (⚙️'s colors, bindTheme's choice) is. A page whose
+        CSP lists its scripts or styles gets the parts' hashes listed (``add_part``).
+    
+        🌐 Every word these parts put on the page follows ⚙️'s language: the chrome's own, 🫧's, the foot's, a link named by a catalogue
+        word (the way back's ポートフォリオ and GitHub リポジトリ, found by its words) and the stand-in line of a page that says nothing of
+        itself; the page's own words stay as they are. The page's ``&lt;html lang&gt;`` says the language of its own words (``page_language``),
+        and the chrome starts in it. Colors a page does not carry yet (the token-only themes, github-like) come with the chrome.
+    
+        What the page declares for the header (``chrome_rows_script``) is placed (``chrome_hosting``), and ``views``, a screen's panels
+        (name → document), bring theirs while they show. ``site`` is what a site of its own says instead (all optional, data only):
+        ``home`` (🏠's href, or false: none; default the first link), ``tools`` (the header's emoji, ``_chrome_tools``), ``items`` (the
+        board's lines after the page's own; default the links), ``words`` (its names in 🌐's languages), ``door`` (🚪's pages, each
+        ``{emoji, label, href}``; default the links and 📌 this page) and ``foot`` (links after the pull-down, as ``door_html``'s)."""
+        if '&lt;div class="ui-door-foot"&gt;' in page:
+            return page
+        site = {} if site is None else site
+        if not isinstance(site, dict) or set(site) - {"home", "tools", "items", "words", "door", "foot"}:
+&gt;           raise ValueError("site has home, tools, items, words, door and foot")
+E           ValueError: site has home, tools, items, words, door and foot
+
+.venv/lib/python3.12/site-packages/pysaiyanweboo.py:2361: ValueError</failure></testcase><testcase classname="tests.test_unified_operations.DashboardTests" name="test_the_page_is_pswb_views_with_records_boards_and_no_script_of_its_own" time="0.031"><failure message="ValueError: site has home, tools, items, words, door and foot">self = &lt;test_unified_operations.DashboardTests testMethod=test_the_page_is_pswb_views_with_records_boards_and_no_script_of_its_own&gt;
+
+    def test_the_page_is_pswb_views_with_records_boards_and_no_script_of_its_own(self):
+        import re
+&gt;       data, page = self.page()
+                     ^^^^^^^^^^^
+
+tests/test_unified_operations.py:628: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_unified_operations.py:616: in page
+    return data, dashboard_page(pswb, data)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1538: in dashboard_page
+    return site_chrome(ui, page)                # 🧰 the views' names are ☰'s and 🏠's list; the site's other pages are the header's and 🚪's
+           ^^^^^^^^^^^^^^^^^^^^^
+scripts/unified_operations.py:1510: in site_chrome
+    return ui.add_site_chrome(page, [{'label': ' '.join(label[::2]), 'href': href} for label, href in places], title='AUDIT',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...(){return current}};\n}\n\nbindViews();\n&lt;/script&gt;&lt;script type="module" src="pswb-scroll.js"&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+links = [{'label': '🏠 継続監査', 'href': './index.html'}, {'label': '📄 レポート', 'href': './report.html'}, {'label': '🗃️ フォーマットラボ', '...l'}, {'label': '🗜️ 圧縮', 'href': './compaction.html'}, {'label': '📏 ベンチ', 'href': './nano-environment-benchmarks.html'}]
+title = 'AUDIT'
+site = {'door': [{'emoji': '🏠', 'label': '継続監査', 'href': './index.html'}, {'emoji': '📄', 'label': 'レポート', 'href': './report.h...mpaction.html'}, {'emoji': '📏', 'label': 'ベンチ', 'href': './nano-environment-benchmarks.html'}], 'here': './index.html'}
+views = None, _back_nav = False, _test_id = None
+
+    def add_site_chrome(page: str, links: Any, *, title: str = "GUIDE", site: Any = None, views: dict[str, str] | None = None,
+                        _back_nav: bool = False, _test_id: str | None = None) -&gt; str:
+        """🧰 The header, side and foot every page of a site carries, on a built page (one that has them keeps them). ``links`` are the
+        places it leads to (``[{"label": "🏠 ポートフォリオ", "href": …}, …]``, 1 to 8, each label an emoji and words): the first is 🏠.
+    
+        Header: the chrome (``chrome_html``) — 📟 a board named ``title`` that says what the page is (its ``&lt;meta name="description"&gt;``,
+        else the muted line under its heading, else a line any page can carry: its title and where 🚪 🏠 lead) and where the links lead,
+        🫧 the round face that follows the pointer, 🏠, the other links by their emoji, ⭐ ⚙️. Side: ☰ the page's own sections, ⋯.
+        Foot: the door (``door_html(foot=True)``) — 🚪 the links and 📌 this page as a pull-down, 📦 the page's size. ⭐ and 🌐 are kept
+        under the chrome's default id, so every page of one origin shares them, as 🎨 (⚙️'s colors, bindTheme's choice) is. A page whose
+        CSP lists its scripts or styles gets the parts' hashes listed (``add_part``).
+    
+        🌐 Every word these parts put on the page follows ⚙️'s language: the chrome's own, 🫧's, the foot's, a link named by a catalogue
+        word (the way back's ポートフォリオ and GitHub リポジトリ, found by its words) and the stand-in line of a page that says nothing of
+        itself; the page's own words stay as they are. The page's ``&lt;html lang&gt;`` says the language of its own words (``page_language``),
+        and the chrome starts in it. Colors a page does not carry yet (the token-only themes, github-like) come with the chrome.
+    
+        What the page declares for the header (``chrome_rows_script``) is placed (``chrome_hosting``), and ``views``, a screen's panels
+        (name → document), bring theirs while they show. ``site`` is what a site of its own says instead (all optional, data only):
+        ``home`` (🏠's href, or false: none; default the first link), ``tools`` (the header's emoji, ``_chrome_tools``), ``items`` (the
+        board's lines after the page's own; default the links), ``words`` (its names in 🌐's languages), ``door`` (🚪's pages, each
+        ``{emoji, label, href}``; default the links and 📌 this page) and ``foot`` (links after the pull-down, as ``door_html``'s)."""
+        if '&lt;div class="ui-door-foot"&gt;' in page:
+            return page
+        site = {} if site is None else site
+        if not isinstance(site, dict) or set(site) - {"home", "tools", "items", "words", "door", "foot"}:
+&gt;           raise ValueError("site has home, tools, items, words, door and foot")
+E           ValueError: site has home, tools, items, words, door and foot
+
+.venv/lib/python3.12/site-packages/pysaiyanweboo.py:2361: ValueError</failure></testcase></testsuite></testsuites>

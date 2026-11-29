@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="21" tests="584" time="42.887" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_generated_page_is_current" time="0.129"><failure message="KeyError: 'pages'">def test_generated_page_is_current():
+        # Built by the site builder and hash-locked (web-ui-assets.lock.json), not kept in git.
+        import pysaiyanweboo as ui
+        lock = json.loads((ROOT / 'web-ui-assets.lock.json').read_text(encoding='utf-8'))
+        built = PAGES.render_pages(ui)[PAGES.HTML_IMPORT]                                # 🖼️ the framed #html-import panel's document
+&gt;       assert hashlib.sha256(built).hexdigest() == lock['pages'][PAGES.HTML_IMPORT] and not (SITE / 'tools/html-import/index.html').exists()
+                                                    ^^^^^^^^^^^^^
+E       KeyError: 'pages'
+
+tests/test_site.py:1269: KeyError</failure></testcase><testcase classname="tests.test_site" name="test_portfolio_worlds_share_one_engine_and_standalone_stays_self_contained" time="0.000"><failure message="KeyError: 'tools/worlds/world.css'">def test_portfolio_worlds_share_one_engine_and_standalone_stays_self_contained():
+        import pysaiyanweboo as ui
+        world = PAGES._world()
+        css, js = PAGES.WORLD_ASSETS
+        lock = json.loads((ROOT / 'web-ui-assets.lock.json').read_text(encoding='utf-8'))
+        for asset in (css, js):
+&gt;           assert hashlib.sha256((SITE / asset).read_bytes()).hexdigest() == lock['outputs'][asset]
+                                                                              ^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'tools/worlds/world.css'
+
+tests/test_site.py:2124: KeyError</failure></testcase></testsuite></testsuites>

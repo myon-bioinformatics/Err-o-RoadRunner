@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="318" time="15.795" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.002"><failure message="AssertionError: ['main', 'main', 'main', 'main', 'main', 'main', ...]&#10;assert {'3436156b038...8e87', 'main'} == {'main'}&#10;  &#10;  Extra items in the left set:&#10;  '3436156b038bbd611d3f21332a7273b470968e87'&#10;  &#10;  Full diff:&#10;    {&#10;  +     '3436156b038bbd611d3f21332a7273b470968e87',&#10;        'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        pins = fleet.parent_refs(WORKFLOWS)
+        assert pins, "shared parent references must remain observable"
+&gt;       assert set(pins) == {PARENT_WORKFLOW_PIN}, pins
+E       AssertionError: ['main', 'main', 'main', 'main', 'main', 'main', ...]
+E       assert {'3436156b038...8e87', 'main'} == {'main'}
+E         
+E         Extra items in the left set:
+E         '3436156b038bbd611d3f21332a7273b470968e87'
+E         
+E         Full diff:
+E           {
+E         +     '3436156b038bbd611d3f21332a7273b470968e87',
+E               'main',
+E           }
+
+tests/test_fleet.py:63: AssertionError</failure></testcase><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_pull_request_ci_stays_quick" time="0.002"><failure message="AssertionError: python-result-parity.yml: 🛑 no concurrency with cancel-in-progress">self = &lt;test_fleet.ScriptsDescribeThemselves testMethod=test_pull_request_ci_stays_quick&gt;
+
+    def test_pull_request_ci_stays_quick(self):
+        # ⏱ push limited to branches, superseded PR runs cancelled, every job timed (fleet_check.check_ci)
+&gt;       fleet.check_ci(fleet.repo_root(__file__))
+
+tests/test_fleet.py:171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), workflow = '*.y*ml'
+allow = ()
+
+    def check_ci(root, workflow="*.y*ml", allow=()) -&gt; list:
+        """⏱ Workflows that run on pull requests stay quick; return the workflow names checked.
+    
+        🔁 ``push`` names its branches or tags (else every push to a PR branch runs a second copy);
+        🛑 a ``concurrency`` with ``cancel-in-progress`` (superseded PR runs stop); ⏲ every job has
+        ``timeout-minutes`` (a job that ``uses:`` a reusable workflow is timed and cancelled there, so a workflow of
+        such jobs only needs the 🔁 rule). ``allow`` holds
+        ``"&lt;file&gt;:&lt;rule&gt;"`` exceptions, rule one of ``push``, ``cancel`` or ``timeout:&lt;job&gt;``.
+        """
+        problems, checked = [], []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            text = path.read_text(encoding="utf-8")
+            top = _blocks(text, 0)
+            on = top.get("on") or top.get("true") or []
+            head = on[0].split(":", 1)[1].strip() if on else ""
+            events = re.findall(r"[a-z_]+", head) if head else [l.strip().split(":")[0] for l in on[1:] if l.startswith("  ") and not l.startswith("   ")]
+            if "pull_request" not in events:
+                continue
+            checked.append(path.name)
+            flag = lambda rule, message: None if f"{path.name}:{rule}" in allow else problems.append(f"{path.name}: {message}")
+            push = _blocks("\n".join(l[2:] for l in on[1:]), 0).get("push") if not head else (["push:"] if "push" in events else None)
+            if push is not None and not any(re.match(r"\s*(branches|tags)\s*:", l) for l in push[1:]):
+                flag("push", "🔁 push runs on every branch (limit it to branches: [main])")
+            jobs = {job: _blocks("\n".join(l[2:] for l in lines[1:]), 0)
+                    for job, lines in _blocks("\n".join(l[2:] for l in top.get("jobs", [])[1:]), 0).items()}
+            own = {job: body for job, body in jobs.items() if "uses" not in body}   # reusable jobs carry their own
+            concurrency = top.get("concurrency", [])
+            if own and not any(re.match(r"\s*cancel-in-progress\s*:\s*(?!false\b)\S", l) for l in concurrency):
+                flag("cancel", "🛑 no concurrency with cancel-in-progress")
+            for job, body in own.items():
+                if "timeout-minutes" not in body:
+                    flag(f"timeout:{job}", f"⏲ job {job} has no timeout-minutes")
+&gt;       assert not problems, "\n".join(problems)
+               ^^^^^^^^^^^^
+E       AssertionError: python-result-parity.yml: 🛑 no concurrency with cancel-in-progress
+
+vendor/fleet_check.py:344: AssertionError</failure></testcase></testsuite></testsuites>
