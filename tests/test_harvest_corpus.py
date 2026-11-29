@@ -426,8 +426,9 @@ def _step_script(name: str) -> str:
             lines.append(line[10:])
         run = "\n".join(lines)
     root = shlex.quote(str(ROOT))
-    return run.replace("uv run --locked python", shlex.quote(sys.executable)).replace(
-        "uv run pytest", f"uv run --project {root} --offline --no-sync pytest")
+    return run.replace("uv run --no-project python", shlex.quote(sys.executable)).replace(
+        "uv run --locked --only-group dev python -m pytest",
+        f"uv run --project {root} --offline --no-sync python -m pytest")
 
 
 @pytest.fixture
