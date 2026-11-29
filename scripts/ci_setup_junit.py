@@ -10,9 +10,12 @@ def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, epilog="SETUP_OUTCOMES holds one 'step=outcome' per line.")
     parser.add_argument("phase", help="setup phase; the suite is ci.setup.PHASE")
     parser.add_argument("destination", help="JUnit XML file to write")
+    parser.add_argument("--suite-name", help="Explicit existing suite identity for downstream CI")
     args = parser.parse_args(argv)
     phase, destination = args.phase, args.destination
-    suite_name = f"ci.setup.{phase}"
+    suite_name = args.suite_name if args.suite_name is not None else f"ci.setup.{phase}"
+    if not suite_name.strip():
+        raise ValueError("Empty suite name")
     suite = ET.Element("testsuite", name=suite_name)
     errors = skipped = 0
     names: set[str] = set()

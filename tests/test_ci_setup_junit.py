@@ -60,3 +60,15 @@ def test_invalid_setup_outcomes_do_not_write_passing_report(tmp_path, outcomes):
     report = tmp_path / "setup.xml"
     assert emit(report, outcomes).returncode != 0
     assert not report.exists()
+
+
+def test_downstream_suite_identity_is_preserved(tmp_path):
+    report = tmp_path / "setup.xml"
+    result = run_cli(WRITER, "setup", str(report), "--suite-name", "setup",
+                     python_options=("-S",),
+                     env={**os.environ, "SETUP_OUTCOMES": "uv=success\nApt & fonts=failure\nbrowser=skipped\n"})
+    assert result.returncode == 0, result.stderr
+    suite = ET.parse(report).getroot()
+    assert suite.attrib == dict(name="setup", tests="3", errors="1", failures="0", skipped="1")
+    assert all(case.attrib["classname"] == "setup" for case in suite)
+    assert suite.find("./testcase/error").attrib["message"] == "Apt & fonts failed"
