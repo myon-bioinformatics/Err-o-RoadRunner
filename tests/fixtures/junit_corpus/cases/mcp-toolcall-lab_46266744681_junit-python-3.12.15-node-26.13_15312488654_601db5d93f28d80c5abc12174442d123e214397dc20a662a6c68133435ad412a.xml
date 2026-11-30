@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="9" tests="1764" time="199.384" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_python_junit_workflow_keeps_failed_producer_visible" time="0.001"><failure message="assert &quot;if: always() &amp;&amp; needs.changes.outputs.product_changed == 'true'&quot; in '    needs: [changes, test]\n    if: ${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == \'true\' }}\n    per...6.13.1/pytest.xml&quot;, &quot;junit-python-3.15-node-26.13.1/pytest.xml&quot;]\'\n      output-artifact: python-failure-identity\n\n'">def test_python_junit_workflow_keeps_failed_producer_visible():
+        workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        producer = workflow.split("  test:\n", 1)[1].split("  failure-identity:\n", 1)[0]
+        collector = workflow.split("  failure-identity:\n", 1)[1].split("  public-resolver-compat:", 1)[0]
+        assert "astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3" in producer
+        assert "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0" in producer
+        assert "node-version: ${{ matrix.node-version }}" in producer
+        assert "run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml" in producer
+        assert "continue-on-error" not in producer
+        assert "|| true" not in producer
+        assert "if: always()" in producer
+        assert "name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}" in producer
+        assert "path: reports/pytest.xml" in producer
+        assert "if-no-files-found: error" in producer
+        assert "needs: [changes, test]" in collector
+&gt;       assert "if: always() &amp;&amp; needs.changes.outputs.product_changed == 'true'" in collector
+E       assert "if: always() &amp;&amp; needs.changes.outputs.product_changed == 'true'" in '    needs: [changes, test]\n    if: ${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == \'true\' }}\n    per...6.13.1/pytest.xml", "junit-python-3.15-node-26.13.1/pytest.xml"]\'\n      output-artifact: python-failure-identity\n\n'
+
+tests/test_tooling.py:449: AssertionError</failure></testcase></testsuite></testsuites>

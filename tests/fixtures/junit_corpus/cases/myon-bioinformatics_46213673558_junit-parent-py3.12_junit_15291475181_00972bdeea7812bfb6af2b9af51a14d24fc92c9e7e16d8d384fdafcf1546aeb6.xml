@@ -1,0 +1,1230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="28" skipped="45" tests="2942" time="102.364" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_contracts" name="test_exact_old_observation_uses_old_contract_without_mutating_target" time="0.015"><failure message="ValueError: observation transition target contract changed">def test_exact_old_observation_uses_old_contract_without_mutating_target():
+        registry, heads, manifest, lock = inputs(); original = copy.deepcopy(registry)
+&gt;       result, reports = resolve(registry, heads, manifest, lock)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_changed_old_lock_fails_closed[digest]" time="0.015"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'lock changed'&#10;  Actual message: 'observation transition target contract changed'">change = 'digest'
+
+    @pytest.mark.parametrize('change', ['digest','source','missing','mixed'])
+    def test_changed_old_lock_fails_closed(change):
+        registry, heads, manifest, lock = inputs()
+        if change == 'digest': lock['files'][0]['sha256'] = '0' * 64
+        if change == 'source': lock['files'][0]['source'] = 'other.py'
+        if change == 'missing': lock['files'].pop()
+        if change == 'mixed': lock['files'].append(copy.deepcopy(lock['files'][0]))
+&gt;       with pytest.raises(ValueError, match='lock changed'): resolve(registry, heads, manifest, lock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'lock changed'
+E         Actual message: 'observation transition target contract changed'
+
+tests/test_vendor_contracts.py:583: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_changed_old_lock_fails_closed[source]" time="0.015"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'lock changed'&#10;  Actual message: 'observation transition target contract changed'">change = 'source'
+
+    @pytest.mark.parametrize('change', ['digest','source','missing','mixed'])
+    def test_changed_old_lock_fails_closed(change):
+        registry, heads, manifest, lock = inputs()
+        if change == 'digest': lock['files'][0]['sha256'] = '0' * 64
+        if change == 'source': lock['files'][0]['source'] = 'other.py'
+        if change == 'missing': lock['files'].pop()
+        if change == 'mixed': lock['files'].append(copy.deepcopy(lock['files'][0]))
+&gt;       with pytest.raises(ValueError, match='lock changed'): resolve(registry, heads, manifest, lock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'lock changed'
+E         Actual message: 'observation transition target contract changed'
+
+tests/test_vendor_contracts.py:583: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_changed_old_lock_fails_closed[missing]" time="0.015"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'lock changed'&#10;  Actual message: 'observation transition target contract changed'">change = 'missing'
+
+    @pytest.mark.parametrize('change', ['digest','source','missing','mixed'])
+    def test_changed_old_lock_fails_closed(change):
+        registry, heads, manifest, lock = inputs()
+        if change == 'digest': lock['files'][0]['sha256'] = '0' * 64
+        if change == 'source': lock['files'][0]['source'] = 'other.py'
+        if change == 'missing': lock['files'].pop()
+        if change == 'mixed': lock['files'].append(copy.deepcopy(lock['files'][0]))
+&gt;       with pytest.raises(ValueError, match='lock changed'): resolve(registry, heads, manifest, lock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'lock changed'
+E         Actual message: 'observation transition target contract changed'
+
+tests/test_vendor_contracts.py:583: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_changed_old_lock_fails_closed[mixed]" time="0.016"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'lock changed'&#10;  Actual message: 'observation transition target contract changed'">change = 'mixed'
+
+    @pytest.mark.parametrize('change', ['digest','source','missing','mixed'])
+    def test_changed_old_lock_fails_closed(change):
+        registry, heads, manifest, lock = inputs()
+        if change == 'digest': lock['files'][0]['sha256'] = '0' * 64
+        if change == 'source': lock['files'][0]['source'] = 'other.py'
+        if change == 'missing': lock['files'].pop()
+        if change == 'mixed': lock['files'].append(copy.deepcopy(lock['files'][0]))
+&gt;       with pytest.raises(ValueError, match='lock changed'): resolve(registry, heads, manifest, lock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'lock changed'
+E         Actual message: 'observation transition target contract changed'
+
+tests/test_vendor_contracts.py:583: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_unknown_observation_cannot_use_old_contract" time="0.015"><failure message="ValueError: observation transition target contract changed">def test_unknown_observation_cannot_use_old_contract():
+        registry, heads, manifest, lock = inputs(); heads['heads'][NAME]['sha'] = '1' * 40
+&gt;       result, reports = resolve(registry, heads, manifest, lock)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:587: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_identity_change_is_rejected" time="0.015"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'repository id'&#10;  Actual message: 'observation transition target contract changed'">def test_identity_change_is_rejected():
+        registry, heads, manifest, lock = inputs(); heads['heads'][NAME]['repository_id'] += 1
+&gt;       with pytest.raises(ValueError, match='repository id'): resolve(registry, heads, manifest, lock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'repository id'
+E         Actual message: 'observation transition target contract changed'
+
+tests/test_vendor_contracts.py:592: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_unmonitored_repo_is_never_read" time="0.015"><failure message="ValueError: observation transition target contract changed">def test_unmonitored_repo_is_never_read():
+        registry, heads, manifest, lock = inputs()
+        with patch.object(sync, '_load_recorded_child_lock', side_effect=AssertionError('unexpected fetch')):
+&gt;           _, reports = sync._registry_for_recorded_transitions(registry, heads, manifest, [])
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:602: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = [], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_failed_read_is_not_converted_to_permission" time="0.015"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'unavailable'&#10;  Actual message: 'observation transition target contract changed'">def test_failed_read_is_not_converted_to_permission():
+        registry, heads, manifest, lock = inputs()
+        with patch.object(sync, '_load_recorded_child_lock', side_effect=ValueError('unavailable')):
+&gt;           with pytest.raises(ValueError, match='unavailable'):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: Regex pattern did not match.
+E             Expected regex: 'unavailable'
+E             Actual message: 'observation transition target contract changed'
+
+tests/test_vendor_contracts.py:608: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes[source]" time="0.015"><failure message="ValueError: observation transition target contract changed">bad = 'source'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes(bad):
+        registry, heads, manifest, lock = inputs()
+&gt;       registry, _ = resolve(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:614: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes[child]" time="0.015"><failure message="ValueError: observation transition target contract changed">bad = 'child'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes(bad):
+        registry, heads, manifest, lock = inputs()
+&gt;       registry, _ = resolve(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:614: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes[clean]" time="0.015"><failure message="ValueError: observation transition target contract changed">bad = 'clean'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes(bad):
+        registry, heads, manifest, lock = inputs()
+&gt;       registry, _ = resolve(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:614: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes[unmerged]" time="0.015"><failure message="ValueError: observation transition target contract changed">bad = 'unmerged'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes(bad):
+        registry, heads, manifest, lock = inputs()
+&gt;       registry, _ = resolve(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:614: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_new_observation_uses_desired_contract_without_transition" time="0.015"><failure message="ValueError: observation transition target contract changed">def test_new_observation_uses_desired_contract_without_transition():
+        registry, heads, manifest, _ = inputs()
+        heads['heads'][NAME]['sha'] = '2' * 40
+        lock = json.loads((ROOT/'tests/fixtures/ironmate-flow-ascii-artist.lock.json').read_text())
+&gt;       result, reports = resolve(registry, heads, manifest, lock)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:637: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:565: in resolve
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/Ironmate'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_exact_old_observation_uses_old_contract_without_mutating_target_mcp_pswb_observation_transition" time="0.019"><failure message="ValueError: observation transition target contract changed">def test_exact_old_observation_uses_old_contract_without_mutating_target_mcp_pswb_observation_transition():
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition(); original = copy.deepcopy(registry)
+&gt;       result, reports = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1098: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_unknown_observation_cannot_use_old_contract_mcp_pswb_observation_transition" time="0.015"><failure message="ValueError: observation transition target contract changed">def test_unknown_observation_cannot_use_old_contract_mcp_pswb_observation_transition():
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition(); heads['heads'][MCP_PSWB_OBSERVATION_TRANSITION_NAME]['sha'] = '1' * 40
+&gt;       result, reports = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_unmonitored_repo_is_never_read_mcp_pswb_observation_transition" time="0.015"><failure message="ValueError: observation transition target contract changed">def test_unmonitored_repo_is_never_read_mcp_pswb_observation_transition():
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition()
+        with patch.object(sync, '_load_recorded_child_lock', side_effect=AssertionError('unexpected fetch')):
+&gt;           _, reports = sync._registry_for_recorded_transitions(registry, heads, manifest, [])
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = [], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition[source]" time="0.019"><failure message="ValueError: observation transition target contract changed">bad = 'source'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition(bad):
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition()
+&gt;       registry, _ = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition[child]" time="0.019"><failure message="ValueError: observation transition target contract changed">bad = 'child'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition(bad):
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition()
+&gt;       registry, _ = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition[clean]" time="0.019"><failure message="ValueError: observation transition target contract changed">bad = 'clean'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition(bad):
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition()
+&gt;       registry, _ = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition[unmerged]" time="0.018"><failure message="ValueError: observation transition target contract changed">bad = 'unmerged'
+
+    @pytest.mark.parametrize('bad', ['source', 'child', 'clean', 'unmerged'])
+    def test_selected_old_contract_still_rejects_tampered_bytes_mcp_pswb_observation_transition(bad):
+        registry, heads, manifest, lock = inputs_mcp_pswb_observation_transition()
+&gt;       registry, _ = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_new_observation_uses_desired_contract_without_transition_mcp_pswb_observation_transition" time="0.018"><failure message="ValueError: observation transition target contract changed">def test_new_observation_uses_desired_contract_without_transition_mcp_pswb_observation_transition():
+        registry, heads, manifest, _ = inputs_mcp_pswb_observation_transition()
+        heads['heads'][MCP_PSWB_OBSERVATION_TRANSITION_NAME]['sha'] = '2' * 40
+        # The PSWB-only stage remains historical; desired topology now includes njs_launch.
+        historical = json.loads((ROOT/'tests/fixtures/mcp-pswb-observation-new.lock.json').read_text())
+        assert not consumers.compare(registry, historical, MCP_PSWB_OBSERVATION_TRANSITION_NAME)['matches']
+        lock = json.loads((ROOT/'tests/fixtures/njs-mcp-toolcall-lab-new.lock.json').read_text())
+&gt;       result, reports = resolve_mcp_pswb_observation_transition(registry, heads, manifest, lock)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1168: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_vendor_contracts.py:1093: in resolve_mcp_pswb_observation_transition
+    return sync._registry_for_recorded_transitions(registry, heads, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_exact_old_and_desired_new_contracts[mcp-toolcall-lab]" time="0.023"><failure message="ValueError: observation transition target contract changed">repo = 'mcp-toolcall-lab'
+
+    @pytest.mark.parametrize('repo',REPOS)
+    def test_exact_old_and_desired_new_contracts(repo):
+     name='myon-bioinformatics/'+repo
+     r=baseline_registry(load('vendor-consumers.json')); h,t=recorded_before_reobservation()
+     old=load('tests/fixtures/njs-'+repo+'-old.lock.json');new=load('tests/fixtures/njs-'+repo+'-new.lock.json');before=copy.deepcopy(r)
+     assert c.compare(r,new,name)['matches']
+     assert not c.compare(r,old,name)['matches']
+     with patch.object(s,'_load_recorded_child_lock',return_value=old):
+&gt;     restored,reports=s._registry_for_recorded_transitions(r,h,t,[name])
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_exact_old_and_desired_new_contracts[PySaiyanWeBoo]" time="0.023"><failure message="ValueError: observation transition target contract changed">repo = 'PySaiyanWeBoo'
+
+    @pytest.mark.parametrize('repo',REPOS)
+    def test_exact_old_and_desired_new_contracts(repo):
+     name='myon-bioinformatics/'+repo
+     r=baseline_registry(load('vendor-consumers.json')); h,t=recorded_before_reobservation()
+     old=load('tests/fixtures/njs-'+repo+'-old.lock.json');new=load('tests/fixtures/njs-'+repo+'-new.lock.json');before=copy.deepcopy(r)
+     assert c.compare(r,new,name)['matches']
+     assert not c.compare(r,old,name)['matches']
+     with patch.object(s,'_load_recorded_child_lock',return_value=old):
+&gt;     restored,reports=s._registry_for_recorded_transitions(r,h,t,[name])
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/PySaiyanWeBoo'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_exact_old_and_desired_new_contracts[markdown]" time="0.024"><failure message="ValueError: observation transition target contract changed">repo = 'markdown'
+
+    @pytest.mark.parametrize('repo',REPOS)
+    def test_exact_old_and_desired_new_contracts(repo):
+     name='myon-bioinformatics/'+repo
+     r=baseline_registry(load('vendor-consumers.json')); h,t=recorded_before_reobservation()
+     old=load('tests/fixtures/njs-'+repo+'-old.lock.json');new=load('tests/fixtures/njs-'+repo+'-new.lock.json');before=copy.deepcopy(r)
+     assert c.compare(r,new,name)['matches']
+     assert not c.compare(r,old,name)['matches']
+     with patch.object(s,'_load_recorded_child_lock',return_value=old):
+&gt;     restored,reports=s._registry_for_recorded_transitions(r,h,t,[name])
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/markdown'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_exact_old_and_desired_new_contracts[xprobe]" time="0.023"><failure message="ValueError: observation transition target contract changed">repo = 'xprobe'
+
+    @pytest.mark.parametrize('repo',REPOS)
+    def test_exact_old_and_desired_new_contracts(repo):
+     name='myon-bioinformatics/'+repo
+     r=baseline_registry(load('vendor-consumers.json')); h,t=recorded_before_reobservation()
+     old=load('tests/fixtures/njs-'+repo+'-old.lock.json');new=load('tests/fixtures/njs-'+repo+'-new.lock.json');before=copy.deepcopy(r)
+     assert c.compare(r,new,name)['matches']
+     assert not c.compare(r,old,name)['matches']
+     with patch.object(s,'_load_recorded_child_lock',return_value=old):
+&gt;     restored,reports=s._registry_for_recorded_transitions(r,h,t,[name])
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_contracts.py:1185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'repository_id':...ry_id': 1414330047, 'sha': '1601dde3a263aa794b3fdb9e5238bad095c95188'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/xprobe'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase><testcase classname="tests.test_vendor_registry_sync" name="test_web_ui_flow_workspace_lock_is_not_accepted_after_the_move_to_ascii_artist" time="0.004"><failure message="AssertionError: assert {'myon-bioinf...or_Beginners'} == {'myon-bioinf...ySaiyanWeBoo'}&#10;  &#10;  Extra items in the left set:&#10;  'myon-bioinformatics/niconicoSearchAPI_Template'&#10;  'myon-bioinformatics/scapy_GUI_for_Beginners'&#10;  'myon-bioinformatics/LINENotifyAPI_Template'&#10;  'myon-bioinformatics/python3nmap_GUI_for_Beginners'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    {&#10;  +     'myon-bioinformatics/LINENotifyAPI_Template',&#10;        'myon-bioinformatics/PySaiyanWeBoo',&#10;[+4 more lines; full report in element text]">def test_web_ui_flow_workspace_lock_is_not_accepted_after_the_move_to_ascii_artist():
+        old = load('tests/fixtures/ironmate-flow-workspace.lock.json')
+        result = vendor_consumers.compare(load('vendor-consumers.json'), old, IRONMATE)
+        assert not result['matches'] and len(old['files']) == 61
+&gt;       assert {x['repository'] for x in result['unexpected']} == {'myon-bioinformatics/PySaiyanWeBoo'}
+E       AssertionError: assert {'myon-bioinf...or_Beginners'} == {'myon-bioinf...ySaiyanWeBoo'}
+E         
+E         Extra items in the left set:
+E         'myon-bioinformatics/niconicoSearchAPI_Template'
+E         'myon-bioinformatics/scapy_GUI_for_Beginners'
+E         'myon-bioinformatics/LINENotifyAPI_Template'
+E         'myon-bioinformatics/python3nmap_GUI_for_Beginners'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E         +     'myon-bioinformatics/LINENotifyAPI_Template',
+E               'myon-bioinformatics/PySaiyanWeBoo',
+E         +     'myon-bioinformatics/niconicoSearchAPI_Template',
+E         +     'myon-bioinformatics/python3nmap_GUI_for_Beginners',
+E         +     'myon-bioinformatics/scapy_GUI_for_Beginners',
+E           }
+
+tests/test_vendor_registry_sync.py:108: AssertionError</failure></testcase><testcase classname="tests.test_vendor_registry_sync" name="test_current_planner_registration_matches_immutable_child_lock" time="0.019"><failure message="ValueError: observation transition target contract changed">def test_current_planner_registration_matches_immutable_child_lock():
+        import hashlib
+        import vendor_sync
+    
+        snapshot = load("tests/fixtures/reviewed_mcp_planner_lock_20261109.json")[MCP_TOOLCALL_LAB]
+        old = load("tests/fixtures/reviewed_mcp_lock_20261109.json")[MCP_TOOLCALL_LAB]
+        assert old["sha"] == "31ff99fbe4c13b3feb570ae3ba1fc7cf972f8a16"
+        assert snapshot["sha"] == "cd04472040f0db991c5138144c01f56a2b79e44b"
+        heads = recorded_heads()["heads"][MCP_TOOLCALL_LAB]
+        assert (heads["sha"], heads["repository_id"]) == (snapshot["sha"], snapshot["repository_id"])
+        lock = vendor_sync.validate(snapshot["lock"])
+        assert hashlib.sha256(json.dumps(lock, sort_keys=True, separators=(",", ":")).encode()).hexdigest() == snapshot["lock_sha256"]
+        registry = baseline_registry(load("vendor-consumers.json"))
+        assert not vendor_consumers._compare_exact(registry, lock, MCP_TOOLCALL_LAB)["matches"]
+        from unittest.mock import patch
+        with patch.object(vendor_sync, '_load_recorded_child_lock', return_value=lock):
+&gt;           registry, reports = vendor_sync._registry_for_recorded_transitions(
+                registry, recorded_heads(), NJS_RECORDED['transitions'], [MCP_TOOLCALL_LAB])
+
+tests/test_vendor_registry_sync.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = {'schema': 'vendor-consumers/1', 'consumers': [{'repository': 'myon-bioinformatics/myon-bioinformatics', 'state': 'loc...ry': 'myon-bioinformatics/gh_identity', 'source': 'LICENSE', 'destination': 'vendor/gh_identity-LICENSE'}, ...]}, ...]}
+document = {'heads': {'myon-bioinformatics/Aoi': {'optional': {'repository_created_at': '2026-10-03T08:06:15Z'}, 'pull_number': 2...ry_id': 1414330047, 'sha': '2ce9a6284c132fda0f132d87f02a6d6a8c281b89'}, ...}, 'ref': 'main', 'schema': 'child-heads/1'}
+transitions = {'schema': 'vendor-observation-transitions/1', 'transitions': [{'consumer': 'myon-bioinformatics/mcp-toolcall-lab', 'r...8c952093c1e596b2c6414a58d0f', 'lock_sha256': '96aa59b26558a58206174175f0adb73643c657d6d4453e269af8710dd79c3360', ...}]}
+monitored = ['myon-bioinformatics/mcp-toolcall-lab'], token=&lt;redacted&gt;
+
+    def _registry_for_recorded_transitions(registry, document, transitions, monitored, *, token=&lt;redacted&gt;
+        """Audit explicitly frozen observations under their frozen contract, never skip bytes.
+    
+        The desired registry remains the child enrollment contract. Only an exact
+        reviewed observation and complete lock may use the recorded old entries.
+        Changed observations return to the normal strict desired-contract audit.
+        """
+        import vendor_consumers
+        registry = vendor_consumers.validate(registry)
+        if set(transitions) != {"schema", "transitions"} or transitions["schema"] != "vendor-observation-transitions/1":
+            raise ValueError("invalid observation transition manifest")
+        rows = transitions["transitions"]
+        if not isinstance(rows, list):
+            raise ValueError("invalid observation transitions")
+        result = copy.deepcopy(registry)
+        applied, seen = [], set()
+        for row in rows:
+            fields = {"consumer", "repository_id", "recorded_sha", "lock_sha256", "target_consumer_sha256", "old_entries", "reason"}
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("invalid observation transition fields")
+            name = row["consumer"]
+            key = name.casefold()
+            if key in seen or key == PARENT_REPOSITORY.casefold():
+                raise ValueError("duplicate or parent observation transition")
+            seen.add(key)
+            if not re.fullmatch(r"[0-9a-f]{40}", row["recorded_sha"]) or any(
+                    not re.fullmatch(r"[0-9a-f]{64}", row[k]) for k in ("lock_sha256", "target_consumer_sha256")):
+                raise ValueError("invalid observation transition digest")
+            if not isinstance(row["reason"], str) or not row["reason"].strip():
+                raise ValueError("observation transition requires a reason")
+            consumer = vendor_consumers.get_consumer(registry, name)
+            if consumer["state"] != "locked" or _transition_digest(consumer) != row["target_consumer_sha256"]:
+&gt;               raise ValueError("observation transition target contract changed")
+E               ValueError: observation transition target contract changed
+
+vendor_sync.py:2091: ValueError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="3" tests="6518" time="101.380" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_failure_evidence_workflow_contract" time="0.009"><failure message="assert &quot;${{ !cancell... == 'true' }}&quot; == &quot;(always()) &amp;...ged == 'true'&quot;&#10;  &#10;  - (always()) &amp;&amp; needs.changes.outputs.product_changed == 'true'&#10;  ? ^  ^^^^  -&#10;  + ${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == 'true' }}&#10;  ? ^^^^^^ +++ ^^^                                                     +++">def test_failure_evidence_workflow_contract():
+&gt;       _assert_contract(yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8")))
+
+tests/test_tooling.py:659: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'push': {'branches': ['main']}, 'pull_request': None}, 'concurrency': {'group': '${{ github.work...ts.product_changed == 'true'", 'permissions': {'contents': 'read'}, 'needs': ['changes', 'resolve-vendor'], ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["tooling"]
+        run = _step(producer, "Run pytest")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+        assert "env" not in run  # the test writes build/controlled-failure itself
+        for name, path in (
+            ("junit-python-3.15", "build/test-results/pytest-3.15.xml"),
+            ("junit-controlled-python-3.15", "build/controlled-failure/"),
+        ):
+            upload = _upload(producer, name)
+            assert producer["steps"].index(run) &lt; producer["steps"].index(upload)
+            assert upload.get("if") == "always()"
+            assert upload.get("continue-on-error", False) is False
+            assert upload["with"]["path"].strip() == path
+            assert upload["with"]["if-no-files-found"] == "error"
+            assert upload["with"]["retention-days"] == 14
+        collector = workflow["jobs"]["failure-identity"]
+        assert collector["needs"] == ["changes", "tooling"]
+&gt;       assert collector["if"] == "(always()) &amp;&amp; needs.changes.outputs.product_changed == 'true'"
+E       assert "${{ !cancell... == 'true' }}" == "(always()) &amp;...ged == 'true'"
+E         
+E         - (always()) &amp;&amp; needs.changes.outputs.product_changed == 'true'
+E         ? ^  ^^^^  -
+E         + ${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == 'true' }}
+E         ? ^^^^^^ +++ ^^^                                                     +++
+
+tests/test_tooling.py:646: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_failure_evidence_contract_rejects_unsafe_mutations" time="0.009"><failure message="assert &quot;${{ !cancell... == 'true' }}&quot; == &quot;(always()) &amp;...ged == 'true'&quot;&#10;  &#10;  - (always()) &amp;&amp; needs.changes.outputs.product_changed == 'true'&#10;  ? ^  ^^^^  -&#10;  + ${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == 'true' }}&#10;  ? ^^^^^^ +++ ^^^                                                     +++">def test_failure_evidence_contract_rejects_unsafe_mutations():
+        workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+&gt;       _assert_contract(workflow)  # A broken baseline must not make all mutants pass.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:664: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'push': {'branches': ['main']}, 'pull_request': None}, 'concurrency': {'group': '${{ github.work...ts.product_changed == 'true'", 'permissions': {'contents': 'read'}, 'needs': ['changes', 'resolve-vendor'], ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["tooling"]
+        run = _step(producer, "Run pytest")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+        assert "env" not in run  # the test writes build/controlled-failure itself
+        for name, path in (
+            ("junit-python-3.15", "build/test-results/pytest-3.15.xml"),
+            ("junit-controlled-python-3.15", "build/controlled-failure/"),
+        ):
+            upload = _upload(producer, name)
+            assert producer["steps"].index(run) &lt; producer["steps"].index(upload)
+            assert upload.get("if") == "always()"
+            assert upload.get("continue-on-error", False) is False
+            assert upload["with"]["path"].strip() == path
+            assert upload["with"]["if-no-files-found"] == "error"
+            assert upload["with"]["retention-days"] == 14
+        collector = workflow["jobs"]["failure-identity"]
+        assert collector["needs"] == ["changes", "tooling"]
+&gt;       assert collector["if"] == "(always()) &amp;&amp; needs.changes.outputs.product_changed == 'true'"
+E       assert "${{ !cancell... == 'true' }}" == "(always()) &amp;...ged == 'true'"
+E         
+E         - (always()) &amp;&amp; needs.changes.outputs.product_changed == 'true'
+E         ? ^  ^^^^  -
+E         + ${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == 'true' }}
+E         ? ^^^^^^ +++ ^^^                                                     +++
+
+tests/test_tooling.py:646: AssertionError</failure></testcase></testsuite></testsuites>

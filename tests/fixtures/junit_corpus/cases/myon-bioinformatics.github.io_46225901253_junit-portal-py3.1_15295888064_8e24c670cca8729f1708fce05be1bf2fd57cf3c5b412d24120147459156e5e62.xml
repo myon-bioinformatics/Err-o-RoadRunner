@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="20" tests="562" time="53.912" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_home_screen_every_local_link_and_asset_resolves" time="27.637"><failure message="AssertionError: ('tools/index.html', '/tools/#slide-studio')&#10;assert False&#10; +  where False = is_file()&#10; +    where is_file = PosixPath('/tools').is_file">def test_home_screen_every_local_link_and_asset_resolves():
+        for name in ("index.html", PAGES.SHELL_PAGE):
+            page = parse_page(SITE / name)
+            for ref in page.refs:
+                url = urlparse(ref)
+                if url.scheme:                                            # 🌐 other sites
+                    assert url.scheme == "https", (name, ref)
+                    continue
+                target = ((SITE / name).parent / url.path).resolve() if url.path else SITE / name
+                target = target / "index.html" if target.is_dir() else target
+&gt;               assert target.is_file(), (name, ref)
+E               AssertionError: ('tools/index.html', '/tools/#slide-studio')
+E               assert False
+E                +  where False = is_file()
+E                +    where is_file = PosixPath('/tools').is_file
+
+tests/test_site.py:1128: AssertionError</failure></testcase></testsuite></testsuites>
