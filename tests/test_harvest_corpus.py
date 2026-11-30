@@ -660,6 +660,11 @@ def test_shared_identity_receipt_is_not_raw_result(monkeypatch, scenario, expect
     assert not entries and not pending
     assert coverage["repo"]["status"] == expected_status
     assert [f.stage for f in failures] == expected_stages
+    if scenario in {"incomplete", "malformed"}:
+        failure, = coverage["repo"]["failures"]
+        assert failure["artifact_id"] == 1
+        assert failure["evidence_target"] == "collection.json"
+        assert failure["detail"] == ("declared_incomplete" if scenario == "incomplete" else "invalid_summary")
     assert coverage["repo"]["checked_files"] == (0 if scenario == "receipt_only" else 1)
 
 
@@ -668,4 +673,22 @@ def test_identity_receipt_requires_both_files(tmp_path):
         "complete": True, "missing_reports": [], "unexpected_reports": [],
         "reports": [{"report_id": "junit-1", "measured": True, "truncated": False, "failures": 0}]
     }), encoding="utf-8")
-    assert harvest.inspect_identity_evidence(tmp_path) == "invalid_evidence"
+    assert harvest.inspect_identity_evidence(tmp_path) == [
+        harvest.EvidenceFinding("incomplete_evidence", "missing_receipt_file", "failure-identity.jsonl")
+    ]
+
+
+def test_identity_diagnostics_preserve_all_conditions(tmp_path):
+    summary = {"complete": True, "missing_reports": ["absent.xml"],
+               "unexpected_reports": ["extra.xml"], "reports": [
+                   {"report_id": "unread", "measured": False},
+                   {"report_id": "cut", "measured": True, "truncated": True, "failures": 1}]}
+    (tmp_path / "collection.json").write_text(json.dumps(summary), encoding="utf-8")
+    (tmp_path / "failure-identity.jsonl").write_text('{"id":"first"}\n{', encoding="utf-8")
+    assert harvest.inspect_identity_evidence(tmp_path) == [
+        harvest.EvidenceFinding("incomplete_evidence", "missing_report", "absent.xml"),
+        harvest.EvidenceFinding("incomplete_evidence", "unexpected_report", "extra.xml"),
+        harvest.EvidenceFinding("incomplete_evidence", "unmeasured_report", "unread"),
+        harvest.EvidenceFinding("incomplete_evidence", "truncated_report", "cut"),
+        harvest.EvidenceFinding("invalid_evidence", "invalid_jsonl_row", "failure-identity.jsonl#L2"),
+    ]
