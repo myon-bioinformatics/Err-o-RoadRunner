@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="6638" time="136.948" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages" name="test_one_way_to_say_narrow" time="0.017"><failure message="AssertionError: @media(min-width:960px)&#10;assert 'min-width' not in '@media(min-width:960px)'&#10;  &#10;  'min-width' is contained here:&#10;    @media(min-width:960px)&#10;  ?        +++++++++">def test_one_way_to_say_narrow():
+        """📐 Every part changes its layout at one of three widths: 📱 600px (a phone), 💻 960px (a tablet), 🖥 1200px (a desktop), all
+        multiples of 8. A rule for the narrow side reads (max-width:N) and one for the wide side its other half, not all and (max-width:N),
+        so the two never meet or miss at a pixel; a script asks matchMedia the same words."""
+        written = (ROOT / "pysaiyanweboo.py").read_text(encoding="utf-8")
+        widths = re.findall(r"(?:@media|matchMedia\(['\"])[^{'\"]*?\((?:max|min)-width:[^)]*\)[^{'\"]*", written)
+        assert len(widths) &gt;= 20
+        for query in widths:
+&gt;           assert "min-width" not in query, query
+E           AssertionError: @media(min-width:960px)
+E           assert 'min-width' not in '@media(min-width:960px)'
+E             
+E             'min-width' is contained here:
+E               @media(min-width:960px)
+E             ?        +++++++++
+
+tests/test_pages.py:7278: AssertionError</failure></testcase></testsuite></testsuites>

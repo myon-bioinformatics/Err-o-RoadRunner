@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="43" tests="17506" time="562.284" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_live_workflows_match_parent_style" time="0.006"><failure message="AssertionError: assert ['.github/wor...esults@main)'] == []&#10;  &#10;  Left contains one more item: '.github/workflows/ci.yml:332: 親の reusable workflow は .github/workflows/*.yml@40桁SHA または @main (myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main)'&#10;  &#10;  Full diff:&#10;  - []&#10;  + [&#10;  +     '.github/workflows/ci.yml:332: 親の reusable workflow は '&#10;  +     '.github/workflows/*.yml@40桁SHA または @main '&#10;  +     '(myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main)',&#10;  + ]">def test_live_workflows_match_parent_style():
+&gt;       assert uses.style_problems(WORKFLOWS_ROOT) == []
+E       AssertionError: assert ['.github/wor...esults@main)'] == []
+E         
+E         Left contains one more item: '.github/workflows/ci.yml:332: 親の reusable workflow は .github/workflows/*.yml@40桁SHA または @main (myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main)'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     '.github/workflows/ci.yml:332: 親の reusable workflow は '
+E         +     '.github/workflows/*.yml@40桁SHA または @main '
+E         +     '(myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main)',
+E         + ]
+
+tests/test_workflows.py:48: AssertionError</failure></testcase></testsuite></testsuites>

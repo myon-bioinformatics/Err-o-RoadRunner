@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="45" time="124.448" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_compose_label_ink_stays_inside_the_pill[firefox]" time="1.469"><failure message="AssertionError: ('firefox', {'label': '100%', 'left': 6.163334846496582, 'right': 6.163325309753418, 'top': 7, ...}, 45.76)&#10;assert 45.76 &gt;= (49.43333435058594 - 0.05)">browser_name = 'firefox'
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
+    def test_compose_label_ink_stays_inside_the_pill(browser_name):
+        from playwright.sync_api import sync_playwright
+    
+        left = _tiny_png(400, 80, (200, 0, 0, 255))
+        right = _tiny_png(400, 80, (0, 0, 200, 255))
+        samples = (
+            "OFF",
+            "BEFORE",
+            "ﾛｸﾞｲﾝ",
+            "100%",
+            "DARK MODE",
+            "✅",
+            "日本語",
+            "ill",
+            "Wi-Fi",
+            "off",
+            "After",
+            "mmmm",
+            "WWWW",
+            "Before redesign (mobile)",
+            "After: new checkout flow",
+            "👍🏽",
+            "🇯🇵",
+            "1️⃣",
+            "👨‍👩‍👧",
+        )
+        latin = {
+            "ill",
+            "Wi-Fi",
+            "off",
+            "After",
+            "DARK MODE",
+            "mmmm",
+            "WWWW",
+            "Before redesign (mobile)",
+            "After: new checkout flow",
+            "OFF",
+            "BEFORE",
+            "100%",
+        }
+        parts = []
+        for label in samples:
+            parts.append(image_diff.side_by_side_svg(left, right, left_label=label, right_label="後"))
+        html = "&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;body style='margin:0;background:#fff'&gt;" + "".join(parts) + "&lt;/body&gt;"
+        with sync_playwright() as pw:
+            browser = getattr(pw, browser_name).launch()
+            page = browser.new_page(viewport={"width": 900, "height": 1800})
+            page.set_content(html, wait_until="load")
+            page.evaluate("() =&gt; document.fonts &amp;&amp; document.fonts.ready")
+            measured = page.evaluate(
+                """() =&gt; [...document.querySelectorAll('svg')].flatMap((svg) =&gt; {
+                    const rects = [...svg.querySelectorAll('rect')];
+                    const texts = [...svg.querySelectorAll('text')];
+                    return texts.map((text, i) =&gt; {
+                        const tb = text.getBBox();
+                        const pb = rects[i].getBBox();
+                        const advance = text.getComputedTextLength();
+                        return {
+                            label: text.textContent,
+                            left: tb.x - pb.x,
+                            right: pb.x + pb.width - (tb.x + tb.width),
+                            top: tb.y - pb.y,
+                            bottom: pb.y + pb.height - (tb.y + tb.height),
+                            measured: Math.max(tb.width, advance),
+                        };
+                    });
+                })"""
+            )
+            browser.close()
+        assert measured, "no labels"
+        unmeasurable = []
+        for row in measured:
+            for side in ("left", "right", "top", "bottom"):
+                assert row[side] &gt;= -0.05, (browser_name, row)
+            assert abs(row["left"] - row["right"]) &lt;= 3, (browser_name, row)
+            if row["label"] == "後":
+                continue
+            if row["measured"] &lt;= 0:
+                unmeasurable.append(row["label"])
+                continue
+            estimated = image_diff._text_width(row["label"])
+&gt;           assert estimated &gt;= row["measured"] - 0.05, (browser_name, row, estimated)
+E           AssertionError: ('firefox', {'label': '100%', 'left': 6.163334846496582, 'right': 6.163325309753418, 'top': 7, ...}, 45.76)
+E           assert 45.76 &gt;= (49.43333435058594 - 0.05)
+
+tests/python/test_evidence.py:2258: AssertionError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_compose_label_ink_stays_inside_the_pill[webkit]" time="0.495"><failure message="AssertionError: ('webkit', {'label': '100%', 'left': 6.15625, 'right': 6.1506195068359375, 'top': 7, ...}, 45.76)&#10;assert 45.76 &gt;= (49.453125 - 0.05)">browser_name = 'webkit'
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
+    def test_compose_label_ink_stays_inside_the_pill(browser_name):
+        from playwright.sync_api import sync_playwright
+    
+        left = _tiny_png(400, 80, (200, 0, 0, 255))
+        right = _tiny_png(400, 80, (0, 0, 200, 255))
+        samples = (
+            "OFF",
+            "BEFORE",
+            "ﾛｸﾞｲﾝ",
+            "100%",
+            "DARK MODE",
+            "✅",
+            "日本語",
+            "ill",
+            "Wi-Fi",
+            "off",
+            "After",
+            "mmmm",
+            "WWWW",
+            "Before redesign (mobile)",
+            "After: new checkout flow",
+            "👍🏽",
+            "🇯🇵",
+            "1️⃣",
+            "👨‍👩‍👧",
+        )
+        latin = {
+            "ill",
+            "Wi-Fi",
+            "off",
+            "After",
+            "DARK MODE",
+            "mmmm",
+            "WWWW",
+            "Before redesign (mobile)",
+            "After: new checkout flow",
+            "OFF",
+            "BEFORE",
+            "100%",
+        }
+        parts = []
+        for label in samples:
+            parts.append(image_diff.side_by_side_svg(left, right, left_label=label, right_label="後"))
+        html = "&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;body style='margin:0;background:#fff'&gt;" + "".join(parts) + "&lt;/body&gt;"
+        with sync_playwright() as pw:
+            browser = getattr(pw, browser_name).launch()
+            page = browser.new_page(viewport={"width": 900, "height": 1800})
+            page.set_content(html, wait_until="load")
+            page.evaluate("() =&gt; document.fonts &amp;&amp; document.fonts.ready")
+            measured = page.evaluate(
+                """() =&gt; [...document.querySelectorAll('svg')].flatMap((svg) =&gt; {
+                    const rects = [...svg.querySelectorAll('rect')];
+                    const texts = [...svg.querySelectorAll('text')];
+                    return texts.map((text, i) =&gt; {
+                        const tb = text.getBBox();
+                        const pb = rects[i].getBBox();
+                        const advance = text.getComputedTextLength();
+                        return {
+                            label: text.textContent,
+                            left: tb.x - pb.x,
+                            right: pb.x + pb.width - (tb.x + tb.width),
+                            top: tb.y - pb.y,
+                            bottom: pb.y + pb.height - (tb.y + tb.height),
+                            measured: Math.max(tb.width, advance),
+                        };
+                    });
+                })"""
+            )
+            browser.close()
+        assert measured, "no labels"
+        unmeasurable = []
+        for row in measured:
+            for side in ("left", "right", "top", "bottom"):
+                assert row[side] &gt;= -0.05, (browser_name, row)
+            assert abs(row["left"] - row["right"]) &lt;= 3, (browser_name, row)
+            if row["label"] == "後":
+                continue
+            if row["measured"] &lt;= 0:
+                unmeasurable.append(row["label"])
+                continue
+            estimated = image_diff._text_width(row["label"])
+&gt;           assert estimated &gt;= row["measured"] - 0.05, (browser_name, row, estimated)
+E           AssertionError: ('webkit', {'label': '100%', 'left': 6.15625, 'right': 6.1506195068359375, 'top': 7, ...}, 45.76)
+E           assert 45.76 &gt;= (49.453125 - 0.05)
+
+tests/python/test_evidence.py:2258: AssertionError</failure></testcase></testsuite></testsuites>

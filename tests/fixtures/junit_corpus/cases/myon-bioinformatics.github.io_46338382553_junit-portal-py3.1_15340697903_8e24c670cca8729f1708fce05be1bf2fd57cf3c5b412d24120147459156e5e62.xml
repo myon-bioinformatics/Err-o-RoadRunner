@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="614" time="64.350" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.002"><failure message="AssertionError: assert {'27dedd9651e...8e87', 'main'} == {'27dedd9651e...73b470968e87'}&#10;  &#10;  Extra items in the left set:&#10;  'main'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    {&#10;        '27dedd9651efc816fa88d8922adb5f242725df69',&#10;        '3436156b038bbd611d3f21332a7273b470968e87',&#10;  +     'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        pins = fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))
+        assert pins.count(PARENT_PARITY_PIN) == 1
+&gt;       assert set(pins) == {PARENT_WORKFLOW_PIN, PARENT_PARITY_PIN}
+E       AssertionError: assert {'27dedd9651e...8e87', 'main'} == {'27dedd9651e...73b470968e87'}
+E         
+E         Extra items in the left set:
+E         'main'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               '27dedd9651efc816fa88d8922adb5f242725df69',
+E               '3436156b038bbd611d3f21332a7273b470968e87',
+E         +     'main',
+E           }
+
+tests/test_fleet.py:29: AssertionError</failure></testcase></testsuite></testsuites>

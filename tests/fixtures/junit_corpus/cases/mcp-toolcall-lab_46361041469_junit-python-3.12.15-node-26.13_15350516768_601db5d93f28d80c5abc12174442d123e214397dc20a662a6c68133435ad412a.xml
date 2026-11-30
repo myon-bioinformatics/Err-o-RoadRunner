@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="9" tests="1769" time="200.455" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_budget" name="test_no_workflow_builds_the_model_image_or_publishes_pages" time="0.034"><failure message="AssertionError: assert {'browser-pro...s', 'runtime'} == {'browser-pro...l', 'runtime'}&#10;  &#10;  Extra items in the left set:&#10;  'changes'&#10;  &#10;  Full diff:&#10;    {&#10;        'browser-protocol',&#10;  +     'changes',&#10;        'runtime',&#10;    }">def test_no_workflow_builds_the_model_image_or_publishes_pages():
+        # No step here deploys Pages or uploads a Pages artifact: pages.yml hands the usage guide to the parent's reusable workflow.
+        workflows = _workflows()
+&gt;       _assert_no_automatic_models(workflows)
+
+tests/test_budget.py:728: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflows = {'python-result-parity.yml': {'name': 'Python result parity', True: {'pull_request': None, 'push': {'branches': ['main...'uses': 'myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main', ...}, ...}}, ...}
+
+    def _assert_no_automatic_models(workflows):
+        runtime = workflows["component-runtime.yml"]
+        assert set(_events(runtime)) == {"pull_request"}
+        automatic = runtime["jobs"]["runtime"]["strategy"]["matrix"]["include"]
+        assert {row["name"] for row in automatic} == {
+            "librechat-mcp", "openwebui-mcp", "openai-mock", "stub-cpu", "stub-front",
+        }
+        assert all(row["dockerfile"] != PORTABLE["dockerfile"] for row in automatic)
+&gt;       assert set(runtime["jobs"]) == {"runtime", "browser-protocol"}  # The manual portable-live job was removed (2026-11-23).
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'browser-pro...s', 'runtime'} == {'browser-pro...l', 'runtime'}
+E         
+E         Extra items in the left set:
+E         'changes'
+E         
+E         Full diff:
+E           {
+E               'browser-protocol',
+E         +     'changes',
+E               'runtime',
+E           }
+
+tests/test_budget.py:722: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_all_screenshot_commands_use_the_same_exact_group" time="0.001"><failure message="AssertionError: assert ['uv run --lo...-screenshots'] == ['uv run --lo...-screenshots']&#10;  &#10;  At index 0 diff: 'uv run --locked --only-group ci-wiki-screenshot --exact python scripts/wikipedia_article_screenshot.py --out test-results/wiki-screenshots' != 'uv run --locked --only-group ci-wiki-screenshot --exact playwright install --with-deps --only-shell chromium'&#10;  Right contains one more item: 'uv run --locked --only-group ci-wiki-screenshot --exact python scripts/wikipedia_article_screenshot.py --live --out test-results/wiki-screenshots'&#10;  &#10;  Full diff:&#10;    [&#10;  -     'uv run --locked --only-group ci-wiki-screenshot --exact playwright '&#10;  -     'install --with-deps --only-shell chromium',&#10;        'uv run --locked --only-group ci-wiki-screenshot --exact python '&#10;        'scripts/wikipedia_article_screenshot.py --out '&#10;        'test-results/wiki-screenshots',&#10;        'uv run --locked --only-group ci-wiki-screenshot --exact python '&#10;        'scripts/wikipedia_article_screenshot.py --live --out '&#10;        'test-results/wiki-screenshots',&#10;    ]">def test_all_screenshot_commands_use_the_same_exact_group():
+        workflow = (ROOT / '.github/workflows/wikipedia-article-screenshot.yml').read_text(encoding="utf-8")
+        prefix = 'uv run --locked --only-group ci-wiki-screenshot --exact '
+        commands = [line.strip().removeprefix('run: ') for line in workflow.splitlines()
+                    if line.strip().startswith('run: ')]
+&gt;       assert commands == [
+            prefix + 'playwright install --with-deps --only-shell chromium',
+            prefix + 'python scripts/wikipedia_article_screenshot.py --out test-results/wiki-screenshots',
+            prefix + 'python scripts/wikipedia_article_screenshot.py --live --out test-results/wiki-screenshots',
+        ]
+E       AssertionError: assert ['uv run --lo...-screenshots'] == ['uv run --lo...-screenshots']
+E         
+E         At index 0 diff: 'uv run --locked --only-group ci-wiki-screenshot --exact python scripts/wikipedia_article_screenshot.py --out test-results/wiki-screenshots' != 'uv run --locked --only-group ci-wiki-screenshot --exact playwright install --with-deps --only-shell chromium'
+E         Right contains one more item: 'uv run --locked --only-group ci-wiki-screenshot --exact python scripts/wikipedia_article_screenshot.py --live --out test-results/wiki-screenshots'
+E         
+E         Full diff:
+E           [
+E         -     'uv run --locked --only-group ci-wiki-screenshot --exact playwright '
+E         -     'install --with-deps --only-shell chromium',
+E               'uv run --locked --only-group ci-wiki-screenshot --exact python '
+E               'scripts/wikipedia_article_screenshot.py --out '
+E               'test-results/wiki-screenshots',
+E               'uv run --locked --only-group ci-wiki-screenshot --exact python '
+E               'scripts/wikipedia_article_screenshot.py --live --out '
+E               'test-results/wiki-screenshots',
+E           ]
+
+tests/test_fleet.py:229: AssertionError</failure></testcase></testsuite></testsuites>

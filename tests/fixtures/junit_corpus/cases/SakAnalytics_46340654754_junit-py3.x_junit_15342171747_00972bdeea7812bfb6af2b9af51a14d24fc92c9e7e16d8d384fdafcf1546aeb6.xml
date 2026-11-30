@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="24" tests="731" time="44.271" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_audio_io.AudioIoTests" name="test_read_rejects_non_pcm_and_invalid_headers" time="0.027"><failure message="AssertionError: ValueError not raised">self = &lt;test_audio_io.AudioIoTests testMethod=test_read_rejects_non_pcm_and_invalid_headers&gt;
+
+    def test_read_rejects_non_pcm_and_invalid_headers(self):
+        cases = {
+            "ieee.wav": _pcm_wav_bytes(fmt=3, bits=32, data=b"\x00\x00\x00\x00"),
+            "alaw.wav": _pcm_wav_bytes(fmt=6, bits=8, data=b"\x00"),
+            "bits40.wav": _pcm_wav_bytes(bits=40, data=b"\x00\x00\x00\x00\x00"),
+            "bits0.wav": _pcm_wav_bytes(bits=0, data=b"\x00"),
+            "channels0.wav": _pcm_wav_bytes(channels=0, data=b""),
+            "rate0.wav": _pcm_wav_bytes(rate=0, data=b"\x00\x00"),
+            "truncated.wav": _pcm_wav_bytes(data=b"\x00\x00", data_size=8),
+            "empty.wav": b"",
+            "text.wav": b"hello",
+            "not-riff.wav": b"XXXXXXXXXXXX",
+        }
+        for name, blob in cases.items():
+            path = self._path(name)
+            path.write_bytes(blob)
+            with self.subTest(name=name):
+&gt;               with self.assertRaises(ValueError):
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               AssertionError: ValueError not raised
+
+tests/test_audio_io.py:292: AssertionError</failure></testcase></testsuite></testsuites>
