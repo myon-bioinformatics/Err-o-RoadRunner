@@ -653,7 +653,7 @@ python dist/ErroRR.py --paste
 ```
 
 Copy the generated `dist/ErroRR.py` to another directory or machine and
-run it with Python 3.11+. It embeds the project-owned stdlib modules at build time;
+run it with Python 3.11+ (✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x). It embeds the project-owned stdlib modules at build time;
 no network or pip installation is needed. The generator is the maintained source
 of the bundled file. The bundle installs an internal import hook while executing
 and refuses to run if one of its backend module names is already imported in the
