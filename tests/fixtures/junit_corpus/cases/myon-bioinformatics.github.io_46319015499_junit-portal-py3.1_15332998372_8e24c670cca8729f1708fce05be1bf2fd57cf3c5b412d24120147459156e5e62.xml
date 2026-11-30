@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="23" tests="613" time="73.737" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.002"><failure message="AssertionError: assert {'27dedd9651e...8e87', 'main'} == {'27dedd9651e...73b470968e87'}&#10;  &#10;  Extra items in the left set:&#10;  'main'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    {&#10;        '27dedd9651efc816fa88d8922adb5f242725df69',&#10;        '3436156b038bbd611d3f21332a7273b470968e87',&#10;  +     'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        pins = fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))
+        assert pins.count(PARENT_PARITY_PIN) == 1
+&gt;       assert set(pins) == {PARENT_WORKFLOW_PIN, PARENT_PARITY_PIN}
+E       AssertionError: assert {'27dedd9651e...8e87', 'main'} == {'27dedd9651e...73b470968e87'}
+E         
+E         Extra items in the left set:
+E         'main'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               '27dedd9651efc816fa88d8922adb5f242725df69',
+E               '3436156b038bbd611d3f21332a7273b470968e87',
+E         +     'main',
+E           }
+
+tests/test_fleet.py:29: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_a_tools_card_shows_its_moving_sample_and_the_picture_opens_the_tool" time="0.302"><failure message="AssertionError: assert not {'GitHub の一覧'}">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_a_tools_card_shows_its_mo0')
+
+    def test_a_tools_card_shows_its_moving_sample_and_the_picture_opens_the_tool(tmp_path):
+        """🎥 A 🧰 Tools card carries its sample only when the deploy recorded it (media/pages/tools/&lt;id&gt;.gif); the picture is a link to
+        the card's first page, as on a 🚀 Projects card. Every card has an id, so every card can have one (🧭 the dashboard on another
+        repository's Pages too). With its picture, a card keeps its links in words only when it opens several pages of a kind."""
+        from html import escape as html_escape
+        front = _front()
+        ids = [card["id"] for card in front.PORTAL]
+        assert len(ids) == len(set(ids)) and all(re.fullmatch(r"[a-z][a-z0-9-]*", key) for key in ids)
+        assert "project-sample" not in front.portal_cards() and "media/pages/tools/" not in (SITE / "index.html").read_text(encoding="utf-8")
+        plain = front.portal_cards()
+        assert all(f'&lt;a href="{html_escape(href)}"&gt;{html_escape(label, quote=False)}&lt;/a&gt;' in plain for card in front.PORTAL for label, href in card["links"])
+        cards = front.portal_cards(frozenset({"tools/gif", "tools/operations", "tools/maps", "gif", "tools/no-such-tool"}))
+        assert cards.count('class="project-sample"') == 3
+        assert '&lt;a href="./tools/#gif"&gt;' not in cards and '&lt;a href="./tools/#flow"&gt;開く →&lt;/a&gt;' in cards        # one page: the picture; no picture: the words
+        assert '&lt;a class="project-sample" href="./tools/#maps"&gt;' in cards and '&lt;a href="./tools/#maps"&gt;' not in cards   # 📍 real coordinates: one page
+        worlds = front.portal_cards(frozenset({"tools/worlds"}))                                               # 🪐 walked places: relatives stay side by side
+        spaces = PAGES.load_module('world_shell', 'scripts/world_shell.py').SPACES                             # every space of the world, as it names them
+        assert {'world', 'school', 'tokyo', 'london', 'paris', 'camera'} &lt;= set(spaces) and next(iter(spaces)) == 'world'   # 🌍 where its panel opens
+        places = {name: label for name, (_, label) in spaces.items()} | {'overworld-spot-real-gate': '📷 実空間×仮想'}   # 📷 the camera floor, by its first spot
+        assert ('&lt;a class="project-sample" href="./tools/#worlds"&gt;&lt;img src="./media/pages/tools/worlds.gif"' in worlds and '&lt;a href="./tools/#worlds"&gt;開く →&lt;/a&gt;'
+                + ''.join(f'&lt;a href="./tools/#{name}"&gt;{label} →&lt;/a&gt;' for name, label in list(places.items())[1:]) + '&lt;/article&gt;' in worlds)
+        area = next(card for card in front.PORTAL if card['id'] == 'worlds')                                    # nothing of it is written by hand:
+        assert area['text'].endswith(' '.join(label.split(' ')[0] for label in places.values()))               # its emoji are the places'
+        names = PAGES._world().WORLD_TEXT.values()                                                              # 🌐 and their names world.py's
+        assert all(area['words'][ja] == list(row) for ja, *row in names if ja in {'学校', 'パラレル東京', 'カメラ', '実空間×仮想'})
+        assert area['words']['せやかて大阪'] == ['Seyakate Osaka'] * 10 and area['words']['聖地ナゴヤ'] == ['Holy Nagoya'] * 10   # a city's: its own world's (label_en)
+        said, written = PAGES.tools_words(), re.compile(r'[\u3040-\u30ff\u4e00-\u9fff]')                       # 🚪 no row or heading is left in Japanese
+&gt;       assert not {name for door in PAGES.front_doors() for name in (*(h.partition(' ')[2] for h in door.get('path', [])), door['label'])
+                    if written.search(name) and name not in said}
+E       AssertionError: assert not {'GitHub の一覧'}
+
+tests/test_site.py:187: AssertionError</failure></testcase></testsuite></testsuites>

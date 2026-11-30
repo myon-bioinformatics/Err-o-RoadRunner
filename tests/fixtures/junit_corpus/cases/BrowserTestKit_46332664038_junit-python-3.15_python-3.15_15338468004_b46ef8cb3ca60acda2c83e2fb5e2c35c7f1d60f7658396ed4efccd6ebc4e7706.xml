@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="4" tests="1051" time="22.208" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_frame_step_checks_marks" time="0.001"><failure message="AssertionError: assert {'marks': [{'...'keep': False} == {'marks': [{'...'keep': False}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Differing items:&#10;  {'marks': [{'selector': '#x', 'shape': 'rect', 'color': '#e53935', 'width': 4, ...}]} != {'marks': [{'selector': '#x', 'shape': 'rect', 'color': '#e53935', 'width': 4, ...}]}&#10;  &#10;  Full diff:&#10;    {&#10;        'marks': [&#10;            {&#10;                'selector': '#x',&#10;                'shape': 'rect',&#10;                'color': '#e53935',&#10;                'width': 4,&#10;                'pad': 8,&#10;                'label': None,&#10;                'number': None,&#10;                'spotlight': False,&#10;  +             'label_style': 'pill',&#10;            },&#10;        ],&#10;        'keep': False,&#10;    }">def test_frame_step_checks_marks():
+        mark = {"selector": "#x", "shape": "rect", "color": "#e53935", "width": 4, "pad": 8, "label": None, "number": None, "spotlight": False}
+&gt;       assert eg.check_step({"frame": "#x"})["frame"] == {"marks": [mark], "keep": False}
+E       AssertionError: assert {'marks': [{'...'keep': False} == {'marks': [{'...'keep': False}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'marks': [{'selector': '#x', 'shape': 'rect', 'color': '#e53935', 'width': 4, ...}]} != {'marks': [{'selector': '#x', 'shape': 'rect', 'color': '#e53935', 'width': 4, ...}]}
+E         
+E         Full diff:
+E           {
+E               'marks': [
+E                   {
+E                       'selector': '#x',
+E                       'shape': 'rect',
+E                       'color': '#e53935',
+E                       'width': 4,
+E                       'pad': 8,
+E                       'label': None,
+E                       'number': None,
+E                       'spotlight': False,
+E         +             'label_style': 'pill',
+E                   },
+E               ],
+E               'keep': False,
+E           }
+
+tests/python/test_evidence.py:947: AssertionError</failure></testcase></testsuite></testsuites>

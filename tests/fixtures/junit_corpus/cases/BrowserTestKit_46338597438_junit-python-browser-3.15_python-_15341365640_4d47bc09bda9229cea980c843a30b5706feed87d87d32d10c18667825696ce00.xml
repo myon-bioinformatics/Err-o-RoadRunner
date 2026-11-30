@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="81" time="125.689" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_compose_label_ink_stays_inside_the_pill[chromium]" time="0.302"><failure message="AssertionError: ('chromium', {'label': 'ﾚｸﾞｲﾝ', 'left': 8, 'right': 8, 'top': 8, ...})&#10;assert 0.85 &lt;= 0.6666666666666666">browser_name = 'chromium'
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
+    def test_compose_label_ink_stays_inside_the_pill(browser_name):
+        from playwright.sync_api import sync_playwright
+    
+        left = _tiny_png(400, 80, (200, 0, 0, 255))
+        right = _tiny_png(400, 80, (0, 0, 200, 255))
+        samples = (
+            "OFF",
+            "BEFORE",
+            "\uff9a\uff78\uff9e\uff72\uff9d",
+            "100%",
+            "DARK MODE",
+            "\u2705",
+            "日本語",
+            "\U0001F468\u200d\U0001F469\u200d\U0001F467",
+        )
+        parts = []
+        for label in samples:
+            parts.append(image_diff.side_by_side_svg(left, right, left_label=label, right_label="後"))
+        html = "&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;body style='margin:0;background:#fff'&gt;" + "".join(parts) + "&lt;/body&gt;"
+        with sync_playwright() as pw:
+            browser = getattr(pw, browser_name).launch()
+            page = browser.new_page(viewport={"width": 900, "height": 900})
+            page.set_content(html, wait_until="load")
+            page.evaluate("() =&gt; document.fonts &amp;&amp; document.fonts.ready")
+            measured = page.evaluate(
+                """() =&gt; [...document.querySelectorAll('svg')].flatMap((svg) =&gt; {
+                    const rects = [...svg.querySelectorAll('rect')];
+                    const texts = [...svg.querySelectorAll('text')];
+                    return texts.map((text, i) =&gt; {
+                        const tb = text.getBBox();
+                        const pb = rects[i].getBBox();
+                        const fitted = text.getComputedTextLength();
+                        const clone = text.cloneNode(true);
+                        clone.removeAttribute('textLength');
+                        clone.removeAttribute('lengthAdjust');
+                        text.parentNode.appendChild(clone);
+                        const natural = clone.getComputedTextLength();
+                        clone.remove();
+                        return {
+                            label: text.textContent,
+                            left: tb.x - pb.x,
+                            right: pb.x + pb.width - (tb.x + tb.width),
+                            top: tb.y - pb.y,
+                            bottom: pb.y + pb.height - (tb.y + tb.height),
+                            scale: natural === 0 ? null : fitted / natural,
+                            fitted,
+                            natural,
+                        };
+                    });
+                })"""
+            )
+            browser.close()
+        assert measured, "no labels"
+        checked = []
+        for row in measured:
+            for side in ("left", "right", "top", "bottom"):
+                assert row[side] &gt;= -0.05, (browser_name, row)
+            if row["label"] != "後":
+                assert row["scale"] is not None, (browser_name, row)
+&gt;               assert 0.85 &lt;= row["scale"] &lt;= 1.2, (browser_name, row)
+E               AssertionError: ('chromium', {'label': 'ﾚｸﾞｲﾝ', 'left': 8, 'right': 8, 'top': 8, ...})
+E               assert 0.85 &lt;= 0.6666666666666666
+
+tests/python/test_evidence.py:2208: AssertionError</failure></testcase></testsuite></testsuites>

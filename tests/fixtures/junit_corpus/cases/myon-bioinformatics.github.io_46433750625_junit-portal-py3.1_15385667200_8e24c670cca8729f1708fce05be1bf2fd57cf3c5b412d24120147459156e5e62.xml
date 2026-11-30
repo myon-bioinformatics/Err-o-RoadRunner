@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="24" tests="658" time="68.245" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="0.696"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 1545, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 1537, in main&#10;      build(args.output)&#10;      ~~~~~^^^^^^^^^^^^^&#10;[+23 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        import subprocess
+        import sys
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'profile.json', 'site.config.json', 'services.json', 'projects.json',
+            'api/repos.json', 'docs/weekly-view.md',
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py',
+            'scripts/london-dragon.json', 'scripts/chat.py',
+            'scripts/listen_lab.py', 'vendor/sakanalytics.py', 'vendor/dragowing/dragowing.py',   # 🎧 the listen card's maker and what it loads
+            'vendor/dragowing/vendor/tools/stdlib_min/plotly_min.py',
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))),
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            (ROOT / relative).copy_into(directory)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-lock', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1545, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1537, in main
+E             build(args.output)
+E             ~~~~~^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1434, in build
+E             payload = {**generate(root), **render_front(root, samples), **card_parts(ui, output, recorded=True)}  # Fail closed first.
+E                          ~~~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1421, in generate
+E             return {**result, **render_pages(ui, root)}   # 🧰 this site's own parts: built from its source, which git already holds
+E                                 ~~~~~~~~~~~~^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1348, in render_pages
+E             return card_parts(ui)
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1337, in card_parts
+E             made = make(ui, output) if recorded else make(ui)
+E                                                      ~~~~^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 342, in operations_panel
+E             source = (ROOT / 'docs/operations.md').read_text(encoding='utf-8')
+E           File "&lt;runner-work&gt;/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+E             with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+E                  ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 970, in open
+E             return io.open(self, mode, buffering, encoding, errors, newline)
+E                    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/docs/operations.md'
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...1/test_refresh_and_cli_output_ar0/source/docs/operations.md\'\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:364: AssertionError</failure></testcase></testsuite></testsuites>

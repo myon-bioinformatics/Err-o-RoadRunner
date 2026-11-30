@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="6638" time="105.359" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workbench_distribution" name="test_workbench_pages_load_model_before_controls_and_escape_data" time="0.001"><failure message="NameError: name 'pixel_editor_html' is not defined">def test_workbench_pages_load_model_before_controls_and_escape_data():
+&gt;       pages = ui.workbench_pages({"test": "&lt;/script&gt;"}, ([], {"grids": {}}))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_workbench_distribution.py:12: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pysaiyanweboo.py:25901: in workbench_pages
+    pages = {"index.html": workbench_slides_html(workbench_parts()), "tools/index.html": WORKBENCH_TOOLS_HTML}
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parts = {'stage': '&lt;div class="ui-stage" role="region" aria-label="スライド" data-ui-stage="pinned" id="slides-stage"&gt;{slide}&lt;/div...-chrome-rows"&gt;{"screen":[{"label":"💻 To textual ⇄ 📱 To iconic","key":"labels"}],"replaces":"#labels-switch"}&lt;/script&gt;'}
+
+    def workbench_slides_html(parts) -&gt; str:
+        pixel_panel = r"""        &lt;details id="pixel-editor"&gt;
+                  &lt;summary&gt;▦ ドット絵&lt;/summary&gt;
+&gt;       """ + pixel_editor_html() + r"""
+              ^^^^^^^^^^^^^^^^^
+                  &lt;button id="place-grid"&gt;画像にレイヤーとして追加&lt;/button&gt;
+                  &lt;p id="pixel-status" role="status"&gt;&lt;/p&gt;
+                &lt;/details&gt;"""
+E       NameError: name 'pixel_editor_html' is not defined
+
+pysaiyanweboo.py:25715: NameError</failure></testcase></testsuite></testsuites>

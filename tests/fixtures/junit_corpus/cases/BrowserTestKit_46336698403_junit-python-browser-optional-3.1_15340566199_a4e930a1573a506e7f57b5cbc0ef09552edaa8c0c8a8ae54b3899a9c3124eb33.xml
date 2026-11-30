@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="45" time="130.901" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_overlay_over_a_page_on_a_phone_and_a_pc[firefox]" time="3.970"><failure message="AssertionError: ([255, 255, 255], (0, 170, 0))&#10;assert False&#10; +  where False = all(&lt;generator object test_overlay_over_a_page_on_a_phone_and_a_pc.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_overlay_over_a_page_on_a_0')
+browser_name = 'firefox'
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
+    def test_overlay_over_a_page_on_a_phone_and_a_pc(tmp_path, browser_name):
+        """🎬 PySaiyanWeBoo's capture overlay over a page at 390x844 and 1440x900: the runner's values in it, clicks through it, 2x2 views shot
+        here, gone (byte for byte) for a clean still and when hidden, also over a dark page; nothing moves; a strict CSP is reported."""
+        pytest.importorskip("pysaiyanweboo")
+        from playwright.sync_api import sync_playwright
+        page_html = ("&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=\"width=device-width,initial-scale=1\"&gt;&lt;style&gt;body{margin:0;font:16px sans-serif}#low{position:fixed;bottom:8px;left:8px}"
+                     "#high{position:fixed;top:24px;right:24px}&lt;/style&gt;&lt;h1 id=t&gt;Under capture&lt;/h1&gt;&lt;button id=low&gt;low&lt;/button&gt;&lt;button id=high&gt;high&lt;/button&gt;"
+                     "&lt;script&gt;addEventListener('click', e =&gt; { (window.clicks ||= []).push(e.target.id) })&lt;/script&gt;")
+        (tmp_path / "index.html").write_text(page_html, encoding="utf-8")
+        (tmp_path / "dark.html").write_text(page_html.replace("&lt;style&gt;", "&lt;style&gt;:root{color-scheme:dark;background:#111;color:#eee}"), encoding="utf-8")
+        (tmp_path / "views.html").write_text("&lt;meta name=viewport content=\"width=device-width,initial-scale=1\"&gt;&lt;style&gt;body{margin:0;background:#fff}"
+                                             "@media (prefers-color-scheme: dark){body{background:#000}}&lt;/style&gt;&lt;p&gt;view&lt;/p&gt;"
+                                             "&lt;script&gt;if (navigator.maxTouchPoints &gt; 0) document.body.style.background = '#00aa00'&lt;/script&gt;", encoding="utf-8")
+        (tmp_path / "csp.html").write_text("&lt;meta http-equiv=Content-Security-Policy content=\"default-src 'self'\"&gt;&lt;h1&gt;strict&lt;/h1&gt;", encoding="utf-8")
+        state = """() =&gt; { const q = s =&gt; document.querySelector(s), box = q('[data-ui-capture]');
+            return {hidden: box.hidden, step: q('[data-ui-capture-step]').textContent, elapsed: q('[data-ui-capture-elapsed]').textContent,
+                    detect: q('[data-ui-capture-detect]').dataset.state, live: q('[data-ui-capture-live]').hidden, label: box.getAttribute('aria-label'),
+                    seed: q('[data-ui-seed]') &amp;&amp; [q('[data-ui-seed]').value, q('[data-ui-seed]').max, q('[data-ui-seed-out]').textContent],
+                    cells: [...document.querySelectorAll('.ui-capture-cell')].map(f =&gt; [f.querySelector('figcaption').textContent,
+                            f.querySelector('img').complete &amp;&amp; f.querySelector('img').naturalWidth &gt; 0, f.querySelector('img').src.slice(0, 23)]),
+                    motion: document.getAnimations().length} }"""
+        with eg.serve(tmp_path) as origin, sync_playwright() as pw:
+            browser = getattr(pw, browser_name).launch()
+            try:
+                for w, h in ((390, 844), (1440, 900)):
+                    context = browser.new_context(viewport={"width": w, "height": h}, has_touch=w &lt; 600, is_mobile=w &lt; 600 and browser_name != "firefox")
+                    page = context.new_page()
+                    errors = []
+                    page.on("pageerror", lambda exc: errors.append(str(exc)))
+                    page.goto(origin + "/index.html")
+                    base = page.screenshot(type="png")
+                    external = []
+                    show = eg.CaptureOverlay(page, 3, lambda view: eg.shoot_view(browser, browser_name, view, "/index.html", origin, [], external))
+                    note = show.apply(eg.check_overlay({"seed": 7, "label": "Demo", "grid": [                # each view in its own context
+                        {"caption": "📱", "viewport": "390x844", "url": "/views.html"}, {"caption": "🖥️", "viewport": "1440x900", "url": "/views.html"},
+                        {"caption": "🌙", "viewport": "1440x900", "url": "/views.html", "color_scheme": "dark"},
+                        {"caption": "🎨", "viewport": "1440x900", "url": origin + "/views.html", "eval": "document.body.style.background = '#123456'"}]}, {}))
+                    assert re.fullmatch(r"🎬 0/3 · 0:0\d\.\d · waiting", note), note
+                    frame = page.frame(name="btk-capture")
+                    got = frame.evaluate(state)
+                    assert {k: got[k] for k in ("hidden", "step", "detect", "live", "label", "seed", "motion")} == {
+                        "hidden": False, "step": "0/3", "detect": "waiting", "live": False, "label": "Demo", "seed": ["7", "99", "7"], "motion": 0}
+                    assert got["cells"] == [[c, True, "data:image/jpeg;base64,"] for c in ("📱", "🖥️", "🌙", "🎨")] and external == []
+                    views = frame.evaluate("""() =&gt; [...document.querySelectorAll('.ui-capture-cell img')].map(img =&gt; {
+                        const c = Object.assign(document.createElement('canvas'), {width: img.naturalWidth, height: img.naturalHeight}), g = c.getContext('2d');
+                        g.drawImage(img, 0, 0); return [img.src.slice(23, 27), img.naturalWidth, img.naturalHeight, ...g.getImageData(4, img.naturalHeight - 4, 1, 1).data.slice(0, 3)] })""")
+                    assert [v[:3] for v in views] == [["/9j/", 390, 844], ["/9j/", 1440, 900], ["/9j/", 1440, 900], ["/9j/", 1440, 900]]   # JPEG, view-sized
+                    for (_, _, _, *rgb), want in zip(views, ((0, 170, 0), (255, 255, 255), (0, 0, 0), (18, 52, 86))):   # touch · plain · dark · eval
+&gt;                       assert all(abs(a - b) &lt;= 12 for a, b in zip(rgb, want)), (rgb, want)
+E                       AssertionError: ([255, 255, 255], (0, 170, 0))
+E                       assert False
+E                        +  where False = all(&lt;generator object test_overlay_over_a_page_on_a_phone_and_a_pc.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/python/test_evidence.py:1222: AssertionError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_overlay_over_a_page_on_a_phone_and_a_pc[webkit]" time="3.439"><failure message="AssertionError: ([255, 255, 255], (0, 170, 0))&#10;assert False&#10; +  where False = all(&lt;generator object test_overlay_over_a_page_on_a_phone_and_a_pc.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_overlay_over_a_page_on_a_1')
+browser_name = 'webkit'
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
+    def test_overlay_over_a_page_on_a_phone_and_a_pc(tmp_path, browser_name):
+        """🎬 PySaiyanWeBoo's capture overlay over a page at 390x844 and 1440x900: the runner's values in it, clicks through it, 2x2 views shot
+        here, gone (byte for byte) for a clean still and when hidden, also over a dark page; nothing moves; a strict CSP is reported."""
+        pytest.importorskip("pysaiyanweboo")
+        from playwright.sync_api import sync_playwright
+        page_html = ("&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=\"width=device-width,initial-scale=1\"&gt;&lt;style&gt;body{margin:0;font:16px sans-serif}#low{position:fixed;bottom:8px;left:8px}"
+                     "#high{position:fixed;top:24px;right:24px}&lt;/style&gt;&lt;h1 id=t&gt;Under capture&lt;/h1&gt;&lt;button id=low&gt;low&lt;/button&gt;&lt;button id=high&gt;high&lt;/button&gt;"
+                     "&lt;script&gt;addEventListener('click', e =&gt; { (window.clicks ||= []).push(e.target.id) })&lt;/script&gt;")
+        (tmp_path / "index.html").write_text(page_html, encoding="utf-8")
+        (tmp_path / "dark.html").write_text(page_html.replace("&lt;style&gt;", "&lt;style&gt;:root{color-scheme:dark;background:#111;color:#eee}"), encoding="utf-8")
+        (tmp_path / "views.html").write_text("&lt;meta name=viewport content=\"width=device-width,initial-scale=1\"&gt;&lt;style&gt;body{margin:0;background:#fff}"
+                                             "@media (prefers-color-scheme: dark){body{background:#000}}&lt;/style&gt;&lt;p&gt;view&lt;/p&gt;"
+                                             "&lt;script&gt;if (navigator.maxTouchPoints &gt; 0) document.body.style.background = '#00aa00'&lt;/script&gt;", encoding="utf-8")
+        (tmp_path / "csp.html").write_text("&lt;meta http-equiv=Content-Security-Policy content=\"default-src 'self'\"&gt;&lt;h1&gt;strict&lt;/h1&gt;", encoding="utf-8")
+        state = """() =&gt; { const q = s =&gt; document.querySelector(s), box = q('[data-ui-capture]');
+            return {hidden: box.hidden, step: q('[data-ui-capture-step]').textContent, elapsed: q('[data-ui-capture-elapsed]').textContent,
+                    detect: q('[data-ui-capture-detect]').dataset.state, live: q('[data-ui-capture-live]').hidden, label: box.getAttribute('aria-label'),
+                    seed: q('[data-ui-seed]') &amp;&amp; [q('[data-ui-seed]').value, q('[data-ui-seed]').max, q('[data-ui-seed-out]').textContent],
+                    cells: [...document.querySelectorAll('.ui-capture-cell')].map(f =&gt; [f.querySelector('figcaption').textContent,
+                            f.querySelector('img').complete &amp;&amp; f.querySelector('img').naturalWidth &gt; 0, f.querySelector('img').src.slice(0, 23)]),
+                    motion: document.getAnimations().length} }"""
+        with eg.serve(tmp_path) as origin, sync_playwright() as pw:
+            browser = getattr(pw, browser_name).launch()
+            try:
+                for w, h in ((390, 844), (1440, 900)):
+                    context = browser.new_context(viewport={"width": w, "height": h}, has_touch=w &lt; 600, is_mobile=w &lt; 600 and browser_name != "firefox")
+                    page = context.new_page()
+                    errors = []
+                    page.on("pageerror", lambda exc: errors.append(str(exc)))
+                    page.goto(origin + "/index.html")
+                    base = page.screenshot(type="png")
+                    external = []
+                    show = eg.CaptureOverlay(page, 3, lambda view: eg.shoot_view(browser, browser_name, view, "/index.html", origin, [], external))
+                    note = show.apply(eg.check_overlay({"seed": 7, "label": "Demo", "grid": [                # each view in its own context
+                        {"caption": "📱", "viewport": "390x844", "url": "/views.html"}, {"caption": "🖥️", "viewport": "1440x900", "url": "/views.html"},
+                        {"caption": "🌙", "viewport": "1440x900", "url": "/views.html", "color_scheme": "dark"},
+                        {"caption": "🎨", "viewport": "1440x900", "url": origin + "/views.html", "eval": "document.body.style.background = '#123456'"}]}, {}))
+                    assert re.fullmatch(r"🎬 0/3 · 0:0\d\.\d · waiting", note), note
+                    frame = page.frame(name="btk-capture")
+                    got = frame.evaluate(state)
+                    assert {k: got[k] for k in ("hidden", "step", "detect", "live", "label", "seed", "motion")} == {
+                        "hidden": False, "step": "0/3", "detect": "waiting", "live": False, "label": "Demo", "seed": ["7", "99", "7"], "motion": 0}
+                    assert got["cells"] == [[c, True, "data:image/jpeg;base64,"] for c in ("📱", "🖥️", "🌙", "🎨")] and external == []
+                    views = frame.evaluate("""() =&gt; [...document.querySelectorAll('.ui-capture-cell img')].map(img =&gt; {
+                        const c = Object.assign(document.createElement('canvas'), {width: img.naturalWidth, height: img.naturalHeight}), g = c.getContext('2d');
+                        g.drawImage(img, 0, 0); return [img.src.slice(23, 27), img.naturalWidth, img.naturalHeight, ...g.getImageData(4, img.naturalHeight - 4, 1, 1).data.slice(0, 3)] })""")
+                    assert [v[:3] for v in views] == [["/9j/", 390, 844], ["/9j/", 1440, 900], ["/9j/", 1440, 900], ["/9j/", 1440, 900]]   # JPEG, view-sized
+                    for (_, _, _, *rgb), want in zip(views, ((0, 170, 0), (255, 255, 255), (0, 0, 0), (18, 52, 86))):   # touch · plain · dark · eval
+&gt;                       assert all(abs(a - b) &lt;= 12 for a, b in zip(rgb, want)), (rgb, want)
+E                       AssertionError: ([255, 255, 255], (0, 170, 0))
+E                       assert False
+E                        +  where False = all(&lt;generator object test_overlay_over_a_page_on_a_phone_and_a_pc.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/python/test_evidence.py:1222: AssertionError</failure></testcase></testsuite></testsuites>

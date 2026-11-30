@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="24" tests="657" time="56.494" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_the_screen_carries_the_site_chrome_once_and_every_door_is_a_panel" time="0.118"><failure message="ValueError: substring not found">def test_the_screen_carries_the_site_chrome_once_and_every_door_is_a_panel():
+        """🧰 PySaiyanWeBoo's add_site_chrome told what the site is (tools_site) on the screen: the board with the clock, 🏠, ⭐ ⚙️ and ☰ ⋯
+        for its own (☰ lists nothing of other pages); and 🚪 PySaiyanWeBoo's Door-to-Door with 🏠 and every 🧰 Tools link, each a #panel of it.
+        Its panels' own headers (🌍) are theirs: the site's parts come once."""
+        import html
+        import re
+        import pysaiyanweboo as ui
+        chrome = ui.component_parts('chrome', {'tools': PAGES.chat_tool()})['js']   # 💬 the chat's script first; 🌐 a page keeps, of the body's words, only those it holds
+        module = (re.compile(re.escape('&lt;script type="module"&gt;' + chrome[:chrome.index('CHROME_TEXT=')]) + '.*?' + re.escape(chrome[-64:] + '&lt;/script&gt;&lt;div class="ui-door-foot"&gt;&lt;div class="ui-door ui-door-compact" id="door" data-ui-door '), re.S),
+                  '&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;&lt;script type="module"&gt;' + ui.js_source('door.js') + '&lt;/script&gt;' + ui.module_script(PAGES._SKIP_JS) + '&lt;script type="application/json" id="chat-config"&gt;')   # ⌨️ the site's skip link follows it, then 💬 what answers in the header's chat
+        assert 'addEventListener("pageshow",fill)' in module[1]                                   # PySaiyanWeBoo's door.js alone
+        cards = [html.escape(card['title']) for card in PAGES.load_module('front_page', 'scripts/front_page.py').PORTAL]
+        published_html = []
+        for directory, subdirs, files in walk(SITE):
+            subdirs[:] = [name for name in subdirs if name != 'media']
+            published_html.extend((Path(directory) / name).relative_to(SITE).as_posix()
+                                  for name in subdirs + files if fnmatch(name, '*.html'))
+        assert sorted(published_html) == ['index.html', PAGES.SHELL_PAGE]   # 🧰 two pages
+        for name in (PAGES.SHELL_PAGE,):
+            page = full = (SITE / name).read_text(encoding='utf-8')
+            first = page.index('data-ui-view', page.index('&lt;section id="home"') + 32)   # 🧰 the screen's own chrome, not what its panels hold
+&gt;           page = page[:page.rindex('&lt;section id="', 0, first)] + page[page.index('&lt;script type="module"&gt;/* PSWB views:'):]   # up to the screen's own script
+                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: substring not found
+
+tests/test_site.py:548: ValueError</failure></testcase></testsuite></testsuites>

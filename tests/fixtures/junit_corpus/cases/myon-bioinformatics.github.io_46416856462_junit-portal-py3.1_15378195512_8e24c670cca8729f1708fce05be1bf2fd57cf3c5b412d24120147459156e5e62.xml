@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="24" tests="657" time="61.472" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_composition_audio_waits_for_ironmates_editor_instead_of_failing_the_deploy" time="0.001"><failure message="ValueError: The staged Studio needs the generated listen panel">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_composition_audio_waits_f0')
+
+    def test_composition_audio_waits_for_ironmates_editor_instead_of_failing_the_deploy(tmp_path):
+        spec = importlib.util.spec_from_file_location('publish_composition', ROOT / 'scripts/publish_composition.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        publish = module.publish
+        from html import escape, unescape
+        tools, shell = tmp_path / 'tools/browser-tools', tmp_path / 'tools/index.html'
+        tools.mkdir(parents=True)
+        screen = lambda page: f'&lt;section id="browser-tools" data-ui-view hidden&gt;&lt;template&gt;&lt;iframe srcdoc="{escape(page)}"&gt;&lt;/iframe&gt;&lt;/template&gt;&lt;/section&gt;'
+        shell.write_text(screen('&lt;body&gt;no editor yet&lt;/body&gt;'), encoding='utf-8')
+        assert publish(tmp_path) is False and shell.read_text(encoding='utf-8') == screen('&lt;body&gt;no editor yet&lt;/body&gt;')   # ⏸
+        shell.write_text(screen('&lt;body&gt;&lt;div id="song-audio"&gt;&lt;/div&gt;&lt;/body&gt;'), encoding='utf-8')
+        (tools / 'async-task.js').write_text('', encoding='utf-8')
+&gt;       assert publish(tmp_path) is True                                       # 🖼️ into the framed #browser-tools of the one screen
+               ^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:573: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/publish_composition.py:49: in publish
+    shell.write_text(join_listen(attached), encoding="utf-8")
+                     ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+shell = '&lt;section id="browser-tools" data-ui-view hidden&gt;&lt;template&gt;&lt;iframe srcdoc="&amp;lt;body&amp;gt;&amp;lt;div id=&amp;quot;song-audio&amp;quo...uot; src=&amp;quot;/tools/browser-tools/audition.mjs&amp;quot;&amp;gt;&amp;lt;/script&amp;gt;&amp;lt;/body&amp;gt;"&gt;&lt;/iframe&gt;&lt;/template&gt;&lt;/section&gt;'
+
+    def join_listen(shell):
+        """Put one listen panel after the existing Studio iframe, not in another copy of the Studio."""
+        frame, listen = _FRAME.search(shell), _LISTEN.search(shell)
+        if not frame or not listen or 'id="listen-lab"' not in listen[2]:
+&gt;           raise ValueError("The staged Studio needs the generated listen panel")
+E           ValueError: The staged Studio needs the generated listen panel
+
+scripts/publish_composition.py:20: ValueError</failure></testcase></testsuite></testsuites>
