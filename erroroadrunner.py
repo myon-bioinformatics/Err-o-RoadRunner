@@ -1793,10 +1793,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv and argv[0] == "guide":
         from errlib.guide import run_guide
 
-        args = argv[1:]
-        if args and args[0] not in ("build", "ask", "-h", "--help"):
-            args = ["ask", *args]
-        return run_guide(args)
+        return run_guide(argv[1:])
     if argv and argv[0] == "digest":
         from triage import run_digest
 
