@@ -738,3 +738,30 @@ existing subprocess pattern can instead inherit stdin/stdout/stderr for
 interactive paste and incremental output. Both approaches avoid shell
 interpretation by passing an argument list. `cli_args` is optional for the
 standalone file itself. OLNM integration and the source pin are pending.
+
+
+## Patient-friendly entry point
+
+Use the same entry point for initial assessment, diagnosis and treatment guidance.
+Quotes are optional for ordinary words (shell metacharacters still require quoting).
+
+```sh
+python erroroadrunner.py triage ImportError
+python erroroadrunner.py diagnose No module named yaml
+python erroroadrunner.py guide ImportError
+python erroroadrunner.py guide ask No module named yaml
+```
+
+```python
+import erroroadrunner as err
+
+report = err.diagnose(stderr_text="ImportError")
+hits = err.guide("ImportError")
+```
+
+The clinical workflow is sentinel (intake), triage (assessment), diagnosis
+(evidence analysis), guide (clinical knowledge), treatment (candidate fixes),
+follow-up (verification), and corpus (case history). Squad provides specialist
+investigation. Diagnosis currently shares the triage engine; no duplicate
+engine is introduced. The guide accepts a prebuilt index via its public
+Python API or the CLI `--guide` option.
