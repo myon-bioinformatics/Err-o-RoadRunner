@@ -318,3 +318,33 @@ def test_case_markdown_requires_pinned_source(monkeypatch):
     output = usage_graph.case_markdown(graph, sha)
     assert f"/blob/{sha}/tests/fixtures/junit_corpus/cases/a.xml" in output
     assert "SHA-256: `abc`" in output
+
+
+def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name():
+    old = "myon-bioinformatics/search_seq_including_spaces"
+    canonical = "myon-bioinformatics/SciSeqInfSuites"
+    usage = ROOT / "docs" / "usage"
+    events = [e for e in usage_graph.read_events(usage / "triage-events.jsonl") if e["repository"] == old]
+    assert len(events) == 2
+    before = [e.copy() for e in events]
+    doc = usage_graph.footprint_from_parts(
+        usage_graph.load_json(usage / "adoption.json"),
+        usage_graph.load_json(ROOT / "scripts" / "harvest_sources.json"),
+        events,
+    )
+    rows = {row["repository"]: row for row in doc["repositories"]}
+    assert rows[canonical]["harvest_source"]
+    assert rows[canonical]["triage"]["cases"] == 2
+    assert old not in rows or rows[old]["triage"]["cases"] == 0
+    assert events == before
+
+
+def test_renamed_harvest_source_retains_exact_historical_artifact_key():
+    old = "myon-bioinformatics/search_seq_including_spaces"
+    canonical = "myon-bioinformatics/SciSeqInfSuites"
+    original = {"repo": old, "run_id": 42, "artifact_id": 5, "source_file": "junit.xml", "sha256": "a" * 64}
+    keys, digests = harvest_corpus._existing_keys([original])
+    assert (canonical, 42, 5, "junit.xml") in keys
+    assert (canonical, 42, 6, "junit.xml") not in keys
+    assert digests == {"a" * 64}
+    assert original["repo"] == old
