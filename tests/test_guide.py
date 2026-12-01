@@ -113,7 +113,7 @@ def test_the_command_builds_the_guide_and_answers_from_it(tmp_path, capsys):
     out = tmp_path / "guide.json"
     assert main(["guide", "build", "--corpus", str(corpus), "--out", str(out)]) == 0
     assert "1 cases" in capsys.readouterr().out
-    assert main(["guide", "ask", "No module named 'yaml'", "--guide", str(out)]) == 0
+    assert main(["guide", "No module named 'yaml'", "--guide", str(out)]) == 0
     assert "uv add PyYAML" in capsys.readouterr().out
-    assert main(["guide", "ask", "ImportError", "--json"]) == 0                      # no guide: built now, without the corpus
+    assert main(["guide", "ImportError", "--json"]) == 0                      # no guide: built now, without the corpus
     assert json.loads(capsys.readouterr().out)[0]["id"] == "ImportError"

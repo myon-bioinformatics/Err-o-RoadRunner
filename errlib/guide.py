@@ -435,20 +435,21 @@ def markdown(hits: Sequence[Mapping], *, limit: int = 2) -> str:
 
 
 def run_guide(argv: Sequence[str]) -> int:
-    """🧭 ``erroroadrunner guide build`` (the guide as JSON) and ``guide ask TEXT`` (what to do, as Markdown)."""
+    """🧭 ``erroroadrunner guide build`` (the guide as JSON) and ``guide TEXT`` (what to do, as Markdown)."""
     parser = argparse.ArgumentParser(prog="erroroadrunner guide", description="What to do about a failure, from the error guide.")
-    sub = parser.add_subparsers(dest="action", required=True)
-    make = sub.add_parser("build", help="write the guide (kinds, graph, corpus cases, lexical index) as JSON")
+    building = bool(argv and argv[0] == "build")
+    make = argparse.ArgumentParser(prog="erroroadrunner guide build", description="Build the guide JSON.")
     make.add_argument("--corpus", type=Path, required=True, help="a junit_corpus folder (manifest.json and its JUnit files), "
                       "such as tests/fixtures/junit_corpus")
     make.add_argument("--sibling", action="append", default=[], help="a repository whose modules are another repository's (repeat)")
     make.add_argument("--out", type=Path, required=True)
-    ask = sub.add_parser("ask", help="what to do about a word, a line or a log (- reads stdin)")
-    ask.add_argument("text")
-    ask.add_argument("--guide", type=Path, help="a guide built before (default: build one now, without the corpus)")
-    ask.add_argument("--json", action="store_true", help="the hits as JSON")
-    args = parser.parse_args(list(argv))
-    if args.action == "build":
+    query = parser
+    query.epilog = "Use guide build --help to generate a reusable index."
+    query.add_argument("text", nargs="+")
+    query.add_argument("--guide", type=Path, help="a guide built before (default: build one now, without the corpus)")
+    query.add_argument("--json", action="store_true", help="the hits as JSON")
+    args = make.parse_args(list(argv[1:])) if building else query.parse_args(list(argv))
+    if building:
         rows = json.loads((args.corpus / "manifest.json").read_text(encoding="utf-8"))
         siblings = {row["repo"].split("/")[-1] for row in rows} | set(args.sibling)   # 🔗 every repository the corpus has seen
         guide = build(args.corpus, siblings=siblings)
@@ -456,6 +457,6 @@ def run_guide(argv: Sequence[str]) -> int:
         print(f"🧭 {len(guide['kinds'])} kinds · {sum(c['count'] for c in guide['cases'].values())} cases → {args.out}")
         return 0
     guide = json.loads(args.guide.read_text(encoding="utf-8")) if args.guide else build()
-    hits = explain(sys.stdin.read() if args.text == "-" else args.text, guide)
+    hits = explain(sys.stdin.read() if args.text == ["-"] else " ".join(args.text), guide)
     print(json.dumps(hits, ensure_ascii=False, indent=1) if args.json else markdown(hits))
     return 0

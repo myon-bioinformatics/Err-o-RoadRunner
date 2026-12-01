@@ -84,10 +84,40 @@ def shell_join(argv: Sequence[str]) -> str:
     return " ".join(shlex.quote(part) for part in argv)
 
 
-def _call_triage(**kwargs: Any) -> Report:
+def triage(
+    *,
+    exit_code: int | None = None,
+    stderr_text: str | None = None,
+    log_text: str | None = None,
+    actions_log_text: str | None = None,
+    junit_paths: Sequence[str] = (),
+    project_root: Path | None = None,
+    test_events_paths: Sequence[str] = (),
+) -> Report:
+    """Diagnose only the evidence supplied through the public API."""
     from triage import triage as triage_fn
 
-    return triage_fn(**kwargs)
+    return triage_fn(
+        exit_code=exit_code, stderr_text=stderr_text, log_text=log_text,
+        actions_log_text=actions_log_text, junit_paths=junit_paths,
+        project_root=project_root, test_events_paths=test_events_paths,
+    )
+
+
+def _call_triage(**kwargs: Any) -> Report:
+    return triage(**kwargs)
+
+
+def guide(text: str, guide: dict | None = None, *, k: int = 3) -> list[dict]:
+    """Find treatment guidance using a supplied or locally built index."""
+    from errlib.guide import build, explain
+
+    return explain(text, build() if guide is None else guide, k=k)
+
+
+def diagnose(**kwargs: Any) -> Report:
+    """Analyze evidence using the existing diagnostic engine."""
+    return triage(**kwargs)
 
 
 def _redact_text(text: str) -> str:
@@ -1757,9 +1787,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             epilog=("Commands:\n"
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
+                    "  diagnose Analyze evidence (same engine as triage).\n"
                     "  squad    Investigate saved JUnit evidence without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
-                    "  guide    What to do about a failure: build the error guide, or ask it.\n\n"
+                    "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
                     "Legacy triage arguments and the sentinel command are also accepted."),
         )
@@ -1782,7 +1813,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_digest(argv[1:])
     from triage import run_triage
 
-    return run_triage(argv[1:] if argv and argv[0] == "triage" else argv)
+    return run_triage(argv[1:] if argv and argv[0] in ("triage", "diagnose") else argv)
 
 
 if __name__ == "__main__":
