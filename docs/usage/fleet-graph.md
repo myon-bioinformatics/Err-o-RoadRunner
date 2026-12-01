@@ -2,7 +2,7 @@
 
 Point-in-time snapshot (`errorr-footprint/v1`, observed 2026-11-24). Regenerate with
 `python3 -S scripts/usage_graph.py from-checkout` from the repository root.
-The diagram is ONTO `knowledgegraph.graph_mermaid` output. It is not a live counter.
+The diagram is QueRyu `knowledgegraph.graph_mermaid` output. It is not a live counter.
 
 ```mermaid
 flowchart TD

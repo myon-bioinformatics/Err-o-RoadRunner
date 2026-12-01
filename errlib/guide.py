@@ -5,7 +5,7 @@ hierarchy (``ModuleNotFoundError`` is an ``ImportError``: its steps come with th
 (the CI failures harvested across the repositories) adds what really happened: how often, where, and a run to open.
 
 ``build(corpus)`` makes the whole guide as JSON (kinds, graph, cases, and the lexical index of errlib.knowledgegraph,
-ONTO's, so a word or a pasted line finds its kind with no model). ``explain(text, guide)`` answers a word ("ImportError"),
+QueRyu's, so a word or a pasted line finds its kind with no model). ``explain(text, guide)`` answers a word ("ImportError"),
 a pasted line ("No module named 'yaml'") or a log; ``markdown(hits)`` says it. Both read only the guide, so a page that
 runs Python (Pyodide) answers from the stored guide alone. Standard library only.
 """

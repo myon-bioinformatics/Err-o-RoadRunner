@@ -8,10 +8,10 @@ stable shape those observations need before ONTO can draw them.
 The files under `docs/usage/` are a snapshot. Refresh them from a checkout:
 
 ```bash
-PYTHONPATH=/path/to/ONTO python3 -S scripts/usage_graph.py from-checkout
+PYTHONPATH=/path/to/QueRyu python3 -S scripts/usage_graph.py from-checkout
 ```
 
-Without `knowledgegraph` on `PYTHONPATH`, pass `--skip-view`. ONTO is not pinned
+Without `knowledgegraph` on `PYTHONPATH`, pass `--skip-view`. QueRyu is not pinned
 here. Its `ontology.violations` and `knowledgegraph.graph_mermaid` already accept
 the graph this script builds, so ONTO itself does not need a change.
 

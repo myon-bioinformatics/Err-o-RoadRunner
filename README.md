@@ -299,7 +299,7 @@ analysis result, not a replacement for the original test exit status. JSON uses
 exception hierarchy (📦 a missing package and 🪞 a shadowing folder are both
 `ModuleNotFoundError` / `ImportError`, so their steps come with the parents').
 `build` adds what the failure corpus really saw (how often, which repositories,
-a run to open) and a lexical index (ONTO's `knowledgegraph.vector_index`), so a
+a run to open) and a lexical index (QueRyu's `knowledgegraph.vector_index`), so a
 word, a Japanese phrase or a pasted line finds its kind with no model:
 
 ```bash
@@ -319,7 +319,7 @@ uv run erroroadrunner guide ask - < failure.log      # --json for the hits
 A test that asserts on an error's text stays in the class it raised
 (`AssertionError`). `explain(text, guide)` and `markdown(hits)` read only the
 JSON guide, so a page running Python (Pyodide) answers from a stored guide.
-`errlib/knowledgegraph.py` is ONTO's module, copied flat so `errlib/` ships
+`errlib/knowledgegraph.py` is QueRyu's module, copied flat so `errlib/` ships
 whole.
 
 ## Real report examples

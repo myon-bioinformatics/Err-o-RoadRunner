@@ -7,7 +7,7 @@ from collections import Counter
 from graphlib import CycleError, TopologicalSorter
 
 __all__ = ["relation_cycles", "topological_order", "rdf_graph_mermaid", "graph_mermaid", "mermaid_renderer_js",
-           "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors"]
+           "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors", "numeric_index", "weighted_rms", "numeric_search"]
 
 
 def relation_cycles(edges, *, limit=5):
@@ -201,3 +201,87 @@ def neighbors(vectors, *, k=5, floor=0.0):
         scored = ((other, sum(a * b for a, b in zip(mine, theirs))) for other, theirs in unit.items() if other != key)
         table[key] = sorted(((o, round(s, 4)) for o, s in scored if s >= floor), key=lambda os: (-os[1], os[0]))[:k]
     return table
+
+
+# 📐 Measured quantities use a numerical metric, not cosine embedding similarity.
+def _numeric_values(vector, *, length=None):
+    if not isinstance(vector, (list, tuple)) or not vector:
+        raise ValueError("numeric vector must be a nonempty list or tuple")
+    if length is not None and len(vector) != length:
+        raise ValueError("numeric vector dimensions differ")
+    if any(isinstance(v, bool) or not isinstance(v, (float, int)) or not math.isfinite(v) for v in vector):
+        raise ValueError("numeric vectors must contain finite numbers only")
+    return [float(v) for v in vector]
+
+
+def numeric_index(vectors, *, dimensions=None, source_sha256=None):
+    """JSON-serializable numeric index retaining magnitude, units and source identity.
+
+    Missing/trace fields require an upstream explicit policy: no silent zeros.
+    """
+    if not isinstance(vectors, dict) or not vectors:
+        raise ValueError("numeric index needs a nonempty id -> vector mapping")
+    if source_sha256 is not None and (not isinstance(source_sha256, str) or
+                                      re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None):
+        raise ValueError("source_sha256 must be a lowercase 64-character SHA256")
+    docs, length = {}, None
+    for key, vector in sorted(vectors.items()):
+        if not isinstance(key, str) or not key:
+            raise ValueError("numeric vector ids must be nonempty strings")
+        values = _numeric_values(vector, length=length)
+        length = len(values)
+        docs[key] = values
+    if dimensions is None:
+        dimensions = [str(i) for i in range(length)]
+    if not isinstance(dimensions, (tuple, list)) or len(dimensions) != length or any(
+        not isinstance(item, str) or not item for item in dimensions
+    ) or len(set(dimensions)) != length:
+        raise ValueError("dimensions must uniquely name each numeric coordinate")
+    return {"schema": "kg-numeric-vectors/1", "dimensions": list(dimensions),
+            "source_sha256": source_sha256, "docs": docs}
+
+
+def weighted_rms(a, b, *, weights, scales, active=None):
+    """Distance in original units; unlike cosine, proportional quantities differ."""
+    a = _numeric_values(a)
+    b = _numeric_values(b, length=len(a))
+    if len(weights) != len(a) or len(scales) != len(a):
+        raise ValueError("weights and scales must match numeric dimensions")
+    w = _numeric_values(weights, length=len(a))
+    s = _numeric_values(scales, length=len(a))
+    if any(v < 0 for v in w) or any(v <= 0 for v in s):
+        raise ValueError("weights must be nonnegative and scales positive")
+    if active is None:
+        active = tuple(range(len(a)))
+    active = tuple(active)
+    if not active or len(set(active)) != len(active) or any(
+        isinstance(i, bool) or not isinstance(i, int) or i not in range(len(a)) for i in active
+    ):
+        raise ValueError("active dimensions must be unique valid integer indices")
+    total = math.fsum(w[i] for i in active)
+    if total <= 0:
+        raise ValueError("at least one active weight must be positive")
+    score = math.sqrt(math.fsum(w[i] * ((a[i] - b[i]) / s[i]) ** 2 for i in active) / total)
+    if not math.isfinite(score):
+        raise ValueError("nonfinite numeric distance")
+    return score
+
+
+def numeric_search(index, query, *, k=5, weights=None, scales=None, active=None,
+                   exclude=(), expected_source_sha256=None):
+    """Exact nearest numeric vectors; increasing RMS distance, stable id ties."""
+    import heapq
+    if not isinstance(index, dict) or index.get("schema") != "kg-numeric-vectors/1":
+        raise ValueError("unsupported numeric vector index schema")
+    if expected_source_sha256 is not None and index.get("source_sha256") != expected_source_sha256:
+        raise ValueError("numeric vector index source SHA256 mismatch")
+    if not isinstance(k, int) or isinstance(k, bool) or k < 1:
+        raise ValueError("k must be a positive integer")
+    dimensions = len(index["dimensions"])
+    query = _numeric_values(query, length=dimensions)
+    weights = [1.0] * dimensions if weights is None else weights
+    scales = [1.0] * dimensions if scales is None else scales
+    excluded = set(exclude)
+    scored = ((weighted_rms(query, vector, weights=weights, scales=scales, active=active), key)
+              for key, vector in index["docs"].items() if key not in excluded)
+    return [(key, score) for score, key in heapq.nsmallest(k, scored)]
