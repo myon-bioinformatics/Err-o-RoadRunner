@@ -7,7 +7,7 @@ from collections import Counter
 from graphlib import CycleError, TopologicalSorter
 
 __all__ = ["relation_cycles", "topological_order", "rdf_graph_mermaid", "graph_mermaid", "mermaid_renderer_js",
-           "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors"]
+           "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors", "numeric_index", "weighted_rms", "numeric_search"]
 
 
 def relation_cycles(edges, *, limit=5):
@@ -201,3 +201,263 @@ def neighbors(vectors, *, k=5, floor=0.0):
         scored = ((other, sum(a * b for a, b in zip(mine, theirs))) for other, theirs in unit.items() if other != key)
         table[key] = sorted(((o, round(s, 4)) for o, s in scored if s >= floor), key=lambda os: (-os[1], os[0]))[:k]
     return table
+
+
+# 📐 Measured quantities use a numerical metric, not cosine embedding similarity.
+def _numeric_values(vector, *, length=None):
+    if not isinstance(vector, (list, tuple)) or not vector:
+        raise ValueError("numeric vector must be a nonempty list or tuple")
+    if length is not None and len(vector) != length:
+        raise ValueError("numeric vector dimensions differ")
+    if any(isinstance(v, bool) or not isinstance(v, (float, int)) or not math.isfinite(v) for v in vector):
+        raise ValueError("numeric vectors must contain finite numbers only")
+    return [float(v) for v in vector]
+
+
+def numeric_index(vectors, *, dimensions=None, source_sha256=None):
+    """JSON-serializable numeric index retaining magnitude, units and source identity.
+
+    Missing/trace fields require an upstream explicit policy: no silent zeros.
+    """
+    if not isinstance(vectors, dict) or not vectors:
+        raise ValueError("numeric index needs a nonempty id -> vector mapping")
+    if source_sha256 is not None and (not isinstance(source_sha256, str) or
+                                      re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None):
+        raise ValueError("source_sha256 must be a lowercase 64-character SHA256")
+    docs, length = {}, None
+    for key, vector in sorted(vectors.items()):
+        if not isinstance(key, str) or not key:
+            raise ValueError("numeric vector ids must be nonempty strings")
+        values = _numeric_values(vector, length=length)
+        length = len(values)
+        docs[key] = values
+    if dimensions is None:
+        dimensions = [str(i) for i in range(length)]
+    if not isinstance(dimensions, (tuple, list)) or len(dimensions) != length or any(
+        not isinstance(item, str) or not item for item in dimensions
+    ) or len(set(dimensions)) != length:
+        raise ValueError("dimensions must uniquely name each numeric coordinate")
+    return {"schema": "kg-numeric-vectors/1", "dimensions": list(dimensions),
+            "source_sha256": source_sha256, "docs": docs}
+
+
+def weighted_rms(a, b, *, weights, scales, active=None):
+    """Distance in original units; unlike cosine, proportional quantities differ."""
+    a = _numeric_values(a)
+    b = _numeric_values(b, length=len(a))
+    if len(weights) != len(a) or len(scales) != len(a):
+        raise ValueError("weights and scales must match numeric dimensions")
+    w = _numeric_values(weights, length=len(a))
+    s = _numeric_values(scales, length=len(a))
+    if any(v < 0 for v in w) or any(v <= 0 for v in s):
+        raise ValueError("weights must be nonnegative and scales positive")
+    if active is None:
+        active = tuple(range(len(a)))
+    active = tuple(active)
+    if not active or len(set(active)) != len(active) or any(
+        isinstance(i, bool) or not isinstance(i, int) or i not in range(len(a)) for i in active
+    ):
+        raise ValueError("active dimensions must be unique valid integer indices")
+    total = math.fsum(w[i] for i in active)
+    if total <= 0:
+        raise ValueError("at least one active weight must be positive")
+    score = math.sqrt(math.fsum(w[i] * ((a[i] - b[i]) / s[i]) ** 2 for i in active) / total)
+    if not math.isfinite(score):
+        raise ValueError("nonfinite numeric distance")
+    return score
+
+
+def numeric_search(index, query, *, k=5, weights=None, scales=None, active=None,
+                   exclude=(), expected_source_sha256=None):
+    """Exact nearest numeric vectors; increasing RMS distance, stable id ties."""
+    import heapq
+    if not isinstance(index, dict) or index.get("schema") != "kg-numeric-vectors/1":
+        raise ValueError("unsupported numeric vector index schema")
+    if expected_source_sha256 is not None and index.get("source_sha256") != expected_source_sha256:
+        raise ValueError("numeric vector index source SHA256 mismatch")
+    if not isinstance(k, int) or isinstance(k, bool) or k < 1:
+        raise ValueError("k must be a positive integer")
+    dimensions = len(index["dimensions"])
+    query = _numeric_values(query, length=dimensions)
+    weights = [1.0] * dimensions if weights is None else weights
+    scales = [1.0] * dimensions if scales is None else scales
+    excluded = set(exclude)
+    scored = ((weighted_rms(query, vector, weights=weights, scales=scales, active=active), key)
+              for key, vector in index["docs"].items() if key not in excluded)
+    return [(key, score) for score, key in heapq.nsmallest(k, scored)]
+
+
+# A graph is data: building, slicing, rotating its layout, masking and negative
+# perturbations are graph operations, not database queries or network fetches.
+def _graph_copy(graph):
+    from copy import deepcopy
+
+    if not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list) or not isinstance(graph.get("edges"), list):
+        raise ValueError("graph requires nodes and edges arrays")
+    nodes = graph["nodes"]
+    edges = graph["edges"]
+    if any(not isinstance(n, dict) or not isinstance(n.get("id"), str) or not n["id"] for n in nodes):
+        raise ValueError("each node needs a nonempty string id")
+    ids = [n["id"] for n in nodes]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate node id")
+    if any(not isinstance(e, dict) or
+           any(not isinstance(e.get(field), str) or not e[field] for field in ("source", "target"))
+           for e in edges):
+        raise ValueError("each edge needs string source and target")
+    return deepcopy(graph)
+
+
+def build_graph(nodes, edges, *, schema=None):
+    """Construct an isolated JSON graph; do not infer ontology facts or mutate input."""
+    graph = _graph_copy({"nodes": nodes, "edges": edges})
+    ids = {node["id"] for node in graph["nodes"]}
+    if any(edge["source"] not in ids or edge["target"] not in ids for edge in graph["edges"]):
+        raise ValueError("build_graph does not accept dangling edges")
+    if schema is not None:
+        if not isinstance(schema, str) or not schema:
+            raise ValueError("schema must be a nonempty string")
+        graph["schema"] = schema
+    return graph
+
+
+def slice_graph(graph, seeds, *, depth=1, direction="both", relations=None):
+    """Induced subgraph around seed node IDs, with bounded directed expansion.
+
+    depth=0 keeps only the seeds. direction=out/in/both controls traversal, not
+    the orientation of the edges retained in the result. No new edges are inferred.
+    """
+    data = _graph_copy(graph)
+    if isinstance(seeds, str):
+        seeds = [seeds]
+    if not isinstance(seeds, (list, tuple, set, frozenset)) or not seeds:
+        raise ValueError("seeds must be one or more node ids")
+    if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
+        raise ValueError("depth must be a nonnegative integer")
+    if direction not in ("both", "in", "out"):
+        raise ValueError("direction must be one of both, in, out")
+    nodes = {node["id"] for node in data["nodes"]}
+    selected = set(seeds)
+    if not selected <= nodes:
+        raise ValueError("unknown seed node: " + ", ".join(sorted(map(str, selected - nodes))))
+    if relations is not None:
+        if isinstance(relations, str):
+            relations = [relations]
+        relations = set(relations)
+        if not all(isinstance(item, str) and item for item in relations):
+            raise ValueError("relations must contain nonempty strings")
+    reached = set(selected)
+    frontier = selected
+    for _ in range(depth):
+        near = set()
+        for edge in data["edges"]:
+            label = edge.get("kind", edge.get("relation"))
+            if relations is not None and label not in relations:
+                continue
+            if direction in ("both", "out") and edge["source"] in frontier:
+                near.add(edge["target"])
+            if direction in ("both", "in") and edge["target"] in frontier:
+                near.add(edge["source"])
+        frontier = (near & nodes) - reached
+        reached.update(frontier)
+        if not frontier:
+            break
+    data["nodes"] = [node for node in data["nodes"] if node["id"] in reached]
+    data["edges"] = [
+        edge for edge in data["edges"]
+        if edge["source"] in reached and edge["target"] in reached and
+        (relations is None or edge.get("kind", edge.get("relation")) in relations)
+    ]
+    return data
+
+
+def mask_graph(graph, *, node_ids=None, keys=("name", "label"), replacement="[MASKED]"):
+    """Hide selected node fields without changing identities or edges.
+
+    Fields in the nested properties mapping are masked too. The mask is a copy;
+    it never modifies the caller's graph or silently removes graph relationships.
+    """
+    data = _graph_copy(graph)
+    if node_ids is None:
+        selected = {n["id"] for n in data["nodes"]}
+    else:
+        selected = {node_ids} if isinstance(node_ids, str) else set(node_ids)
+    known = {n["id"] for n in data["nodes"]}
+    if not selected <= known:
+        raise ValueError("unknown masked node: " + ", ".join(sorted(map(str, selected - known))))
+    if isinstance(keys, str):
+        keys = (keys,)
+    if not isinstance(keys, (tuple, list, set, frozenset)) or not keys or any(
+        not isinstance(key, str) or not key or key in {"id", "source", "target"} for key in keys
+    ):
+        raise ValueError("mask keys must be nonempty and must not include node ids or edge endpoints")
+    for node in data["nodes"]:
+        if node["id"] not in selected:
+            continue
+        for key in keys:
+            if key in node:
+                node[key] = replacement
+            if isinstance(node.get("properties"), dict) and key in node["properties"]:
+                node["properties"][key] = replacement
+    return data
+
+
+def rotate_graph(graph, *, quarter_turns=1, center=(0, 0)):
+    """Rotate positioned node layouts by multiples of 90 degrees, never edges.
+
+    Accepts node x/y or node.position.x/y. This is a visual layout operation,
+    not a semantic reversal of predicates.
+    """
+    import math
+
+    data = _graph_copy(graph)
+    if isinstance(quarter_turns, bool) or not isinstance(quarter_turns, int):
+        raise ValueError("quarter_turns must be an integer")
+    if not isinstance(center, (tuple, list)) or len(center) != 2 or any(
+        isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in center
+    ):
+        raise ValueError("center must be a pair of finite numbers")
+    changed = False
+    for node in data["nodes"]:
+        location = node.get("position")
+        location = location if isinstance(location, dict) else node
+        if "x" not in location and "y" not in location:
+            continue
+        x, y = location.get("x"), location.get("y")
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (x, y)):
+            raise ValueError("position must contain finite x and y")
+        x -= center[0]
+        y -= center[1]
+        for _ in range(quarter_turns % 4):
+            x, y = -y, x
+        location["x"], location["y"] = x + center[0], y + center[1]
+        changed = True
+    if not changed:
+        raise ValueError("graph has no positioned nodes to rotate")
+    return data
+
+
+def perturb_graph(graph, *, mode="remove-edge", edge_index=0):
+    """Deterministic adversarial graph test fixture, never a claim about reality.
+
+    remove-edge: simulate missing evidence.
+    reverse-edge: test direction-sensitive reasoning.
+    dangling-edge: remove the target node while deliberately retaining its edge.
+    """
+    data = _graph_copy(graph)
+    if mode not in ("remove-edge", "reverse-edge", "dangling-edge"):
+        raise ValueError("unknown graph perturbation")
+    if isinstance(edge_index, bool) or not isinstance(edge_index, int) or not 0 <= edge_index < len(data["edges"]):
+        raise ValueError("edge_index out of range")
+    if mode == "remove-edge":
+        data["edges"].pop(edge_index)
+    elif mode == "reverse-edge":
+        edge = data["edges"][edge_index]
+        edge["source"], edge["target"] = edge["target"], edge["source"]
+    else:
+        target = data["edges"][edge_index]["target"]
+        data["nodes"] = [node for node in data["nodes"] if node["id"] != target]
+    return data
+
+
+__all__ += ["build_graph", "slice_graph", "mask_graph", "rotate_graph", "perturb_graph"]
