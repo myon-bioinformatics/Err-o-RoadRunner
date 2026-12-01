@@ -40,7 +40,7 @@ flowchart TD
   n31["myon-bioinformatics"]
   n32["myon-bioinformatics.github.io"]
   n33["nvd_nist_known_vulns"]
-  n34["search_seq_including_spaces"]
+  n34["SciSeqInfSuites"]
   n35["web-ui"]
   n36["xprobe"]
   n37["yourself"]
@@ -178,7 +178,7 @@ Exception types named on `FOUND: junit pytest exception type` or the first Dart 
 | `myon-bioinformatics/PythDRagoras` | yes | 30 | — |
 | `myon-bioinformatics/QueRyu` | yes | 1 | — |
 | `myon-bioinformatics/SakAnalytics` | yes | 10 | — |
-| `myon-bioinformatics/search_seq_including_spaces` | yes | 2 | — |
+| `myon-bioinformatics/SciSeqInfSuites` | yes | 2 | — |
 | `myon-bioinformatics/TalkCompress` | yes | 0 | — |
 | `myon-bioinformatics/TaxOntOy` | yes | 0 | — |
 | `myon-bioinformatics/TopOntoLogy` | yes | 0 | — |
