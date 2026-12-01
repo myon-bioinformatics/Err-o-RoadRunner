@@ -444,7 +444,7 @@ def run_guide(argv: Sequence[str]) -> int:
     make.add_argument("--sibling", action="append", default=[], help="a repository whose modules are another repository's (repeat)")
     make.add_argument("--out", type=Path, required=True)
     ask = sub.add_parser("ask", help="what to do about a word, a line or a log (- reads stdin)")
-    ask.add_argument("text")
+    ask.add_argument("text", nargs="+")
     ask.add_argument("--guide", type=Path, help="a guide built before (default: build one now, without the corpus)")
     ask.add_argument("--json", action="store_true", help="the hits as JSON")
     args = parser.parse_args(list(argv))
@@ -456,6 +456,6 @@ def run_guide(argv: Sequence[str]) -> int:
         print(f"🧭 {len(guide['kinds'])} kinds · {sum(c['count'] for c in guide['cases'].values())} cases → {args.out}")
         return 0
     guide = json.loads(args.guide.read_text(encoding="utf-8")) if args.guide else build()
-    hits = explain(sys.stdin.read() if args.text == "-" else args.text, guide)
+    hits = explain(sys.stdin.read() if args.text == ["-"] else " ".join(args.text), guide)
     print(json.dumps(hits, ensure_ascii=False, indent=1) if args.json else markdown(hits))
     return 0
