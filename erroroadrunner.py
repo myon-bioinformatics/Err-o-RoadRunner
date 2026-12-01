@@ -84,10 +84,27 @@ def shell_join(argv: Sequence[str]) -> str:
     return " ".join(shlex.quote(part) for part in argv)
 
 
-def _call_triage(**kwargs: Any) -> Report:
+def triage(**kwargs: Any) -> Report:
+    """Diagnose supplied evidence through the public API."""
     from triage import triage as triage_fn
 
     return triage_fn(**kwargs)
+
+
+def _call_triage(**kwargs: Any) -> Report:
+    return triage(**kwargs)
+
+
+def guide(text: str, guide: dict | None = None, *, k: int = 3) -> list[dict]:
+    """Find treatment guidance using a supplied or locally built index."""
+    from errlib.guide import build, explain
+
+    return explain(text, build() if guide is None else guide, k=k)
+
+
+def diagnose(**kwargs: Any) -> Report:
+    """Analyze evidence using the existing diagnostic engine."""
+    return triage(**kwargs)
 
 
 def _redact_text(text: str) -> str:
@@ -1757,6 +1774,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             epilog=("Commands:\n"
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
+                    "  diagnose Analyze evidence (same engine as triage).\n"
                     "  squad    Investigate saved JUnit evidence without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the error guide, or ask it.\n\n"
@@ -1775,14 +1793,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv and argv[0] == "guide":
         from errlib.guide import run_guide
 
-        return run_guide(argv[1:])
+        args = argv[1:]
+        if args and args[0] not in ("build", "ask", "-h", "--help"):
+            args = ["ask", *args]
+        return run_guide(args)
     if argv and argv[0] == "digest":
         from triage import run_digest
 
         return run_digest(argv[1:])
     from triage import run_triage
 
-    return run_triage(argv[1:] if argv and argv[0] == "triage" else argv)
+    return run_triage(argv[1:] if argv and argv[0] in ("triage", "diagnose") else argv)
 
 
 if __name__ == "__main__":
