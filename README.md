@@ -115,7 +115,7 @@ installed `erroroadrunner` command. The console command maps to
 | `erroroadrunner triage ...` | Parse an existing error, stderr/log file, JUnit report, or test-event stream. |
 | `erroroadrunner squad --junit PATH ...` | Investigate saved JUnit evidence with the selected squads, without rerunning the failed command. |
 | `erroroadrunner digest PATH ...` | Summarize downloaded artifacts and report failed or unverifiable inputs. |
-| `erroroadrunner guide ask TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |
+| `erroroadrunner guide TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |
 
 Arguments without a subcommand still enter triage, so existing pasted-error
 and `--stderr` calls keep working. `sentinel` is an alias for `run`; existing
@@ -304,9 +304,9 @@ word, a Japanese phrase or a pasted line finds its kind with no model:
 
 ```bash
 uv run erroroadrunner guide build --corpus tests/fixtures/junit_corpus --out error-guide.json
-uv run erroroadrunner guide ask "No module named 'yaml'" --guide error-guide.json
-uv run erroroadrunner guide ask ImportError          # 🔽 the narrower kinds the corpus has seen
-uv run erroroadrunner guide ask - < failure.log      # --json for the hits
+uv run erroroadrunner guide "No module named 'yaml'" --guide error-guide.json
+uv run erroroadrunner guide ImportError          # 🔽 the narrower kinds the corpus has seen
+uv run erroroadrunner guide - < failure.log      # --json for the hits
 ```
 
 | | |
@@ -749,7 +749,7 @@ Quotes are optional for ordinary words (shell metacharacters still require quoti
 python erroroadrunner.py triage ImportError
 python erroroadrunner.py diagnose No module named yaml
 python erroroadrunner.py guide ImportError
-python erroroadrunner.py guide ask No module named yaml
+python erroroadrunner.py guide No module named yaml
 ```
 
 ```python
