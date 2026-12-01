@@ -115,6 +115,7 @@ installed `erroroadrunner` command. The console command maps to
 | `erroroadrunner triage ...` | Parse an existing error, stderr/log file, JUnit report, or test-event stream. |
 | `erroroadrunner squad --junit PATH ...` | Investigate saved JUnit evidence with the selected squads, without rerunning the failed command. |
 | `erroroadrunner digest PATH ...` | Summarize downloaded artifacts and report failed or unverifiable inputs. |
+| `erroroadrunner guide ask TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |
 
 Arguments without a subcommand still enter triage, so existing pasted-error
 and `--stderr` calls keep working. `sentinel` is an alias for `run`; existing
@@ -291,6 +292,35 @@ even when the supplied JUnit contains failures. Invalid CLI arguments, missing
 or unreadable files, malformed XML, and non-JUnit XML return `2`. This is an
 analysis result, not a replacement for the original test exit status. JSON uses
 `mode: "evidence"` and empty command fields because no test command was launched.
+
+### 🧭 What to do about a failure (guide)
+
+`errlib/guide.py` keeps a small knowledge graph of failure kinds on Python's
+exception hierarchy (📦 a missing package and 🪞 a shadowing folder are both
+`ModuleNotFoundError` / `ImportError`, so their steps come with the parents').
+`build` adds what the failure corpus really saw (how often, which repositories,
+a run to open) and a lexical index (ONTO's `knowledgegraph.vector_index`), so a
+word, a Japanese phrase or a pasted line finds its kind with no model:
+
+```bash
+uv run erroroadrunner guide build --corpus tests/fixtures/junit_corpus --out error-guide.json
+uv run erroroadrunner guide ask "No module named 'yaml'" --guide error-guide.json
+uv run erroroadrunner guide ask ImportError          # 🔽 the narrower kinds the corpus has seen
+uv run erroroadrunner guide ask - < failure.log      # --json for the hits
+```
+
+| | |
+| --- | --- |
+| 🎯 | the text shows a kind's signal; what it captured fills the steps (`uv add PyYAML`) |
+| 🔤 | the words are near a kind's (index score from 0.15) |
+| 🔽 | a broad kind lists the narrower ones the corpus has seen, most seen first |
+| 🧾 | the corpus's cases: count, repositories, newest runs with the failing line |
+
+A test that asserts on an error's text stays in the class it raised
+(`AssertionError`). `explain(text, guide)` and `markdown(hits)` read only the
+JSON guide, so a page running Python (Pyodide) answers from a stored guide.
+`errlib/knowledgegraph.py` is ONTO's module, copied flat so `errlib/` ships
+whole.
 
 ## Real report examples
 
@@ -631,7 +661,7 @@ run may still leave a missing report.
 | `sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, and stop/go detection. |
 | `triage.py` | Evidence parsing and classification, the plain report, and artifact digest. |
 | `squad.py` | JUnit failure records, code/history/web investigations, and hypothesis merging. |
-| `errlib/` | Shared error-input, Actions-log, redaction, and version helpers. |
+| `errlib/` | Shared error-input, Actions-log, redaction, and version helpers, and the 🧭 error guide (with ONTO's knowledge graph). |
 
 The controller uses sentinel for monitoring and loads triage and squads only
 when needed. Both `run` escalation and explicit `squad` investigation use the
