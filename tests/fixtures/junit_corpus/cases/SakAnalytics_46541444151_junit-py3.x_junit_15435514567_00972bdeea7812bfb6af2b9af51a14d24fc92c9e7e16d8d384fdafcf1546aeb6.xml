@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="24" tests="889" time="39.367" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_all_actions_are_pinned_to_reviewed_shas" time="0.001"><failure message="AssertionError: ci.yml: - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0: not the reviewed pin">def test_all_actions_are_pinned_to_reviewed_shas():
+&gt;       used = {action for action, _sha, version in fleet.check_actions(ROOT, ACTION_PINS) if version}
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fleet.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+pins = {'actions/setup-node': '949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0', 'astral-sh/setup-uv': '68559e99cc807c1eb7e...ba805825da76410c181273ba90b1 # v7.0.1', 'actions/upload-artifact': 'cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2'}
+workflow = '*.y*ml'
+
+    def check_actions(root, pins=None, workflow="*.y*ml") -&gt; list:
+        """Verify every ``uses: owner/repo[/path]@ref`` of the workflows; return ``(action, ref, version)`` rows.
+    
+        Each ref is a full 40-hex SHA followed by a ``# vN[.N[.N]]`` version
+        comment; only the parent's reusable workflows (no release tags) pass on
+        the SHA alone, with version ``None``. 🔁 The owner's own repositories may use ``@main`` (version
+        ``None``, no pin to review). ``pins`` maps every action in use to
+        its reviewed ``"&lt;sha&gt;"`` or ``"&lt;sha&gt; # &lt;version&gt;"``. Local ``./`` and
+        ``docker://`` steps are not refs to pin and are left out.
+        """
+        rows = []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                use = re.fullmatch(r"\s*(?:-\s+)?uses:\s*['\"]?([^\s'\"#]+)['\"]?\s*(?:#\s*(.*?))?\s*", line)
+                if not use or use[1].startswith(("./", "docker://")):
+                    continue
+                where = f"{path.name}: {line.strip()}"
+                action, _, ref = use[1].partition("@")
+                following = ref == "main" and action.split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+                assert following or re.fullmatch(r"[0-9a-f]{40}", ref), f"{where}: not a full SHA"
+                version = use[2] if re.fullmatch(r"v\d+(?:\.\d+){0,2}", use[2] or "") else None
+                if not action.startswith(PARENT + "/.github/workflows/") and not following:
+                    assert version, f"{where}: no version comment"
+                    if pins is not None:
+&gt;                       assert pins.get(action) in (ref, f"{ref} # {version}"), f"{where}: not the reviewed pin"
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                       AssertionError: ci.yml: - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0: not the reviewed pin
+
+vendor/fleet_check.py:290: AssertionError</failure></testcase><testcase classname="tests.test_proposition_seed_audit" name="test_ci_resolves_aoi_at_runtime_and_sets_source_hash_mode" time="0.001"><failure message="assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in '# Aoi はコピーしない。main の SHA は実行時に ls-remote で解決する。\n# リポジトリ ID は同一性の確認で、コミット SHA のピンではない。\nname: CI\non:\n  push:\n    b.../github.com/myon-bioinformatics/Aoi .test-deps/aoi\n        AOI_ROOT=&quot;$PWD/.test-deps/aoi&quot; uv run --locked pytest -q\n'">def test_ci_resolves_aoi_at_runtime_and_sets_source_hash_mode():
+        text = (Path(__file__).resolve().parents[1] / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        assert 'AOI_SHA' not in text
+        assert 'e43f7d2087f3928e3e55908b03ae2554879990e1' not in text
+        assert 'git ls-remote' in text
+        assert 'https://github.com/myon-bioinformatics/Aoi' in text
+        assert 'refs/heads/main' in text
+        assert '1402862784' in text
+        assert 'SOURCE_HASH_CHECK' in text
+        assert "github.event_name == 'pull_request' &amp;&amp; 'report' || 'strict'" in text
+        assert 'schedule:' in text
+        assert 'actions/setup-python' not in text
+&gt;       assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in text
+E       assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in '# Aoi はコピーしない。main の SHA は実行時に ls-remote で解決する。\n# リポジトリ ID は同一性の確認で、コミット SHA のピンではない。\nname: CI\non:\n  push:\n    b.../github.com/myon-bioinformatics/Aoi .test-deps/aoi\n        AOI_ROOT="$PWD/.test-deps/aoi" uv run --locked pytest -q\n'
+
+tests/test_proposition_seed_audit.py:79: AssertionError</failure></testcase></testsuite></testsuites>

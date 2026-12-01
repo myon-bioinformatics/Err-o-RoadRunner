@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="274" time="8.300" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_binary_acquisition.BinaryCacheTests" name="test_reject_invalid_mime_source_and_limits_before_network" time="0.001"><failure message="TypeError: binary content must be bytes">self = &lt;test_binary_acquisition.BinaryCacheTests testMethod=test_reject_invalid_mime_source_and_limits_before_network&gt;
+
+    def test_reject_invalid_mime_source_and_limits_before_network(self):
+        f = PoliteFetcher(self.cache, client=HandlerClient(
+            lambda _: self.fail("invalid request must not send HTTP")), wait=0)
+        for url in ("http://example.com/x", "https://user:pw@example.com/", "https://example.com/x#part"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                f.get_bytes("atom", url, "molecule")
+        for max_bytes in (0, True, 64*1024*1024+1):
+            with self.subTest(max_bytes=max_bytes), self.assertRaises(ValueError):
+                f.get_bytes("atom", SOURCE, "molecule", max_bytes=max_bytes)
+        with self.assertRaises(ValueError):
+            f.get_bytes("atom", SOURCE, "molecule", media_type="text/plain; charset=utf-8")
+        with self.assertRaises(ValueError):
+&gt;           self.cache.put_bytes("x", SOURCE, "molecule", 200, "unicode", {})
+
+tests/test_binary_acquisition.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def put_bytes(self, key: str, url: str, group: str, status: int,
+                  content: bytes, headers, *, media_type: str = "application/octet-stream") -&gt; dict:
+        """Store arbitrary raw bytes in the existing verified content-addressed cache.
+    
+        The *.bin.gz namespace differs from legacy *.html.gz. Never decode or
+        normalize the original payload, and keep every acquisition receipt.
+        """
+        if type(content) is not bytes:
+&gt;           raise TypeError("binary content must be bytes")
+E           TypeError: binary content must be bytes
+
+core/cache_core.py:109: TypeError</failure></testcase></testsuite></testsuites>

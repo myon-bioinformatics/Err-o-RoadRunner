@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="48" tests="2988" time="99.829" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_uv" name="test_workflow_resolves_main_and_skips_other_lanes" time="0.000"><failure message="assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in 'name: uv git sources\n\non:\n  pull_request:\n    paths:\n      - &quot;pilot/**&quot;\n      - &quot;vendor-catalog.json&quot;\n      - ...rkspace\n        run: python pilot/vendor_dispatch.py --resolve-ref main --record --preserve-missing-catalog-sources\n'">def test_workflow_resolves_main_and_skips_other_lanes():
+        text = WORKFLOW.read_text(encoding="utf-8")
+        assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" in text
+        assert "actions/setup-python" not in text
+        assert SETUP_NODE in text
+&gt;       assert SETUP_UV in text
+E       assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in 'name: uv git sources\n\non:\n  pull_request:\n    paths:\n      - "pilot/**"\n      - "vendor-catalog.json"\n      - ...rkspace\n        run: python pilot/vendor_dispatch.py --resolve-ref main --record --preserve-missing-catalog-sources\n'
+
+tests/test_uv.py:336: AssertionError</failure></testcase><testcase classname="tests.test_workflows" name="test_pytest_workflows_use_uv_run_pytest" time="0.000"><failure message="AssertionError: njs-launch-tests.yml&#10;assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in 'name: njs_launch tests\n\non:\n  pull_request:\n    paths:\n      - &quot;njs_launch.py&quot;\n      - &quot;tests/test_njs_launch.p...  prune-cache: true\n      - name: Run njs_launch unit tests\n        run: uv run pytest -q tests/test_njs_launch.py\n'">def test_pytest_workflows_use_uv_run_pytest():
+        for name in PYTEST_WORKFLOWS:
+            text = (WORKFLOWS / name).read_text(encoding="utf-8")
+            if name in {"vendor-consumers-compat.yml", "junit-collector-test.yml"}:
+                assert "uv run --only-group pytest-only pytest" in text, name
+            else:
+                assert "uv run pytest" in text, name
+            assert "python -m pytest" not in text, name
+            assert "python -m pip install" not in text, name
+            if name == "workflow-wrapper-tests.yml":
+                import yaml
+                lock = yaml.safe_load((WORKFLOWS / "actions.lock").read_text(encoding="utf-8"))
+                ref = "astral-sh/setup-uv@v10.3.3"
+                assert f"uses: {ref}" in text
+                assert ref in lock["workflows"][f".github/workflows/{name}"]
+                assert lock["dependencies"][ref]["commit"] == "sha1-" + SETUP_UV.split("@", 1)[1].split()[0]
+            else:
+&gt;               assert SETUP_UV in text, name
+E               AssertionError: njs-launch-tests.yml
+E               assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in 'name: njs_launch tests\n\non:\n  pull_request:\n    paths:\n      - "njs_launch.py"\n      - "tests/test_njs_launch.p...  prune-cache: true\n      - name: Run njs_launch unit tests\n        run: uv run pytest -q tests/test_njs_launch.py\n'
+
+tests/test_workflows.py:518: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="53" tests="4694" time="357.154" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_patient_entrypoint" name="test_public_diagnose" time="0.000"><failure message="TypeError: triage() missing 4 required keyword-only arguments: 'exit_code', 'log_text', 'junit_paths', and 'project_root'">def test_public_diagnose():
+&gt;       assert err.diagnose(stderr_text="ImportError").lines() == err.triage(stderr_text="ImportError").lines()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patient_entrypoint.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+erroroadrunner.py:107: in diagnose
+    return triage(**kwargs)
+           ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'stderr_text': 'ImportError'}
+
+    def triage(**kwargs: Any) -&gt; Report:
+        """Diagnose supplied evidence through the public API."""
+        from triage import triage as triage_fn
+    
+&gt;       return triage_fn(**kwargs)
+               ^^^^^^^^^^^^^^^^^^^
+E       TypeError: triage() missing 4 required keyword-only arguments: 'exit_code', 'log_text', 'junit_paths', and 'project_root'
+
+erroroadrunner.py:91: TypeError</failure></testcase></testsuite></testsuites>
