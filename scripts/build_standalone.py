@@ -21,6 +21,8 @@ MODULES = {
     'errlib.junit_redact': 'errlib/junit_redact.py',
     'errlib.project_version': 'errlib/project_version.py',
     'errlib.actions_log': 'errlib/actions_log.py',
+    'errlib.knowledgegraph': 'errlib/knowledgegraph.py',
+    'errlib.guide': 'errlib/guide.py',
     'triage': 'triage.py',
     'sentinel': 'sentinel.py',
     'squad': 'squad.py',

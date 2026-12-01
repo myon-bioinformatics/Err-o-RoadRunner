@@ -1758,7 +1758,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  squad    Investigate saved JUnit evidence without rerunning tests.\n"
-                    "  digest   Summarize CI artifacts.\n\n"
+                    "  digest   Summarize CI artifacts.\n"
+                    "  guide    What to do about a failure: build the error guide, or ask it.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
                     "Legacy triage arguments and the sentinel command are also accepted."),
         )
@@ -1771,6 +1772,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_command(argv[1:])
     if argv and argv[0] == "squad":
         return run_squad(argv[1:])
+    if argv and argv[0] == "guide":
+        from errlib.guide import run_guide
+
+        return run_guide(argv[1:])
     if argv and argv[0] == "digest":
         from triage import run_digest
 
