@@ -1,0 +1,19 @@
+{
+  "schema": "errorr-guide-rules/1",
+  "rules": [
+    {"exception":"ImportError","summary":"インポートに失敗 cannot import name","aliases":["cannot import name","partially initialized module","循環import","名前をインポートできない"],"causes":[
+      {"id":"circular","title":"循環インポート・部分初期化","note":"相互参照により対象名がまだ定義されていない可能性","checks":["エラーに partially initialized module が含まれるか確認","相互に import する2モジュールを調べる"],"actions":["相互依存を切り、共有定義を独立したモジュールへ移すことを検討"]},
+      {"id":"wrong-export","title":"存在しない公開名・パッケージ差分","note":"名前の変更・衝突・導入版の違いの可能性","checks":["対象モジュールの __file__ と __spec__ を確認","対象パッケージの版と公開名を確認"],"actions":["実際の公開APIに合わせてimportを修正。依存変更は版差を確認してから行う"]}
+    ]},
+    {"exception":"ModuleNotFoundError","summary":"No module named モジュールが見つからない","aliases":["No module named","module not found","missing module","モジュール未導入"],"causes":[
+      {"id":"environment","title":"実行中のPython環境と導入先の不一致","note":"pipの導入先とpython実行環境が異なる可能性","checks":["python -c 'import sys; print(sys.executable)' で実行環境を確認","python -m pip show パッケージ名 で当該環境の導入状況を確認"],"actions":["必要な依存と確認できた場合だけ、同じPython環境に導入する"]},
+      {"id":"package-path","title":"パッケージ配置・importパスの不一致","note":"リポジトリ内モジュールの位置、パッケージ化や起動ディレクトリの問題","checks":["実行位置・sys.path・パッケージ構成を確認","モジュールの公開名と配布パッケージ名が同じかを確認"],"actions":["パッケージ構造と起動方法を修正し、実行時のsys.pathの場当たり的変更を避ける"]}
+    ]},
+    {"exception":"AttributeError","summary":"属性が存在しない object has no attribute","aliases":["has no attribute","attribute missing","属性エラー"],"causes":[
+      {"id":"api-diff","title":"API名・対象オブジェクト型の不一致","note":"依存バージョン・オブジェクト型の取り違えの可能性","checks":["type(obj) とオブジェクトの公開属性を確認","導入バージョンと当該APIの仕様を照合"],"actions":["正しい型と公開APIに合わせて呼び出しを直す"]}
+    ]},
+    {"exception":"TimeoutError","summary":"処理時間切れ timeout timed out","aliases":["timed out","deadline exceeded","時間切れ"],"causes":[
+      {"id":"blocking","title":"待機・ハング・負荷の可能性","note":"外部I/O、デッドロック、資源不足など複数の原因がある","checks":["停止した処理・I/O・タイムアウト値を確認","同じ入力で処理時間とログを再計測"],"actions":["根本原因を確認し、必要なら処理の分割やキャンセル制御を見直す"]}
+    ]}
+  ]
+}
