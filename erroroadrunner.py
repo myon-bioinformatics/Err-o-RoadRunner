@@ -84,11 +84,24 @@ def shell_join(argv: Sequence[str]) -> str:
     return " ".join(shlex.quote(part) for part in argv)
 
 
-def triage(**kwargs: Any) -> Report:
-    """Diagnose supplied evidence through the public API."""
+def triage(
+    *,
+    exit_code: int | None = None,
+    stderr_text: str | None = None,
+    log_text: str | None = None,
+    actions_log_text: str | None = None,
+    junit_paths: Sequence[str] = (),
+    project_root: Path | None = None,
+    test_events_paths: Sequence[str] = (),
+) -> Report:
+    """Diagnose only the evidence supplied through the public API."""
     from triage import triage as triage_fn
 
-    return triage_fn(**kwargs)
+    return triage_fn(
+        exit_code=exit_code, stderr_text=stderr_text, log_text=log_text,
+        actions_log_text=actions_log_text, junit_paths=junit_paths,
+        project_root=project_root, test_events_paths=test_events_paths,
+    )
 
 
 def _call_triage(**kwargs: Any) -> Report:
@@ -1777,7 +1790,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  diagnose Analyze evidence (same engine as triage).\n"
                     "  squad    Investigate saved JUnit evidence without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
-                    "  guide    What to do about a failure: build the error guide, or ask it.\n\n"
+                    "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
                     "Legacy triage arguments and the sentinel command are also accepted."),
         )

@@ -112,7 +112,7 @@ installed `erroroadrunner` command. The console command maps to
 | Command | Responsibility |
 | --- | --- |
 | `erroroadrunner run -- COMMAND ...` | Monitor a command with sentinel, then invoke triage and the selected squads on failure. Preserve the child exit code by default. |
-| `erroroadrunner triage ...` | Parse an existing error, stderr/log file, JUnit report, or test-event stream. |
+| `erroroadrunner triage ...` / `erroroadrunner diagnose ...` | Parse an existing error, stderr/log file, JUnit report, or test-event stream. |
 | `erroroadrunner squad --junit PATH ...` | Investigate saved JUnit evidence with the selected squads, without rerunning the failed command. |
 | `erroroadrunner digest PATH ...` | Summarize downloaded artifacts and report failed or unverifiable inputs. |
 | `erroroadrunner guide TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |

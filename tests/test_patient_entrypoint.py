@@ -26,4 +26,7 @@ def test_public_guide():
 
 
 def test_public_diagnose():
-    assert err.diagnose(stderr_text="ImportError").lines() == err.triage(stderr_text="ImportError").lines()
+    error = "ModuleNotFoundError: No module named 'yaml'"
+    diagnosed = err.diagnose(stderr_text=error, exit_code=1).lines()
+    assert diagnosed == err.triage(stderr_text=error, exit_code=1).lines()
+    assert any("yaml" in line for line in diagnosed)
