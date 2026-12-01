@@ -5,7 +5,7 @@ from errlib.guide import build
 
 
 def test_unquoted_guide(capsys):
-    assert err.main(["guide", "ask", "No", "module", "named", "yaml", "--json"]) == 0
+    assert err.main(["guide", "No module named yaml", "--json"]) == 0
     explicit = json.loads(capsys.readouterr().out)
     assert err.main(["guide", "No", "module", "named", "yaml", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == explicit
