@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="44" tests="17509" time="362.789" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_vendor_dispatch_verifies_lock_without_recording" time="0.000"><failure message="AssertionError: assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in '  vendor-dispatch:\n    name: Vendor dispatch\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    steps:\n     ...        uv --version\n          python .vendor-dispatch-tools/pilot/vendor_dispatch.py --manifest vendor.lock.json\n\n'">def test_vendor_dispatch_verifies_lock_without_recording():
+        job = _job("vendor-dispatch")
+        at = chr(64)
+        assert f"actions/checkout{at}3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" in job
+        assert "actions/setup-python" not in job
+&gt;       assert f"astral-sh/setup-uv{at}68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3" in job
+E       AssertionError: assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in '  vendor-dispatch:\n    name: Vendor dispatch\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    steps:\n     ...        uv --version\n          python .vendor-dispatch-tools/pilot/vendor_dispatch.py --manifest vendor.lock.json\n\n'
+
+tests/test_workflows.py:267: AssertionError</failure></testcase></testsuite></testsuites>

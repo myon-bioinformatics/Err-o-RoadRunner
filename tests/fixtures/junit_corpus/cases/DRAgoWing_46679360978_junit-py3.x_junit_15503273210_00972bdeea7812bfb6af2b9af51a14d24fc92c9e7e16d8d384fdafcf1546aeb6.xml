@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="318" time="11.601" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_dispatch_verifies_the_lock_without_record" time="0.001"><failure message="assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in '    name: Vendor dispatch\n    needs: changes\n    if: always() &amp;&amp; needs.changes.result == \'success\'\n    runs-on: ...[ &quot;$node_major&quot; -ge 26 ]]\n          python .test-deps/parent/pilot/vendor_dispatch.py --manifest vendor.lock.json\n\n'">def test_vendor_dispatch_verifies_the_lock_without_record():
+        text = (WORKFLOWS / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        assert "python -m pytest" not in text
+        assert """uv run --locked --python "${{ matrix.python == '3.x' &amp;&amp; '3' || matrix.python }}" pytest""" in text
+        job = fleet.workflow_job(WORKFLOWS, "vendor-dispatch")
+        assert "needs: changes" in job
+        assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" in job
+        assert SETUP_NODE in job
+        assert "actions/setup-python" not in text
+&gt;       assert SETUP_UV in job
+E       assert 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3' in '    name: Vendor dispatch\n    needs: changes\n    if: always() &amp;&amp; needs.changes.result == \'success\'\n    runs-on: ...[ "$node_major" -ge 26 ]]\n          python .test-deps/parent/pilot/vendor_dispatch.py --manifest vendor.lock.json\n\n'
+
+tests/test_fleet.py:144: AssertionError</failure></testcase></testsuite></testsuites>

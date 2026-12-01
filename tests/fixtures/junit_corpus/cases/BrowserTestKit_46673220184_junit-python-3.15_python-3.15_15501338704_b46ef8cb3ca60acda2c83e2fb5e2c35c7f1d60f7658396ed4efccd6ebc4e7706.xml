@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="4" tests="1173" time="25.853" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_guide_cli_capture" name="test_real_python_process_and_receipt" time="0.008"><failure message="ValueError: expected schema web-ui-page/1">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_python_process_and_r0')
+
+    def test_real_python_process_and_receipt(tmp_path):
+        plan, gif = prepare(tmp_path, script='import sys\nprint("REAL RESULT", sys.version_info.major)\n')
+&gt;       assert capture.capture(tmp_path, plan, gif, prepare_only=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_guide_cli_capture.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/guide_cli_capture.py:135: in capture
+    shots = render(records, site)
+            ^^^^^^^^^^^^^^^^^^^^^
+tools/guide_cli_capture.py:110: in render
+    document = pswb.page_document({
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+spec = {'schema': 'pswb-page/1', 'title': '実行', 'theme': 'terminal', 'blocks': [{'type': 'text', 'text': '実際のCLI実行結果 · 実行'}, {'type': 'output', 'text': '$ python -S real.py\nREAL RESULT 3\n\n[exit 0]'}]}
+layouts = None, module_base = None
+
+    def page_document(spec: Any, *, layouts: Any = None, module_base: str | None = None) -&gt; str:
+        """Render one page from a ``web-ui-page/1`` spec. The consumer supplies the data.
+    
+        Runbooks embed their scripts by default. With ``module_base`` (relative to the final document or site-root relative),
+        the host serves the matching ``js/ui.js`` and ``js/records.js`` and the runbook imports them.
+    
+        ``{"schema", "title", "theme"?, "description"?, "icon"?, "favicon"?, "blocks": [...]}``. Blocks are ``heading``,
+        ``text`` (paragraphs; ``muted``), ``output`` (preformatted), ``table`` (headers, rows, caption), ``card`` /
+        ``section`` (title, text, nested blocks), ``links``, ``image``, ``kv`` (key–value rows), ``badges``
+        (``{text, status: pass|fail}``), ``tabs`` (2..8 ``{label, blocks}`` switched by radios without a script — e.g.
+        🎞 GIF demo / 🧩 features; optional ``id`` when two tabs blocks on a page are identical) and ``runbook`` (🔬 a verification
+        guide, see ``runbook_html``: the only block that brings scripts, ui.js's copy buttons and records.js). Text is never HTML; links and images are relative paths or HTTPS. The theme is one
+        of ours, ``auto`` or a brand registered with ``theme_css`` (its CSS is appended when registered in this process);
+        ``layouts`` adds switchable presets. The same from the shell or Node: ``python -S pysaiyanweboo.py --page spec.json``.
+        🏠 ``home`` (written by ``home_screen``) links the square icons and the manifest next to the page, so "Add to Home
+        Screen" and shortcuts show the repository's own icon and short name.
+        """
+        if not isinstance(spec, dict) or spec.get("schema") != PAGE_SCHEMA:
+&gt;           raise ValueError(f"expected schema {PAGE_SCHEMA}")
+E           ValueError: expected schema web-ui-page/1
+
+.venv/lib/python3.15/site-packages/pysaiyanweboo.py:2678: ValueError</failure></testcase><testcase classname="tests.python.test_guide_cli_capture" name="test_render_reuses_pswb_terminal_document" time="0.008"><failure message="ValueError: expected schema web-ui-page/1">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_render_reuses_pswb_termin0')
+
+    def test_render_reuses_pswb_terminal_document(tmp_path):
+        plan, gif = prepare(tmp_path)
+        record = capture.execute(tmp_path, capture.load_plan(plan)[0], njs_launch=None, timeout=5)
+&gt;       shots = capture.render([record], tmp_path)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_guide_cli_capture.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/guide_cli_capture.py:110: in render
+    document = pswb.page_document({
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+spec = {'schema': 'pswb-page/1', 'title': '実行', 'theme': 'terminal', 'blocks': [{'type': 'text', 'text': '実際のCLI実行結果 · 実行'}, {'type': 'output', 'text': '$ python -S real.py\nREAL RESULT\n\n[exit 0]'}]}
+layouts = None, module_base = None
+
+    def page_document(spec: Any, *, layouts: Any = None, module_base: str | None = None) -&gt; str:
+        """Render one page from a ``web-ui-page/1`` spec. The consumer supplies the data.
+    
+        Runbooks embed their scripts by default. With ``module_base`` (relative to the final document or site-root relative),
+        the host serves the matching ``js/ui.js`` and ``js/records.js`` and the runbook imports them.
+    
+        ``{"schema", "title", "theme"?, "description"?, "icon"?, "favicon"?, "blocks": [...]}``. Blocks are ``heading``,
+        ``text`` (paragraphs; ``muted``), ``output`` (preformatted), ``table`` (headers, rows, caption), ``card`` /
+        ``section`` (title, text, nested blocks), ``links``, ``image``, ``kv`` (key–value rows), ``badges``
+        (``{text, status: pass|fail}``), ``tabs`` (2..8 ``{label, blocks}`` switched by radios without a script — e.g.
+        🎞 GIF demo / 🧩 features; optional ``id`` when two tabs blocks on a page are identical) and ``runbook`` (🔬 a verification
+        guide, see ``runbook_html``: the only block that brings scripts, ui.js's copy buttons and records.js). Text is never HTML; links and images are relative paths or HTTPS. The theme is one
+        of ours, ``auto`` or a brand registered with ``theme_css`` (its CSS is appended when registered in this process);
+        ``layouts`` adds switchable presets. The same from the shell or Node: ``python -S pysaiyanweboo.py --page spec.json``.
+        🏠 ``home`` (written by ``home_screen``) links the square icons and the manifest next to the page, so "Add to Home
+        Screen" and shortcuts show the repository's own icon and short name.
+        """
+        if not isinstance(spec, dict) or spec.get("schema") != PAGE_SCHEMA:
+&gt;           raise ValueError(f"expected schema {PAGE_SCHEMA}")
+E           ValueError: expected schema web-ui-page/1
+
+.venv/lib/python3.15/site-packages/pysaiyanweboo.py:2678: ValueError</failure></testcase><testcase classname="tests.python.test_guide_cli_capture" name="test_wrong_stdout_is_not_reported_as_success" time="0.009"><failure message="ValueError: expected schema web-ui-page/1">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_wrong_stdout_is_not_repor0')
+
+    def test_wrong_stdout_is_not_reported_as_success(tmp_path):
+        plan, gif = prepare(tmp_path, script='print("ACTUAL")\n')
+&gt;       assert capture.capture(tmp_path, plan, gif, prepare_only=True) is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_guide_cli_capture.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/guide_cli_capture.py:135: in capture
+    shots = render(records, site)
+            ^^^^^^^^^^^^^^^^^^^^^
+tools/guide_cli_capture.py:110: in render
+    document = pswb.page_document({
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+spec = {'schema': 'pswb-page/1', 'title': '実行', 'theme': 'terminal', 'blocks': [{'type': 'text', 'text': '実際のCLI実行結果 · 実行'}, {'type': 'output', 'text': '$ python -S real.py\nACTUAL\n\n[exit 0]'}]}
+layouts = None, module_base = None
+
+    def page_document(spec: Any, *, layouts: Any = None, module_base: str | None = None) -&gt; str:
+        """Render one page from a ``web-ui-page/1`` spec. The consumer supplies the data.
+    
+        Runbooks embed their scripts by default. With ``module_base`` (relative to the final document or site-root relative),
+        the host serves the matching ``js/ui.js`` and ``js/records.js`` and the runbook imports them.
+    
+        ``{"schema", "title", "theme"?, "description"?, "icon"?, "favicon"?, "blocks": [...]}``. Blocks are ``heading``,
+        ``text`` (paragraphs; ``muted``), ``output`` (preformatted), ``table`` (headers, rows, caption), ``card`` /
+        ``section`` (title, text, nested blocks), ``links``, ``image``, ``kv`` (key–value rows), ``badges``
+        (``{text, status: pass|fail}``), ``tabs`` (2..8 ``{label, blocks}`` switched by radios without a script — e.g.
+        🎞 GIF demo / 🧩 features; optional ``id`` when two tabs blocks on a page are identical) and ``runbook`` (🔬 a verification
+        guide, see ``runbook_html``: the only block that brings scripts, ui.js's copy buttons and records.js). Text is never HTML; links and images are relative paths or HTTPS. The theme is one
+        of ours, ``auto`` or a brand registered with ``theme_css`` (its CSS is appended when registered in this process);
+        ``layouts`` adds switchable presets. The same from the shell or Node: ``python -S pysaiyanweboo.py --page spec.json``.
+        🏠 ``home`` (written by ``home_screen``) links the square icons and the manifest next to the page, so "Add to Home
+        Screen" and shortcuts show the repository's own icon and short name.
+        """
+        if not isinstance(spec, dict) or spec.get("schema") != PAGE_SCHEMA:
+&gt;           raise ValueError(f"expected schema {PAGE_SCHEMA}")
+E           ValueError: expected schema web-ui-page/1
+
+.venv/lib/python3.15/site-packages/pysaiyanweboo.py:2678: ValueError</failure></testcase></testsuite></testsuites>

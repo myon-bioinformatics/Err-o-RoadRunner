@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="35" tests="677" time="100.967" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_chat_record_indexes_every_repository_and_the_page_runs_the_pinned_modules" time="0.040"><failure message="assert False&#10; +  where False = all(&lt;generator object test_chat_record_indexes_every_repository_and_the_page_runs_the_pinned_modules.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_chat_record_indexes_every0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_chat_record_indexes_every_repository_and_the_page_runs_the_pinned_modules(tmp_path, monkeypatch):
+        """💬 --record (the chat card's record) records observed paths and scan errors, the lab's advertised tools and TalkCompress's files;
+        the page carries chat.py and exactly the installed markdown / ascii_artist / cli_args, and an index of every example."""
+        import gh_identity
+    
+        root = tmp_path / 'root'
+        (root / 'api').mkdir(parents=True)
+        names = ('TalkCompress', 'mcp-toolcall-lab', 'onto', 'Empty', 'BrokenHead', 'BrokenTree', 'InvalidTree')
+        (root / 'api/repos.json').write_text(json.dumps({'repos': [{'name': n, **({'description': '', 'readmeSummary': '📘 [Guide](https://x.test/)  for  ' + 'x' * 200} if n == 'onto' else {})} for n in names] + [{'name': 'Old', 'archived': True}]}))
+        trees = {'onto': [('docs/graph.json', 120), ('README.md', 9)], 'TalkCompress': [('x.jsonl', 3)],
+                 'mcp-toolcall-lab': [('fixtures/prompt_experiments/a.json', 50), ('fixtures/other.json', 2)], 'Empty': []}
+        requests = []
+    
+        def head(repository):
+            if repository.endswith('BrokenHead'):
+                raise OSError('unreachable')
+            return 'e' * 40
+    
+        def open_tree(method, path, *, timeout, transport):
+            name = path.split('/')[2]
+            assert method == 'GET' and path == f'repos/{PAGES.OWNER}/{name}/git/trees/{"e" * 40}?recursive=1'
+            requests.append(name)
+            if name == 'BrokenTree':
+                raise gh_identity.Error('transport_error')
+            if name == 'InvalidTree':
+                return {'tree': []}
+            return {'tree': [{'type': 'blob', 'path': path, 'size': size} for path, size in trees[name]],
+                    'truncated': name == 'onto'}
+    
+        monkeypatch.setattr(gh_identity, 'request', open_tree)
+        raw = lambda repository, commit, path: f'# {path}'.encode()
+        lines = PAGES.record_chat(tmp_path / 'site', root, head=head, raw=raw)
+        assert requests == [name for name in names if name != 'BrokenHead']
+        assert lines == ['💬 4 repositories · 4 JSON/JSONL · 🔌 mcp-toolcall-lab ✅ eeeeeee · 🗂 TalkCompress ✅ eeeeeee', '⚠️ onto: truncated_tree',
+                         '⏸ BrokenHead: OSError', '⏸ BrokenTree: Error', '⏸ InvalidTree: ValueError']
+        index = json.loads((tmp_path / 'site/media/chat/index.json').read_text())
+        assert [row[:2] for row in index['files']] == [['TalkCompress', 'x.jsonl'], ['mcp-toolcall-lab', 'fixtures/prompt_experiments/a.json'],
+                                                       ['mcp-toolcall-lab', 'fixtures/other.json'], ['onto', 'docs/graph.json']]
+        assert 'tools' not in index and set(index['commits']) == set(names[:4])
+        lab = tmp_path / 'site/media/chat/lab'                                  # 🔌 the code the page's MCP server runs, at that commit
+        assert sorted(str(f.relative_to(lab)) for f in lab.rglob('*') if f.is_file()) == sorted(CHAT.LAB)
+        assert (lab / 'src/mcp_toolcall_lab/jev_router.py').read_text() == '# src/mcp_toolcall_lab/jev_router.py'
+        assert index['repos'] == {'onto': ('📘 Guide for ' + 'x' * 200)[:159] + '…'}           # 🤖 README summaries for /ask, links as their text
+        assert index['scan_errors'] == {'onto': 'truncated_tree', 'BrokenHead': 'unavailable', 'BrokenTree': 'unavailable',
+                                        'InvalidTree': 'unavailable'}
+        say = lambda query: CHAT.respond(query, index=index, fetch=lambda url: pytest.fail(url))
+        assert '部分取得 1 件・取得不可 3 件' in say('/find graph') and 'docs/graph.json' in say('/find graph')
+        assert '部分取得 1 件' in say('/find missing --repo ONTO') and '取得不可' not in say('/find missing --repo ONTO')
+        assert '取得不可 1 件' in say('/find --repo brokentree')
+        assert say('/find --repo Empty') == '🔎 📦 Empty: 0 件（索引内）'
+        assert '索引の対象外' in say('/find --repo Old')
+        assert '部分取得 1 件' in say('/show onto/missing.json')
+        assert '取得不可 1 件' in say('/show BrokenTree/missing.json')
+        assert '⚠️' not in say('/show Empty/missing.json')
+        assert all((tmp_path / 'site/media/chat/talkcompress' / name).is_file() for name in CHAT.TALKCOMPRESS)
+    
+        page = shell_panel('chat')                                                       # 💬 a #panel of the one screen
+        sources = json.loads((SITE / PAGES.CHAT_SOURCES).read_text(encoding='utf-8'))       # 🐍 fetched when the chat opens
+        import importlib.util as util
+        files = lambda n: ({f'{n}/{f.name}': f for f in Path(util.find_spec(n).origin).parent.glob('*.py')}     # 📦 errlib/: a package
+                           if util.find_spec(n).submodule_search_locations else {f'{n}.py': Path(util.find_spec(n).origin)})
+        assert sources == {'chat.py': (ROOT / 'scripts/chat.py').read_text(encoding='utf-8'),
+                           **{name: f.read_text(encoding='utf-8') for n in CHAT.MODULES for name, f in files(n).items()}}
+        assert {'triage.py', 'errlib/__init__.py', 'errlib/junit_redact.py'} &lt;= set(sources)
+        screen = (SITE / PAGES.SHELL_PAGE).read_text(encoding='utf-8')                   # 💬 the chat is the header's: what answers is the screen's, once
+        assert screen.count('id="chat-config"') == 1 and screen.rstrip().endswith(PAGES.CHAT_JS + '&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;')
+        assert 'data-ui-chat' not in page and '&lt;a class="ui-button" href="#tools-chat"&gt;💬 チャットを開く&lt;/a&gt;' in page   # 📇 the panel is the index, and the way to the chat
+        assert '&lt;section class="ui-chat" id="tools-chat" data-ui-chat' in screen.split('&lt;div class="ui-world-side"&gt;', 1)[1].split('&lt;section id="home"', 1)[0]
+        config = json.loads(re.search(r'id="chat-config"&gt;(.*?)&lt;/script&gt;', screen).group(1))
+        assert config == {'runtime': CHAT.RUNTIME, 'index': '../media/chat/index.json', 'base': '../media/chat/',
+                          'sources': 'chat/sources.json', 'nli': 'vendor/web-ui/js/nli-judge.js'}
+        assert 'id="chat-sources"' not in page
+&gt;       assert all(html_escape(example) in page for _, _, _, examples in CHAT.COMMANDS.values() for example in examples)
+E       assert False
+E        +  where False = all(&lt;generator object test_chat_record_indexes_every_repository_and_the_page_runs_the_pinned_modules.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/test_site.py:2154: AssertionError</failure></testcase></testsuite></testsuites>

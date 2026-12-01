@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="304" time="14.787" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[ci.yml/resolve-vendor]" time="0.001"><failure message="AssertionError: ci.yml: job resolve-vendor: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'ci.yml', name = 'resolve-vendor'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+job = 'resolve-vendor', workflow = 'ci.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "3.15"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: ci.yml: job resolve-vendor: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[ci.yml/test]" time="0.001"><failure message="AssertionError: ci.yml: job test: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'ci.yml', name = 'test'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), job = 'test'
+workflow = 'ci.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "${{ matrix.python-version }}"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: ci.yml: job test: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[ci.yml/vendor-locked]" time="0.001"><failure message="AssertionError: ci.yml: job vendor-locked: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'ci.yml', name = 'vendor-locked'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+job = 'vendor-locked', workflow = 'ci.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "${{ matrix.python-version }}"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: ci.yml: job vendor-locked: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[pages.yml/checks]" time="0.001"><failure message="AssertionError: pages.yml: job checks: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'pages.yml', name = 'checks'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), job = 'checks'
+workflow = 'pages.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "3.15"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: pages.yml: job checks: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[pages.yml/build]" time="0.001"><failure message="AssertionError: pages.yml: job build: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'pages.yml', name = 'build'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), job = 'build'
+workflow = 'pages.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "3.15"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: pages.yml: job build: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[runtime-compatibility.yml/runtime]" time="0.001"><failure message="AssertionError: runtime-compatibility.yml: job runtime: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'runtime-compatibility.yml', name = 'runtime'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), job = 'runtime'
+workflow = 'runtime-compatibility.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "${{ matrix.python }}"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: runtime-compatibility.yml: job runtime: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_selected_python_is_ready_before_any_python_or_uv_command[runtime-compatibility.yml/portability]" time="0.001"><failure message="AssertionError: runtime-compatibility.yml: job portability: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2">workflow = 'runtime-compatibility.yml', name = 'portability'
+
+    @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
+    def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+&gt;       fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
+            'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
+            "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}",  # only main writes
+            "prune-cache: true"))
+
+tests/test_fleet.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+job = 'portability', workflow = 'runtime-compatibility.yml', node_floor = None
+setup = 'astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2'
+inputs = ('version: "latest"', 'python-version: "3.11"', 'activate-environment: true', 'enable-cache: true', "save-cache: ${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}", 'prune-cache: true')
+dispatch_lock = None
+
+    def workflow_job(root, job, workflow="ci.yml", node_floor=None, setup=None, inputs=(), dispatch_lock=None) -&gt; str:
+        """Body of one top-level job of ``.github/workflows/&lt;workflow&gt;``.
+    
+        With ``node_floor`` the job must set up that Node major and carry the bash
+        guard ``if [[ "$node_major" -lt FLOOR ]]; then … fi``; the guard is run in
+        ``bash`` around the floor and must reject every older major only (the run
+        is left to the POSIX lanes; on Windows the text of the guard is still checked).
+        With ``setup`` (such as ``"astral-sh/setup-uv@"``) the job has exactly one
+        ``uses: SETUP…`` step, it comes before the first ``python``/``python3``/``uv``
+        command, and that step holds every string of ``inputs``.
+        With ``dispatch_lock`` (such as ``"vendor.lock.json"``) the job is the
+        vendor-dispatch verification: it checks the parent's repository id,
+        resolves ``refs/heads/main`` with ``git ls-remote`` and runs
+        ``pilot/vendor_dispatch.py --manifest …LOCK`` without ``--record`` or ``-S``.
+        """
+        text = (Path(root) / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text)
+        assert match, f"{workflow}: missing job {job}"
+        where = f"{workflow}: job {job}"
+        if setup is not None:
+&gt;           assert match[1].count("uses: " + setup) == 1, f"{where}: needs exactly one uses: {setup}"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: runtime-compatibility.yml: job portability: needs exactly one uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+
+vendor/fleet_check.py:368: AssertionError</failure></testcase></testsuite></testsuites>

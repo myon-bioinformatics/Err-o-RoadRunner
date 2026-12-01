@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="35" tests="674" time="75.435" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_readme_lists_every_card_as_the_cards_say" time="0.001"><failure message="AssertionError: run: python scripts/project_pages.py --refresh-lock&#10;assert '| 🏷️ 道具 | 📝 ...ls/#listen) |' == '| 🏷️ 道具 | 📝 ...ls/#listen) |'&#10;  &#10;  Skipping 1809 identical leading characters in diff, use -v to show&#10;  - ・🧯 triage・🔌 MCP を Python で。🤖 LLM も呼ぶ。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#chat) |&#10;  + ・🧯 triage・💡 失敗の指南（ImportError なら何をするか、横断 CI の実例つき）・🔌 MCP を Python で。🤖 LLM も呼ぶ。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#chat) |&#10;[+6 more lines; full report in element text]">def test_readme_lists_every_card_as_the_cards_say():
+        """🧰 README's table of the tools is the cards' (``tools_readme``, written by --refresh-lock between its marks): a new card is a new
+        row, with what it does, who makes it and its links."""
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        start, end = (readme.index(mark) for mark in PAGES.README_TOOLS)
+&gt;       assert readme[start + len(PAGES.README_TOOLS[0]):end].strip() == PAGES.tools_readme(), 'run: python scripts/project_pages.py --refresh-lock'
+E       AssertionError: run: python scripts/project_pages.py --refresh-lock
+E       assert '| 🏷️ 道具 | 📝 ...ls/#listen) |' == '| 🏷️ 道具 | 📝 ...ls/#listen) |'
+E         
+E         Skipping 1809 identical leading characters in diff, use -v to show
+E         - ・🧯 triage・🔌 MCP を Python で。🤖 LLM も呼ぶ。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#chat) |
+E         + ・🧯 triage・💡 失敗の指南（ImportError なら何をするか、横断 CI の実例つき）・🔌 MCP を Python で。🤖 LLM も呼ぶ。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#chat) |
+E         ?           +++++++++++++++++++++++++++++++++++++++++
+E           | 🧭 統合運用 | CI の優先確認から依存・実行手順、公開後の差分まで、スライドで確認。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#operations) |
+E           | 🎞 GIF工房 | 手持ちの画像を並べて GIF に。端末の中で完結し、画像はどこにも送らず保存もしない。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#gif) |
+E           | 🌊 流れの実験室 | 📜 TTL の槽と管を 🐍 FFSS が流す実験台（💧🪙💴🍜🧠・2D / 3D）と、FFSS の全場面・DRAgoWing の全図。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#flow) |
+E           | 🧠 リポジトリ地図 | どのリポジトリがどのファイルを写して使うか。vendor.lock.json と Aoi の subtree から公開ごとに描き直す。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#repo-map) |
+E           | 🎵 音楽工房 | 歌詞・コード進行・曲順を組んで作曲。4 種の試験音を無加工・LPF・HPF・BPF で聴き比べる。 | このサイト | [開く](https://myon-bioinformatics.github.io/tools/#listen) |
+
+tests/test_site.py:120: AssertionError</failure></testcase></testsuite></testsuites>
