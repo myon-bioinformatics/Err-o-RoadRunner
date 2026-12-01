@@ -74,6 +74,7 @@ class HarvestFailure:
     stage: str
     detail: str
     artifact_id: int | None = None
+    evidence_target: str | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -82,6 +83,7 @@ class HarvestFailure:
             "artifact": self.artifact,
             "stage": self.stage,
             "detail": self.detail,
+            **({"evidence_target": self.evidence_target} if self.evidence_target is not None else {}),
             **({"artifact_id": self.artifact_id} if self.artifact_id is not None else {}),
         }
 
@@ -246,48 +248,94 @@ def is_identity_artifact(name: str) -> bool:
     return lower == "failure-identity" or lower.endswith("-failure-identity")
 
 
-def inspect_identity_evidence(folder: Path) -> str | None:
-    """Validate the existing parent collection contract without importing its corpus.
+@dataclass(frozen=True)
+class EvidenceFinding:
+    stage: str
+    reason: str
+    target: str
 
-    A complete identity receipt is evidence of prior measurement, not a raw
-    result. In particular an empty JSONL file is normal with zero failures.
-    Return a stable diagnostic code or None; never copy receipt contents.
-    """
+
+def inspect_identity_evidence(folder: Path) -> list[EvidenceFinding]:
+    """Describe receipt violations without publishing JSONL rows or parser messages."""
+    findings = []
+    ids = set()
+    failures = 0
+    count_known = True
+    summary_file = "collection.json"
+    rows_file = "failure-identity.jsonl"
+
+    def record(stage: str, reason: str, target: str) -> None:
+        findings.append(EvidenceFinding(stage, reason, redact_text(target)))
+
     try:
-        summary = json.loads((folder / "collection.json").read_text(encoding="utf-8"))
+        summary = json.loads((folder / summary_file).read_text(encoding="utf-8"))
         reports = summary["reports"]
-        missing = summary["missing_reports"]
-        unexpected = summary["unexpected_reports"]
-        if (type(summary["complete"]) is not bool or not isinstance(reports, list)
-                or not isinstance(missing, list) or not isinstance(unexpected, list)
-                or any(not isinstance(item, str) for item in missing + unexpected)):
-            return "invalid_evidence"
-        ids = set()
-        failures = 0
-        for report in reports:
-            rid = report["report_id"]
-            if (not isinstance(rid, str) or not rid or rid in ids
-                    or type(report["measured"]) is not bool):
-                return "invalid_evidence"
+        if type(summary["complete"]) is not bool or not isinstance(reports, list):
+            raise ValueError
+        for field, reason in (("missing_reports", "missing_report"),
+                              ("unexpected_reports", "unexpected_report")):
+            targets = summary[field]
+            if not isinstance(targets, list) or not all(isinstance(t, str) and t for t in targets):
+                raise ValueError
+            for target in targets:
+                record("incomplete_evidence", reason, target)
+        if not reports:
+            record("incomplete_evidence", "no_reports", summary_file)
+        for index, report in enumerate(reports):
+            target = f"collection.json#reports[{index}]"
+            rid = report.get("report_id") if isinstance(report, dict) else None
+            if not isinstance(rid, str) or not rid or rid in ids:
+                count_known = False
+                record("invalid_evidence", "invalid_report_id", target)
+                continue
             ids.add(rid)
-            if report["measured"]:
-                count = report["failures"]
-                if type(count) is not int or count < 0 or type(report["truncated"]) is not bool:
-                    return "invalid_evidence"
-                failures += count
-        rows = [json.loads(line) for line in
-                (folder / "failure-identity.jsonl").read_text(encoding="utf-8").splitlines()
-                if line.strip()]
-        if any(not isinstance(row, dict) or not row for row in rows):
-            return "invalid_evidence"
-        if (failures == 0) != (not rows) or len(rows) > failures:
-            return "invalid_evidence"
-        if (not summary["complete"] or not reports or missing or unexpected
-                or any(not r["measured"] or r["truncated"] for r in reports)):
-            return "incomplete_evidence"
-    except (OSError, ValueError, UnicodeError, KeyError, TypeError):
-        return "invalid_evidence"
-    return None
+            measured = report.get("measured")
+            if measured is False:
+                record("incomplete_evidence", "unmeasured_report", rid)
+                continue
+            count = report.get("failures")
+            truncated = report.get("truncated")
+            if measured is not True or type(count) is not int or count < 0 or type(truncated) is not bool:
+                count_known = False
+                record("invalid_evidence", "invalid_report_fields", rid)
+                continue
+            if truncated:
+                record("incomplete_evidence", "truncated_report", rid)
+            failures += count
+        if not summary["complete"] and not findings:
+            record("incomplete_evidence", "declared_incomplete", summary_file)
+    except FileNotFoundError:
+        count_known = False
+        record("incomplete_evidence", "missing_receipt_file", summary_file)
+    except (ValueError, KeyError, TypeError, RecursionError):
+        count_known = False
+        record("invalid_evidence", "invalid_summary", summary_file)
+    except OSError:
+        count_known = False
+        record("invalid_evidence", "unreadable_receipt_file", summary_file)
+
+    rows = 0
+    target = rows_file
+    try:
+        with (folder / rows_file).open(encoding="utf-8") as source:
+            for number, line in enumerate(source, 1):
+                if line.strip():
+                    target = f"{rows_file}#L{number}"
+                    row = json.loads(line)
+                    if not isinstance(row, dict) or not row:
+                        raise ValueError
+                    rows += 1
+        if count_known and ((failures == 0) != (rows == 0) or rows > failures):
+            record("invalid_evidence", "row_count_mismatch", rows_file)
+    except FileNotFoundError:
+        record("incomplete_evidence", "missing_receipt_file", rows_file)
+    except UnicodeError:
+        record("invalid_evidence", "invalid_encoding", rows_file)
+    except (ValueError, RecursionError):
+        record("invalid_evidence", "invalid_jsonl_row", target)
+    except OSError:
+        record("invalid_evidence", "unreadable_receipt_file", rows_file)
+    return findings
 
 
 def _valid_artifact_id(value: object) -> bool:
@@ -634,16 +682,17 @@ def harvest(
                     if not download_artifact(repo, run_id, name, dest, failures, artifact_id=artifact_id):
                         continue
                     files = sorted(p for p in dest.rglob("*") if p.is_file())
-                    valid_files = [p for p in files if is_valid_result(p)]
                     if identity:
-                        diagnostic = inspect_identity_evidence(dest)
-                        if diagnostic:
-                            failures.append(HarvestFailure(repo, run_id, name, diagnostic, "identity receipt validation failed", artifact_id=artifact_id))
+                        for finding in inspect_identity_evidence(dest):
+                            failures.append(HarvestFailure(
+                                repo, run_id, name, finding.stage, finding.reason,
+                                artifact_id=artifact_id, evidence_target=finding.target,
+                            ))
                         # Receipts are not raw results; only process separately
                         # recognized result members if a mixed archive contains them.
                         files = [p for p in files if p.name not in ("collection.json", "failure-identity.jsonl")]
-                        valid_files = [p for p in files if is_valid_result(p)]
-                    elif not valid_files:
+                    valid_files = [p for p in files if is_valid_result(p)]
+                    if not identity and not valid_files:
                         stage = "invalid_result" if files else "missing_result"
                         failures.append(HarvestFailure(repo, run_id, name, stage, "no valid test result files", artifact_id=artifact_id))
                     checked += len(valid_files)
@@ -732,7 +781,8 @@ def report_markdown(report: dict) -> str:
     lines += ["", "### Collection failures / expired artifacts", ""]
     for f in report["failures"]:
         artifact_id = f" (ID {f['artifact_id']})" if f.get('artifact_id') is not None else ""
-        lines.append(f"- {cell(f['repo'])}, run {f['run_id']}, {cell(f['artifact'])}{artifact_id}: {cell(f['stage'])}: {cell(f['detail'])}")
+        target = f" ({cell(f['evidence_target'])})" if "evidence_target" in f else ""
+        lines.append(f"- {cell(f['repo'])}, run {f['run_id']}, {cell(f['artifact'])}{artifact_id}: {cell(f['stage'])}: {cell(f['detail'])}{target}")
     if not report["failures"]:
         lines.append("- None")
     lines += ["", "### New entries by repository", ""]
