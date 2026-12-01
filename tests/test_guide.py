@@ -99,6 +99,7 @@ def test_cases_come_from_the_corpus_by_most_specific_kind(tmp_path):
     assert third["examples"][0]["line"] == "ModuleNotFoundError: No module named 'yaml'"
     assert built["cases"]["import.sibling"]["count"] == 1 and built["cases"]["AssertionError"]["count"] == 2
     assert sum(c["count"] for c in built["cases"].values()) == 6
+    assert built["through"] == "2026-11-15" and G.build()["through"] == ""
 
 
 def test_the_real_corpus_gives_cases_to_the_import_kinds(real):

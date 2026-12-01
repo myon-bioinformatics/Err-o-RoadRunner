@@ -356,6 +356,7 @@ def build(corpus: Path | str | None = None, *, siblings: Iterable[str] = ()) -> 
     siblings = sorted(set(siblings))
     guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
     guide["cases"] = cases(corpus, guide, siblings=siblings) if corpus is not None else {}
+    guide["through"] = max((e["date"] for c in guide["cases"].values() for e in c["examples"]), default="")   # 🗓️ newest case shown
     guide["index"] = knowledgegraph.vector_index({k.id: _text(k) for k in KINDS})
     guide["neighbors"] = {}                                    # 🧭 filled from embeddings made elsewhere (knowledgegraph.neighbors)
     return guide
