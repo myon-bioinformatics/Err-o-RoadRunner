@@ -72,3 +72,31 @@ def test_downstream_suite_identity_is_preserved(tmp_path):
     assert suite.attrib == dict(name="setup", tests="3", errors="1", failures="0", skipped="1")
     assert all(case.attrib["classname"] == "setup" for case in suite)
     assert suite.find("./testcase/error").attrib["message"] == "Apt & fonts failed"
+
+
+@pytest.mark.parametrize("error_type,case", [
+    ("CIJobError", "job-456 (timed_out)"),
+    ("EvidenceMissing", "expected JUnit unavailable"),
+])
+def test_recovery_ticket_is_separate_from_product_test_evidence(tmp_path, error_type, case):
+    report = tmp_path / "recovery" / "ticket.xml"
+    suite_name = "ci.recovery.run-123.attempt-2"
+    result = run_cli(WRITER, "recovery", str(report), "--suite-name", suite_name,
+                     "--error-type", error_type, python_options=("-S",),
+                     env={**os.environ, "SETUP_OUTCOMES": case + "=failure\n"})
+    assert result.returncode == 0, result.stderr
+    suite = ET.parse(report).getroot()
+    assert suite.attrib == dict(name=suite_name, tests="1", errors="1", failures="0", skipped="0")
+    assert suite.find("testcase").attrib == {"classname": suite_name, "name": case}
+    assert suite.find("./testcase/error").attrib == {"type": error_type, "message": case + " failed"}
+    assert not suite.findall("./testcase/failure")
+    digest = run_cli(ROOT / "erroroadrunner.py", "digest", str(report), python_options=("-S",))
+    assert digest.returncode == 1, digest.stderr
+    assert suite_name + "::" + case in digest.stdout
+
+
+def test_recovery_ticket_rejects_unknown_error_type(tmp_path):
+    report = tmp_path / "ticket.xml"
+    result = run_cli(WRITER, "recovery", str(report), "--error-type", "AssertionError",
+                     python_options=("-S",), env={**os.environ, "SETUP_OUTCOMES": "job= failure"})
+    assert result.returncode != 0 and not report.exists()

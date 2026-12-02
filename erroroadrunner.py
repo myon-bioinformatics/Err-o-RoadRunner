@@ -933,8 +933,11 @@ def _render_short(
     lines: list[str] = []
     code = _short_outcome_code(outcome) or "F"
     cmd = doc.get("command", {}).get("reproduce_command", "")
-    lines.append("JUnit evidence (no command executed)" if doc.get("mode") == "evidence"
-                 else _cap_output_line(f"{code} {cmd}"))
+    if doc.get("mode") == "evidence":
+        lines.append("Saved Actions/JUnit evidence (no command executed)"
+                     if (doc.get("evidence") or {}).get("actions_log_path") else "JUnit evidence (no command executed)")
+    else:
+        lines.append(_cap_output_line(f"{code} {cmd}"))
 
     if tb != TB_NO:
         for item in (structured.get("found") or [])[:3 if tb == TB_LINE else 8]:
@@ -1184,6 +1187,7 @@ def build_escalation_report(
     junit_paths: Sequence[str],
     corpus_dirs: Sequence[str] = (),
     actions_log_path: str | None,
+    actions_log_text: str | None = None,
     hooks: Sequence[str],
     hook_timeout: float,
     max_fixes: int = DEFAULT_MAX_FIXES,
@@ -1206,8 +1210,7 @@ def build_escalation_report(
     if stderr_text.strip() and not log_text:
         log_text = None
 
-    actions_log_text: str | None = None
-    if actions_log_path:
+    if actions_log_path and actions_log_text is None:
         try:
             actions_log_text = Path(actions_log_path).read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -1235,6 +1238,8 @@ def build_escalation_report(
         reasons.append(f"signal:{outcome.signal_name}")
     if outcome.junit_failure:
         reasons.append("junit_failure")
+    if evidence_only and actions_log_text is not None:
+        reasons.append("actions_log_evidence")
     if outcome.exception_type:
         reasons.append(f"wrapper:{outcome.exception_type}")
     if stderr_has_python_traceback(stderr_text):
@@ -1363,7 +1368,16 @@ def build_escalation_report(
     )
     if evidence_only:
         doc["evidence"] = {"junit_paths": [_redact_text(path) for path in junit_paths]}
-        if not outcome.junit_failure:
+        if actions_log_path is not None:
+            doc["evidence"]["actions_log_path"] = _redact_text(actions_log_path)
+            if not outcome.junit_failure:
+                # No command was executed, and a setup failure may precede JUnit.
+                doc["next_investigation_steps"] = [
+                    "Inspect the failing job/step in the supplied Actions log and verify its run and attempt.",
+                    "Use the reported findings and candidates to identify the setup or execution failure; do not assume tests ran.",
+                    "Reproduce the failing step using the original checkout and runner environment.",
+                ]
+        elif not outcome.junit_failure:
             doc["next_investigation_steps"] = ["Supply failing JUnit evidence for a failure investigation."]
     if hooks:
         doc["diagnostic_hooks"] = run_diagnostic_hooks(hooks, timeout=hook_timeout)
@@ -1392,7 +1406,8 @@ def _human_summary(
         lines = [
             "## Err-o-RoadRunner squad (saved evidence)", "",
             f"- **Reasons:** {', '.join(reasons) or 'requested investigation'}",
-            "- **Command:** not executed; analyzing supplied JUnit files",
+            "- **Command:** not executed; analyzing supplied Actions log and/or JUnit files"
+            if "actions_log_evidence" in reasons else "- **Command:** not executed; analyzing supplied JUnit files",
         ]
     if outcome.timed_out:
         lines.append("- **Timed out:** yes")
@@ -1457,7 +1472,7 @@ def append_step_summary(markdown: str) -> None:
 def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=f"erroroadrunner {kind}",
-        description=("Investigate saved JUnit evidence without running a command." if kind == "squad"
+        description=("Investigate saved JUnit or Actions log evidence without running a command." if kind == "squad"
                      else "Wrap a command with light monitoring; investigate failures."),
     )
     if kind == "run":
@@ -1477,18 +1492,16 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         )
     parser.add_argument(
         "--junit",
-        required=kind == "squad",
         action="append",
         default=[],
         metavar="PATH",
         help="Saved JUnit XML file (repeatable); run also checks failures after command exit.",
     )
-    if kind == "run":
-        parser.add_argument(
-            "--actions-log",
-            metavar="PATH",
-            help="GitHub Actions job log file for triage on escalation.",
-        )
+    parser.add_argument(
+        "--actions-log",
+        metavar="PATH",
+        help="Saved GitHub Actions job log for investigation (squad accepts log-only input).",
+    )
     parser.add_argument(
         "--project-root",
         metavar="DIR",
@@ -1761,13 +1774,22 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
     try:
         args.junit = [str(Path(raw).expanduser()) for raw in args.junit]
         options = _investigation_options(args)
-        from errlib.triage import validate_junit_paths
+        from errlib.triage import Report, safe_read_text, validate_junit_paths
 
-        junit_failure = validate_junit_paths(args.junit)
+        if not args.junit and not args.actions_log:
+            raise ValueError("at least one JUnit or Actions log input is required")
+        junit_failure = validate_junit_paths(args.junit) if args.junit else False
+        actions_text = None
+        if args.actions_log:
+            read_report = Report()
+            actions_text = safe_read_text(Path(args.actions_log).expanduser(), read_report)
+            if (not actions_text or not actions_text.strip()
+                    or any(line.startswith("input truncated (") for line in read_report.found)):
+                raise ValueError("Actions log is unreadable, empty, or truncated")
         state = WatchState(cwd=os.getcwd())
         outcome = RunOutcome(exit_code=None, junit_failure=junit_failure)
         doc = build_escalation_report(
-            state, outcome, actions_log_path=None, hooks=(),
+            state, outcome, actions_log_path=args.actions_log, actions_log_text=actions_text, hooks=(),
             hook_timeout=DEFAULT_HOOK_TIMEOUT, evidence_only=True, **options,
         )
         _emit_report(doc, args, outcome, stdout=True)
@@ -1788,7 +1810,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
-                    "  squad    Investigate saved JUnit evidence without rerunning tests.\n"
+                    "  squad    Investigate saved JUnit/Actions logs without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"

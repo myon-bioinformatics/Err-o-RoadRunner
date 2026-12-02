@@ -10,7 +10,7 @@ erroroadrunner squad --junit reports/junit.xml --offline \
   --format short --report-json reports/investigation.json
 ```
 
-At least one `--junit` is required and can be repeated for matrix variants.
+At least one saved input is required: repeat `--junit` for matrix variants, or supply `--actions-log PATH` alone or alongside JUnit. This allows setup failures before test execution to reach the same read-only investigation and handoff. The Actions log must be readable, nonempty and within the existing text reader limit; no synthetic JUnit is produced.
 The report is printed by default; `--report-json` and `--summary` also work.
 This command returns `0` after completed analysis, even for failing tests, and
 `2` for invalid arguments or unverifiable JUnit input. The report uses
@@ -113,3 +113,14 @@ Optional fields in `docs/sentinel-report-schema.md`:
 - **table**: a column per squad name to the right of the group table (each `status` on the TOTAL row).
 
 The investigation implementation is in `errlib/squad.py` (standard library only). `erroroadrunner.py` calls it on the `run` failure path or for an explicit `squad` investigation; `errlib/sentinel.py` owns command monitoring only.
+
+
+## Recovery JUnit (CI intake ticket)
+
+When the original producer cannot emit JUnit, the existing `scripts/ci_setup_junit.py`
+can encode an observed failing CI job or evidence-collection failure in a separate
+JUnit document. Use a `ci.recovery.*` suite, `--error-type CIJobError` for a confirmed
+failed job, or `--error-type EvidenceMissing` for failed evidence collection. Supply
+only observed outcomes via `SETUP_OUTCOMES`; do not invent product-test results.
+The default `SetupError` remains the setup-step category. Recovery reports never
+satisfy the original expected-report contract and do not prove that tests ran.

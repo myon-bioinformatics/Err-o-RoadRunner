@@ -8,11 +8,14 @@ The `erroroadrunner run` controller uses `errlib/sentinel.py` to keep a low-cost
 
 Process exit codes: see **`docs/sentinel-exit-codes.md`** (`--exit-mode child` vs `signal`).
 
-`erroroadrunner squad --junit PATH` explicitly investigates saved evidence with
+`erroroadrunner squad --junit PATH` or `squad --actions-log PATH` explicitly investigates saved evidence with
 the same report builder and formats. Its report is marked `mode: "evidence"`;
 there is no wrapped command or child exit status. The CLI returns `0` when
 analysis completes and `2` for invalid arguments or unverifiable input. Passing
 JUnit files remain valid evidence and produce no synthetic failure records or groups.
+An Actions log alone is valid evidence even when setup failed before tests could emit JUnit.
+The caller may supply both sources; unreadable, empty or truncated Actions logs fail closed.
+Log evidence does not invent a child exit code or JUnit records.
 
 ## Top-level fields
 
@@ -25,7 +28,7 @@ JUnit files remain valid evidence and produce no synthetic failure records or gr
 | `timing` | object | `elapsed_seconds`, `started_monotonic`. |
 | `outcome` | object | `exit_code` (normalized, `124` on timeout), `raw_exit_code`, `timed_out`, `signal` (child), `termination_signal` (sentinel kill), `junit_failure`. Evidence-only reports have null `exit_code` and `raw_exit_code`; JUnit failures remain evidence. |
 | `capture` | object | Redacted `stdout_tail` and `stderr_tail` from ring buffers. Empty for an evidence-only investigation. |
-| `evidence` | object | Present in evidence mode; `junit_paths` lists the redacted source paths. |
+| `evidence` | object | Present in evidence mode; `junit_paths` lists the redacted source paths (possibly empty); `actions_log_path` is present when a saved Actions log was supplied. |
 | `environment` | object | Redacted env summary (`variable_names`, `values_redacted`, …). |
 | `triage` | object | `found`, `not_found`, `hints` lists (same semantics as CLI triage lines). |
 | `locations` | object[] | Parsed file/line hints from FOUND lines. |
