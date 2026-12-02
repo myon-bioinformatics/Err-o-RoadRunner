@@ -178,3 +178,45 @@ def test_digest_failure_status_is_preserved() -> None:
     result = _cli("digest", str(ROOT / "tests/fixtures/junit_fail.xml"))
     assert result.returncode == 1, result.stderr
     assert "FAIL junit_fail.xml tests.test_fail::test_widget" in result.stdout
+
+
+def test_squad_pretest_actions_failure_without_junit(tmp_path):
+    log = tmp_path / "setup.log"
+    log.write_text(
+        "CI test\tInstall dependencies\t2000-01-01T00:00:00.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.\n"
+        "CI test\tUpload JUnit\t2000-01-01T00:00:01.0000000Z ##[warning]No files were found to upload.\n",
+        encoding="utf-8",
+    )
+    report = tmp_path / "investigation.json"
+    result = _cli("squad", "--actions-log", str(log), "--squads", "none", "--offline",
+                  "--format", "short", "--project-root", str(tmp_path), "--report-json", str(report))
+    assert result.returncode == 0, result.stderr
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["schema"] == "sentinel-report/v1" and data["mode"] == "evidence"
+    assert data["command"]["argv"] == [] and data["outcome"]["exit_code"] is None
+    assert not data["outcome"]["junit_failure"] and not data["records"]
+    assert data["evidence"]["junit_paths"] == [] and data["evidence"]["actions_log_path"]
+    assert "actions_log_evidence" in data["escalation_reasons"]
+    assert any("failing step" in line and "Install dependencies" in line for line in data["triage"]["found"])
+    assert any("cancel or timeout signal" in line for line in data["triage"]["found"])
+    assert "Actions/JUnit evidence" in result.stdout
+    assert data["next_investigation_steps"] and any("do not assume tests ran" in s for s in data["next_investigation_steps"])
+
+
+@pytest.mark.parametrize("kind", ["missing", "empty", "oversized", "directory"])
+def test_squad_rejects_incomplete_actions_log_even_with_valid_junit(tmp_path, kind):
+    path = tmp_path / "setup.log"
+    if kind == "empty":
+        path.write_text("  \n", encoding="utf-8")
+    elif kind == "oversized":
+        from errlib.triage import MAX_READ_BYTES
+        with path.open("wb") as stream:
+            stream.truncate(MAX_READ_BYTES + 1)
+    elif kind == "directory":
+        path.mkdir()
+    report = tmp_path / "investigation.json"
+    result = _cli("squad", "--actions-log", str(path),
+                  "--junit", str(ROOT / "tests/fixtures/junit_ok.xml"),
+                  "--report-json", str(report))
+    assert result.returncode == 2
+    assert not report.exists()
