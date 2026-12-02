@@ -328,14 +328,3 @@ def detect_junit_failure(junit_paths: Sequence[str]) -> bool:
         if junit_has_failures(Path(raw)):
             return True
     return False
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    """Keep the direct sentinel.py command on the shared orchestration path."""
-    from erroroadrunner import run_command
-
-    return run_command(argv)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

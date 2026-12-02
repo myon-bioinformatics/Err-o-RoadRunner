@@ -9,7 +9,7 @@ from errlib.error_input import python_exception_candidate
 from errlib.junit_redact import redact_text
 from errlib.project_version import resolve_version
 
-__version__ = resolve_version(package_dir=Path(__file__).resolve().parent)
+__version__ = resolve_version()
 
 # Stable exit codes (documented in README).
 EXIT_OK = 0
@@ -2204,10 +2204,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         argv = list(argv)
     if argv and argv[0] == "digest":
         return run_digest(argv[1:])
-    if argv and argv[0] == "sentinel":
-        from erroroadrunner import run_command
-
-        return run_command(argv[1:])
     return run_triage(argv)
 
 

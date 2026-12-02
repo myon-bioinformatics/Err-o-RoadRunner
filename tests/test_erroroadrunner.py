@@ -43,13 +43,13 @@ def test_run_preserves_child_arguments_and_output(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "entry",
     [
+        ("-m", "erroroadrunner", "run"),
         ("-m", "erroroadrunner", "sentinel"),
-        ("-m", "triage", "sentinel"),
-        (str(ROOT / "sentinel.py"),),
+        (str(ROOT / "erroroadrunner.py"), "sentinel"),
     ],
-    ids=["sentinel-alias", "triage-legacy", "monitor-script"],
+    ids=["run-subcommand", "sentinel-alias", "script-sentinel"],
 )
-def test_legacy_monitor_entries_use_the_failure_controller(entry: tuple[str, ...], tmp_path: Path) -> None:
+def test_monitor_entries_use_the_failure_controller(entry: tuple[str, ...], tmp_path: Path) -> None:
     report = tmp_path / "failure.json"
     result = run_command(
         Command((

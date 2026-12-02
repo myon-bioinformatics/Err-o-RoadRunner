@@ -14,7 +14,7 @@ from unittest import mock
 import pytest
 
 import erroroadrunner
-import triage
+from errlib import triage
 from errlib.project_version import (
     DISTRIBUTION_NAME,
     parse_pyproject_version,
@@ -54,9 +54,8 @@ def test_triage_version_matches_pyproject_in_checkout() -> None:
     assert erroroadrunner.__version__ == triage.__version__ == expected
 
 
-@pytest.mark.parametrize("entry", ["erroroadrunner.py", "triage.py"])
-def test_cli_version_flag_matches_pyproject_in_checkout(entry: str) -> None:
-    proc = cli_args.run_cli(ROOT / entry, "--version", cwd=ROOT)
+def test_cli_version_flag_matches_pyproject_in_checkout() -> None:
+    proc = cli_args.run_cli(ROOT / "erroroadrunner.py", "--version", cwd=ROOT)
     assert proc.returncode == 0
     expected = read_pyproject_version(PYPROJECT)
     assert expected is not None
@@ -141,7 +140,7 @@ WHEEL_BUILD_SUFFIX = (
     "\n[project.scripts]\n"
     'erroroadrunner = "erroroadrunner:main"\n'
     "\n[tool.hatch.build.targets.wheel]\n"
-    'only-include = ["erroroadrunner.py", "triage.py", "sentinel.py", "squad.py", "errlib"]\n'
+    'only-include = ["erroroadrunner.py", "errlib"]\n'
 )
 CHECKOUT_VERSION = "7.7.7"
 META_VERSION = "1.2.3"
@@ -390,9 +389,8 @@ def wheel_pyproject_version(metadata_state: str) -> str:
 
 
 def copy_runtime_modules(sandbox: Path) -> None:
-    """Copy the runtime modules and errlib package into ``sandbox`` (no caches)."""
-    for name in ("erroroadrunner.py", "triage.py", "sentinel.py", "squad.py"):
-        shutil.copy2(ROOT / name, sandbox / name)
+    """Copy the runtime entry module and errlib package into ``sandbox`` (no caches)."""
+    shutil.copy2(ROOT / "erroroadrunner.py", sandbox / "erroroadrunner.py")
     shutil.copytree(
         ROOT / "errlib",
         sandbox / "errlib",

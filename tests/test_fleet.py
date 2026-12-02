@@ -80,14 +80,17 @@ def test_latest_python_policy_is_applied_during_setup_only():
 
 ROOT_MODULES = (
     "erroroadrunner.py",
-    "triage.py",
-    "sentinel.py",
-    "squad.py",
 )
 ERRLIB_MODULES = (
     "actions_log.py",
+    "error_input.py",
+    "guide.py",
     "junit_redact.py",
+    "knowledgegraph.py",
     "project_version.py",
+    "sentinel.py",
+    "squad.py",
+    "triage.py",
 )
 
 
@@ -95,13 +98,14 @@ def test_main_modules_at_repository_root() -> None:
     for name in ROOT_MODULES:
         path = ROOT / name
         assert path.is_file(), f"expected module at repo root: {name}"
+    assert [p.name for p in sorted(ROOT.glob("*.py"))] == list(ROOT_MODULES)
 
 
 def test_helper_modules_live_in_errlib_package() -> None:
     assert (ROOT / "errlib" / "__init__.py").is_file()
     for name in ERRLIB_MODULES:
-        assert (ROOT / "errlib" / name).is_file(), f"expected helper in errlib/: {name}"
-        assert not (ROOT / name).exists(), f"helper must not also live at the repo root: {name}"
+        assert (ROOT / "errlib" / name).is_file(), f"expected module in errlib/: {name}"
+        assert not (ROOT / name).exists(), f"module must not also live at the repo root: {name}"
 
 
 def test_no_src_package_layout() -> None:

@@ -45,7 +45,7 @@ def test_setup_junit_digest_distinguishes_setup_and_test_failures(tmp_path):
     test = tmp_path / "junit.xml"
     test.write_text('<testsuite><testcase classname="product" name="test_value">'
                     '<failure message="assertion"/></testcase></testsuite>', encoding="utf-8")
-    digest = run_cli(ROOT / "triage.py", "digest", str(setup), str(test), python_options=("-S",))
+    digest = run_cli(ROOT / "erroroadrunner.py", "digest", str(setup), str(test), python_options=("-S",))
     assert digest.returncode == 1, digest.stderr
     assert "ci.setup.pytest-py3.15::Sync & install: Sync & install failed" in digest.stdout
     assert "product::test_value: assertion" in digest.stdout

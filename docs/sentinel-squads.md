@@ -79,7 +79,7 @@ Each squad never lets an exception escape and returns this shape:
 - **stale installed metadata or env override**: `rule_stale_package_metadata` — when parametrized cases of the same test function split `assert_left` into several values and the name or message mentions version / metadata / pyproject.
 - **matrix-invariant failure** (M line): `rule_matrix_invariance` — classify as `invariant` (repository content or logic suspected) when every matrix cell has the same failure, `os-specific` when only some OSes fail, and `python-specific` when only some Pythons fail. Matrix hypotheses appear in the report even with `--squads none`.
 
-## Extension points (`squad.py`)
+## Extension points (`errlib/squad.py`)
 
 Parallel agents **append functions to the end of the existing lists**. Do not insert at the front or replace existing entries (where order matters, see the table).
 
@@ -112,4 +112,4 @@ Optional fields in `docs/sentinel-report-schema.md`:
 - **porcelain**: `squad` lines — columns are `squad`, name, `status`, elapsed ms, findings count (tab-separated).
 - **table**: a column per squad name to the right of the group table (each `status` on the TOTAL row).
 
-The investigation implementation is in `squad.py` (standard library only). `erroroadrunner.py` calls it on the `run` failure path or for an explicit `squad` investigation; `sentinel.py` owns command monitoring only.
+The investigation implementation is in `errlib/squad.py` (standard library only). `erroroadrunner.py` calls it on the `run` failure path or for an explicit `squad` investigation; `errlib/sentinel.py` owns command monitoring only.

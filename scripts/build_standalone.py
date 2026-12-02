@@ -23,9 +23,9 @@ MODULES = {
     'errlib.actions_log': 'errlib/actions_log.py',
     'errlib.knowledgegraph': 'errlib/knowledgegraph.py',
     'errlib.guide': 'errlib/guide.py',
-    'triage': 'triage.py',
-    'sentinel': 'sentinel.py',
-    'squad': 'squad.py',
+    'errlib.triage': 'errlib/triage.py',
+    'errlib.sentinel': 'errlib/sentinel.py',
+    'errlib.squad': 'errlib/squad.py',
 }
 
 

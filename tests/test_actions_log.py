@@ -30,7 +30,7 @@ from tests.support import (
     triage_actions_log,
     triage_actions_log_cli,
 )
-from triage import MAX_READ_BYTES, triage
+from errlib.triage import MAX_READ_BYTES, triage
 
 
 # ──── actions_log ─────────────────────────────────────────────────

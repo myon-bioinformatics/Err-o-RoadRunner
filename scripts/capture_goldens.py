@@ -202,7 +202,7 @@ def capture_readme_examples() -> None:
         {
             "id": "python_module_not_found",
             "title": "Python ModuleNotFoundError",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_module_not_found.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_module_not_found.stderr --project-root tests/fixtures/readme/empty_root",
             "input": p.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "python_module_not_found.out").relative_to(ROOT).as_posix(),
             "note": "FOUND names the missing module; HINT suggests search terms.",
@@ -221,7 +221,7 @@ def capture_readme_examples() -> None:
         {
             "id": "python_import_error",
             "title": "Python ImportError",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_import_error.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_import_error.stderr --project-root tests/fixtures/readme/empty_root",
             "input": p.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "python_import_error.out").relative_to(ROOT).as_posix(),
             "note": "FOUND captures ImportError and the import stack frame.",
@@ -238,7 +238,7 @@ def capture_readme_examples() -> None:
         {
             "id": "python_key_error",
             "title": "Python KeyError",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_key_error.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_key_error.stderr --project-root tests/fixtures/readme/empty_root",
             "input": p.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "python_import_error.out").relative_to(ROOT).as_posix(),
             "note": "FOUND shows KeyError and the code line frame.",
@@ -261,7 +261,7 @@ def capture_readme_examples() -> None:
         {
             "id": "python_chained",
             "title": "Python chained exceptions",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_chained.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_chained.stderr --project-root tests/fixtures/readme/empty_root",
             "input": p.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "python_chained.out").relative_to(ROOT).as_posix(),
             "note": "FOUND reports both blocks; primary vs chained labels separate causes.",
@@ -280,7 +280,7 @@ def capture_readme_examples() -> None:
         {
             "id": "python_syntax_error",
             "title": "Python SyntaxError",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_syntax_error.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_syntax_error.stderr --project-root tests/fixtures/readme/empty_root",
             "input": p.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "python_syntax_error.out").relative_to(ROOT).as_posix(),
             "note": "FOUND reports SyntaxError even without a full traceback header.",
@@ -297,7 +297,7 @@ def capture_readme_examples() -> None:
         {
             "id": "python_info_hint",
             "title": "Log line after traceback (INFO)",
-            "command": "python3 triage.py --exit-code 1 --log tests/fixtures/readme/inputs/python_with_info_trailing.log --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --log tests/fixtures/readme/inputs/python_with_info_trailing.log --project-root tests/fixtures/readme/empty_root",
             "input": info_log.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "python_info_hint.out").relative_to(ROOT).as_posix(),
             "note": "HINT records INFO as a trailing colon line, not the exception type.",
@@ -319,7 +319,7 @@ def capture_readme_examples() -> None:
         {
             "id": "pytest_junit_assertion",
             "title": "pytest assertion (JUnit XML)",
-            "command": "python3 triage.py --exit-code 1 --junit tests/fixtures/readme/inputs/pytest_assertion.junit.xml --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --junit tests/fixtures/readme/inputs/pytest_assertion.junit.xml --project-root tests/fixtures/readme/empty_root",
             "input": junit_path.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "pytest_junit_assertion.out").relative_to(ROOT).as_posix(),
             "note": "FOUND pulls failure text from JUnit without re-running pytest.",
@@ -350,7 +350,7 @@ def capture_readme_examples() -> None:
         {
             "id": "junit_mix",
             "title": "JUnit failure, error, and skipped",
-            "command": "python3 triage.py --exit-code 1 --junit tests/fixtures/readme/inputs/junit_mix.xml --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --junit tests/fixtures/readme/inputs/junit_mix.xml --project-root tests/fixtures/readme/empty_root",
             "input": junit_mix.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "junit_mix.out").relative_to(ROOT).as_posix(),
             "note": "FOUND counts failures, errors, and skipped separately.",
@@ -374,7 +374,7 @@ def capture_readme_examples() -> None:
         {
             "id": "hostile_osc",
             "title": "Hostile OSC sequences stripped",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/hostile_osc.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/hostile_osc.stderr --project-root tests/fixtures/readme/empty_root",
             "input": hostile_in.relative_to(ROOT).as_posix(),
             "golden": (GOLDEN / "hostile_osc.out").relative_to(ROOT).as_posix(),
             "note": "Report output contains no escape bytes; exception facts still FOUND.",
@@ -384,7 +384,7 @@ def capture_readme_examples() -> None:
         {
             "id": "hostile_symlink",
             "title": "Symlink stderr refused",
-            "command": "python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/secret_link.stderr --project-root tests/fixtures/readme/empty_root",
+            "command": "python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/secret_link.stderr --project-root tests/fixtures/readme/empty_root",
             "input": "symlink -> python_key_error.stderr",
             "golden": (GOLDEN / "hostile_symlink.out").relative_to(ROOT).as_posix(),
             "note": "NOT FOUND explains the symlink was not followed.",
@@ -409,7 +409,7 @@ def capture_readme_examples() -> None:
                 {
                     "id": nid,
                     "title": nid.replace("_", " ").title(),
-                    "command": f"python3 triage.py --exit-code 1 --log tests/fixtures/readme/inputs/{nid}.stderr --project-root tests/fixtures/readme/empty_root",
+                    "command": f"python3 erroroadrunner.py --exit-code 1 --log tests/fixtures/readme/inputs/{nid}.stderr --project-root tests/fixtures/readme/empty_root",
                     "input": p.relative_to(ROOT).as_posix(),
                     "golden": (GOLDEN / f"{nid}.out").relative_to(ROOT).as_posix(),
                     "note": "FOUND captures Node headline and stack frames from real node output.",

@@ -7,7 +7,7 @@ import sys
 import json, zipfile
 from pathlib import Path
 
-from triage import digest
+from errlib.triage import digest
 
 
 def load_vendored(name, relpath):
@@ -25,7 +25,7 @@ CliResult = _cli_args.CliResult
 run_cli = _cli_args.run_cli
 
 ROOT = Path(__file__).resolve().parents[1]
-TRIAGE = ROOT / "triage.py"
+TRIAGE = ROOT / "erroroadrunner.py"
 
 JUNIT = b"""<testsuite tests="3"><testcase classname="a.B" name="ok"/>
 <testcase classname="a.B" name="bad"><failure message="boom">line1
