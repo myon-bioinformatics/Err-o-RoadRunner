@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="316" time="15.366" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ascii_artist_cli" name="test_documented_public_api_matches_all" time="0.001"><failure message="AssertionError: assert ['generate_sq...emplate', ...] == ['generate_sq...emplate', ...]&#10;  &#10;  At index 40 diff: 'flow_document' != 'flow_markdown'&#10;  Right contains 3 more items, first extra item: 'read_flow_workspace'&#10;  &#10;  Full diff:&#10;    [&#10;        'generate_square',&#10;        'generate_triangle',&#10;        'generate_diamond',&#10;        'generate_box',&#10;        'box_html',&#10;        'get_template',&#10;        'list_templates',&#10;        'banner',&#10;        'banner_charset',&#10;        'render_table',&#10;        'render_prompt_ascii',&#10;        'to_web_ui_v1_html',&#10;        'SUPPORTED',&#10;        'UNSUPPORTED',&#10;        'Node',&#10;        'Edge',&#10;        'Diagram',&#10;        'diagram',&#10;        'to_dict',&#10;        'from_dict',&#10;        'render_diagram',&#10;        'flow',&#10;        'branch',&#10;        'tree',&#10;        'to_json',&#10;        'from_json',&#10;        'to_edges',&#10;        'from_edges',&#10;        'to_adjacency',&#10;        'from_adjacency',&#10;        'to_mermaid',&#10;        'from_mermaid',&#10;        'to_dot',&#10;        'from_dot',&#10;        'to_markdown_outline',&#10;        'from_markdown_outline',&#10;        'inventory',&#10;        'validate_flow',&#10;        'flow_html',&#10;        'flow_mermaid',&#10;  -     'flow_markdown',&#10;  -     'flow_fence_html',&#10;  -     'flow_fragment_css',&#10;        'flow_document',&#10;        'flow_css',&#10;        'patch_flow',&#10;        'import_flow_workspace',&#10;        'validate_flow_workspace',&#10;        'read_flow_workspace',&#10;        'flow_workspace_bytes',&#10;        'patch_flow_workspace',&#10;    ]">def test_documented_public_api_matches_all():
+        import json, re
+        guide = json.loads((ROOT / "docs" / "guide.page.json").read_text(encoding="utf-8"))
+        texts = []
+        stack = [guide]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
+            elif isinstance(node, str) and node.startswith("公開 API（__all__）は次のとおりです。"):
+                texts.append(node)
+        assert len(texts) == 1
+        listed = texts[0].split("。")[1].split(" / ")
+&gt;       assert listed == list(aa.__all__)
+E       AssertionError: assert ['generate_sq...emplate', ...] == ['generate_sq...emplate', ...]
+E         
+E         At index 40 diff: 'flow_document' != 'flow_markdown'
+E         Right contains 3 more items, first extra item: 'read_flow_workspace'
+E         
+E         Full diff:
+E           [
+E               'generate_square',
+E               'generate_triangle',
+E               'generate_diamond',
+E               'generate_box',
+E               'box_html',
+E               'get_template',
+E               'list_templates',
+E               'banner',
+E               'banner_charset',
+E               'render_table',
+E               'render_prompt_ascii',
+E               'to_web_ui_v1_html',
+E               'SUPPORTED',
+E               'UNSUPPORTED',
+E               'Node',
+E               'Edge',
+E               'Diagram',
+E               'diagram',
+E               'to_dict',
+E               'from_dict',
+E               'render_diagram',
+E               'flow',
+E               'branch',
+E               'tree',
+E               'to_json',
+E               'from_json',
+E               'to_edges',
+E               'from_edges',
+E               'to_adjacency',
+E               'from_adjacency',
+E               'to_mermaid',
+E               'from_mermaid',
+E               'to_dot',
+E               'from_dot',
+E               'to_markdown_outline',
+E               'from_markdown_outline',
+E               'inventory',
+E               'validate_flow',
+E               'flow_html',
+E               'flow_mermaid',
+E         -     'flow_markdown',
+E         -     'flow_fence_html',
+E         -     'flow_fragment_css',
+E               'flow_document',
+E               'flow_css',
+E               'patch_flow',
+E               'import_flow_workspace',
+E               'validate_flow_workspace',
+E               'read_flow_workspace',
+E               'flow_workspace_bytes',
+E               'patch_flow_workspace',
+E           ]
+
+tests/test_ascii_artist_cli.py:187: AssertionError</failure></testcase><testcase classname="tests.test_ascii_artist_cli" name="test_public_api_unchanged" time="0.001"><failure message="AssertionError: assert {'Diagram', '...'banner', ...} == {'Diagram', '...'banner', ...}&#10;  &#10;  Extra items in the left set:&#10;  'flow_fence_html'&#10;  'flow_markdown'&#10;  'flow_fragment_css'&#10;  &#10;  Full diff:&#10;    {&#10;        'Diagram',&#10;        'Edge',&#10;        'Node',&#10;        'SUPPORTED',&#10;        'UNSUPPORTED',&#10;        'banner',&#10;        'banner_charset',&#10;        'box_html',&#10;        'branch',&#10;        'diagram',&#10;        'flow',&#10;        'flow_css',&#10;        'flow_document',&#10;  +     'flow_fence_html',&#10;  +     'flow_fragment_css',&#10;        'flow_html',&#10;  +     'flow_markdown',&#10;        'flow_mermaid',&#10;        'flow_workspace_bytes',&#10;        'from_adjacency',&#10;        'from_dict',&#10;        'from_dot',&#10;        'from_edges',&#10;        'from_json',&#10;        'from_markdown_outline',&#10;        'from_mermaid',&#10;        'generate_box',&#10;        'generate_diamond',&#10;        'generate_square',&#10;        'generate_triangle',&#10;        'get_template',&#10;        'import_flow_workspace',&#10;        'inventory',&#10;        'list_templates',&#10;        'patch_flow',&#10;        'patch_flow_workspace',&#10;        'read_flow_workspace',&#10;        'render_diagram',&#10;        'render_prompt_ascii',&#10;        'render_table',&#10;        'to_adjacency',&#10;        'to_dict',&#10;        'to_dot',&#10;        'to_edges',&#10;        'to_json',&#10;        'to_markdown_outline',&#10;        'to_mermaid',&#10;        'to_web_ui_v1_html',&#10;        'tree',&#10;        'validate_flow',&#10;        'validate_flow_workspace',&#10;    }">def test_public_api_unchanged():
+        assert "main" not in aa.__all__
+        # Existing exports remain; card-flow migration adds six APIs, banner/table add three.
+        original = {'from_dict', 'to_markdown_outline', 'to_adjacency', 'to_dot', 'UNSUPPORTED', 'to_edges', 'from_dot', 'to_web_ui_v1_html', 'to_mermaid', 'Node', 'Diagram', 'from_edges', 'from_mermaid', 'SUPPORTED', 'inventory', 'from_markdown_outline', 'render_diagram', 'generate_diamond', 'from_adjacency', 'diagram', 'to_dict', 'branch', 'render_prompt_ascii', 'flow', 'from_json', 'generate_triangle', 'to_json', 'generate_box', 'list_templates', 'get_template', 'Edge', 'generate_square', 'tree'}
+        additions = {"validate_flow", "flow_html", "flow_mermaid", "flow_document", "flow_css", "patch_flow",
+                     "import_flow_workspace", "validate_flow_workspace", "read_flow_workspace",
+                     "flow_workspace_bytes", "patch_flow_workspace",
+                     "banner", "banner_charset", "render_table", "box_html"}
+&gt;       assert set(aa.__all__) == original | additions
+E       AssertionError: assert {'Diagram', '...'banner', ...} == {'Diagram', '...'banner', ...}
+E         
+E         Extra items in the left set:
+E         'flow_fence_html'
+E         'flow_markdown'
+E         'flow_fragment_css'
+E         
+E         Full diff:
+E           {
+E               'Diagram',
+E               'Edge',
+E               'Node',
+E               'SUPPORTED',
+E               'UNSUPPORTED',
+E               'banner',
+E               'banner_charset',
+E               'box_html',
+E               'branch',
+E               'diagram',
+E               'flow',
+E               'flow_css',
+E               'flow_document',
+E         +     'flow_fence_html',
+E         +     'flow_fragment_css',
+E               'flow_html',
+E         +     'flow_markdown',
+E               'flow_mermaid',
+E               'flow_workspace_bytes',
+E               'from_adjacency',
+E               'from_dict',
+E               'from_dot',
+E               'from_edges',
+E               'from_json',
+E               'from_markdown_outline',
+E               'from_mermaid',
+E               'generate_box',
+E               'generate_diamond',
+E               'generate_square',
+E               'generate_triangle',
+E               'get_template',
+E               'import_flow_workspace',
+E               'inventory',
+E               'list_templates',
+E               'patch_flow',
+E               'patch_flow_workspace',
+E               'read_flow_workspace',
+E               'render_diagram',
+E               'render_prompt_ascii',
+E               'render_table',
+E               'to_adjacency',
+E               'to_dict',
+E               'to_dot',
+E               'to_edges',
+E               'to_json',
+E               'to_markdown_outline',
+E               'to_mermaid',
+E               'to_web_ui_v1_html',
+E               'tree',
+E               'validate_flow',
+E               'validate_flow_workspace',
+E           }
+
+tests/test_ascii_artist_cli.py:201: AssertionError</failure></testcase></testsuite></testsuites>

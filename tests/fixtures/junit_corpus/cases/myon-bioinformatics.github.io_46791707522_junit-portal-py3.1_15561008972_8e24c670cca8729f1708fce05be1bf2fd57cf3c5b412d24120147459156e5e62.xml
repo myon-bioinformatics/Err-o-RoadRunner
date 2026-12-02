@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="35" tests="680" time="75.113" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_model_only_provider_routes_composition_to_the_music_view" time="0.000"><failure message="assert False&#10; +  where False = &lt;function attach_music_view at 0x&lt;addr&gt;&gt;({'tools/browser-tools/index.html': (b'&lt;script type=&quot;application/json&quot; id=&quot;workbench-shell&quot;&gt;{&quot;fixture&quot;:&quot;package&quot;}&lt;/scri...&lt;/section&gt;', 'Ironmate'), 'tools/#listen': (b'&lt;body&gt;&lt;details class=&quot;ui-panel listen-preview&quot;&gt;&lt;/details&gt;&lt;/body&gt;', None)})">def test_model_only_provider_routes_composition_to_the_music_view():
+        from scripts.publish_composition import attach_music_view
+    
+        tools, music = "tools/browser-tools/index.html", "tools/#listen"
+        panel = b'&lt;details class="ui-panel listen-preview"&gt;&lt;/details&gt;'
+        panels = {
+            tools: (b'&lt;script type="application/json" id="workbench-shell"&gt;{"fixture":"package"}&lt;/script&gt;'
+                    b'&lt;a href="#composition"&gt;Music&lt;/a&gt;&lt;section id="composition" data-ironmate-composition&gt;&lt;/section&gt;', 'Ironmate'),
+            music: (b'&lt;body&gt;' + panel + b'&lt;/body&gt;', None),
+        }
+&gt;       assert attach_music_view(panels)
+E       assert False
+E        +  where False = &lt;function attach_music_view at 0x&lt;addr&gt;&gt;({'tools/browser-tools/index.html': (b'&lt;script type="application/json" id="workbench-shell"&gt;{"fixture":"package"}&lt;/scri...&lt;/section&gt;', 'Ironmate'), 'tools/#listen': (b'&lt;body&gt;&lt;details class="ui-panel listen-preview"&gt;&lt;/details&gt;&lt;/body&gt;', None)})
+
+tests/test_tooling.py:593: AssertionError</failure></testcase></testsuite></testsuites>

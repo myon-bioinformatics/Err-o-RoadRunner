@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="53" tests="4888" time="237.240" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_erroroadrunner" name="test_squad_pretest_actions_failure_without_junit" time="0.079"><failure message="assert False&#10; +  where False = any(&lt;generator object test_squad_pretest_actions_failure_without_junit.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_squad_pretest_actions_fai0')
+
+    def test_squad_pretest_actions_failure_without_junit(tmp_path):
+        log = tmp_path / "setup.log"
+        log.write_text(
+            "CI test\tInstall dependencies\t2000-01-01T00:00:00.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.\n"
+            "CI test\tUpload JUnit\t2000-01-01T00:00:01.0000000Z ##[warning]No files were found to upload.\n",
+            encoding="utf-8",
+        )
+        report = tmp_path / "investigation.json"
+        result = _cli("squad", "--actions-log", str(log), "--squads", "none", "--offline",
+                      "--format", "short", "--project-root", str(tmp_path), "--report-json", str(report))
+        assert result.returncode == 0, result.stderr
+        data = json.loads(report.read_text(encoding="utf-8"))
+        assert data["schema"] == "sentinel-report/v1" and data["mode"] == "evidence"
+        assert data["command"]["argv"] == [] and data["outcome"]["exit_code"] is None
+        assert not data["outcome"]["junit_failure"] and not data["records"]
+        assert data["evidence"]["junit_paths"] == [] and data["evidence"]["actions_log_path"]
+        assert "actions_log_evidence" in data["escalation_reasons"]
+&gt;       assert any("failing step" in line and "Install dependencies" in line for line in data["triage"]["found"])
+E       assert False
+E        +  where False = any(&lt;generator object test_squad_pretest_actions_failure_without_junit.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/test_erroroadrunner.py:200: AssertionError</failure></testcase></testsuite></testsuites>

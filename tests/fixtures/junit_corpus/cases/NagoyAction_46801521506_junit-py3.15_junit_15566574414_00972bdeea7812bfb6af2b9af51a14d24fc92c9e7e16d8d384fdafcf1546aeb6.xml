@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="391" time="44.950" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_fleet" name="test_every_action_is_pinned_to_its_reviewed_commit" time="0.001"><failure message="AssertionError: ci.yml: - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0: not the reviewed pin">def test_every_action_is_pinned_to_its_reviewed_commit():
+        pins = {
+            "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+            "actions/setup-node": "949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0",
+            "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+            "astral-sh/setup-uv": "1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0",
+        }
+&gt;       assert {action for action, _, version in fleet.check_actions(ROOT, pins=pins) if version} == set(pins)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+nagoyaction/tests/test_fleet.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/nagoyaction')
+pins = {'actions/checkout': '3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1', 'actions/setup-node': '949feb2413d6458794dcd...0ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2', 'astral-sh/setup-uv': '1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0'}
+workflow = '*.y*ml'
+
+    def check_actions(root, pins=None, workflow="*.y*ml") -&gt; list:
+        """Verify every ``uses: owner/repo[/path]@ref`` of the workflows; return ``(action, ref, version)`` rows.
+    
+        Each ref is a full 40-hex SHA followed by a ``# vN[.N[.N]]`` version
+        comment; only the parent's reusable workflows (no release tags) pass on
+        the SHA alone, with version ``None``. 🔁 The owner's own repositories may use ``@main`` (version
+        ``None``, no pin to review). ``pins`` maps every action in use to
+        its reviewed ``"&lt;sha&gt;"`` or ``"&lt;sha&gt; # &lt;version&gt;"``. Local ``./`` and
+        ``docker://`` steps are not refs to pin and are left out.
+        """
+        rows = []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                use = re.fullmatch(r"\s*(?:-\s+)?uses:\s*['\"]?([^\s'\"#]+)['\"]?\s*(?:#\s*(.*?))?\s*", line)
+                if not use or use[1].startswith(("./", "docker://")):
+                    continue
+                where = f"{path.name}: {line.strip()}"
+                action, _, ref = use[1].partition("@")
+                following = ref == "main" and action.split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+                assert following or re.fullmatch(r"[0-9a-f]{40}", ref), f"{where}: not a full SHA"
+                version = use[2] if re.fullmatch(r"v\d+(?:\.\d+){0,2}", use[2] or "") else None
+                if not action.startswith(PARENT + "/.github/workflows/") and not following:
+                    assert version, f"{where}: no version comment"
+                    if pins is not None:
+&gt;                       assert pins.get(action) in (ref, f"{ref} # {version}"), f"{where}: not the reviewed pin"
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                       AssertionError: ci.yml: - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0: not the reviewed pin
+
+nagoyaction/vendor/fleet_check.py:290: AssertionError</failure></testcase></testsuite></testsuites>

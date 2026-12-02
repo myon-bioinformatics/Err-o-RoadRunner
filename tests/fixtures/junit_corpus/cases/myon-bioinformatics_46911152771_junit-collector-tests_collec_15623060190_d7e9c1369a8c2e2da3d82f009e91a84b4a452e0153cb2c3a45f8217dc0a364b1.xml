@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="78" time="7.159" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_junit_collection" name="test_setup_log_recovery_uses_exact_attempt_and_real_investigator[True]" time="0.358"><failure message="AssertionError: assert ['evidence.xml', 'jobs.xml'] == []&#10;  &#10;  Left contains 2 more items, first extra item: 'evidence.xml'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;  - []&#10;  + [&#10;  +     'evidence.xml',&#10;  +     'jobs.xml',&#10;  + ]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_setup_log_recovery_uses_e0')
+jobs_available = True
+
+    @pytest.mark.parametrize("jobs_available", [True, False])
+    def test_setup_log_recovery_uses_exact_attempt_and_real_investigator(tmp_path, jobs_available):
+        if "ERROROADRUNNER_SOURCE" not in os.environ:
+            pytest.skip("Set ERROROADRUNNER_SOURCE to the provider Err checkout")
+        source = Path(os.environ["ERROROADRUNNER_SOURCE"]).resolve()
+        provider = tmp_path / "shared-erroroadrunner"
+        provider.mkdir()
+        for name in ("erroroadrunner.py", "pyproject.toml"):
+            shutil.copyfile(source / name, provider / name)
+        shutil.copytree(source / "errlib", provider / "errlib", ignore=shutil.ignore_patterns("__pycache__"))
+        (provider / "scripts").mkdir()
+        shutil.copyfile(source / "scripts/ci_setup_junit.py", provider / "scripts/ci_setup_junit.py")
+        cli = tmp_path / "shared-cli-args"
+        cli.mkdir()
+        shutil.copyfile(WORKFLOW.parents[2] / "vendor/cli_args.py", cli / "cli_args.py")
+        commands = tmp_path / "bin"
+        commands.mkdir()
+        gh = commands / "gh"
+        # Synthetic transport only. The actual command runner and Err diagnosis run.
+        gh.write_text("#!" + sys.executable + "\n" + r'''
+    import json, os, sys
+    if sys.argv[1:] == ["api", "repos/owner/repo/actions/runs/123/attempts/2/jobs?per_page=100"]:
+        if os.environ["JOBS_AVAILABLE"] != "true":
+            sys.exit(1)
+        print(json.dumps({"total_count": 3, "jobs": [
+            {"id": 456, "status": "completed", "conclusion": "timed_out"},
+            {"id": 789, "status": "completed", "conclusion": "failure"},
+            {"id": 999, "status": "completed", "conclusion": "success"},
+        ]}))
+    elif sys.argv[1:] == ["api", "repos/owner/repo/actions/jobs/456/logs"]:
+        print("2000-01-01T00:00:00.0000000Z ##[group]Run Install dependencies")
+        print("2000-01-01T00:00:01.0000000Z ##[endgroup]")
+        print("2000-01-01T00:00:02.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.")
+    elif sys.argv[1:] == ["api", "repos/owner/repo/actions/jobs/789/logs"]:
+        sys.exit(1)
+    else:
+        sys.exit(9)
+    ''', encoding="utf-8")
+        gh.chmod(0o755)
+        run_collection(tmp_path, {})
+        env = dict(os.environ, PATH=str(commands) + os.pathsep + os.environ["PATH"],
+                   PYTHONPATH=str(cli), SOURCE_REPOSITORY="owner/repo", SOURCE_RUN_ID="123",
+                   SOURCE_RUN_ATTEMPT="2", COLLECTION_OUTCOME="failure", PRODUCER_FAILED="true",
+                   JOBS_AVAILABLE=str(jobs_available).lower())
+        result = run_command(Command([sys.executable, "-c", workflow_python("Investigate incomplete CI evidence")]),
+                             cwd=tmp_path, env=env)
+        assert result.returncode == 0, result.stderr
+        recovery = json.loads((tmp_path / "investigation/recovery.json").read_text())
+        from xml.etree import ElementTree as ET
+&gt;       assert recovery["ticket_errors"] == []
+E       AssertionError: assert ['evidence.xml', 'jobs.xml'] == []
+E         
+E         Left contains 2 more items, first extra item: 'evidence.xml'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'evidence.xml',
+E         +     'jobs.xml',
+E         + ]
+
+tests/test_junit_collection.py:420: AssertionError</failure></testcase><testcase classname="tests.test_junit_collection" name="test_setup_log_recovery_uses_exact_attempt_and_real_investigator[False]" time="0.203"><failure message="AssertionError: assert ['evidence.xml'] == []&#10;  &#10;  Left contains one more item: 'evidence.xml'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;  - []&#10;  + [&#10;  +     'evidence.xml',&#10;  + ]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_setup_log_recovery_uses_e1')
+jobs_available = False
+
+    @pytest.mark.parametrize("jobs_available", [True, False])
+    def test_setup_log_recovery_uses_exact_attempt_and_real_investigator(tmp_path, jobs_available):
+        if "ERROROADRUNNER_SOURCE" not in os.environ:
+            pytest.skip("Set ERROROADRUNNER_SOURCE to the provider Err checkout")
+        source = Path(os.environ["ERROROADRUNNER_SOURCE"]).resolve()
+        provider = tmp_path / "shared-erroroadrunner"
+        provider.mkdir()
+        for name in ("erroroadrunner.py", "pyproject.toml"):
+            shutil.copyfile(source / name, provider / name)
+        shutil.copytree(source / "errlib", provider / "errlib", ignore=shutil.ignore_patterns("__pycache__"))
+        (provider / "scripts").mkdir()
+        shutil.copyfile(source / "scripts/ci_setup_junit.py", provider / "scripts/ci_setup_junit.py")
+        cli = tmp_path / "shared-cli-args"
+        cli.mkdir()
+        shutil.copyfile(WORKFLOW.parents[2] / "vendor/cli_args.py", cli / "cli_args.py")
+        commands = tmp_path / "bin"
+        commands.mkdir()
+        gh = commands / "gh"
+        # Synthetic transport only. The actual command runner and Err diagnosis run.
+        gh.write_text("#!" + sys.executable + "\n" + r'''
+    import json, os, sys
+    if sys.argv[1:] == ["api", "repos/owner/repo/actions/runs/123/attempts/2/jobs?per_page=100"]:
+        if os.environ["JOBS_AVAILABLE"] != "true":
+            sys.exit(1)
+        print(json.dumps({"total_count": 3, "jobs": [
+            {"id": 456, "status": "completed", "conclusion": "timed_out"},
+            {"id": 789, "status": "completed", "conclusion": "failure"},
+            {"id": 999, "status": "completed", "conclusion": "success"},
+        ]}))
+    elif sys.argv[1:] == ["api", "repos/owner/repo/actions/jobs/456/logs"]:
+        print("2000-01-01T00:00:00.0000000Z ##[group]Run Install dependencies")
+        print("2000-01-01T00:00:01.0000000Z ##[endgroup]")
+        print("2000-01-01T00:00:02.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.")
+    elif sys.argv[1:] == ["api", "repos/owner/repo/actions/jobs/789/logs"]:
+        sys.exit(1)
+    else:
+        sys.exit(9)
+    ''', encoding="utf-8")
+        gh.chmod(0o755)
+        run_collection(tmp_path, {})
+        env = dict(os.environ, PATH=str(commands) + os.pathsep + os.environ["PATH"],
+                   PYTHONPATH=str(cli), SOURCE_REPOSITORY="owner/repo", SOURCE_RUN_ID="123",
+                   SOURCE_RUN_ATTEMPT="2", COLLECTION_OUTCOME="failure", PRODUCER_FAILED="true",
+                   JOBS_AVAILABLE=str(jobs_available).lower())
+        result = run_command(Command([sys.executable, "-c", workflow_python("Investigate incomplete CI evidence")]),
+                             cwd=tmp_path, env=env)
+        assert result.returncode == 0, result.stderr
+        recovery = json.loads((tmp_path / "investigation/recovery.json").read_text())
+        from xml.etree import ElementTree as ET
+&gt;       assert recovery["ticket_errors"] == []
+E       AssertionError: assert ['evidence.xml'] == []
+E         
+E         Left contains one more item: 'evidence.xml'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'evidence.xml',
+E         + ]
+
+tests/test_junit_collection.py:420: AssertionError</failure></testcase></testsuite></testsuites>

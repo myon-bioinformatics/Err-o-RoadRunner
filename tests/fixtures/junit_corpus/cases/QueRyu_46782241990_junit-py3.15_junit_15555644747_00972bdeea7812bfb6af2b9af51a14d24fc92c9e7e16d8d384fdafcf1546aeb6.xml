@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="4" tests="268" time="9.071" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_pull_request_ci_stays_quick" time="0.001"><failure message="AssertionError: id-transfer-evaluation.yml: 🛑 no concurrency with cancel-in-progress">self = &lt;test_fleet.ScriptsDescribeThemselves testMethod=test_pull_request_ci_stays_quick&gt;
+
+    def test_pull_request_ci_stays_quick(self):
+        # ⏱ push limited to branches, superseded PR runs cancelled, every job timed (fleet_check.check_ci)
+&gt;       fleet.check_ci(fleet.repo_root(__file__))
+
+tests/test_fleet.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), workflow = '*.y*ml'
+allow = ()
+
+    def check_ci(root, workflow="*.y*ml", allow=()) -&gt; list:
+        """⏱ Workflows that run on pull requests stay quick; return the workflow names checked.
+    
+        🔁 ``push`` names its branches or tags (else every push to a PR branch runs a second copy);
+        🛑 a ``concurrency`` with ``cancel-in-progress`` (superseded PR runs stop); ⏲ every job has
+        ``timeout-minutes`` (a job that ``uses:`` a reusable workflow is timed and cancelled there, so a workflow of
+        such jobs only needs the 🔁 rule). ``allow`` holds
+        ``"&lt;file&gt;:&lt;rule&gt;"`` exceptions, rule one of ``push``, ``cancel`` or ``timeout:&lt;job&gt;``.
+        """
+        problems, checked = [], []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            text = path.read_text(encoding="utf-8")
+            top = _blocks(text, 0)
+            on = top.get("on") or top.get("true") or []
+            head = on[0].split(":", 1)[1].strip() if on else ""
+            events = re.findall(r"[a-z_]+", head) if head else [l.strip().split(":")[0] for l in on[1:] if l.startswith("  ") and not l.startswith("   ")]
+            if "pull_request" not in events:
+                continue
+            checked.append(path.name)
+            flag = lambda rule, message: None if f"{path.name}:{rule}" in allow else problems.append(f"{path.name}: {message}")
+            push = _blocks("\n".join(l[2:] for l in on[1:]), 0).get("push") if not head else (["push:"] if "push" in events else None)
+            if push is not None and not any(re.match(r"\s*(branches|tags)\s*:", l) for l in push[1:]):
+                flag("push", "🔁 push runs on every branch (limit it to branches: [main])")
+            jobs = {job: _blocks("\n".join(l[2:] for l in lines[1:]), 0)
+                    for job, lines in _blocks("\n".join(l[2:] for l in top.get("jobs", [])[1:]), 0).items()}
+            own = {job: body for job, body in jobs.items() if "uses" not in body}   # reusable jobs carry their own
+            concurrency = top.get("concurrency", [])
+            if own and not any(re.match(r"\s*cancel-in-progress\s*:\s*(?!false\b)\S", l) for l in concurrency):
+                flag("cancel", "🛑 no concurrency with cancel-in-progress")
+            for job, body in own.items():
+                if "timeout-minutes" not in body:
+                    flag(f"timeout:{job}", f"⏲ job {job} has no timeout-minutes")
+&gt;       assert not problems, "\n".join(problems)
+               ^^^^^^^^^^^^
+E       AssertionError: id-transfer-evaluation.yml: 🛑 no concurrency with cancel-in-progress
+
+vendor/fleet_check.py:344: AssertionError</failure></testcase><testcase classname="tests.test_no_sibling_imports" name="test_no_aoi_layout_files_or_default_cycle" time="0.001"><failure message="AssertionError: PosixPath('&lt;runner-work&gt;/scripts/evaluate_id_transfer.py')&#10;assert 'c001-chunichi' not in '&quot;&quot;&quot;Compare ...it(main())\n'&#10;  &#10;  'c001-chunichi' is contained here:&#10;    h(&quot;cycles/c001-chunichi/outputs&quot;)&#10;  ?           +++++++++++++&#10;    CONFIGS = ((48, (2, 3)), (64, (2, 3)), (96, (2, 3)), (128, (2, 3)),&#10;               (192, (2, 3)), (48, (1, 2, 3)), (96, (1, 2, 3)),&#10;               (128, (1, 2, 3)), (192, (1, 2, 3)))&#10;    &#10;    &#10;    def git(*args: str, cwd: Path) -&gt; str:&#10;        return subprocess.check_output([&quot;git&quot;, *args], cwd=cwd, text=True).strip()&#10;    &#10;    &#10;    def verify_pins(aoi_root: Path, onto_root: Path) -&gt; None:&#10;        for root, expected in ((aoi_root, AOI_COMMIT), (onto_root, ONTO_COMMIT)):&#10;            got = git(&quot;rev-parse&quot;, &quot;HEAD&quot;, cwd=root)&#10;            if got != expected:&#10;                raise ValueError(f&quot;{root}: expected {expected}, got {got}&quot;)&#10;        got = git(&quot;hash-object&quot;, str(QUESTIONS), cwd=ROOT)&#10;        if got != QUESTIONS_BLOB:&#10;            raise ValueError(f&quot;question fixture changed: {got}; re-review the evaluation set&quot;)&#10;    &#10;    &#10;    def load_onto(onto_root: Path):&#10;        path = onto_root / &quot;knowledgegraph.py&quot;&#10;        if not path.is_file():&#10;            raise FileNotFoundError(path)&#10;        spec = importlib.util.spec_from_file_location(&quot;onto_retention_knowledgegraph&quot;, path)&#10;        module = importlib.util.module_from_spec(spec)&#10;        spec.loader.exec_module(module)&#10;        return module&#10;    &#10;    &#10;    def read_inputs(aoi_root: Path, *, require_snapshot: bool = True):&#10;        docs = suggest.load_docs(aoi_root / CYCLE)&#10;        cases = [json.loads(line) for line in QUESTIONS.read_text(encoding=&quot;utf-8&quot;).splitlines()&#10;                 if line.strip()]&#10;        if require_snapshot and (len(cases), len(docs)) != (35, 145):&#10;            raise ValueError(f&quot;expected 35 questions / 145 docs; got {len(cases)} / {len(docs)}&quot;)&#10;        if len(dict(docs)) != len(docs):&#10;            raise ValueError(&quot;duplicate IDs would make lexical/SVD inputs non-comparable&quot;)&#10;        return docs, cases&#10;    &#10;    &#10;    def json_bytes(index: dict) -&gt; int:&#10;        return len(json.dumps(index, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;)).encode(&quot;utf-8&quot;))&#10;    &#10;    &#10;    def svd_complete_payload_bytes(index) -&gt; dict:&#10;        &quot;&quot;&quot;A raw-array + UTF-8 metadata estimate, not a serialized ONTO-compatible file.&#10;    &#10;        Include projection, centering, dictionary and IDF; index.sizes() alone omits them.&#10;        B and bits coexist at runtime, so count both in the resident-array estimate.&#10;        &quot;&quot;&quot;&#10;        attrs = (&quot;idf&quot;, &quot;mu&quot;, &quot;P&quot;, &quot;Zf&quot;, &quot;bits&quot;, &quot;B&quot;, &quot;l&quot;)&#10;        arrays = {name: int(getattr(index, name).nbytes) for name in attrs}&#10;        metadata = json_bytes({&quot;ids&quot;: index.ids, &quot;vocab&quot;: index.vocab})&#10;        return {&quot;arrays&quot;: arrays, &quot;metadata_utf8_bytes&quot;: metadata,&#10;                &quot;raw_arrays_plus_metadata_bytes&quot;: sum(arrays.values()) + metadata,&#10;                &quot;scope&quot;: &quot;raw arrays + UTF-8 ids/vocab; excludes Python objects and container framing&quot;}&#10;    &#10;    &#10;    def score_ranker(rank, cases: list[dict], ids: set[str], *, repeats: int):&#10;        eligible = [case for case in cases&#10;                    if case[&quot;type&quot;] == &quot;paraphrase&quot; and case[&quot;expect&quot;] in ids]&#10;        ranks = {}&#10;        samples = []&#10;        first = {}&#10;        for iteration in range(repeats):&#10;            for case in cases:&#10;                start = time.perf_counter()&#10;                found = rank(case[&quot;q&quot;], 5)&#10;                samples.append((time.perf_counter() - start) * 1000)&#10;                if iteration == 0:&#10;                    first[id(case)] = found&#10;        for case in eligible:&#10;            wanted = case[&quot;expect&quot;]&#10;            ranked = [key for key, _ in first[id(case)]]&#10;            ranks[wanted] = ranked.index(wanted) + 1 if wanted in ranked else None&#10;        unknown = [case for case in cases if case[&quot;type&quot;] in (&quot;negative&quot;, &quot;negative_unregistered&quot;,&#10;                                                              &quot;part7_unregistered&quot;)]&#10;        return {&#10;            &quot;eligible&quot;: len(eligible),&#10;            &quot;top1&quot;: sum(rank == 1 for rank in ranks.values()),&#10;            &quot;top5&quot;: sum(rank is not None for rank in ranks.values()),&#10;            &quot;missed&quot;: sorted(key for key, pos in ranks.items() if pos is None),&#10;            &quot;ranks&quot;: ranks,&#10;            &quot;query_median_ms&quot;: round(statistics.median(samples), 4),&#10;            &quot;query_samples&quot;: len(samples),&#10;            &quot;unknown_nonempty&quot;: sum(bool(first[id(case)]) for case in unknown),&#10;            &quot;unknown_total&quot;: len(unknown),&#10;            &quot;unknown_empty&quot;: sum(not first[id(case)] for case in unknown),&#10;            &quot;empty_probe&quot;: rank(&quot;&quot;, 5),&#10;            &quot;unmatched_probe&quot;: rank(&quot;🦄🛸🦄&quot;, 5),&#10;            &quot;rare_ascii_probe&quot;: rank(&quot;zzzzz qqqq&quot;, 5),&#10;        }&#10;    &#10;    &#10;    def evaluate(aoi_root: Path, onto_root: Path, *, repeats: int = 3) -&gt; dict:&#10;        if repeats &lt; 1:&#10;            raise ValueError(&quot;repeats must be positive&quot;)&#10;        kg = load_onto(onto_root)&#10;        docs, cases = read_inputs(aoi_root)&#10;        ids = set(dict(docs))&#10;        eligible = [c for c in cases if c[&quot;type&quot;] == &quot;paraphrase&quot; and c[&quot;expect&quot;] in ids]&#10;        missing = [c[&quot;expect&quot;] for c in cases if c[&quot;type&quot;] == &quot;paraphrase&quot; and c[&quot;expect&quot;] not in ids]&#10;        explicit = [c for c in cases if c[&quot;type&quot;] == &quot;explicit&quot;]&#10;        selection_correct = sum(suggest.written_id(c[&quot;q&quot;]) == c[&quot;expect&quot;] for c in explicit)&#10;    &#10;        t0 = time.perf_counter()&#10;        svd = suggest.Index(docs, dim=32)&#10;        svd_build = round(time.perf_counter() - t0, 5)&#10;        legacy = {}&#10;        for mode in (&quot;float&quot;, &quot;binary&quot;):&#10;            got = score_ranker(lambda q, k, mode=mode: svd.query(q, mode, k),&#10;                               cases, ids, repeats=repeats)&#10;            got[&quot;build_seconds&quot;] = svd_build&#10;            got[&quot;projected_vector_bytes&quot;] = svd.sizes()[&quot;float32_bytes&quot; if mode == &quot;float&quot; else &quot;binary_bytes&quot;]&#10;            got[&quot;complete_payload_estimate&quot;] = svd_complete_payload_bytes(svd)&#10;            legacy[mode] = got&#10;    &#10;        experiments = {}&#10;        for keep, sizes in CONFIGS:&#10;            t0 = time.perf_counter()&#10;            idx = kg.vector_index(dict(docs), keep=keep, sizes=sizes)&#10;            build = round(time.perf_counter() - t0, 5)&#10;            result = score_ranker(lambda q, k: kg.search(idx, q, k=k), cases, ids,&#10;                                  repeats=repeats)&#10;            e25 = next(c for c in eligible if c[&quot;expect&quot;] == &quot;E25&quot;)&#10;            all_ids = [key for key, _ in kg.search(idx, e25[&quot;q&quot;], k=len(docs))]&#10;            result.update({&#10;                &quot;build_seconds&quot;: build,&#10;                &quot;index_utf8_json_bytes&quot;: json_bytes(idx),&#10;                &quot;e25_full_rank&quot;: all_ids.index(&quot;E25&quot;) + 1 if &quot;E25&quot; in all_ids else None,&#10;            })&#10;            experiments[f&quot;keep={keep},sizes={','.join(map(str, sizes))}&quot;] = result&#10;    &#10;        default = experiments[&quot;keep=48,sizes=2,3&quot;]&#10;        proposal = experiments[&quot;keep=128,sizes=2,3&quot;]&#10;        previously_found = {k for k, r in default[&quot;ranks&quot;].items() if r is not None}&#10;        regression_ids = sorted(k for k in previously_found if proposal[&quot;ranks&quot;][k] is None)&#10;        pass_gate = (&#10;            not regression_ids&#10;            and proposal[&quot;top5&quot;] &gt;= legacy[&quot;float&quot;][&quot;top5&quot;]&#10;            and proposal[&quot;top5&quot;] &gt;= legacy[&quot;binary&quot;][&quot;top5&quot;]&#10;            and proposal[&quot;top1&quot;] &gt;= default[&quot;top1&quot;]&#10;            and proposal[&quot;empty_probe&quot;] == []&#10;            and proposal[&quot;unmatched_probe&quot;] == []&#10;            and selection_correct == len(explicit)&#10;        )&#10;        return {&#10;            &quot;schema&quot;: &quot;queryu-id-transfer-evidence/1&quot;,&#10;            &quot;input&quot;: {&quot;aoi&quot;: AOI_COMMIT, &quot;onto&quot;: ONTO_COMMIT,&#10;                      &quot;questions_blob&quot;: QUESTIONS_BLOB, &quot;docs&quot;: len(docs),&#10;                      &quot;questions&quot;: len(cases), &quot;comparable_paraphrases&quot;: len(eligible),&#10;                      &quot;missing_expected_ids&quot;: missing,&#10;                      &quot;explicit_id_correct&quot;: selection_correct, &quot;explicit_id_total&quot;: len(explicit)},&#10;            &quot;legacy_svd&quot;: legacy,&#10;            &quot;onto&quot;: experiments,&#10;            &quot;gate&quot;: {&quot;pass&quot;: pass_gate, &quot;regressed_ids&quot;: regression_ids,&#10;                     &quot;candidate&quot;: &quot;keep=128,sizes=2,3&quot;,&#10;                     &quot;decision&quot;: &quot;evaluate opt-in lexical caller; retain existing SVD until consumer parity&quot;},&#10;        }&#10;    &#10;    &#10;    def main(argv=None) -&gt; int:&#10;        parser = argparse.ArgumentParser(description=__doc__)&#10;        parser.add_argument(&quot;--aoi-root&quot;, type=Path, default=ROOT / &quot;.test-deps/aoi-retention&quot;)&#10;        parser.add_argument(&quot;--onto-root&quot;, type=Path, default=ROOT / &quot;.test-deps/onto-retention&quot;)&#10;        parser.add_argument(&quot;--repeats&quot;, type=int, default=3)&#10;        parser.add_argument(&quot;--require-pins&quot;, action=&quot;store_true&quot;)&#10;        parser.add_argument(&quot;--assert-gate&quot;, action=&quot;store_true&quot;)&#10;        parser.add_argument(&quot;--output&quot;, type=Path)&#10;        args = parser.parse_args(argv)&#10;        if args.require_pins:&#10;            verify_pins(args.aoi_root, args.onto_root)&#10;        report = evaluate(args.aoi_root, args.onto_root, repeats=args.repeats)&#10;        body = json.dumps(report, ensure_ascii=False, indent=2)&#10;        if args.output:&#10;            args.output.parent.mkdir(parents=True, exist_ok=True)&#10;            args.output.write_text(body + &quot;\n&quot;, encoding=&quot;utf-8&quot;)&#10;        else:&#10;            print(body)&#10;        if args.assert_gate and not report[&quot;gate&quot;][&quot;pass&quot;]:&#10;            return 1&#10;        return 0&#10;    &#10;    &#10;    if __name__ == &quot;__main__&quot;:&#10;        raise SystemExit(main())">def test_no_aoi_layout_files_or_default_cycle():
+        assert not (ROOT / "aoi_paths.py").exists()
+        assert not (ROOT / "ask" / "aoi_layout.py").exists()
+        for path in SOURCES:
+            if path.name == "conftest.py":  # テストの土台は Aoi の場所を AOI_ROOT で受け取る
+                continue
+            text = path.read_text(encoding="utf-8")
+&gt;           assert "c001-chunichi" not in text, path
+E           AssertionError: PosixPath('&lt;runner-work&gt;/scripts/evaluate_id_transfer.py')
+E           assert 'c001-chunichi' not in '"""Compare ...it(main())\n'
+E             
+E             'c001-chunichi' is contained here:
+E               h("cycles/c001-chunichi/outputs")
+E             ?           +++++++++++++
+E               CONFIGS = ((48, (2, 3)), (64, (2, 3)), (96, (2, 3)), (128, (2, 3)),
+E                          (192, (2, 3)), (48, (1, 2, 3)), (96, (1, 2, 3)),
+E                          (128, (1, 2, 3)), (192, (1, 2, 3)))
+E               
+E               
+E               def git(*args: str, cwd: Path) -&gt; str:
+E                   return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
+E               
+E               
+E               def verify_pins(aoi_root: Path, onto_root: Path) -&gt; None:
+E                   for root, expected in ((aoi_root, AOI_COMMIT), (onto_root, ONTO_COMMIT)):
+E                       got = git("rev-parse", "HEAD", cwd=root)
+E                       if got != expected:
+E                           raise ValueError(f"{root}: expected {expected}, got {got}")
+E                   got = git("hash-object", str(QUESTIONS), cwd=ROOT)
+E                   if got != QUESTIONS_BLOB:
+E                       raise ValueError(f"question fixture changed: {got}; re-review the evaluation set")
+E               
+E               
+E               def load_onto(onto_root: Path):
+E                   path = onto_root / "knowledgegraph.py"
+E                   if not path.is_file():
+E                       raise FileNotFoundError(path)
+E                   spec = importlib.util.spec_from_file_location("onto_retention_knowledgegraph", path)
+E                   module = importlib.util.module_from_spec(spec)
+E                   spec.loader.exec_module(module)
+E                   return module
+E               
+E               
+E               def read_inputs(aoi_root: Path, *, require_snapshot: bool = True):
+E                   docs = suggest.load_docs(aoi_root / CYCLE)
+E                   cases = [json.loads(line) for line in QUESTIONS.read_text(encoding="utf-8").splitlines()
+E                            if line.strip()]
+E                   if require_snapshot and (len(cases), len(docs)) != (35, 145):
+E                       raise ValueError(f"expected 35 questions / 145 docs; got {len(cases)} / {len(docs)}")
+E                   if len(dict(docs)) != len(docs):
+E                       raise ValueError("duplicate IDs would make lexical/SVD inputs non-comparable")
+E                   return docs, cases
+E               
+E               
+E               def json_bytes(index: dict) -&gt; int:
+E                   return len(json.dumps(index, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+E               
+E               
+E               def svd_complete_payload_bytes(index) -&gt; dict:
+E                   """A raw-array + UTF-8 metadata estimate, not a serialized ONTO-compatible file.
+E               
+E                   Include projection, centering, dictionary and IDF; index.sizes() alone omits them.
+E                   B and bits coexist at runtime, so count both in the resident-array estimate.
+E                   """
+E                   attrs = ("idf", "mu", "P", "Zf", "bits", "B", "l")
+E                   arrays = {name: int(getattr(index, name).nbytes) for name in attrs}
+E                   metadata = json_bytes({"ids": index.ids, "vocab": index.vocab})
+E                   return {"arrays": arrays, "metadata_utf8_bytes": metadata,
+E                           "raw_arrays_plus_metadata_bytes": sum(arrays.values()) + metadata,
+E                           "scope": "raw arrays + UTF-8 ids/vocab; excludes Python objects and container framing"}
+E               
+E               
+E               def score_ranker(rank, cases: list[dict], ids: set[str], *, repeats: int):
+E                   eligible = [case for case in cases
+E                               if case["type"] == "paraphrase" and case["expect"] in ids]
+E                   ranks = {}
+E                   samples = []
+E                   first = {}
+E                   for iteration in range(repeats):
+E                       for case in cases:
+E                           start = time.perf_counter()
+E                           found = rank(case["q"], 5)
+E                           samples.append((time.perf_counter() - start) * 1000)
+E                           if iteration == 0:
+E                               first[id(case)] = found
+E                   for case in eligible:
+E                       wanted = case["expect"]
+E                       ranked = [key for key, _ in first[id(case)]]
+E                       ranks[wanted] = ranked.index(wanted) + 1 if wanted in ranked else None
+E                   unknown = [case for case in cases if case["type"] in ("negative", "negative_unregistered",
+E                                                                         "part7_unregistered")]
+E                   return {
+E                       "eligible": len(eligible),
+E                       "top1": sum(rank == 1 for rank in ranks.values()),
+E                       "top5": sum(rank is not None for rank in ranks.values()),
+E                       "missed": sorted(key for key, pos in ranks.items() if pos is None),
+E                       "ranks": ranks,
+E                       "query_median_ms": round(statistics.median(samples), 4),
+E                       "query_samples": len(samples),
+E                       "unknown_nonempty": sum(bool(first[id(case)]) for case in unknown),
+E                       "unknown_total": len(unknown),
+E                       "unknown_empty": sum(not first[id(case)] for case in unknown),
+E                       "empty_probe": rank("", 5),
+E                       "unmatched_probe": rank("🦄🛸🦄", 5),
+E                       "rare_ascii_probe": rank("zzzzz qqqq", 5),
+E                   }
+E               
+E               
+E               def evaluate(aoi_root: Path, onto_root: Path, *, repeats: int = 3) -&gt; dict:
+E                   if repeats &lt; 1:
+E                       raise ValueError("repeats must be positive")
+E                   kg = load_onto(onto_root)
+E                   docs, cases = read_inputs(aoi_root)
+E                   ids = set(dict(docs))
+E                   eligible = [c for c in cases if c["type"] == "paraphrase" and c["expect"] in ids]
+E                   missing = [c["expect"] for c in cases if c["type"] == "paraphrase" and c["expect"] not in ids]
+E                   explicit = [c for c in cases if c["type"] == "explicit"]
+E                   selection_correct = sum(suggest.written_id(c["q"]) == c["expect"] for c in explicit)
+E               
+E                   t0 = time.perf_counter()
+E                   svd = suggest.Index(docs, dim=32)
+E                   svd_build = round(time.perf_counter() - t0, 5)
+E                   legacy = {}
+E                   for mode in ("float", "binary"):
+E                       got = score_ranker(lambda q, k, mode=mode: svd.query(q, mode, k),
+E                                          cases, ids, repeats=repeats)
+E                       got["build_seconds"] = svd_build
+E                       got["projected_vector_bytes"] = svd.sizes()["float32_bytes" if mode == "float" else "binary_bytes"]
+E                       got["complete_payload_estimate"] = svd_complete_payload_bytes(svd)
+E                       legacy[mode] = got
+E               
+E                   experiments = {}
+E                   for keep, sizes in CONFIGS:
+E                       t0 = time.perf_counter()
+E                       idx = kg.vector_index(dict(docs), keep=keep, sizes=sizes)
+E                       build = round(time.perf_counter() - t0, 5)
+E                       result = score_ranker(lambda q, k: kg.search(idx, q, k=k), cases, ids,
+E                                             repeats=repeats)
+E                       e25 = next(c for c in eligible if c["expect"] == "E25")
+E                       all_ids = [key for key, _ in kg.search(idx, e25["q"], k=len(docs))]
+E                       result.update({
+E                           "build_seconds": build,
+E                           "index_utf8_json_bytes": json_bytes(idx),
+E                           "e25_full_rank": all_ids.index("E25") + 1 if "E25" in all_ids else None,
+E                       })
+E                       experiments[f"keep={keep},sizes={','.join(map(str, sizes))}"] = result
+E               
+E                   default = experiments["keep=48,sizes=2,3"]
+E                   proposal = experiments["keep=128,sizes=2,3"]
+E                   previously_found = {k for k, r in default["ranks"].items() if r is not None}
+E                   regression_ids = sorted(k for k in previously_found if proposal["ranks"][k] is None)
+E                   pass_gate = (
+E                       not regression_ids
+E                       and proposal["top5"] &gt;= legacy["float"]["top5"]
+E                       and proposal["top5"] &gt;= legacy["binary"]["top5"]
+E                       and proposal["top1"] &gt;= default["top1"]
+E                       and proposal["empty_probe"] == []
+E                       and proposal["unmatched_probe"] == []
+E                       and selection_correct == len(explicit)
+E                   )
+E                   return {
+E                       "schema": "queryu-id-transfer-evidence/1",
+E                       "input": {"aoi": AOI_COMMIT, "onto": ONTO_COMMIT,
+E                                 "questions_blob": QUESTIONS_BLOB, "docs": len(docs),
+E                                 "questions": len(cases), "comparable_paraphrases": len(eligible),
+E                                 "missing_expected_ids": missing,
+E                                 "explicit_id_correct": selection_correct, "explicit_id_total": len(explicit)},
+E                       "legacy_svd": legacy,
+E                       "onto": experiments,
+E                       "gate": {"pass": pass_gate, "regressed_ids": regression_ids,
+E                                "candidate": "keep=128,sizes=2,3",
+E                                "decision": "evaluate opt-in lexical caller; retain existing SVD until consumer parity"},
+E                   }
+E               
+E               
+E               def main(argv=None) -&gt; int:
+E                   parser = argparse.ArgumentParser(description=__doc__)
+E                   parser.add_argument("--aoi-root", type=Path, default=ROOT / ".test-deps/aoi-retention")
+E                   parser.add_argument("--onto-root", type=Path, default=ROOT / ".test-deps/onto-retention")
+E                   parser.add_argument("--repeats", type=int, default=3)
+E                   parser.add_argument("--require-pins", action="store_true")
+E                   parser.add_argument("--assert-gate", action="store_true")
+E                   parser.add_argument("--output", type=Path)
+E                   args = parser.parse_args(argv)
+E                   if args.require_pins:
+E                       verify_pins(args.aoi_root, args.onto_root)
+E                   report = evaluate(args.aoi_root, args.onto_root, repeats=args.repeats)
+E                   body = json.dumps(report, ensure_ascii=False, indent=2)
+E                   if args.output:
+E                       args.output.parent.mkdir(parents=True, exist_ok=True)
+E                       args.output.write_text(body + "\n", encoding="utf-8")
+E                   else:
+E                       print(body)
+E                   if args.assert_gate and not report["gate"]["pass"]:
+E                       return 1
+E                   return 0
+E               
+E               
+E               if __name__ == "__main__":
+E                   raise SystemExit(main())
+
+tests/test_no_sibling_imports.py:119: AssertionError</failure></testcase></testsuite></testsuites>
