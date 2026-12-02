@@ -182,9 +182,13 @@ def test_digest_failure_status_is_preserved() -> None:
 
 def test_squad_pretest_actions_failure_without_junit(tmp_path):
     log = tmp_path / "setup.log"
+    # Exact job-log API format: timestamped groups, not an abbreviated gh run-view table.
     log.write_text(
-        "CI test\tInstall dependencies\t2000-01-01T00:00:00.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.\n"
-        "CI test\tUpload JUnit\t2000-01-01T00:00:01.0000000Z ##[warning]No files were found to upload.\n",
+        "2000-01-01T00:00:00.0000000Z ##[group]Run Install dependencies\n"
+        "2000-01-01T00:00:01.0000000Z ##[endgroup]\n"
+        "2000-01-01T00:00:02.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.\n"
+        "2000-01-01T00:00:03.0000000Z ##[group]Run Upload JUnit\n"
+        "2000-01-01T00:00:04.0000000Z ##[warning]No files were found to upload.\n",
         encoding="utf-8",
     )
     report = tmp_path / "investigation.json"
