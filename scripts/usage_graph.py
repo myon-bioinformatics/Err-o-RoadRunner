@@ -221,10 +221,12 @@ def events_from_corpus(corpus):
     return events, stats
 
 
-def _tally(events):
+def _tally(events, repository_aliases):
     by_repo = {}
     for event in events:
-        bucket = by_repo.setdefault(event["repository"], {
+        repository = event["repository"]
+        canonical = repository_aliases.get(repository, repository)
+        bucket = by_repo.setdefault(canonical, {
             "cases": 0, "well_handled": 0, "partial": 0, "unknown": 0, "exception_types": Counter(),
         })
         bucket["cases"] += 1
@@ -273,7 +275,7 @@ def footprint_from_parts(adoption, harvest_sources, events, classification_rows=
             "to": _require_repo(row["to"], "renames.to"),
             "evidence": row.get("evidence") or "",
         })
-    tallies = _tally(events)
+    tallies = _tally(events, harvest_sources.get("repository_aliases") or {})
     names = []
     seen = set()
     for row in inventory:

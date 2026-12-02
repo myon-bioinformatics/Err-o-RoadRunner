@@ -45,6 +45,7 @@ RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.json"
 _SOURCES = json.loads(SOURCES.read_text(encoding="utf-8"))
 ORG = _SOURCES["org"]
 REPOS: list[str] = list(_SOURCES["repos"])
+REPOSITORY_ALIASES: dict[str, str] = _SOURCES.get("repository_aliases", {})
 ARTIFACT_MARKERS: tuple[str, ...] = tuple(_SOURCES["artifact_markers"])
 SKIP_WORKFLOWS = frozenset(_SOURCES["skip_workflows"])
 
@@ -615,6 +616,8 @@ def _existing_keys(entries: list[dict]) -> tuple[set[tuple], set[str]]:
     keys: set[tuple] = set()
     hashes: set[str] = set()
     for e in entries:
+        repository = e.get("repo")
+        canonical = REPOSITORY_ALIASES.get(repository, repository)
         digest = e.get("sha256")
         if not digest:
             path = None
@@ -627,11 +630,11 @@ def _existing_keys(entries: list[dict]) -> tuple[set[tuple], set[str]]:
         if digest:
             hashes.add(digest)
         if _valid_artifact_id(e.get("artifact_id")):
-            keys.add((e.get("repo"), e.get("run_id"), e["artifact_id"], e.get("source_file", "*")))
+            keys.add((canonical, e.get("run_id"), e["artifact_id"], e.get("source_file", "*")))
         elif not digest:
             # Legacy identity without readable contents: retain its original
             # name/path fallback, never assign it a guessed artifact ID.
-            keys.add((e.get("repo"), e.get("run_id"), e.get("artifact"), e.get("source_file", "*")))
+            keys.add((canonical, e.get("run_id"), e.get("artifact"), e.get("source_file", "*")))
     return keys, hashes
 
 
@@ -700,7 +703,8 @@ def harvest(
                         if count >= entries_limit_per_repo:
                             break
                         rel_src = path.relative_to(dest).as_posix()
-                        prefix = (f"{ORG}/{repo}", run_id)
+                        repository = f"{ORG}/{repo}"
+                        prefix = (REPOSITORY_ALIASES.get(repository, repository), run_id)
                         key = (*prefix, artifact_id, rel_src)
                         if key in seen_keys or (*prefix, artifact_id, "*") in seen_keys:
                             continue
