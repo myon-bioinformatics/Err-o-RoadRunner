@@ -31,7 +31,7 @@ from erroroadrunner import (
     run_command,
     SCHEMA_VERSION,
 )
-from sentinel import (
+from errlib.sentinel import (
     EXIT_GO,
     EXIT_STOP,
     is_go_signal,
@@ -98,7 +98,7 @@ def test_exit_zero_does_not_invoke_triage_classifier() -> None:
 
 @pytest.mark.sentinel
 def test_junit_not_scanned_on_exit_zero_without_junit_flag() -> None:
-    with mock.patch("sentinel.junit_has_failures") as junit_mock:
+    with mock.patch("errlib.sentinel.junit_has_failures") as junit_mock:
         assert run_command(["--", "true"]) == 0
     junit_mock.assert_not_called()
 
@@ -154,7 +154,7 @@ def test_timeout_exit_code_124_in_child_mode_and_json(tmp_path: Path) -> None:
 
 @pytest.mark.sentinel
 def test_wrapped_command_starts_new_session_on_posix() -> None:
-    import sentinel as sentinel_mod
+    from errlib import sentinel as sentinel_mod
 
     if not sentinel_mod._USE_PROCESS_GROUP:
         pytest.skip("POSIX process groups only")
@@ -324,7 +324,7 @@ def test_stop_path_subprocess_overhead_median() -> None:
     times: list[float] = []
     for _ in range(12):
         start = time.perf_counter()
-        proc = cli_args.run_cli(ROOT / "sentinel.py", "--", "true", cwd=ROOT)
+        proc = cli_args.run_cli(ROOT / "erroroadrunner.py", "run", "--", "true", cwd=ROOT)
         assert proc.returncode == 0
         times.append(time.perf_counter() - start)
     median = statistics.median(times)
@@ -350,7 +350,7 @@ def test_diagnostic_hook_runs_on_escalation(tmp_path: Path) -> None:
 def test_build_escalation_from_fixture_stderr() -> None:
     stderr = README_STDERR.read_text(encoding="utf-8")
     state = WatchState(
-        command_argv=[sys.executable, "-m", "triage"],
+        command_argv=[sys.executable, "-m", "erroroadrunner"],
         stdout_tail=RingBuffer(4096),
         stderr_tail=RingBuffer(4096),
     )
@@ -764,7 +764,7 @@ def test_missing_command_skipped_for_filesystem_exception_os_error() -> None:
 
 @pytest.mark.sentinel
 def test_enrich_drops_missing_command_when_dart_import_added() -> None:
-    import squad
+    from errlib import squad
 
     candidates = [
         {

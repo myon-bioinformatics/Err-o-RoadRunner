@@ -19,7 +19,7 @@ Returns the **wrapped command’s exit code**, with these normalizations:
 | Command not found | `127` |
 | Command not executable | `126` |
 
-Escalation and reports do not change this code. If escalation code crashes, the wrapped code is still returned. The `sentinel` alias and legacy `sentinel.py` entry use the same controller and exit policy.
+Escalation and reports do not change this code. If escalation code crashes, the wrapped code is still returned. The `sentinel` alias uses the same controller and exit policy.
 
 ### `signal` (agent / orchestrator hook)
 

@@ -1,6 +1,6 @@
 """Rules that moved the harvested JUnit corpus "partial" cases to "well_handled".
 
-Each rule is generic (no case ids in triage.py). The corpus tests pin the real cases; the
+Each rule is generic (no case ids in errlib/triage.py). The corpus tests pin the real cases; the
 synthetic ones pin each rule's edges. ``scripts/check_mutations.py partial`` reverts each
 rule and requires the ``mutation_guard`` tests here to fail.
 """
@@ -15,7 +15,7 @@ import pytest
 
 from scripts import capture_goldens, harvest_corpus
 from tests.support import FIXTURES, ROOT, RUNTIME_LINE_PREFIXES
-from triage import Report, parse_junit_xml
+from errlib.triage import Report, parse_junit_xml
 
 pytestmark = pytest.mark.mutation_guard
 

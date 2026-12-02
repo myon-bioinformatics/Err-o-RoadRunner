@@ -92,6 +92,6 @@ def test_fake_setup_failure_survives_junit_harvest_and_digest(tmp_path, observed
     redacted = tmp_path / "redacted.xml"
     redacted.write_text(pending.content, encoding="utf-8")
     assert not find_corpus_leaks(pending.content)
-    digest = run_cli(ROOT / "triage.py", "digest", str(redacted), python_options=("-S",))
+    digest = run_cli(ROOT / "erroroadrunner.py", "digest", str(redacted), python_options=("-S",))
     assert digest.returncode == 1, digest.stderr
     assert f"ci.setup.{observed['id']}::{step}: {step} failed" in digest.stdout

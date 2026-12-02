@@ -16,9 +16,8 @@ from unittest import mock
 
 import pytest
 
-import triage as triage_module
-from errlib import actions_log
-from triage import (
+from errlib import actions_log, triage as triage_module
+from errlib.triage import (
     _split_python_trace_blocks,
     EXIT_OK,
     EXIT_USAGE,
@@ -53,7 +52,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 def run_cli(*args: str) -> cli_args.CommandResult:
-    return cli_args.run_command(cli_args.Command((sys.executable, "-m", "triage", *args)), cwd=ROOT)
+    return cli_args.run_command(cli_args.Command((sys.executable, "-m", "erroroadrunner", *args)), cwd=ROOT)
 
 
 def lines_of(text: str) -> list[str]:
@@ -96,7 +95,7 @@ def test_success_junit_without_failures() -> None:
 
 @pytest.mark.success
 def test_success_import_and_version() -> None:
-    import triage as pkg
+    from errlib import triage as pkg
 
     assert pkg.__version__ == "0.6.0"
     assert pkg.EXIT_OK == 0

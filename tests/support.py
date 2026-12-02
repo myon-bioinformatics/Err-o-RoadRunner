@@ -45,8 +45,8 @@ RUNTIME_LINE_PREFIXES = (
 
 
 def triage_cli(*args: object, project_root: Path = EMPTY, exit_code: int = 1, check: bool = True) -> str:
-    """stdout of ``python -m triage --exit-code N --project-root DIR ARGS`` run from the checkout."""
-    cmd = [sys.executable, "-m", "triage", "--exit-code", str(exit_code), "--project-root", str(project_root)]
+    """stdout of ``python -m erroroadrunner --exit-code N --project-root DIR ARGS`` run from the checkout."""
+    cmd = [sys.executable, "-m", "erroroadrunner", "--exit-code", str(exit_code), "--project-root", str(project_root)]
     proc = run_command(Command((*cmd, *map(str, args))), cwd=ROOT)
     if check and proc.returncode != 0:
         raise AssertionError(proc.stderr)
@@ -89,7 +89,7 @@ def assert_report_has_exact_line(lines: list[str], expected: str) -> str:
 
 
 def triage_actions_log(log_path: Path) -> str:
-    from triage import triage
+    from errlib.triage import triage
 
     text = log_path.read_text(encoding="utf-8", errors="replace")
     report = triage(
@@ -235,7 +235,8 @@ def run_benchmark(
     if max_records is not None:
         extra.extend(["--max-records", str(max_records)])
     proc = run_cli(
-        ROOT / "sentinel.py",
+        ROOT / "erroroadrunner.py",
+        "run",
         "--squads",
         squads,
         "--offline",
@@ -263,7 +264,7 @@ def median_merge_records_seconds(path: str, *, rounds: int = 6) -> float:
     import statistics
     import time
 
-    import squad
+    from errlib import squad
 
     xml_path = Path(path)
     squad.merge_failure_records([xml_path])

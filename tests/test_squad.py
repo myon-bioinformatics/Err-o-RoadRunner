@@ -14,7 +14,8 @@ from unittest import mock
 
 import pytest
 
-import squad
+from errlib import squad
+from errlib.sentinel import RunOutcome, WatchState
 from erroroadrunner import (
     build_escalation_report,
     build_groups,
@@ -23,7 +24,6 @@ from erroroadrunner import (
     parse_squads_flag,
     resolve_default_corpus_dirs,
 )
-from sentinel import RunOutcome, WatchState
 from tests.support import CORPUS_CASES, corpus_cases, ROOT, run_benchmark
 
 
@@ -44,7 +44,7 @@ cli_args = load_vendored("err_o_roadrunner_cli_args", "vendor/cli_args.py")
 
 AOI_GLOB = "Aoi_37561005125_junit-py3.*_*.xml"
 AOI_CASES = sorted(CORPUS_CASES.glob(AOI_GLOB))
-SENTINEL = ROOT / "sentinel.py"
+SENTINEL = ROOT / "erroroadrunner.py"
 
 
 @pytest.fixture
@@ -119,6 +119,7 @@ def test_benchmark_default_corpus_keeps_nineteen_records(tmp_path: Path) -> None
     report = tmp_path / "bench.json"
     proc = cli_args.run_cli(
         SENTINEL,
+        "run",
         "--squads",
         "code,history",
         "--offline",
@@ -151,6 +152,7 @@ def test_triage_dedupe_across_identical_junit_files(tmp_path: Path) -> None:
     def _run(extra_junit: list[str]) -> dict:
         proc = cli_args.run_cli(
             SENTINEL,
+            "run",
             "--squads",
             "none",
             "--report-json",
@@ -177,6 +179,7 @@ def test_short_stdout_dedupes_junit_variants(tmp_path: Path) -> None:
     junit_args = sum([["--junit", str(p)] for p in AOI_CASES], [])
     proc = cli_args.run_cli(
         SENTINEL,
+        "run",
         "--squads",
         "none",
         "--format",
@@ -198,6 +201,7 @@ def test_porcelain_stdout_dedupes_junit_variants(tmp_path: Path) -> None:
     junit_args = sum([["--junit", str(p)] for p in AOI_CASES], [])
     proc = cli_args.run_cli(
         SENTINEL,
+        "run",
         "--squads",
         "none",
         "--format",
@@ -448,9 +452,9 @@ def test_sentinel_exit_code_unchanged_with_squads(tmp_path: Path) -> None:
     junit = AOI_CASES[0]
     common = ["--junit", str(junit), "--report-json", str(tmp_path / "a.json")]
     wrapped = ["--", "sh", "-c", "exit 0"]
-    code_none = cli_args.run_cli(SENTINEL, *common, "--squads", "none", *wrapped, cwd=ROOT).returncode
+    code_none = cli_args.run_cli(SENTINEL, "run", *common, "--squads", "none", *wrapped, cwd=ROOT).returncode
     code_squads = cli_args.run_cli(
-        SENTINEL, *common, "--squads", "code,history", "--offline", *wrapped, cwd=ROOT
+        SENTINEL, "run", *common, "--squads", "code,history", "--offline", *wrapped, cwd=ROOT
     ).returncode
     assert code_none == code_squads == 0
 
@@ -471,7 +475,7 @@ new = after - before
 bad = sorted(
     name
     for name in new
-    if name in {{"triage", "squad"}}
+    if name in {{"errlib.triage", "errlib.squad"}}
     or name.startswith("urllib")
     or name == "http.client"
 )
@@ -501,7 +505,7 @@ def test_run_stop_path_does_not_import_triage_squad_or_urllib() -> None:
 @pytest.mark.sentinel
 def test_sentinel_stop_path_timing_sane_vs_baseline() -> None:
     baseline_cmd = [sys.executable, "-c", "pass"]
-    sentinel_cmd = [sys.executable, str(SENTINEL), "--", "true"]
+    sentinel_cmd = [sys.executable, str(SENTINEL), "run", "--", "true"]
     baseline = _median_subprocess_seconds(baseline_cmd)
     sentinel = _median_subprocess_seconds(sentinel_cmd)
     assert sentinel < 0.5, f"sentinel -- true median {sentinel:.3f}s exceeds 500ms"

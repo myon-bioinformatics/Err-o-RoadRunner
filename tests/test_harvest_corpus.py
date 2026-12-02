@@ -433,7 +433,8 @@ def _step_script(name: str) -> str:
 
 @pytest.fixture
 def sandbox(tmp_path: Path) -> Path:
-    for name in ("triage.py", "errlib/__init__.py", "errlib/junit_redact.py", "errlib/error_input.py",
+    for name in ("erroroadrunner.py", "errlib/__init__.py", "errlib/triage.py", "errlib/sentinel.py",
+                 "errlib/junit_redact.py", "errlib/error_input.py",
                  "errlib/project_version.py", "pyproject.toml",
                  "scripts/harvest_corpus.py", "scripts/harvest_sources.json", "scripts/capture_goldens.py",
                  "tests/support.py", "tests/test_corpus.py", "vendor/cli_args.py"):

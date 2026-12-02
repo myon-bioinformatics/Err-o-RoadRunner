@@ -14,8 +14,8 @@ import json, re
 
 import pytest
 
-import squad
-from squad import parse_matrix_variant
+from errlib import squad
+from errlib.squad import parse_matrix_variant
 from tests.support import (
     CORPUS_CASES,
     corpus_cases,

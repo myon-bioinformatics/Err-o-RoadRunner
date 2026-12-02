@@ -48,7 +48,7 @@ This complementary supplied panel shows the challenges, roles and intended outco
 ## Design principles (draft)
 
 1. **Light until escalation:** `erroroadrunner run` uses `sentinel` to capture an explicitly wrapped command in small ring buffers. Successful commands return without loading triage or squads; failure triggers investigation.
-2. **Python standard library only:** `erroroadrunner.py` is the integrated entry point and controls the failure path. `sentinel.py` monitors commands, `triage.py` parses evidence, and `squad.py` carries out specialist investigations. Shared helpers live in the `errlib/` package.
+2. **Python standard library only:** `erroroadrunner.py` is the integrated entry point and controls the failure path. Supporting modules (`errlib/sentinel.py`, `errlib/triage.py`, `errlib/squad.py`, and shared helpers) live in the `errlib/` package.
 3. **Node is optional:** Node stack parsing is regex-based on log text; no Node runtime is required for triage.
 4. **Read-only:** it never changes code or settings, and it never posts or sends anything.
 5. **Separates facts from guesses:** it shows `FOUND` and `NOT FOUND` explicitly, and labels inferences as `HINT`.
@@ -89,18 +89,18 @@ uv run erroroadrunner triage --exit-code "$?" --stderr /path/to/stderr.txt --jun
 
 ### Version string policy
 
-`--version`, `erroroadrunner.__version__`, and `triage.__version__` resolve in this order:
+`--version`, `erroroadrunner.__version__`, and `errlib.triage.__version__` resolve in this order:
 
-1. **`pyproject.toml` next to `triage.py`** when the file is readable UTF-8, parses as TOML with stdlib `tomllib`, `[project]` name matches `err-o-roadrunner` under [PEP 503](https://peps.python.org/pep-0503/) normalization, and `version` is a non-empty string after stripping.
+1. **`pyproject.toml` next to `erroroadrunner.py`** when the file is readable UTF-8, parses as TOML with stdlib `tomllib`, `[project]` name matches `err-o-roadrunner` under [PEP 503](https://peps.python.org/pep-0503/) normalization, and `version` is a non-empty string after stripping.
 2. **Installed distribution metadata** for `err-o-roadrunner` (for example after `pip install`).
 3. **`unknown`** when neither source is usable.
 
-Importing `triage` never crashes on version lookup; if the version is `unknown`, `--version` prints `err-o-roadrunner unknown` (exit code 0) and all other CLI behaviour is unchanged.
+Importing `erroroadrunner` or `errlib.triage` never crashes on version lookup; if the version is `unknown`, `--version` prints `err-o-roadrunner unknown` (exit code 0) and all other CLI behaviour is unchanged.
 
-Or as a module:
+Or directly from a checkout:
 
 ```bash
-python3 triage.py --exit-code 1 --log failure.log --project-root .
+python3 erroroadrunner.py --exit-code 1 --log failure.log --project-root .
 ```
 
 ### Entry point
@@ -118,9 +118,8 @@ installed `erroroadrunner` command. The console command maps to
 | `erroroadrunner guide TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |
 
 Arguments without a subcommand still enter triage, so existing pasted-error
-and `--stderr` calls keep working. `sentinel` is an alias for `run`; existing
-`triage.py sentinel ...` and `sentinel.py ...` invocations forward to the same
-controller. There is one implementation of the failure path.
+and `--stderr` calls keep working. `sentinel` is an alias for `run`.
+There is one implementation of the failure path.
 
 The package includes all supporting modules. For a standalone single-file
 entry, build `ErroRR.py` as described below. Shared workflows can obtain the
@@ -133,14 +132,14 @@ Pass ordinary error words directly without quotes. The text is analyzed by the
 same parser as `--stderr`:
 
 ```bash
-python3 triage.py ModuleNotFoundError: No module named example
-python3 triage.py 'Traceback (most recent call last):
+python3 erroroadrunner.py ModuleNotFoundError: No module named example
+python3 erroroadrunner.py 'Traceback (most recent call last):
   File "app.py", line 1, in <module>
     raise ValueError("bad input")
 ValueError: bad input'
 ```
 
-For multiline text or shell-sensitive characters, run `python3 triage.py --paste`,
+For multiline text or shell-sensitive characters, run `python3 erroroadrunner.py --paste`,
 paste the error, then press Ctrl-D on Unix/macOS or Ctrl-Z then Enter on Windows.
 For direct arguments, the shell processes characters such as `|`, `>`, `$`, `*`,
 parentheses and quotes first; use `--paste` to preserve them.
@@ -154,9 +153,9 @@ Command arguments can appear in shell history and process listings, so use
 Bound summary of a downloaded Actions artifact without extracting it:
 
 ```bash
-python3 -S triage.py digest artifacts.zip
-python3 -S triage.py digest junit-dir/ results.xml --limit 5 --width 300
-python3 -S triage.py digest evidence.zip --json route-audit.json --keys stage,failed_step
+python3 -S erroroadrunner.py digest artifacts.zip
+python3 -S erroroadrunner.py digest junit-dir/ results.xml --limit 5 --width 300
+python3 -S erroroadrunner.py digest evidence.zip --json route-audit.json --keys stage,failed_step
 ```
 
 Per JUnit XML: one counts line and one `FAIL class::name: message` line per failing testcase (`--limit`, `--width`). Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, and unsafe XML (DOCTYPE/ENTITY) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing testcases and cause exit code `2`.
@@ -179,7 +178,7 @@ informational. This does not verify GIF pixels, build provenance, freshness or
 required repository coverage; supply all expected current-attempt inputs.
 
 ```bash
-python -S /path/to/pinned/Err-o-RoadRunner/triage.py digest artifacts/*/browser.json
+python -S /path/to/pinned/Err-o-RoadRunner/erroroadrunner.py digest artifacts/*/browser.json
 ```
 
 Consumers keep build/server startup and BrowserTestKit plans locally. Use the
@@ -333,7 +332,7 @@ These samples were captured by running the real CLI on real failures (see `tests
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_module_not_found.stderr --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_module_not_found.stderr --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -369,7 +368,7 @@ HINT: web search keywords: ModuleNotFoundError No module named 'totally_missing_
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_import_error.stderr --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_import_error.stderr --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -406,7 +405,7 @@ HINT: web search keywords: ImportError cannot import name 'ThisNameDoesNotExist'
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_chained.stderr --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_chained.stderr --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -454,7 +453,7 @@ HINT: web search keywords: ValueError while handling
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_syntax_error.stderr --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/python_syntax_error.stderr --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -488,7 +487,7 @@ HINT: web search keywords: SyntaxError unterminated string literal (detected at 
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --log tests/fixtures/readme/inputs/python_with_info_trailing.log --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --log tests/fixtures/readme/inputs/python_with_info_trailing.log --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -526,7 +525,7 @@ HINT: web search keywords: KeyError 'missing'
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --junit tests/fixtures/readme/inputs/pytest_assertion.junit.xml --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --junit tests/fixtures/readme/inputs/pytest_assertion.junit.xml --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -557,7 +556,7 @@ NOT FOUND: lock files in project root
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --stderr tests/fixtures/readme/inputs/hostile_osc.stderr --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --stderr tests/fixtures/readme/inputs/hostile_osc.stderr --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -593,7 +592,7 @@ HINT: web search keywords: RuntimeError hostile demo
 **Command**
 
 ```bash
-python3 triage.py --exit-code 1 --log tests/fixtures/readme/inputs/node_module_not_found.stderr --project-root tests/fixtures/readme/empty_root
+python3 erroroadrunner.py --exit-code 1 --log tests/fixtures/readme/inputs/node_module_not_found.stderr --project-root tests/fixtures/readme/empty_root
 ```
 
 **Input (trimmed)**
@@ -658,10 +657,10 @@ run may still leave a missing report.
 | Module | Responsibility |
 | --- | --- |
 | `erroroadrunner.py` | CLI dispatch, error-triggered control flow, triage/squad coordination, report assembly and output. This is the installed console entry. |
-| `sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, and stop/go detection. |
-| `triage.py` | Evidence parsing and classification, the plain report, and artifact digest. |
-| `squad.py` | JUnit failure records, code/history/web investigations, and hypothesis merging. |
-| `errlib/` | Shared error-input, Actions-log, redaction, and version helpers, and the 🧭 error guide (with ONTO's knowledge graph). |
+| `errlib/sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, and stop/go detection. |
+| `errlib/triage.py` | Evidence parsing and classification, the plain report, and artifact digest. |
+| `errlib/squad.py` | JUnit failure records, code/history/web investigations, and hypothesis merging. |
+| `errlib/` | Also houses shared error-input, Actions-log, redaction, and version helpers, and the 🧭 error guide (with ONTO's knowledge graph). |
 
 The controller uses sentinel for monitoring and loads triage and squads only
 when needed. Both `run` escalation and explicit `squad` investigation use the

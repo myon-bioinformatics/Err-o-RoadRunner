@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Sequence, TYPE_CHECKING
 
 from errlib.project_version import resolve_version
-from sentinel import (
+from errlib.sentinel import (
     DEFAULT_RING_BYTES, EXIT_MODE_CHILD, EXIT_MODE_SIGNAL, EXIT_USAGE,
     RunOutcome, WatchState, detect_junit_failure, is_stop_signal,
     normalized_child_exit, resolve_sentinel_exit, run_wrapped_command,
@@ -24,7 +24,7 @@ from sentinel import (
 )
 
 if TYPE_CHECKING:
-    from triage import Report
+    from errlib.triage import Report
 
 __version__ = resolve_version(package_dir=Path(__file__).resolve().parent)
 
@@ -95,7 +95,7 @@ def triage(
     test_events_paths: Sequence[str] = (),
 ) -> Report:
     """Diagnose only the evidence supplied through the public API."""
-    from triage import triage as triage_fn
+    from errlib.triage import triage as triage_fn
 
     return triage_fn(
         exit_code=exit_code, stderr_text=stderr_text, log_text=log_text,
@@ -235,7 +235,7 @@ def resolve_default_corpus_dirs(
 
 @functools.lru_cache(maxsize=1)
 def _squad_module() -> Any:
-    import squad as squad_mod
+    from errlib import squad as squad_mod
 
     return squad_mod
 
@@ -1761,7 +1761,7 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
     try:
         args.junit = [str(Path(raw).expanduser()) for raw in args.junit]
         options = _investigation_options(args)
-        from triage import validate_junit_paths
+        from errlib.triage import validate_junit_paths
 
         junit_failure = validate_junit_paths(args.junit)
         state = WatchState(cwd=os.getcwd())
@@ -1808,10 +1808,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return run_guide(argv[1:])
     if argv and argv[0] == "digest":
-        from triage import run_digest
+        from errlib.triage import run_digest
 
         return run_digest(argv[1:])
-    from triage import run_triage
+    from errlib.triage import run_triage
 
     return run_triage(argv[1:] if argv and argv[0] in ("triage", "diagnose") else argv)
 

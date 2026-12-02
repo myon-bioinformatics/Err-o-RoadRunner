@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field; from typing import TYPE_CHECKING
 
-from triage import strip_terminal_controls
+from errlib.triage import strip_terminal_controls
 
 if TYPE_CHECKING:
-    from triage import Report
+    from errlib.triage import Report
 
 GH_LOG_TS_PREFIX = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z "
@@ -515,7 +515,7 @@ def parse_actions_log(text: str, source: str, report: Report) -> None:
     for meta in failing_metas:
         embedded = _step_embedded_output(meta.body, skip_failed_lines=True)
         if embedded.strip():
-            from triage import detect_and_parse_log, embedded_failure_signals
+            from errlib.triage import detect_and_parse_log, embedded_failure_signals
 
             if embedded_failure_signals(embedded):
                 step_label = f"step:{meta.name}" if multi_fail else ""
