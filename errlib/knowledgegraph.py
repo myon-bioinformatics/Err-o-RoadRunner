@@ -142,22 +142,35 @@ def text_grams(text, *, sizes=(2, 3)):
     return grams
 
 
-def vector_index(texts, *, keep=48, sizes=(2, 3)):
-    """🧮 A lexical vector for each text (id → text): TF-IDF over ``text_grams``, the ``keep`` heaviest grams, L2-normalised.
+def vector_index(texts, *, keep=48, sizes=(2, 3), doc_tf_cap=None):
+    """🧮 TF-IDF character grams, optionally saturating repeated *document* terms.
 
-    The index is plain JSON (``schema`` kg-vectors/1): ``idf`` for the grams kept, ``docs`` id → {gram: weight}. ``search``
-    weighs a query the same way, so it can be built once (at build time) and read anywhere."""
+    A positive ``doc_tf_cap`` limits each document gram's count *before*
+    TF-IDF weighting and top-``keep`` selection. It prevents frequently
+    repeated fields from monopolizing a small index. Query TF is unchanged:
+    this is a document-indexing profile, not a new similarity engine.
+
+    The default None retains the exact kg-vectors/1 output and ranking.
+    The optional cap is recorded in otherwise JSON-serializable metadata.
+    """
+    if doc_tf_cap is not None and (isinstance(doc_tf_cap, bool)
+                                   or not isinstance(doc_tf_cap, int) or doc_tf_cap < 1):
+        raise ValueError("doc_tf_cap must be a positive integer or None")
     grams = {key: text_grams(text, sizes=sizes) for key, text in texts.items()}
     seen = Counter(gram for counted in grams.values() for gram in counted)
     idf = {gram: math.log((1 + len(grams)) / (1 + count)) + 1 for gram, count in seen.items()}
     docs = {}
     for key, counted in grams.items():
-        weights = sorted(((gram, (1 + math.log(n)) * idf[gram]) for gram, n in counted.items()), key=lambda gw: (-gw[1], gw[0]))[:keep]
+        weights = sorted(((gram, (1 + math.log(min(n, doc_tf_cap) if doc_tf_cap is not None else n)) * idf[gram])
+                          for gram, n in counted.items()), key=lambda gw: (-gw[1], gw[0]))[:keep]
         norm = math.sqrt(sum(w * w for _, w in weights)) or 1.0
         docs[key] = {gram: round(w / norm, 4) for gram, w in weights}
     used = {gram for vector in docs.values() for gram in vector}
-    return {"schema": "kg-vectors/1", "kind": "char-ngram-tfidf", "sizes": list(sizes),
-            "idf": {gram: round(idf[gram], 4) for gram in sorted(used)}, "docs": docs}
+    index = {"schema": "kg-vectors/1", "kind": "char-ngram-tfidf", "sizes": list(sizes),
+             "idf": {gram: round(idf[gram], 4) for gram in sorted(used)}, "docs": docs}
+    if doc_tf_cap is not None:
+        index["doc_tf_cap"] = doc_tf_cap
+    return index
 
 
 def search(index, query, *, k=5):
