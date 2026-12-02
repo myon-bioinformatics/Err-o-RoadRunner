@@ -1,4 +1,4 @@
-"""Write a separate JUnit report from GitHub Actions setup-step outcomes."""
+"""Write separate JUnit evidence from observed CI job/step outcomes."""
 
 import argparse
 import os
@@ -10,7 +10,9 @@ def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, epilog="SETUP_OUTCOMES holds one 'step=outcome' per line.")
     parser.add_argument("phase", help="setup phase; the suite is ci.setup.PHASE")
     parser.add_argument("destination", help="JUnit XML file to write")
-    parser.add_argument("--suite-name", help="Explicit existing suite identity for downstream CI")
+    parser.add_argument("--suite-name", help="Explicit suite identity for downstream CI")
+    parser.add_argument("--error-type", choices=("SetupError", "CIJobError", "EvidenceMissing"),
+                        default="SetupError", help="Observed CI failure category; never a product-test assertion")
     args = parser.parse_args(argv)
     phase, destination = args.phase, args.destination
     suite_name = args.suite_name if args.suite_name is not None else f"ci.setup.{phase}"
@@ -28,7 +30,7 @@ def main(argv=None) -> None:
         case = ET.SubElement(suite, "testcase", classname=suite_name, name=step)
         if outcome == "failure":
             errors += 1
-            ET.SubElement(case, "error", type="SetupError", message=f"{step} failed")
+            ET.SubElement(case, "error", type=args.error_type, message=f"{step} failed")
         elif outcome in ("", "skipped", "cancelled"):
             skipped += 1
             ET.SubElement(case, "skipped", message=outcome or "not run")
