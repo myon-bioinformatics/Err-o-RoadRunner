@@ -53,11 +53,7 @@ jobs:
           persist-credentials: false
       - name: Verify and recreate locked vendor snapshot
         id: verify_vendor
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json
-          python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json
+        run: python -S scripts/ci_checks.py verify-vendor
 
       - name: Record setup JUnit
         if: ${{ !cancelled() }}
@@ -115,7 +111,7 @@ jobs:
         run: uv run --locked python -m compileall -q erroroadrunner.py triage.py sentinel.py squad.py errlib
       - name: Import smoke
         id: import_smoke
-        run: uv run --locked python -c "import erroroadrunner, triage, sentinel, squad, errlib.actions_log, errlib.junit_redact, errlib.project_version"
+        run: uv run --locked python scripts/ci_checks.py import-smoke
       - name: Record setup JUnit
         if: ${{ !cancelled() }}
         env:
@@ -147,19 +143,7 @@ jobs:
         env:
           RUN_CI_SETUP_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') }}
           RUN_JUNIT_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit') }}
-        run: |
-          mkdir -p reports
-          targets=()
-          if [[ "$RUN_CI_SETUP_TESTS" == true ]]; then
-            targets+=(tests/test_ci_setup_junit.py tests/test_ci_setup_timeout_replays.py)
-          fi
-          if [[ "$RUN_JUNIT_TESTS" == true ]]; then
-            targets+=(tests/test_junit.py tests/test_junit_redact.py tests/test_artifact_digest.py)
-          fi
-          if (( ${#targets[@]} == 0 )); then
-            targets=(tests)
-          fi
-          uv run pytest -q "${targets[@]}" --junitxml=reports/junit.xml
+        run: python -S scripts/ci_checks.py run-tests --junitxml reports/junit.xml
       - name: Preserve JUnit report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -170,13 +154,14 @@ jobs:
           retention-days: 14
 
   failure-identity:
-    needs: [changes, test]
-    if: ${{ !cancelled() && needs.changes.outputs.product_changed == 'true' }}
+    needs: [changes, vendor-locked, test, actionlint]
+    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
     with:
+      producer-failed: ${{ contains(needs.*.result, 'failure') }}
       expected-reports: ${{ github.event_name == 'pull_request' && '["junit-py3.15/junit.xml"]' || '["junit-py3.15/junit.xml","junit-py3.x/junit.xml"]' }}
       artifact-pattern: "junit-py*"
       output-artifact: failure-identity
@@ -184,12 +169,13 @@ jobs:
 
   setup-identity:
     needs: [changes, vendor-locked, test]
-    if: ${{ !cancelled() && needs.changes.outputs.product_changed == 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
     with:
+      producer-failed: ${{ contains(needs.*.result, 'failure') }}
       # A failed vendor gate blocks the entire pytest matrix; do not invent its setup reports.
       expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || github.event_name == 'pull_request' && '["junit-setup-vendor/setup.xml","junit-setup-py3.15/setup.xml"]' || '["junit-setup-vendor/setup.xml","junit-setup-py3.15/setup.xml","junit-setup-py3.x/setup.xml"]' }}
       artifact-pattern: "junit-setup-*"
@@ -199,7 +185,11 @@ jobs:
   actionlint:
     needs: changes
     if: needs.changes.outputs.workflow_changed == 'true'
+    permissions:
+      contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
+    with:
+      enforce-rfp: true
 
   # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main
   follow-main:

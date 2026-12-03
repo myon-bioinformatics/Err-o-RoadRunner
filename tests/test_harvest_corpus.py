@@ -342,9 +342,11 @@ def test_download_failure_in_one_repository_with_other_confirmed_empty(tmp_path,
 
 def test_workflow_publishes_coverage_summary():
     workflow = (ROOT / ".github/workflows/harvest-corpus.yml").read_text()
+    ci_checks = (ROOT / "scripts/ci_checks.py").read_text()
     assert '--summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
-    assert 'cat "$RUNNER_TEMP/harvest-summary.md" >> "$GITHUB_STEP_SUMMARY"' in workflow
-    assert '--body-file "$RUNNER_TEMP/harvest-summary.md"' in workflow
+    assert 'scripts/ci_checks.py publish-coverage --summary "${{ runner.temp }}/harvest-summary.md"' in workflow
+    assert 'scripts/ci_checks.py harvest-pr --summary "${{ runner.temp }}/harvest-summary.md"' in workflow
+    assert "GITHUB_STEP_SUMMARY" in ci_checks
     assert "if: always() && steps.harvest.outcome" in workflow
     assert 'continue-on-error' not in workflow
 
@@ -435,7 +437,7 @@ def _step_script(name: str) -> str:
 def sandbox(tmp_path: Path) -> Path:
     for name in ("triage.py", "errlib/__init__.py", "errlib/junit_redact.py", "errlib/error_input.py",
                  "errlib/project_version.py", "pyproject.toml",
-                 "scripts/harvest_corpus.py", "scripts/harvest_sources.json", "scripts/capture_goldens.py",
+                 "scripts/ci_checks.py", "scripts/harvest_corpus.py", "scripts/harvest_sources.json", "scripts/capture_goldens.py",
                  "tests/support.py", "tests/test_corpus.py", "vendor/cli_args.py"):
         dest = tmp_path / name
         dest.parent.mkdir(parents=True, exist_ok=True)
