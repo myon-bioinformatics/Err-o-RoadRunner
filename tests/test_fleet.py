@@ -142,3 +142,25 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         for path in sorted(root.glob("*.py")):
             if path.name != "conftest.py":
                 fleet.check_imports(root, path.name)
+
+
+class SharedFailureHandoffTests(unittest.TestCase):
+    def test_all_ci_prerequisites_reach_parent_collector(self):
+        with self.subTest(collector="failure-identity"):
+            job = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
+            self.assertIn("needs: [changes, vendor-locked, test, actionlint]", job)
+            self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
+            self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
+            self.assertIn("reusable-junit-identity.yml@main", job)
+            self.assertIn("contents: read", job)
+            self.assertIn("actions: read", job)
+            self.assertNotIn(": write", job)
+        with self.subTest(collector="setup-identity"):
+            job = fleet.workflow_job(ROOT, "setup-identity", "ci.yml")
+            self.assertIn("needs: [changes, vendor-locked, test]", job)
+            self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
+            self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
+            self.assertIn("reusable-junit-identity.yml@main", job)
+            self.assertIn("contents: read", job)
+            self.assertIn("actions: read", job)
+            self.assertNotIn(": write", job)
