@@ -1115,6 +1115,29 @@ def classify_corpus() -> dict:
     return dict(counts)
 
 
+def publish_coverage_summary(summary_path: Path, step_summary_env: str = "GITHUB_STEP_SUMMARY") -> int:
+    """Append coverage summary to GITHUB_STEP_SUMMARY, failing closed when no summary exists."""
+    target = os.environ.get(step_summary_env, "").strip()
+    if summary_path.is_file():
+        body = summary_path.read_text(encoding="utf-8")
+        if target:
+            with open(target, "a", encoding="utf-8") as handle:
+                handle.write(body)
+        return 0
+    if target:
+        with open(target, "a", encoding="utf-8") as handle:
+            handle.write("Collection unavailable; no coverage report was produced.\n")
+    return 1
+
+
+def prepare_goldens() -> int:
+    """Populate manifest job names and regenerate JUnit corpus goldens."""
+    patch_manifest_jobs()
+    capture_script = Path(__file__).resolve().parent / "capture_goldens.py"
+    result = subprocess.run([sys.executable, "-S", str(capture_script), "junit-corpus"], cwd=ROOT)
+    return result.returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="command", required=True)
@@ -1127,6 +1150,9 @@ def main(argv: list[str] | None = None) -> int:
     cmd.add_argument("--corpus-only", action="store_true",
                      help="Only process the harvested JUnit corpus, preserving other fixtures")
     sub.add_parser("jobs", help="set manifest job fields from workflow job names (gh run view)")
+    sub.add_parser("prepare-goldens", help="set manifest job fields and refresh JUnit corpus goldens")
+    pub = sub.add_parser("publish-summary", help="append harvest summary to GITHUB_STEP_SUMMARY or fail closed")
+    pub.add_argument("--summary", type=Path, required=True, help="generated Markdown coverage summary file")
     sub.add_parser("classify", help="classify corpus cases by triage report richness")
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "harvest":
@@ -1135,6 +1161,10 @@ def main(argv: list[str] | None = None) -> int:
         return redact_corpus(args.corpus_only)
     if args.command == "jobs":
         patch_manifest_jobs()
+    elif args.command == "prepare-goldens":
+        return prepare_goldens()
+    elif args.command == "publish-summary":
+        return publish_coverage_summary(args.summary)
     else:
         classify_corpus()
     return 0

@@ -340,13 +340,24 @@ def test_download_failure_in_one_repository_with_other_confirmed_empty(tmp_path,
     assert failures[0].detail == "network error"
 
 
-def test_workflow_publishes_coverage_summary():
+def test_workflow_publishes_coverage_summary(tmp_path, monkeypatch):
     workflow = (ROOT / ".github/workflows/harvest-corpus.yml").read_text()
+    publish_script = (ROOT / "scripts/publish_corpus_pr.sh").read_text()
     assert '--summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
-    assert 'cat "$RUNNER_TEMP/harvest-summary.md" >> "$GITHUB_STEP_SUMMARY"' in workflow
-    assert '--body-file "$RUNNER_TEMP/harvest-summary.md"' in workflow
+    assert 'publish-summary --summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
+    assert 'bash scripts/publish_corpus_pr.sh' in workflow
+    assert '--body-file "$RUNNER_TEMP/harvest-summary.md"' in publish_script
     assert "if: always() && steps.harvest.outcome" in workflow
     assert 'continue-on-error' not in workflow
+    mod = _load_harvest_module()
+    summary = tmp_path / "summary.md"
+    step_summary = tmp_path / "step-summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step_summary))
+    assert mod.publish_coverage_summary(summary) == 1
+    assert "Collection unavailable" in step_summary.read_text(encoding="utf-8")
+    summary.write_text("# ok\n", encoding="utf-8")
+    assert mod.publish_coverage_summary(summary) == 0
+    assert "# ok\n" in step_summary.read_text(encoding="utf-8")
 
 
 def test_duplicate_corpus_still_checks_artifact(monkeypatch):

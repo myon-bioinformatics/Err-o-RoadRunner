@@ -171,3 +171,12 @@ class SharedFailureHandoffTests(unittest.TestCase):
             self.assertIn("contents: read", job)
             self.assertIn("actions: read", job)
             self.assertNotIn(": write", job)
+        lint = fleet.workflow_job(ROOT, "actionlint", "ci.yml")
+        self.assertIn("enforce-rfp: true", lint)
+        runner = load_vendored("err_o_roadrunner_ci_test_runner", "scripts/ci_test_runner.py")
+        self.assertEqual(runner.select_targets("false", "false"), ["tests"])
+        self.assertEqual(runner.select_targets("true", "false"),
+                         ["tests/test_ci_setup_junit.py", "tests/test_ci_setup_timeout_replays.py"])
+        self.assertEqual(runner.select_targets("false", "true"),
+                         ["tests/test_junit.py", "tests/test_junit_redact.py", "tests/test_artifact_digest.py"])
+        self.assertEqual(runner.run_smoke(), 0)
