@@ -334,6 +334,117 @@ def build_graph(nodes, edges, *, schema=None):
     return graph
 
 
+def concept_view(graph):
+    """Project recorded edge statements around explicit shared concept nodes.
+
+    Input uses the normal nodes/edges contract. An edge's optional "topics"
+    contains IDs of existing concept nodes, in the caller's vocabulary. No
+    classification or dependency is inferred from names, text or proximity.
+    Missing topics are displayed in a separate unclassified bucket.
+
+    Each original statement gets its own view node and retains the full
+    original edge (including direction, provenance and state). This avoids
+    joining unrelated sources and targets merely because they share a topic.
+    The result is a view for drawing/filtering, NOT an ontology assertion or
+    a replacement dependency graph for impact walks. "spine" supplies the
+    central node IDs for a renderer; it does not introduce links between them.
+    """
+    original = build_graph(graph["nodes"], graph["edges"])
+    nodes = original["nodes"]
+    known = {node["id"] for node in nodes}
+    used = set(known)
+    statements = original["edges"]
+    edges, spine = [], set()
+    unknown = None
+
+    def allocate(base):
+        # View IDs cannot overwrite a real node, including user IDs that
+        # happen to resemble a generated statement or bucket identifier.
+        candidate = base
+        while candidate in used:
+            candidate += "~"
+        used.add(candidate)
+        return candidate
+
+    for index, statement in enumerate(statements):
+        topics = statement.get("topics", [])
+        if not isinstance(topics, list) or any(
+            not isinstance(topic, str) or topic not in known for topic in topics
+        ) or len(topics) != len(set(topics)):
+            raise ValueError("edge topics must be a list of distinct existing node IDs")
+        relation = statement.get("relation", statement.get("kind"))
+        if not isinstance(relation, str) or not relation.strip():
+            raise ValueError("concept view requires a named relation on each edge")
+        if not topics:
+            if unknown is None:
+                unknown = allocate("view:unclassified")
+                nodes.append({"id": unknown, "name": "未分類", "view_role": "unclassified"})
+            topics = [unknown]
+        identity = allocate(f"view:statement:{index}")
+        nodes.append({"id": identity, "name": relation, "view_role": "statement",
+                      "statement": statement})
+        edges.extend([
+            {"source": statement["source"], "target": identity, "relation": "view:source"},
+            {"source": identity, "target": statement["target"], "relation": "view:target"},
+        ])
+        for topic in topics:
+            spine.add(topic)
+            edges.append({"source": topic, "target": identity, "relation": "view:about"})
+
+    result = build_graph(nodes, edges, schema="onto-concept-view/1")
+    result["spine"] = sorted(spine - {unknown}) + ([unknown] if unknown else [])
+    result["view_only"] = True
+    result["source_schema"] = graph.get("schema")
+    return result
+
+
+def concept_memberships(graph, *, topics=None):
+    """Summarize explicit topic memberships without asserting direct dependencies.
+
+    Reuse concept_view for validation and stable statement IDs. Keep one
+    concept-to-participant edge per pair, with separate source/target roles
+    and references to every statement. The original statements are retained
+    in the returned "statements" list. Selecting topics is a display filter,
+    not an inference, and does not imply a source-to-target cross product.
+    """
+    view = concept_view(graph)
+    if topics is None:
+        selected = set(view["spine"])
+    else:
+        if (not isinstance(topics, (list, tuple)) or
+                any(not isinstance(t, str) for t in topics) or
+                len(set(topics)) != len(topics) or not set(topics) <= set(view["spine"])):
+            raise ValueError("topics must be distinct IDs in the concept spine")
+        selected = set(topics)
+    statements = {n["id"]: n for n in view["nodes"] if n.get("view_role") == "statement"
+                  and "statement" in n}
+    # Use only the generated view edges as membership evidence, not any
+    # source graph node's arbitrary view_role/statement attributes.
+    source_nodes = {n["id"] for n in graph["nodes"]}
+    statements = {k: v for k, v in statements.items() if k not in source_nodes}
+    groups, included = {}, set()
+    for edge in view["edges"]:
+        if edge["relation"] != "view:about" or edge["source"] not in selected:
+            continue
+        topic, statement_id = edge["source"], edge["target"]
+        statement = statements[statement_id]["statement"]
+        included.add(statement_id)
+        for role in ("source", "target"):
+            participant = statement[role]
+            group = groups.setdefault((topic, participant), {"source": [], "target": []})
+            group[role].append(statement_id)
+    ids = selected | {participant for _, participant in groups}
+    nodes = [n for n in view["nodes"] if n["id"] in ids]
+    edges = [{"source": topic, "target": participant, "relation": "view:membership",
+              "roles": roles, "count": len(set(roles["source"]) | set(roles["target"]))}
+             for (topic, participant), roles in sorted(groups.items())]
+    result = build_graph(nodes, edges, schema="onto-concept-memberships/1")
+    result.update(spine=[t for t in view["spine"] if t in selected],
+                  view_only=True, source_schema=view["source_schema"],
+                  statements=[n for n in statements.values() if n["id"] in included])
+    return result
+
+
 def slice_graph(graph, seeds, *, depth=1, direction="both", relations=None):
     """Induced subgraph around seed node IDs, with bounded directed expansion.
 
@@ -473,4 +584,4 @@ def perturb_graph(graph, *, mode="remove-edge", edge_index=0):
     return data
 
 
-__all__ += ["build_graph", "slice_graph", "mask_graph", "rotate_graph", "perturb_graph"]
+__all__ += ["build_graph", "concept_view", "concept_memberships", "slice_graph", "mask_graph", "rotate_graph", "perturb_graph"]
