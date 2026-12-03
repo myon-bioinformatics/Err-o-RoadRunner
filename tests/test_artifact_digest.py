@@ -232,3 +232,41 @@ def test_browser_receipt_cli_codes_and_custom_names(tmp_path):
         path.write_bytes(browser_receipt(**updates))
         result = run()
         assert result.returncode == 2 and "problem capture.json" in result.stdout
+
+
+def test_digest_timing_reports_measured_missing_and_invalid_separately(tmp_path):
+    z = tmp_path / "timings.zip"
+    make_zip(z, **{"a.xml": b'<testsuites time="999"><testsuite time="88"><testcase classname="a.B" name="slow" time="2.5"/><testcase classname="a.B" name="fast" time="0.009"/><testcase name="missing"/><testcase name="invalid" time="NaN"/><testcase name="negative" time="-1"/><testcase name="overflow" time="1e999"/></testsuite></testsuites>',
+                   "b.xml": b'<testsuite><testcase classname="a.B" name="slow" time="1"/></testsuite>'})
+    records = []
+    baseline = digest([str(z)])
+    assert digest([str(z)], timing_records=records) == baseline
+    a, b = records
+    assert (a["cases"], a["timed_cases"], a["missing_duration"], a["invalid_duration"]) == (6, 2, 1, 3)
+    assert a["case_seconds"] == 2.509 and a["under_10ms"] == 1
+    assert a["slow_cases"][0] == {"case": "a.B::slow", "seconds": 2.5}
+    assert a["slow_classes"] == [{"classname": "a.B", "cases": 2, "seconds": 2.509}]
+    assert not a["complete"] and b["complete"] and b["case_seconds"] == 1
+
+
+def test_digest_timing_cli_preserves_failure_exit_and_marks_partial(tmp_path):
+    z = tmp_path / "timings.zip"
+    make_zip(z, **{"bad.xml": b'<testsuite><testcase name="bad" time="3"><failure/></testcase></testsuite>',
+                   "invalid.xml": b"<testsuite>"})
+    report = tmp_path / "timing.json"
+    result = run_cli(TRIAGE, "digest", str(z), "--timing-json", str(report), python_options=("-S",))
+    assert result.returncode == 2
+    payload = json.loads(report.read_text())
+    assert payload["schema"] == "erroroadrunner-junit-timing/1"
+    assert not payload["complete"] and payload["unverifiable_inputs"] == 1
+    assert payload["reports"][0]["case_seconds"] == 3
+    again = run_cli(TRIAGE, "digest", str(z), "--timing-json", str(report), python_options=("-S",))
+    assert again.returncode == 2 and json.loads(report.read_text()) == payload
+
+
+def test_digest_timing_namespaced_and_empty_report(tmp_path):
+    from errlib.triage import junit_timing, parse_junit_document
+    root = parse_junit_document(b'<testsuite xmlns="urn:junit"><testcase name="n" time="0"/></testsuite>')
+    assert junit_timing(root)["complete"] and junit_timing(root)["case_seconds"] == 0
+    empty = junit_timing(parse_junit_document(b"<testsuite/>"))
+    assert not empty["complete"] and empty["case_seconds"] is None
