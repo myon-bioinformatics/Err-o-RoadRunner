@@ -1928,10 +1928,62 @@ def _digest_failure_detail(elem: ET.Element, testcase: ET.Element, width: int) -
     return _digest_collapse(raw, width)
 
 
+def junit_timing(root: ET.Element, *, limit: int = 20) -> dict:
+    """Summarize measured testcase seconds, not wall-clock time.
+
+    Missing/invalid durations are not zeros. Keep reports separate so matrix
+    jobs and retries cannot be mistaken for one serial run. Suite durations
+    are not added to cases (nested suites may count the same time twice).
+    """
+    import math
+
+    if root.tag.split("}")[-1] not in ("testsuite", "testsuites"):
+        raise ValueError("unsupported JUnit root")
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError("timing limit must be between 1 and 100")
+    timed, classes = [], {}
+    total = missing = invalid = fast = 0
+    for case in _bounded_xml_iter(root):
+        if case.tag.split("}")[-1] != "testcase":
+            continue
+        total += 1
+        value = case.get("time")
+        if value is None:
+            missing += 1
+            continue
+        try:
+            seconds = float(value)
+            if not math.isfinite(seconds) or not 0 <= seconds <= 1e12:
+                raise ValueError("invalid duration")
+        except (ValueError, OverflowError):
+            invalid += 1
+            continue
+        # Redact before returning names to a saved report or an agent.
+        classname = redact_text(sanitize_report_text(case.get("classname") or "(unknown)"))
+        label = redact_text(sanitize_report_text(_junit_case_label(case)))
+        timed.append({"case": label[:500], "seconds": seconds})
+        classes.setdefault(classname[:500], []).append(seconds)
+        fast += seconds < 0.01
+    timed.sort(key=lambda row: (-row["seconds"], row["case"]))
+    class_rows = [{"classname": name, "cases": len(values), "seconds": math.fsum(values)}
+                  for name, values in classes.items()]
+    class_rows.sort(key=lambda row: (-row["seconds"], row["classname"]))
+    return {
+        "cases": total, "timed_cases": len(timed), "missing_duration": missing,
+        "invalid_duration": invalid, "under_10ms": fast,
+        "case_seconds": math.fsum(row["seconds"] for row in timed) if timed else None,
+        "complete": total > 0 and len(timed) == total,
+        "slow_cases": timed[:limit], "slow_classes": class_rows[:limit],
+    }
+
+
 def _digest_junit_summary(
-    name: str, data: bytes, width: int, failures: list[str]
+    name: str, data: bytes, width: int, failures: list[str],
+    timing_records: list[dict] | None = None,
 ) -> str:
     root = parse_junit_document(data)
+    if timing_records is not None:
+        timing_records.append({"report": name, **junit_timing(root)})
     totals: collections.Counter[str] = collections.Counter()
     for case in root.iter("testcase"):
         totals["tests"] += 1
@@ -1998,6 +2050,7 @@ def digest(
     keys: Sequence[str] = DIGEST_DEFAULT_KEYS,
     max_bytes: int = DIGEST_DEFAULT_MAX_BYTES,
     list_members: bool = False,
+    timing_records: list[dict] | None = None,
 ) -> tuple[list[str], int, int]:
     """Summarize CI artifact zips/directories without extracting (see ``digest`` subcommand)."""
     lines: list[str] = []
@@ -2021,7 +2074,7 @@ def digest(
             base = os.path.basename(member_name)
             try:
                 if member_name.lower().endswith(".xml"):
-                    lines.append(_digest_junit_summary(label, data, width, failures))
+                    lines.append(_digest_junit_summary(label, data, width, failures, timing_records))
                 elif member_name.lower().endswith(".json") and any(
                     fnmatch.fnmatch(base, pattern) for pattern in json_patterns
                 ):
@@ -2101,6 +2154,8 @@ def build_digest_parser() -> argparse.ArgumentParser:
         dest="list_members",
         help="also name the uncategorized members",
     )
+    parser.add_argument("--timing-json", type=Path, metavar="PATH",
+                        help="save per-JUnit measured case times and slowest classes/cases")
     return parser
 
 
@@ -2113,6 +2168,7 @@ def run_digest(argv: Sequence[str] | None = None) -> int:
         if code in (0, None):
             return EXIT_OK
         return EXIT_USAGE
+    timing_records = [] if args.timing_json is not None else None
     try:
         lines, failing, problems = digest(
             args.sources,
@@ -2122,7 +2178,17 @@ def run_digest(argv: Sequence[str] | None = None) -> int:
             keys=tuple(k for k in args.keys.split(",") if k),
             max_bytes=args.max_bytes,
             list_members=args.list_members,
+            timing_records=timing_records,
         )
+        if timing_records is not None:
+            payload = {"schema": "erroroadrunner-junit-timing/1",
+                       "unit": "seconds", "scope": "reported_testcase_durations_not_wall_clock",
+                       "complete": bool(timing_records) and not problems and all(r["complete"] for r in timing_records),
+                       "unverifiable_inputs": problems, "reports": timing_records}
+            # Refuse to overwrite an existing file (including an input report).
+            with args.timing_json.open("x", encoding="utf-8") as out:
+                json.dump(payload, out, ensure_ascii=False, indent=2, allow_nan=False)
+                out.write("\n")
     except (OSError, zipfile.BadZipFile) as exc:
         print(f"triage digest: {exc}", file=sys.stderr)
         return EXIT_USAGE
