@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="331" time="12.792" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_reports" name="test_real_aggregate_mapping" time="0.005"><failure message="ModuleNotFoundError: No module named 'dragowing.dragowing'; 'dragowing' is not a package">def test_real_aggregate_mapping():
+        path=ROOT/'research/gpt-r001-score-allocation/render_score_report.py'
+        module_spec=importlib.util.spec_from_file_location('score_report',path)
+&gt;       module=importlib.util.module_from_spec(module_spec);module_spec.loader.exec_module(module)
+                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_reports.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;frozen importlib._bootstrap_external&gt;:751: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """R001 の結果を DRAgoWing の研究レポート（dragowing.dragowing.render_report）で 1 枚のページにする（4 種類）。
+    
+        python research/gpt-r001-score-allocation/render_score_report.py &lt;処理&gt; [その処理の引数]
+    
+    処理: game_state, matched_comeback, preclinch_flow, score_report
+    
+    1 つの処理が 1 つのサブコマンド（旧 render_game_state.py, render_matched_comeback.py, render_preclinch_flow.py … の 1 本が 1 つ）。引数と説明は各関数の説明（旧ファイルの冒頭）にある。
+    リポジトリの直下（dragowing/ を含む）を sys.path に足す。
+    ファイル名は旧 render_score_report.py のまま（DRAgoWing の検査 test_real_aggregate_mapping がこのファイルの build_spec を読む）。
+    同じ中身の補助は 1 つにし、処理ごとに中身が違う名前には処理の名前を付けた。旧ファイルの HERE・ROOT・sys.path の行は、この冒頭の 1 か所にまとめた。
+    """
+    
+    import argparse
+    import hashlib
+    import json
+    import sys
+    from pathlib import Path
+    
+    HERE = Path(__file__).resolve().parent
+    ROOT = HERE.parents[1]
+    sys.path[:0] = [str(ROOT)]
+    
+&gt;   from dragowing.dragowing import render_report  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'dragowing.dragowing'; 'dragowing' is not a package
+
+.test-deps/aoi/research/gpt-r001-score-allocation/render_score_report.py:23: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

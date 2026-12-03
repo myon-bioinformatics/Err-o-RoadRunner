@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="77" time="6.930" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_junit_collection" name="test_setup_log_recovery_uses_exact_attempt_and_real_investigator" time="0.267"><failure message="AssertionError: assert [{'job_id': 4...unavailable'}] == [{'job_id': 4...unavailable'}]&#10;  &#10;  At index 0 diff: {'job_id': 456, 'status': 'investigation_unavailable'} != {'job_id': 456, 'status': 'investigated', 'report': 'setup-456.json'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        {&#10;            'job_id': 456,&#10;  -         'status': 'investigated',&#10;  ?                               -&#10;  +         'status': 'investigation_unavailable',&#10;[+8 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_setup_log_recovery_uses_e0')
+
+    def test_setup_log_recovery_uses_exact_attempt_and_real_investigator(tmp_path):
+        if "ERROROADRUNNER_SOURCE" not in os.environ:
+            pytest.skip("Set ERROROADRUNNER_SOURCE to the provider Err checkout")
+        source = Path(os.environ["ERROROADRUNNER_SOURCE"]).resolve()
+        provider = tmp_path / "shared-erroroadrunner"
+        provider.mkdir()
+        for name in ("erroroadrunner.py", "pyproject.toml"):
+            shutil.copyfile(source / name, provider / name)
+        shutil.copytree(source / "errlib", provider / "errlib", ignore=shutil.ignore_patterns("__pycache__"))
+        cli = tmp_path / "shared-cli-args"
+        cli.mkdir()
+        shutil.copyfile(WORKFLOW.parents[2] / "vendor/cli_args.py", cli / "cli_args.py")
+        commands = tmp_path / "bin"
+        commands.mkdir()
+        gh = commands / "gh"
+        # Synthetic transport only. The actual command runner and Err diagnosis run.
+        gh.write_text("#!" + sys.executable + "\n" + r'''
+    import json, sys
+    if sys.argv[1:] == ["api", "repos/owner/repo/actions/runs/123/attempts/2/jobs?per_page=100"]:
+        print(json.dumps({"total_count": 3, "jobs": [
+            {"id": 456, "status": "completed", "conclusion": "timed_out"},
+            {"id": 789, "status": "completed", "conclusion": "failure"},
+            {"id": 999, "status": "completed", "conclusion": "success"},
+        ]}))
+    elif sys.argv[1:] == ["api", "repos/owner/repo/actions/jobs/456/logs"]:
+        print("2000-01-01T00:00:00.0000000Z ##[group]Run Install dependencies")
+        print("2000-01-01T00:00:01.0000000Z ##[endgroup]")
+        print("2000-01-01T00:00:02.0000000Z ##[error]The action 'Install dependencies' has timed out after 15 minutes.")
+    elif sys.argv[1:] == ["api", "repos/owner/repo/actions/jobs/789/logs"]:
+        sys.exit(1)
+    else:
+        sys.exit(9)
+    ''', encoding="utf-8")
+        gh.chmod(0o755)
+        run_collection(tmp_path, {})
+        env = dict(os.environ, PATH=str(commands) + os.pathsep + os.environ["PATH"],
+                   PYTHONPATH=str(cli), SOURCE_REPOSITORY="owner/repo", SOURCE_RUN_ID="123",
+                   SOURCE_RUN_ATTEMPT="2")
+        result = run_command(Command([sys.executable, "-c", workflow_python("Investigate incomplete CI evidence")]),
+                             cwd=tmp_path, env=env)
+        assert result.returncode == 0, result.stderr
+        recovery = json.loads((tmp_path / "investigation/recovery.json").read_text())
+        assert recovery["complete"]
+&gt;       assert recovery["jobs"] == [
+            {"job_id": 456, "status": "investigated", "report": "setup-456.json"},
+            {"job_id": 789, "status": "log_unavailable"},
+        ]
+E       AssertionError: assert [{'job_id': 4...unavailable'}] == [{'job_id': 4...unavailable'}]
+E         
+E         At index 0 diff: {'job_id': 456, 'status': 'investigation_unavailable'} != {'job_id': 456, 'status': 'investigated', 'report': 'setup-456.json'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               {
+E                   'job_id': 456,
+E         -         'status': 'investigated',
+E         ?                               -
+E         +         'status': 'investigation_unavailable',
+E         ?                              ++++++++++++++
+E         -         'report': 'setup-456.json',
+E               },
+E               {
+E                   'job_id': 789,
+E                   'status': 'log_unavailable',
+E               },
+E           ]
+
+tests/test_junit_collection.py:414: AssertionError</failure></testcase></testsuite></testsuites>

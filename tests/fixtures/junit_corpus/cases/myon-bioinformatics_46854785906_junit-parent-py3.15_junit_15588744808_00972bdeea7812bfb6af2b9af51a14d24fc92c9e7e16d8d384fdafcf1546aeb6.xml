@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="55" tests="3318" time="135.200" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tools" name="test_fleet_check_no_vendor_package_imports_holds_for_the_parent_itself" time="0.981"><failure message="AssertionError: assert ['scripts/che...github_links'] == []&#10;  &#10;  Left contains one more item: 'scripts/check_live_pages.py:12: from vendor.cli_args import github_links'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;  - []&#10;  + [&#10;  +     'scripts/check_live_pages.py:12: from vendor.cli_args import github_links',&#10;  + ]">def test_fleet_check_no_vendor_package_imports_holds_for_the_parent_itself():
+&gt;       assert fleet_check.check_no_vendor_package_imports(ROOT) == []
+E       AssertionError: assert ['scripts/che...github_links'] == []
+E         
+E         Left contains one more item: 'scripts/check_live_pages.py:12: from vendor.cli_args import github_links'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'scripts/check_live_pages.py:12: from vendor.cli_args import github_links',
+E         + ]
+
+tests/test_tools.py:700: AssertionError</failure></testcase></testsuite></testsuites>
