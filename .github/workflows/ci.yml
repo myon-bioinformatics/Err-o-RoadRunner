@@ -170,13 +170,14 @@ jobs:
           retention-days: 14
 
   failure-identity:
-    needs: [changes, test]
-    if: ${{ !cancelled() && needs.changes.outputs.product_changed == 'true' }}
+    needs: [changes, vendor-locked, test, actionlint]
+    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
     with:
+      producer-failed: ${{ contains(needs.*.result, 'failure') }}
       expected-reports: ${{ github.event_name == 'pull_request' && '["junit-py3.15/junit.xml"]' || '["junit-py3.15/junit.xml","junit-py3.x/junit.xml"]' }}
       artifact-pattern: "junit-py*"
       output-artifact: failure-identity
@@ -184,12 +185,13 @@ jobs:
 
   setup-identity:
     needs: [changes, vendor-locked, test]
-    if: ${{ !cancelled() && needs.changes.outputs.product_changed == 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
     with:
+      producer-failed: ${{ contains(needs.*.result, 'failure') }}
       # A failed vendor gate blocks the entire pytest matrix; do not invent its setup reports.
       expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || github.event_name == 'pull_request' && '["junit-setup-vendor/setup.xml","junit-setup-py3.15/setup.xml"]' || '["junit-setup-vendor/setup.xml","junit-setup-py3.15/setup.xml","junit-setup-py3.x/setup.xml"]' }}
       artifact-pattern: "junit-setup-*"
