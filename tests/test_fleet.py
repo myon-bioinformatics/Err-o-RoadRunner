@@ -145,10 +145,17 @@ class ScriptsDescribeThemselves(unittest.TestCase):
 
 
 class SharedFailureHandoffTests(unittest.TestCase):
+    def test_parity_has_only_the_automatic_ci_entry(self):
+        self.assertFalse((ROOT / ".github/workflows/python-result-parity.yml").exists())
+        parity = fleet.workflow_job(ROOT, "python-result-parity", "ci.yml")
+        self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
+        self.assertIn('candidate-versions: "3.12"', parity)
+        self.assertIn("compare-python-results@main", parity)
+
     def test_all_ci_prerequisites_reach_parent_collector(self):
         with self.subTest(collector="failure-identity"):
             job = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
-            self.assertIn("needs: [changes, vendor-locked, test, actionlint]", job)
+            self.assertIn("needs: [changes, vendor-locked, test, actionlint, python-result-parity]", job)
             self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
             self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
             self.assertIn("reusable-junit-identity.yml@main", job)
