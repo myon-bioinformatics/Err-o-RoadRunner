@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="330" time="16.007" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_no_sibling_imports" name="test_known_exceptions_are_still_used" time="0.304"><failure message="AssertionError: 使われなくなった例外を KNOWN_EXCEPTIONS から消す: [('tests/test_reports.py', 'import:aoi_paths')]&#10;assert not {('tests/test_reports.py', 'import:aoi_paths')}">def test_known_exceptions_are_still_used():
+        stale = KNOWN_EXCEPTIONS - find_uses()
+&gt;       assert not stale, f"使われなくなった例外を KNOWN_EXCEPTIONS から消す: {sorted(stale)}"
+E       AssertionError: 使われなくなった例外を KNOWN_EXCEPTIONS から消す: [('tests/test_reports.py', 'import:aoi_paths')]
+E       assert not {('tests/test_reports.py', 'import:aoi_paths')}
+
+tests/test_no_sibling_imports.py:92: AssertionError</failure></testcase></testsuite></testsuites>

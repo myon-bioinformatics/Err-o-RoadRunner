@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="63" tests="17913" time="386.038" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_child_checks" name="test_sibling_uses_match_each_child_copy[dragowing]" time="0.410"><failure message="AssertionError: assert {('conftest.p..._paths'), ...} == {('conftest.p...search'), ...}&#10;  &#10;  Extra items in the left set:&#10;  ('tests/test_venn.py', 'import:draglib')&#10;  ('scripts/run_stdlib_paths.py', 'import:draglib')&#10;  ('scripts/benchmark_overlap.py', 'import:draglib')&#10;  ('tests/test_figures.py', 'import:draglib')&#10;  ('tests/test_overlap_stdlib.py', 'import:draglib')&#10;  &#10;  Full diff:&#10;    {&#10;        (&#10;            'conftest.py',&#10;            'import:aoi',&#10;        ),&#10;        (&#10;  +         'scripts/benchmark_overlap.py',&#10;  +         'import:draglib',&#10;  +     ),&#10;  +     (&#10;            'scripts/build_heatmap_page.py',&#10;            'import:pysaiyanweboo',&#10;  +     ),&#10;  +     (&#10;  +         'scripts/run_stdlib_paths.py',&#10;  +         'import:draglib',&#10;        ),&#10;        (&#10;            'tests/test_dragowing.py',&#10;            'path:scripts',&#10;        ),&#10;        (&#10;            'tests/test_figures.py',&#10;            'import:aoi_paths',&#10;  +     ),&#10;  +     (&#10;  +         'tests/test_figures.py',&#10;  +         'import:draglib',&#10;        ),&#10;        (&#10;            'tests/test_figures.py',&#10;            'import:queryulib',&#10;        ),&#10;        (&#10;            'tests/test_figures.py',&#10;            'import:rule_search',&#10;        ),&#10;        (&#10;            'tests/test_fleet.py',&#10;            'path:scripts/benchmark_overlap.py',&#10;        ),&#10;        (&#10;            'tests/test_fleet.py',&#10;            'path:scripts/benchmark_record_selection.py',&#10;        ),&#10;        (&#10;            'tests/test_forms.py',&#10;            'import:aoi_paths',&#10;        ),&#10;        (&#10;            'tests/test_forms.py',&#10;            'import:propositions',&#10;        ),&#10;        (&#10;            'tests/test_forms.py',&#10;            'import:queryulib',&#10;        ),&#10;        (&#10;            'tests/test_heatmap_page.py',&#10;            'path:scripts/build_heatmap_page.py',&#10;        ),&#10;        (&#10;  +         'tests/test_overlap_stdlib.py',&#10;  +         'import:draglib',&#10;  +     ),&#10;  +     (&#10;            'tests/test_reports.py',&#10;            'import:aoi_paths',&#10;        ),&#10;        (&#10;            'tests/test_stdlib_paths.py',&#10;            'path:scripts',&#10;        ),&#10;        (&#10;  +         'tests/test_venn.py',&#10;  +         'import:draglib',&#10;  +     ),&#10;  +     (&#10;            'vendor/fleet_check.py',&#10;            'path:scripts/*',&#10;        ),&#10;    }">child = 'dragowing'
+
+    @pytest.mark.parametrize("child", sorted(SIBLING_CHILDREN))
+    def test_sibling_uses_match_each_child_copy(child):
+        own = _load(ROOT / child / "tests" / "test_no_sibling_imports.py")
+        found = child_checks.sibling_uses(ROOT / child, me=child, skip_dirs=own.SKIP_DIRS,
+                                         exclude=(ROOT / child / "tests" / "test_no_sibling_imports.py").resolve(),
+                                         **SIBLING_CHILDREN[child])
+&gt;       assert found == own.find_uses()
+E       AssertionError: assert {('conftest.p..._paths'), ...} == {('conftest.p...search'), ...}
+E         
+E         Extra items in the left set:
+E         ('tests/test_venn.py', 'import:draglib')
+E         ('scripts/run_stdlib_paths.py', 'import:draglib')
+E         ('scripts/benchmark_overlap.py', 'import:draglib')
+E         ('tests/test_figures.py', 'import:draglib')
+E         ('tests/test_overlap_stdlib.py', 'import:draglib')
+E         
+E         Full diff:
+E           {
+E               (
+E                   'conftest.py',
+E                   'import:aoi',
+E               ),
+E               (
+E         +         'scripts/benchmark_overlap.py',
+E         +         'import:draglib',
+E         +     ),
+E         +     (
+E                   'scripts/build_heatmap_page.py',
+E                   'import:pysaiyanweboo',
+E         +     ),
+E         +     (
+E         +         'scripts/run_stdlib_paths.py',
+E         +         'import:draglib',
+E               ),
+E               (
+E                   'tests/test_dragowing.py',
+E                   'path:scripts',
+E               ),
+E               (
+E                   'tests/test_figures.py',
+E                   'import:aoi_paths',
+E         +     ),
+E         +     (
+E         +         'tests/test_figures.py',
+E         +         'import:draglib',
+E               ),
+E               (
+E                   'tests/test_figures.py',
+E                   'import:queryulib',
+E               ),
+E               (
+E                   'tests/test_figures.py',
+E                   'import:rule_search',
+E               ),
+E               (
+E                   'tests/test_fleet.py',
+E                   'path:scripts/benchmark_overlap.py',
+E               ),
+E               (
+E                   'tests/test_fleet.py',
+E                   'path:scripts/benchmark_record_selection.py',
+E               ),
+E               (
+E                   'tests/test_forms.py',
+E                   'import:aoi_paths',
+E               ),
+E               (
+E                   'tests/test_forms.py',
+E                   'import:propositions',
+E               ),
+E               (
+E                   'tests/test_forms.py',
+E                   'import:queryulib',
+E               ),
+E               (
+E                   'tests/test_heatmap_page.py',
+E                   'path:scripts/build_heatmap_page.py',
+E               ),
+E               (
+E         +         'tests/test_overlap_stdlib.py',
+E         +         'import:draglib',
+E         +     ),
+E         +     (
+E                   'tests/test_reports.py',
+E                   'import:aoi_paths',
+E               ),
+E               (
+E                   'tests/test_stdlib_paths.py',
+E                   'path:scripts',
+E               ),
+E               (
+E         +         'tests/test_venn.py',
+E         +         'import:draglib',
+E         +     ),
+E         +     (
+E                   'vendor/fleet_check.py',
+E                   'path:scripts/*',
+E               ),
+E           }
+
+tests/test_child_checks.py:58: AssertionError</failure></testcase><testcase classname="tests.test_ci_status_label.ScanTests" name="test_completion_allowlist_matches_workflow_inventory" time="0.002"><failure message="AssertionError: Items in the second set but not the first:&#10;'Canonical package integration'">self = &lt;test_ci_status_label.ScanTests testMethod=test_completion_allowlist_matches_workflow_inventory&gt;
+
+    def test_completion_allowlist_matches_workflow_inventory(self):
+        workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
+        text = (workflows / 'ci-status-label.yml').read_text(encoding='utf-8')
+        block = text.split('    workflows:\n', 1)[1].split('    types:', 1)[0]
+        allowed = [ast.literal_eval(line.removeprefix('      - '))
+                   for line in block.splitlines() if line.strip()]
+        names = [re.search(r'^name: (.+)$', path.read_text(encoding='utf-8'), re.M)[1]
+                 for path in workflows.glob('*.yml')]
+        excluded = {'CI failure label (add only)', 'Aoi question inbox'}
+        self.assertEqual(len(names), len(set(names)), 'Workflow names must be unique')
+        self.assertEqual(len(allowed), len(set(allowed)))
+&gt;       self.assertEqual(set(allowed), set(names) - excluded)
+E       AssertionError: Items in the second set but not the first:
+E       'Canonical package integration'
+
+tests/test_ci_status_label.py:149: AssertionError</failure></testcase><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_pull_request_ci_stays_quick" time="0.002"><failure message="AssertionError: canonical-package-integration.yml: 🛑 no concurrency with cancel-in-progress">self = &lt;aoi_test_tests_test_fleet.ScriptsDescribeThemselves testMethod=test_pull_request_ci_stays_quick&gt;
+
+    def test_pull_request_ci_stays_quick(self):
+        # ⏱ push limited to branches, superseded PR runs cancelled, every job timed (fleet_check.check_ci)
+&gt;       fleet.check_ci(fleet.repo_root(__file__))
+
+tests/test_fleet.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;'), workflow = '*.y*ml', allow = ()
+
+    def check_ci(root, workflow="*.y*ml", allow=()) -&gt; list:
+        """⏱ Workflows that run on pull requests stay quick; return the workflow names checked.
+    
+        🔁 ``push`` names its branches or tags (else every push to a PR branch runs a second copy);
+        🛑 a ``concurrency`` with ``cancel-in-progress`` (superseded PR runs stop); ⏲ every job has
+        ``timeout-minutes`` (a job that ``uses:`` a reusable workflow is timed and cancelled there, so a workflow of
+        such jobs only needs the 🔁 rule). ``allow`` holds
+        ``"&lt;file&gt;:&lt;rule&gt;"`` exceptions, rule one of ``push``, ``cancel`` or ``timeout:&lt;job&gt;``.
+        """
+        problems, checked = [], []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            text = path.read_text(encoding="utf-8")
+            top = _blocks(text, 0)
+            on = top.get("on") or top.get("true") or []
+            head = on[0].split(":", 1)[1].strip() if on else ""
+            events = re.findall(r"[a-z_]+", head) if head else [l.strip().split(":")[0] for l in on[1:] if l.startswith("  ") and not l.startswith("   ")]
+            if "pull_request" not in events:
+                continue
+            checked.append(path.name)
+            flag = lambda rule, message: None if f"{path.name}:{rule}" in allow else problems.append(f"{path.name}: {message}")
+            push = _blocks("\n".join(l[2:] for l in on[1:]), 0).get("push") if not head else (["push:"] if "push" in events else None)
+            if push is not None and not any(re.match(r"\s*(branches|tags)\s*:", l) for l in push[1:]):
+                flag("push", "🔁 push runs on every branch (limit it to branches: [main])")
+            jobs = {job: _blocks("\n".join(l[2:] for l in lines[1:]), 0)
+                    for job, lines in _blocks("\n".join(l[2:] for l in top.get("jobs", [])[1:]), 0).items()}
+            own = {job: body for job, body in jobs.items() if "uses" not in body}   # reusable jobs carry their own
+            concurrency = top.get("concurrency", [])
+            if own and not any(re.match(r"\s*cancel-in-progress\s*:\s*(?!false\b)\S", l) for l in concurrency):
+                flag("cancel", "🛑 no concurrency with cancel-in-progress")
+            for job, body in own.items():
+                if "timeout-minutes" not in body:
+                    flag(f"timeout:{job}", f"⏲ job {job} has no timeout-minutes")
+&gt;       assert not problems, "\n".join(problems)
+               ^^^^^^^^^^^^
+E       AssertionError: canonical-package-integration.yml: 🛑 no concurrency with cancel-in-progress
+
+vendor/fleet_check.py:344: AssertionError</failure></testcase><testcase classname="tests.test_pkgmin_surface" name="test_committed_surface_matches_the_tree" time="4.923"><failure message="AssertionError: assert [{'file': 'bl...ne': 49}, ...] == [{'file': 'bl...e': 515}, ...]&#10;  &#10;  At index 1 diff: {'file': 'dragowing/dragowing.py', 'line': 64} != {'file': 'dragowing/draglib/overlap.py', 'line': 17}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'file': 'blueprobe/blueprobe.py',&#10;            'line': 67,&#10;  -     },&#10;  -     {&#10;  -         'file': 'dragowing/draglib/overlap.py',&#10;  -         'line': 17,&#10;        },&#10;        {&#10;            'file': 'dragowing/dragowing.py',&#10;            'line': 64,&#10;        },&#10;        {&#10;            'file': 'dragowing/dragowing.py',&#10;            'line': 58,&#10;        },&#10;        {&#10;            'file': 'dragowing/dragowing.py',&#10;            'line': 233,&#10;        },&#10;        {&#10;            'file': 'nagoyaction/vendor/aoi/scripts/shrink_polars.py',&#10;            'line': 515,&#10;        },&#10;        {&#10;  +         'file': 'queryu/conftest.py',&#10;  +         'line': 49,&#10;  +     },&#10;  +     {&#10;            'file': 'scripts/fetch_module.py',&#10;            'line': 390,&#10;        },&#10;        {&#10;            'file': 'scripts/shrink_polars.py',&#10;            'line': 515,&#10;        },&#10;    ]">def test_committed_surface_matches_the_tree():
+        fresh = survey.scan(ROOT)
+        saved = json.loads(EVIDENCE.read_text(encoding="utf-8"))
+        assert saved["packages"] == fresh["packages"]
+&gt;       assert saved["dynamic_nonliteral"] == fresh["dynamic_nonliteral"]
+E       AssertionError: assert [{'file': 'bl...ne': 49}, ...] == [{'file': 'bl...e': 515}, ...]
+E         
+E         At index 1 diff: {'file': 'dragowing/dragowing.py', 'line': 64} != {'file': 'dragowing/draglib/overlap.py', 'line': 17}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'file': 'blueprobe/blueprobe.py',
+E                   'line': 67,
+E         -     },
+E         -     {
+E         -         'file': 'dragowing/draglib/overlap.py',
+E         -         'line': 17,
+E               },
+E               {
+E                   'file': 'dragowing/dragowing.py',
+E                   'line': 64,
+E               },
+E               {
+E                   'file': 'dragowing/dragowing.py',
+E                   'line': 58,
+E               },
+E               {
+E                   'file': 'dragowing/dragowing.py',
+E                   'line': 233,
+E               },
+E               {
+E                   'file': 'nagoyaction/vendor/aoi/scripts/shrink_polars.py',
+E                   'line': 515,
+E               },
+E               {
+E         +         'file': 'queryu/conftest.py',
+E         +         'line': 49,
+E         +     },
+E         +     {
+E                   'file': 'scripts/fetch_module.py',
+E                   'line': 390,
+E               },
+E               {
+E                   'file': 'scripts/shrink_polars.py',
+E                   'line': 515,
+E               },
+E           ]
+
+tests/test_pkgmin_surface.py:53: AssertionError</failure></testcase></testsuite></testsuites>

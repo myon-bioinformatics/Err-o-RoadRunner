@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="35" tests="680" time="89.770" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_model_only_provider_routes_composition_to_the_music_view" time="0.001"><failure message="assert not True&#10; +  where True = &lt;function attach_music_view at 0x&lt;addr&gt;&gt;({'tools/slide-studio/index.html': (b'&lt;script type=&quot;application/json&quot; id=&quot;workbench-shell&quot;&gt;{&quot;fixture&quot;:&quot;package&quot;}&lt;/scrip...slide-studio/model.js&quot;&gt;&lt;/script&gt;&lt;script type=&quot;module&quot; src=&quot;/tools/browser-tools/audition.mjs&quot;&gt;&lt;/script&gt;&lt;/body&gt;', None)})">def test_model_only_provider_routes_composition_to_the_music_view():
+        from scripts.publish_composition import attach_music_view
+    
+        tools, music = "tools/browser-tools/index.html", "tools/#listen"
+        panel = b'&lt;details class="ui-panel listen-preview"&gt;&lt;/details&gt;'
+        panels = {
+            "tools/slide-studio/index.html": (
+                b'&lt;script type="application/json" id="workbench-shell"&gt;{"fixture":"package"}&lt;/script&gt;', 'Ironmate'),
+            tools: (b'&lt;a href="#composition"&gt;Music&lt;/a&gt;'
+                    b'&lt;section id="composition" data-ironmate-composition&gt;&lt;/section&gt;', 'Ironmate'),
+            music: (b'&lt;body&gt;' + panel + b'&lt;/body&gt;', None),
+        }
+        assert attach_music_view(panels)
+        assert b'target="_top" href="/tools/#composition"' in panels[tools][0]
+        assert b'id="composition"' not in panels[tools][0]
+        lab = panels[music][0]
+        assert lab.index(b'id="song-melody"') &lt; lab.index(panel)
+        assert lab.index(b'workbench-shell') &lt; lab.index(b'/slide-studio/model.js')
+        assert lab.index(b'/slide-studio/model.js') &lt; lab.index(b'/browser-tools/audition.mjs')
+        assert b'data-ui-draft="ironmate-song-lyrics"' in lab
+&gt;       assert not attach_music_view(panels)
+E       assert not True
+E        +  where True = &lt;function attach_music_view at 0x&lt;addr&gt;&gt;({'tools/slide-studio/index.html': (b'&lt;script type="application/json" id="workbench-shell"&gt;{"fixture":"package"}&lt;/scrip...slide-studio/model.js"&gt;&lt;/script&gt;&lt;script type="module" src="/tools/browser-tools/audition.mjs"&gt;&lt;/script&gt;&lt;/body&gt;', None)})
+
+tests/test_tooling.py:603: AssertionError</failure></testcase></testsuite></testsuites>

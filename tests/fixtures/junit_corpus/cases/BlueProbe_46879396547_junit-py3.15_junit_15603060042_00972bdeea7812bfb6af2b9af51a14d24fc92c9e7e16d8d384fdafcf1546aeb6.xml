@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="1" tests="497" time="4.341" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_blueprobe.UrlStandaloneTest" name="test_cache_with_queryu_component" time="0.169"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/tmp7un09j_7/blueprobe.py&quot;, line 2204, in &lt;module&gt;&#10;    raise SystemExit(main())&#10;                     ~~~~^^&#10;  File &quot;/tmp/tmp7un09j_7/blueprobe.py&quot;, line 2142, in main&#10;    return _observe_url(args.url, args.cache, args.out)&#10;  File &quot;/tmp/tmp7un09j_7/blueprobe.py&quot;, line 982, in _observe_url&#10;    from queryu import Cache&#10;  File &quot;/tmp/tmp7un09j_7/queryu.py&quot;, line 53, in &lt;module&gt;&#10;    from queryulib.cache_core import Cache as _Cache, CacheIntegrityError&#10;ModuleNotFoundError: No module named 'queryulib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?">self = &lt;test_blueprobe.UrlStandaloneTest testMethod=test_cache_with_queryu_component&gt;
+
+    def test_cache_with_queryu_component(self):
+        queryu = os.environ.get("QUERYU_ROOT")
+        if not queryu:
+            self.skipTest("set QUERYU_ROOT to a QueRyu checkout")
+        with tempfile.TemporaryDirectory() as tmp, local_http_server() as server:
+            root = Path(tmp)
+            shutil.copy2(ROOT / "blueprobe.py", root / "blueprobe.py")
+            shutil.copy2(_queryu_source(queryu), root / "queryu.py")
+            cache, url = root / "cache", f"http://127.0.0.1:{server.server_port}/"
+            result = _cli_args.run_cli(root / "blueprobe.py", url, "--cache", str(cache),
+                                       python_options=("-S",), timeout=10, env={k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")})
+&gt;           self.assertEqual(result.returncode, 0, result.stderr)
+E           AssertionError: 1 != 0 : Traceback (most recent call last):
+E             File "/tmp/tmp7un09j_7/blueprobe.py", line 2204, in &lt;module&gt;
+E               raise SystemExit(main())
+E                                ~~~~^^
+E             File "/tmp/tmp7un09j_7/blueprobe.py", line 2142, in main
+E               return _observe_url(args.url, args.cache, args.out)
+E             File "/tmp/tmp7un09j_7/blueprobe.py", line 982, in _observe_url
+E               from queryu import Cache
+E             File "/tmp/tmp7un09j_7/queryu.py", line 53, in &lt;module&gt;
+E               from queryulib.cache_core import Cache as _Cache, CacheIntegrityError
+E           ModuleNotFoundError: No module named 'queryulib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+
+tests/test_blueprobe.py:259: AssertionError</failure></testcase><testcase classname="tests.test_blueprobe.UrlStandaloneTest" name="test_generated_cache_can_be_reused_offline_by_queryu" time="0.140"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/tmpzfi8p1yv/blueprobe.py&quot;, line 2204, in &lt;module&gt;&#10;    raise SystemExit(main())&#10;                     ~~~~^^&#10;  File &quot;/tmp/tmpzfi8p1yv/blueprobe.py&quot;, line 2142, in main&#10;    return _observe_url(args.url, args.cache, args.out)&#10;  File &quot;/tmp/tmpzfi8p1yv/blueprobe.py&quot;, line 982, in _observe_url&#10;    from queryu import Cache&#10;  File &quot;/tmp/tmpzfi8p1yv/queryu.py&quot;, line 53, in &lt;module&gt;&#10;    from queryulib.cache_core import Cache as _Cache, CacheIntegrityError&#10;ModuleNotFoundError: No module named 'queryulib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?">self = &lt;test_blueprobe.UrlStandaloneTest testMethod=test_generated_cache_can_be_reused_offline_by_queryu&gt;
+
+    def test_generated_cache_can_be_reused_offline_by_queryu(self):
+        queryu = os.environ.get("QUERYU_ROOT")
+        if not queryu:
+            self.skipTest("set QUERYU_ROOT to a QueRyu checkout")
+        spec = importlib.util.spec_from_file_location("verified_queryu", _queryu_source(queryu))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(Path(module.__file__).resolve(), _queryu_source(queryu).resolve())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copy2(ROOT / "blueprobe.py", root / "blueprobe.py")
+            shutil.copy2(_queryu_source(queryu), root / "queryu.py")
+            cache = root / "cache"
+            with local_http_server() as server:
+                url = f"http://127.0.0.1:{server.server_port}/"
+                result = _cli_args.run_cli(root / 'blueprobe.py', url, '--cache', str(cache),
+                                           python_options=('-S',), timeout=10, env={k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")})
+&gt;               self.assertEqual(result.returncode, 0, result.stderr)
+E               AssertionError: 1 != 0 : Traceback (most recent call last):
+E                 File "/tmp/tmpzfi8p1yv/blueprobe.py", line 2204, in &lt;module&gt;
+E                   raise SystemExit(main())
+E                                    ~~~~^^
+E                 File "/tmp/tmpzfi8p1yv/blueprobe.py", line 2142, in main
+E                   return _observe_url(args.url, args.cache, args.out)
+E                 File "/tmp/tmpzfi8p1yv/blueprobe.py", line 982, in _observe_url
+E                   from queryu import Cache
+E                 File "/tmp/tmpzfi8p1yv/queryu.py", line 53, in &lt;module&gt;
+E                   from queryulib.cache_core import Cache as _Cache, CacheIntegrityError
+E               ModuleNotFoundError: No module named 'queryulib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+
+tests/test_blueprobe.py:282: AssertionError</failure></testcase></testsuite></testsuites>

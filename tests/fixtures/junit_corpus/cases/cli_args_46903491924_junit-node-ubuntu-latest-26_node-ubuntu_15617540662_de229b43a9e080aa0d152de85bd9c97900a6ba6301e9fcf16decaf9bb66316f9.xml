@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="23" time="1.497" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_node_bridge" name="test_run_node_real_cjs_and_mjs" time="0.006"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:192: in test_run_node_real_cjs_and_mjs
+    result = run_node(target, *values, node=shutil_which_node(), timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_exit_code_and_timeout" time="0.007"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:202: in test_run_node_exit_code_and_timeout
+    failed = run_node(cjs, node=node, env=build_env(["EXIT_CODE=7"], inherit=True), timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_dry_run_matches_run_command" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:242: in test_run_node_dry_run_matches_run_command
+    result = run_node(cjs, "one", dry_run=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_dry_run_skips_probe_without_node" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:258: in test_run_node_dry_run_skips_probe_without_node
+    result = run_node(cjs, "tail", dry_run=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase></testsuite></testsuites>

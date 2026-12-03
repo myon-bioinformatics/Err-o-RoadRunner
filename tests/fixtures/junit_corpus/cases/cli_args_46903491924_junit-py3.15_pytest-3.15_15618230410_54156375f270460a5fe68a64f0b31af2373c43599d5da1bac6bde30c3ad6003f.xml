@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="88" skipped="4" tests="357" time="9.113" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_cli_args" name="test_actual_argv_roundtrip_without_shell" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:300: in test_actual_argv_roundtrip_without_shell
+    result = run_command(Command((sys.executable, "-S", "-c",
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_failure_stderr_cwd_env" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:309: in test_failure_stderr_cwd_env
+    result = run_command(Command((sys.executable, "-S", "-c",
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_timeout_partial_output" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:318: in test_timeout_partial_output
+    result = run_command(Command((sys.executable, "-S", "-c",
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_run_command_rejects_non_bool_dry_run_without_executing" time="0.001"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'dry_run must be bool'&#10;  Actual message: &quot;_run_command_with_bytes() got an unexpected keyword argument 'capture'&quot;">tests/test_cli_args.py:331: in test_run_command_rejects_non_bool_dry_run_without_executing
+    with pytest.raises(TypeError, match="dry_run must be bool"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'dry_run must be bool'
+E     Actual message: "_run_command_with_bytes() got an unexpected keyword argument 'capture'"</failure></testcase><testcase classname="tests.test_cli_args" name="test_dry_run_missing_command" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:338: in test_dry_run_missing_command
+    result = run_command(command, dry_run=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_direct_invalid_timeout[0]" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:348: in test_direct_invalid_timeout
+    run_command(Command((sys.executable,)), timeout=timeout, dry_run=True)
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_direct_invalid_timeout[-1]" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:348: in test_direct_invalid_timeout
+    run_command(Command((sys.executable,)), timeout=timeout, dry_run=True)
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_direct_invalid_timeout[nan]" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:348: in test_direct_invalid_timeout
+    run_command(Command((sys.executable,)), timeout=timeout, dry_run=True)
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_direct_invalid_timeout[inf]" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:348: in test_direct_invalid_timeout
+    run_command(Command((sys.executable,)), timeout=timeout, dry_run=True)
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_invalid_utf8" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:352: in test_invalid_utf8
+    result = run_command(Command((sys.executable, "-S", "-c", "import os; os.write(1,b'\\xff')")))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_example_boundary_and_exit_codes" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:408: in test_example_boundary_and_exit_codes
+    result = run_command(runner.positional("--format", "json", "--", sys.executable,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_stdin_text_and_binary_records_roundtrip" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:439: in test_stdin_text_and_binary_records_roundtrip
+    encoded = run_command(command, stdin=text)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_stdin_rejects_ambiguous_inputs_even_on_dry_run" time="0.000"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'stdin must be'&#10;  Actual message: &quot;_run_command_with_bytes() got an unexpected keyword argument 'capture'&quot;">tests/test_cli_args.py:453: in test_stdin_rejects_ambiguous_inputs_even_on_dry_run
+    with pytest.raises(TypeError, match="stdin must be"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'stdin must be'
+E     Actual message: "_run_command_with_bytes() got an unexpected keyword argument 'capture'"</failure></testcase><testcase classname="tests.test_cli_args" name="test_stdin_preserves_nonzero_exit_stderr_and_empty_payload" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:467: in test_stdin_preserves_nonzero_exit_stderr_and_empty_payload
+    result = run_command(command, stdin=b"")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_stdin_timeout_keeps_partial_diagnostics" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:484: in test_stdin_timeout_keeps_partial_diagnostics
+    result = run_command(command, stdin=b"hello\0world", timeout=1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_bounded_command_exact_limit_and_combined_overflow" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:532: in test_bounded_command_exact_limit_and_combined_overflow
+    exact = run_command(command, max_output_bytes=10, timeout=5)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_bounded_zero_limit_and_stdin_utf8" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:548: in test_bounded_zero_limit_and_stdin_utf8
+    assert run_command(command, stdin=b"", max_output_bytes=0).returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_bounded_child_terminates_excessive_output" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:562: in test_bounded_child_terminates_excessive_output
+    result = run_command(command, max_output_bytes=1024, timeout=8)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_bounded_timeout_retains_partial_stdout_and_stderr" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:572: in test_bounded_timeout_retains_partial_stdout_and_stderr
+    result = run_command(command, max_output_bytes=100, timeout=1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_example_no_overwrite_and_bounded_output_exit_codes" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:582: in test_example_no_overwrite_and_bounded_output_exit_codes
+    refused = run_command(runner.positional(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_bounded_small_flushed_overflow_without_waiting_for_eof" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:625: in test_bounded_small_flushed_overflow_without_waiting_for_eof
+    result = run_command(command, max_output_bytes=cap, timeout=5)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_bounded_small_flushed_stderr_overflow" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:637: in test_bounded_small_flushed_stderr_overflow
+    result = run_command(command, max_output_bytes=50, timeout=5)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_example_stdin_and_env_options" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:690: in test_example_stdin_and_env_options
+    stdin_res = run_command(runner.positional(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_github_links_are_assembled_from_owner_name_and_remotes" time="0.004"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:768: in test_github_links_are_assembled_from_owner_name_and_remotes
+    assert remote_repository(tmp_path) is None and remote_repository(tmp_path / "nowhere") is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:1043: in remote_repository
+    result = run_command(Command(("git",)).option("-C", os.fspath(root)).positional("remote", "get-url", remote), timeout=10)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_command_inherits_output_and_preserves_exit_status" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:803: in test_command_inherits_output_and_preserves_exit_status
+    result = run_command(command, cwd=tmp_path, env={**os.environ, "CLI_ARGS_FIXTURE": "child-error"},
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_command_inherits_stdin_and_both_streams" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:824: in test_command_inherits_stdin_and_both_streams
+    result = run_cli("-c", code, python_options=("-S",), cwd=ROOT,
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_inherited_streams_validate_and_dry_run" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:836: in test_inherited_streams_validate_and_dry_run
+    result = run_command(command, capture=False, dry_run=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args" name="test_inherited_stream_timeout_is_not_success" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args.py:848: in test_inherited_stream_timeout_is_not_success
+    result = run_command(command, capture=False, timeout=0.1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_command_asdict_is_json_serializable" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_main.py:33: in test_run_command_asdict_is_json_serializable
+    result = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_json_roundtrip_and_child_exit_code_on_stdout" time="0.052"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:82: in test_run_json_roundtrip_and_child_exit_code_on_stdout
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_wrapper_zero_even_when_child_fails" time="0.049"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:96: in test_run_wrapper_zero_even_when_child_fails
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_env_not_altered_by_bridge_defaults" time="0.051"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:117: in test_run_env_not_altered_by_bridge_defaults
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_japanese_argv_and_output" time="0.048"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:134: in test_run_japanese_argv_and_output
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_non_utf8_output_has_reversible_b64" time="0.053"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:149: in test_run_non_utf8_output_has_reversible_b64
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_dry_run" time="0.055"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:162: in test_run_dry_run
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_timeout" time="0.051"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:180: in test_run_timeout
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_max_output_boundary_under_and_over" time="0.051"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:367: in test_run_max_output_boundary_under_and_over
+    assert proc_under.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_max_output_exactly_at_limit_binary" time="0.048"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:404: in test_run_max_output_exactly_at_limit_binary
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_binary_control_bytes_under_response_cap" time="0.055"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:423: in test_run_binary_control_bytes_under_response_cap
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_response_max_bytes_rejects_oversized_json" time="0.054"><failure message="assert 'response exceeds response_max_bytes' in &quot;name 'capture' is not defined\n&quot;&#10; +  where &quot;name 'capture' is not defined\n&quot; = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).stderr">tests/test_cli_args_main.py:440: in test_run_response_max_bytes_rejects_oversized_json
+    assert "response exceeds response_max_bytes" in proc.stderr
+E   assert 'response exceeds response_max_bytes' in "name 'capture' is not defined\n"
+E    +  where "name 'capture' is not defined\n" = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").stderr</failure></testcase><testcase classname="tests.test_cli_args_main" name="test_run_long_argv_with_small_max_output_and_response_cap" time="0.050"><failure message="assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr=&quot;name 'capture' is not defined\n&quot;).returncode">tests/test_cli_args_main.py:462: in test_run_long_argv_with_small_max_output_and_response_cap
+    assert proc.returncode == 0
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/cli_args.py', 'run'], returncode=1, stdout='', stderr="name 'capture' is not defined\n").returncode</failure></testcase><testcase classname="tests.test_cli_args_output_helpers" name="test_pytest_summary_on_a_real_run" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_output_helpers.py:99: in test_pytest_summary_on_a_real_run
+    result = cli_args.run_command(cli_args.pytest_command(["test_x.py"], quiet=True, summary=True,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_success_parses_stdout_json" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:43: in test_success_parses_stdout_json
+    result = run_cli(script, "analyze", "--format", "json")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_argv_tokens_pass_through_unchanged" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:53: in test_argv_tokens_pass_through_unchanged
+    result = run_cli(script, "two words", "--case", "a:b", "-x")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_nonzero_exit_is_a_result_with_error_json" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:59: in test_nonzero_exit_is_a_result_with_error_json
+    result = run_cli(script)
+             ^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_json_on_non_json_stdout_names_the_stream_and_exit" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:66: in test_json_on_non_json_stdout_names_the_stream_and_exit
+    result = run_cli(script)
+             ^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_error_on_non_json_stderr_names_the_stream_and_exit" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:73: in test_error_on_non_json_stderr_names_the_stream_and_exit
+    result = run_cli(script)
+             ^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_stdin_is_passed_through" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:80: in test_stdin_is_passed_through
+    result = run_cli(script, stdin="hello\n")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_python_override_and_launch_failure" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:86: in test_python_override_and_launch_failure
+    assert run_cli(script, python=sys.executable).returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_result_still_renders_as_a_command_result" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:93: in test_result_still_renders_as_a_command_result
+    result = run_cli(script)
+             ^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_run_cli_python_options_reach_the_interpreter" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:101: in test_run_cli_python_options_reach_the_interpreter
+    default = run_cli(script)
+              ^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_encoding_decodes_stdout_and_stderr" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:132: in test_encoding_decodes_stdout_and_stderr
+    result = run_cli(script, encoding="cp932")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_default_encoding_replaces_bytes_the_codec_cannot_read" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:140: in test_default_encoding_replaces_bytes_the_codec_cannot_read
+    result = run_cli(script)
+             ^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_encoding_applies_to_stdin_text" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:147: in test_encoding_applies_to_stdin_text
+    result = run_cli(script, stdin="東京", encoding="cp932")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_unknown_encoding_fails_before_launch" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:154: in test_unknown_encoding_fails_before_launch
+    run_cli(script, encoding="no-such-codec")
+cli_args.py:674: in run_cli
+    result = run_command(command, cwd=cwd, timeout=timeout, env=env, stdin=stdin,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_cli_args_run_cli" name="test_run_command_accepts_encoding" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_cli_args_run_cli.py:161: in test_run_command_accepts_encoding
+    result = cli_args.run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_pytest_real_two_files_and_failure" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:18: in test_pytest_real_two_files_and_failure
+    result = run_command(pytest_command([str(first), str(second)], quiet=True,
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_pytest_real_keyword_and_explicit_separator" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:41: in test_pytest_real_keyword_and_explicit_separator
+    result = run_command(command, cwd=tmp_path, timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_git_real_repository" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:48: in test_git_real_repository
+    assert run_command(git.positional("init", "--quiet")).returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_git_machine_readable_porcelain_refs_and_batch_shapes" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:62: in test_git_machine_readable_porcelain_refs_and_batch_shapes
+    assert run_command(git.positional("init", "--quiet")).returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_ls_real_separator_space_unicode_and_leading_hyphen" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:132: in test_ls_real_separator_space_unicode_and_leading_hyphen
+    result = run_command(command, cwd=tmp_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_curl_real_local_http_and_failure" time="0.058"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:151: in test_curl_real_local_http_and_failure
+    result = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_curl_real_fail_with_body_fail_early_and_write_out" time="0.051"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:176: in test_curl_real_fail_with_body_fail_early_and_write_out
+    result = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_gh_mock_transport_records_argv" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:189: in test_gh_mock_transport_records_argv
+    result = run_command(Command((sys.executable, "-S", str(stub)))
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_node_and_npm_real_argv_transport_and_playwright_shape" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:209: in test_node_and_npm_real_argv_transport_and_playwright_shape
+    result = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_gh_real_binary_and_api_shape" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:241: in test_gh_real_binary_and_api_shape
+    version = run_command(Command((gh, "--version")), timeout=10)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_git_quiet_diff_and_error_unmatch_exit_contracts" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:342: in test_git_quiet_diff_and_error_unmatch_exit_contracts
+    assert run_command(git.positional("init", "--quiet")).returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_pytest_collect_only_and_maxfail_are_cli_contracts" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:393: in test_pytest_collect_only_and_maxfail_are_cli_contracts
+    collected = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_git_untracked_inventory_and_optional_lock_boundary" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:415: in test_git_untracked_inventory_and_optional_lock_boundary
+    assert run_command(git.positional("init", "--quiet")).returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_pytest_override_ini_clears_inherited_addopts" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:449: in test_pytest_override_ini_clears_inherited_addopts
+    stopped = run_command(common.positional("test_two.py"), cwd=tmp_path, timeout=30)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_host_commands" name="test_curl_disables_default_config_and_bypasses_inherited_proxy" time="0.051"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_host_commands.py:476: in test_curl_disables_default_config_and_bypasses_inherited_proxy
+    control = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_real_cjs_and_mjs" time="0.006"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:192: in test_run_node_real_cjs_and_mjs
+    result = run_node(target, *values, node=shutil_which_node(), timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_exit_code_and_timeout" time="0.007"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:202: in test_run_node_exit_code_and_timeout
+    failed = run_node(cjs, node=node, env=build_env(["EXIT_CODE=7"], inherit=True), timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_dry_run_matches_run_command" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:242: in test_run_node_dry_run_matches_run_command
+    result = run_node(cjs, "one", dry_run=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_node_bridge" name="test_run_node_dry_run_skips_probe_without_node" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_node_bridge.py:258: in test_run_node_dry_run_skips_probe_without_node
+    result = run_node(cjs, "tail", dry_run=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:829: in run_node
+    return run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_option_suggestions" name="test_real_one_liner_still_transports_argv" time="0.059"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/examples/run_cli.py&quot;, line 88, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/examples/run_cli.py&quot;, line 63, in main&#10;      result = run_command(command, cwd=args.cwd, timeout=args.timeout,&#10;                           dry_run=args.dry_run, max_output_bytes=args.max_output_bytes,&#10;                           stdin=stdin_data, env=env_map)&#10;    File &quot;&lt;runner-work&gt;/cli_args.py&quot;, line 574, in run_command&#10;      result, _, _ = _run_command_with_bytes(&#10;                     ~~~~~~~~~~~~~~~~~~~~~~~^&#10;          command, cwd=cwd, timeout=timeout, dry_run=dry_run, env=env,&#10;          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;          stdin=stdin, max_output_bytes=max_output_bytes, encoding=encoding, capture=capture,&#10;          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;      )&#10;      ^&#10;  TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', 'examples/run_cli.py', '--format'...^^^^^^^^^^^^^^^^\n    )\n    ^\nTypeError: _run_command_with_bytes() got an unexpected keyword argument \'capture\'\n').returncode">tests/test_option_suggestions.py:92: in test_real_one_liner_still_transports_argv
+    assert run.returncode == 0, run.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "&lt;runner-work&gt;/examples/run_cli.py", line 88, in &lt;module&gt;
+E         raise SystemExit(main())
+E                          ~~~~^^
+E       File "&lt;runner-work&gt;/examples/run_cli.py", line 63, in main
+E         result = run_command(command, cwd=args.cwd, timeout=args.timeout,
+E                              dry_run=args.dry_run, max_output_bytes=args.max_output_bytes,
+E                              stdin=stdin_data, env=env_map)
+E       File "&lt;runner-work&gt;/cli_args.py", line 574, in run_command
+E         result, _, _ = _run_command_with_bytes(
+E                        ~~~~~~~~~~~~~~~~~~~~~~~^
+E             command, cwd=cwd, timeout=timeout, dry_run=dry_run, env=env,
+E             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             stdin=stdin, max_output_bytes=max_output_bytes, encoding=encoding, capture=capture,
+E             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         )
+E         ^
+E     TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', 'examples/run_cli.py', '--format'...^^^^^^^^^^^^^^^^\n    )\n    ^\nTypeError: _run_command_with_bytes() got an unexpected keyword argument \'capture\'\n').returncode</failure></testcase><testcase classname="tests.test_option_suggestions" name="test_child_argv_is_not_suggested_rewritten_or_parsed_under_python_S" time="0.053"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/examples/run_cli.py&quot;, line 88, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/examples/run_cli.py&quot;, line 63, in main&#10;      result = run_command(command, cwd=args.cwd, timeout=args.timeout,&#10;                           dry_run=args.dry_run, max_output_bytes=args.max_output_bytes,&#10;                           stdin=stdin_data, env=env_map)&#10;    File &quot;&lt;runner-work&gt;/cli_args.py&quot;, line 574, in run_command&#10;      result, _, _ = _run_command_with_bytes(&#10;                     ~~~~~~~~~~~~~~~~~~~~~~~^&#10;          command, cwd=cwd, timeout=timeout, dry_run=dry_run, env=env,&#10;          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;          stdin=stdin, max_output_bytes=max_output_bytes, encoding=encoding, capture=capture,&#10;          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;      )&#10;      ^&#10;  TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', 'examples/run_cli.py', '--format=...^^^^^^^^^^^^^^^^\n    )\n    ^\nTypeError: _run_command_with_bytes() got an unexpected keyword argument \'capture\'\n').returncode">tests/test_option_suggestions.py:229: in test_child_argv_is_not_suggested_rewritten_or_parsed_under_python_S
+    assert run.returncode == 0, run.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "&lt;runner-work&gt;/examples/run_cli.py", line 88, in &lt;module&gt;
+E         raise SystemExit(main())
+E                          ~~~~^^
+E       File "&lt;runner-work&gt;/examples/run_cli.py", line 63, in main
+E         result = run_command(command, cwd=args.cwd, timeout=args.timeout,
+E                              dry_run=args.dry_run, max_output_bytes=args.max_output_bytes,
+E                              stdin=stdin_data, env=env_map)
+E       File "&lt;runner-work&gt;/cli_args.py", line 574, in run_command
+E         result, _, _ = _run_command_with_bytes(
+E                        ~~~~~~~~~~~~~~~~~~~~~~~^
+E             command, cwd=cwd, timeout=timeout, dry_run=dry_run, env=env,
+E             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             stdin=stdin, max_output_bytes=max_output_bytes, encoding=encoding, capture=capture,
+E             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         )
+E         ^
+E     TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', 'examples/run_cli.py', '--format=...^^^^^^^^^^^^^^^^\n    )\n    ^\nTypeError: _run_command_with_bytes() got an unexpected keyword argument \'capture\'\n').returncode</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_json_tool_real" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:18: in test_json_tool_real
+    result = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_zipfile_real_create_and_list" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:35: in test_zipfile_real_create_and_list
+    created = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_tarfile_real_create_and_list" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:60: in test_tarfile_real_create_and_list
+    created = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_platform_and_compileall_real" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:128: in test_platform_and_compileall_real
+    platform = run_command(Command((sys.executable, "-m", "platform")), timeout=30)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_tempfile_stdlib_api_real" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:149: in test_tempfile_stdlib_api_real
+    result = run_command(Command((sys.executable, "-c", code)), timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_ordered_steps_stop_on_first_failure" time="0.001"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:299: in test_ordered_steps_stop_on_first_failure
+    result = run_command(command)
+             ^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_exit_codes_are_structured_signals" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:314: in test_exit_codes_are_structured_signals
+    result = run_command(_py("import sys; sys.exit(int(sys.argv[1]))", str(code)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_explicit_environment_handoff_does_not_mutate_parent" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:324: in test_explicit_environment_handoff_does_not_mutate_parent
+    result = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_stdout_value_can_drive_next_command" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:340: in test_stdout_value_can_drive_next_command
+    first = run_command(_py("import json; print(json.dumps({'count': 3}))"))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_temporary_file_handoff_is_explicit_and_cleaned" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:355: in test_temporary_file_handoff_is_explicit_and_cleaned
+    produced = run_command(
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase><testcase classname="tests.test_stdlib_surfaces" name="test_conditional_fallback_without_shell" time="0.000"><failure message="TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'">tests/test_stdlib_surfaces.py:378: in test_conditional_fallback_without_shell
+    primary = run_command(_py("import sys; sys.exit(1)"))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cli_args.py:574: in run_command
+    result, _, _ = _run_command_with_bytes(
+E   TypeError: _run_command_with_bytes() got an unexpected keyword argument 'capture'</failure></testcase></testsuite></testsuites>
