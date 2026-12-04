@@ -37,6 +37,7 @@ MANIFEST = CORPUS / "manifest.json"
 sys.path.insert(0, str(ROOT))
 
 from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text, redact_xml_document
+from errlib.triage import report_richness
 
 SOURCES = ROOT / "scripts" / "harvest_sources.json"
 RESULTS_CORPUS = FIXTURES / "results_corpus"
@@ -1073,29 +1074,6 @@ def patch_manifest_jobs() -> None:
 
 # ──── classify ────
 
-KEY_FOUND = (
-    "junit pytest exception type",
-    "junit dart error (first)",
-    "junit collection error (first)",
-    "junit system-err (first line)",
-    "junit testcase classname (first)",
-    "junit playwright error",
-    "junit collection import mismatch",
-)
-
-
-def classify(lines: list[str]) -> str:
-    found = [ln for ln in lines if ln.startswith("FOUND:")]
-    if not any("junit failures" in ln or "junit errors" in ln for ln in found):
-        return "unknown"
-    rich = sum(1 for key in KEY_FOUND if any(key in ln for ln in found))
-    if rich >= 2:
-        return "well_handled"
-    if rich == 1:
-        return "partial"
-    return "unknown"
-
-
 def classify_corpus() -> dict:
     """``classify``: write ``classification.json`` and return counts per bucket."""
     from tests.support import triage_cli
@@ -1106,7 +1084,7 @@ def classify_corpus() -> dict:
     for entry in entries:
         xml = CORPUS / entry["xml"]
         lines = triage_cli("--junit", xml, check=False).splitlines()
-        bucket = classify(lines)
+        bucket = report_richness(lines)["classification"]
         counts[bucket] += 1
         rows.append({**entry, "classification": bucket})
     out = CORPUS / "classification.json"
