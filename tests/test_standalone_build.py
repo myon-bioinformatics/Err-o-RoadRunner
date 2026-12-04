@@ -3,22 +3,13 @@
 - standalone_build: ErroRR.py agrees with the checkout, is deterministic and isolated from host modules.
 - uv_tool_build: The shared packager must preserve the maintained standalone bundle.
 """
-import importlib.util
 import sys, tomllib
 from pathlib import Path
 
 import pytest
 
 
-def load_vendored(name, relpath):
-    """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / relpath)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
-
+from tests.support import load_vendored
 
 fleet = load_vendored("err_o_roadrunner_fleet_check", "vendor/fleet_check.py")
 _cli_args = load_vendored("err_o_roadrunner_cli_args", "vendor/cli_args.py")
