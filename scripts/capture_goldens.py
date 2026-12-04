@@ -136,14 +136,12 @@ def capture_failure_suite() -> None:
     # Actions logs (synthetic, gh-style)
     for name in ("python_fail", "workflow_error"):
         src = ROOT / "tests" / "fixtures" / "actions_logs" / f"{name}.log"
-        dst = INPUTS / f"actions_{name}.log"
-        write(dst, src.read_text(encoding="utf-8"))
-        write(GOLDEN / f"actions_{name}.out", triage_out(actions_log=dst))
+        write(GOLDEN / f"actions_{name}.out", triage_out(actions_log=src))
         add(
             {
                 "id": f"actions_{name}",
                 "category": "actions",
-                "actions_log": str(dst.relative_to(ROOT)),
+                "actions_log": str(src.relative_to(ROOT)),
                 "golden": str((GOLDEN / f"actions_{name}.out").relative_to(ROOT)),
             }
         )
