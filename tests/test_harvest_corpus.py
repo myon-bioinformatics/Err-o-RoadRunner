@@ -192,8 +192,9 @@ def test_all_public_repos_and_result_artifact_names_are_covered() -> None:
     assert len(mod.REPOS) == len(set(mod.REPOS)) >= 18
     assert "mcp-toolcall-lab" in mod.REPOS and "xprobe" in mod.REPOS
     for name in ("junit-py3.12", "python-failure-identity", "test-report-ubuntu-latest-py3.12", "locked-junit-py3.10", "galleria-junit", "playwright-report"):
-        assert mod.is_junit_artifact(name), name
-    assert not mod.is_junit_artifact("coverage-html")
+        assert mod.is_result_artifact(name), name
+    assert not mod.is_result_artifact("coverage-html")
+    assert not hasattr(mod, "is_junit_artifact")
 
 
 @pytest.mark.gap

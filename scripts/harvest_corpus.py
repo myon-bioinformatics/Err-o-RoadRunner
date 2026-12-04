@@ -195,13 +195,10 @@ def _list_failed_runs_raw(repo: str, failures: list[HarvestFailure], limit: int)
         return []
 
 
-def is_junit_artifact(name: str) -> bool:
+def is_result_artifact(name: str) -> bool:
     """True for any artifact that may carry test results (any format)."""
     lower = name.lower()
     return any(marker in lower for marker in ARTIFACT_MARKERS)
-
-
-is_result_artifact = is_junit_artifact
 
 
 def list_artifacts(repo: str, run_id: int, failures: list[HarvestFailure]) -> list[dict]:
@@ -672,7 +669,7 @@ def harvest(
                 if count >= entries_limit_per_repo:
                     break
                 name, artifact_id = art["name"], art["id"]
-                if not is_junit_artifact(name):
+                if not is_result_artifact(name):
                     continue
                 identity = is_identity_artifact(name)
                 evidence_seen |= identity
