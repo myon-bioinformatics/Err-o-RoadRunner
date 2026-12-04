@@ -8,7 +8,7 @@
 
 ``from-checkout`` reads the adoption snapshot, harvest source list, and JUnit corpus
 goldens already in this repository. It does not call GitHub. Mermaid and HTML use
-the pinned ONTO modules in ``errlib``. Classification matches ``scripts/harvest_corpus.py`` ``classify``.
+the pinned ONTO modules in ``errlib``. Classification uses ``errlib.triage.report_richness``.
 Python 3.9+ standard library only.
 """
 
@@ -27,20 +27,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from errlib import knowledgegraph, ontology
+from errlib.triage import report_richness
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
 EVENT_SCHEMA = "errorr-triage-event/v1"
 ADOPTION_SCHEMA = "errorr-adoption/v1"
-
-# Same richness keys as scripts/harvest_corpus.py classify().
-KEY_FOUND = (
-    "junit pytest exception type",
-    "junit dart error (first)",
-    "junit collection error (first)",
-    "junit system-err (first line)",
-    "junit testcase classname (first)",
-    "junit playwright error",
-    "junit collection import mismatch",
-)
 
 FEATURES = (
     ("triage", "triage"),
@@ -59,19 +49,6 @@ VOCABULARY = {
 }
 
 _REPO = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/")
-
-
-def classify_lines(lines):
-    """Return well_handled, partial, or unknown. Same rule as harvest_corpus.classify."""
-    found = [line for line in lines if line.startswith("FOUND:")]
-    if not any("junit failures" in line or "junit errors" in line for line in found):
-        return "unknown"
-    rich = sum(1 for key in KEY_FOUND if any(key in line for line in found))
-    if rich >= 2:
-        return "well_handled"
-    if rich == 1:
-        return "partial"
-    return "unknown"
 
 
 def _found_tail(line, label):
@@ -105,8 +82,7 @@ def event_from_golden(entry, text):
             error_count = _count(line, "junit errors")
     if exception_type is not None and len(exception_type) > 80:
         exception_type = exception_type[:79] + "…"
-    found = [line for line in lines if line.startswith("FOUND:")]
-    found_keys = [key for key in KEY_FOUND if any(key in line for line in found)]
+    richness = report_richness(lines)
     repository = entry["repo"]
     run_id = int(entry["run_id"])
     return {
@@ -117,11 +93,11 @@ def event_from_golden(entry, text):
         "artifact": entry.get("artifact") or "",
         "case_id": entry["id"],
         "observed_at": entry.get("date") or "",
-        "classification": classify_lines(lines),
+        "classification": richness["classification"],
         "exception_type": exception_type,
         "failure_count": failure_count,
         "error_count": error_count,
-        "found_keys": found_keys,
+        "found_keys": richness["found_keys"],
     }
 
 
