@@ -195,9 +195,6 @@ def find_corpus_leaks(text: str) -> list[str]:
     return hits
 
 
-# Backwards-compatible alias for corpus tooling.
-CORPUS_LEAK_PATTERNS = FIXTURE_LEAK_PATTERNS
-
 
 def secret_patterns_excluding_credential(label: str) -> list[
     tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]]
