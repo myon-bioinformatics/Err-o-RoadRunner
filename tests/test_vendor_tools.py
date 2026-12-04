@@ -2,6 +2,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 
 from tests.support import load_vendored
 
@@ -32,3 +34,24 @@ def test_cli_args_compiles_and_imports_standalone() -> None:
         cwd=ROOT,
     )
     assert imported.returncode == 0, imported.stderr
+
+
+def test_vendor_loader_delegates_and_cleans_failed_imports(tmp_path, monkeypatch):
+    name = "err_o_roadrunner_loader_regression"
+    monkeypatch.delitem(sys.modules, name, raising=False)
+    first = tmp_path / "first.py"
+    second = tmp_path / "second.py"
+    first.write_text("VALUE = 7\n", encoding="utf-8")
+    second.write_text("raise RuntimeError('broken')\n", encoding="utf-8")
+    try:
+        module = load_vendored(name, first)
+        assert module is _cli_args.load_vendored(name, first)
+        assert module.VALUE == 7
+        with pytest.raises(ImportError, match="another source"):
+            load_vendored(name, second)
+        sys.modules.pop(name)
+        with pytest.raises(RuntimeError, match="broken"):
+            load_vendored(name, second)
+        assert name not in sys.modules
+    finally:
+        sys.modules.pop(name, None)
