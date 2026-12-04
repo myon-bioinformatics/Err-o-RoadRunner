@@ -144,6 +144,75 @@ def test_timeout_exit_code_124_in_child_mode_and_json(tmp_path: Path) -> None:
 
 
 @pytest.mark.sentinel
+def test_process_group_permission_failure_preserves_timeout(monkeypatch):
+    import errno
+    import signal
+    import subprocess
+    from errlib import sentinel as sentinel_mod
+
+    if not sentinel_mod._USE_PROCESS_GROUP:
+        pytest.skip("POSIX process groups only")
+    proc = mock.Mock(pid=4242, returncode=None)
+    proc.stdout = mock.Mock(read=mock.Mock(return_value=b""))
+    proc.stderr = mock.Mock(read=mock.Mock(return_value=b""))
+    proc.poll.return_value = None
+    proc.wait.side_effect = [subprocess.TimeoutExpired("child", 0.1),
+                             subprocess.TimeoutExpired("child", 2),
+                             subprocess.TimeoutExpired("child", 2)]
+    monkeypatch.setattr(sentinel_mod.subprocess, "Popen", lambda *a, **kw: proc)
+    monkeypatch.setattr(sentinel_mod.os, "killpg",
+                        mock.Mock(side_effect=PermissionError(errno.EPERM, "denied")))
+    proc.send_signal.side_effect = PermissionError(errno.EPERM, "denied")
+    state, outcome = run_wrapped_command(["controlled"], cwd=None, timeout=0.1, env=None)
+    assert outcome.timed_out and outcome.effective_exit_code == TIMEOUT_EXIT
+    assert outcome.exit_code is None and outcome.termination_signal is None
+    assert proc.wait.call_args_list == [mock.call(timeout=0.1), mock.call(timeout=2.0), mock.call(timeout=2.0)]
+    assert proc.send_signal.call_args_list == [mock.call(signal.SIGTERM), mock.call(signal.SIGKILL)]
+    assert [(row["operation"], row["error"]) for row in outcome.process_errors] == [
+        ("killpg", "PermissionError"), ("send_signal", "PermissionError"),
+        ("killpg", "PermissionError"), ("send_signal", "PermissionError"), ("wait", "TimeoutExpired")]
+    assert outcome.process_errors[0]["errno"] == errno.EPERM
+    report = build_escalation_report(state, outcome, project_root=None, junit_paths=[],
+                                     actions_log_path=None, hooks=[], hook_timeout=5)
+    assert report["outcome"]["exit_code"] == TIMEOUT_EXIT
+    assert report["outcome"]["process_errors"] == outcome.process_errors
+    assert "process_control_failure" in report["escalation_reasons"]
+
+
+@pytest.mark.sentinel
+def test_process_control_does_not_signal_finished_child(monkeypatch):
+    from errlib import sentinel as sentinel_mod
+
+    proc = mock.Mock(pid=4242, returncode=0)
+    group = mock.Mock()
+    monkeypatch.setattr(sentinel_mod.os, "killpg", group, raising=False)
+    errors = []
+    assert not sentinel_mod._send_owned_signal(proc, proc.pid, 15, errors=errors, phase="forward")
+    group.assert_not_called()
+    proc.send_signal.assert_not_called()
+    assert not errors
+
+
+@pytest.mark.sentinel
+def test_group_denial_records_direct_child_fallback(monkeypatch):
+    import errno
+    import signal
+    from errlib import sentinel as sentinel_mod
+
+    if not sentinel_mod._USE_PROCESS_GROUP:
+        pytest.skip("POSIX process groups only")
+    proc = mock.Mock(pid=4242, returncode=None)
+    proc.poll.return_value = None
+    monkeypatch.setattr(sentinel_mod.os, "killpg",
+                        mock.Mock(side_effect=PermissionError(errno.EPERM, "denied")))
+    errors = []
+    assert sentinel_mod._send_owned_signal(proc, proc.pid, signal.SIGTERM, errors=errors, phase="forward")
+    proc.send_signal.assert_called_once_with(signal.SIGTERM)
+    assert errors == [{"phase": "forward", "operation": "killpg",
+                       "error": "PermissionError", "errno": errno.EPERM}]
+
+
+@pytest.mark.sentinel
 def test_wrapped_command_starts_new_session_on_posix() -> None:
     from errlib import sentinel as sentinel_mod
 
