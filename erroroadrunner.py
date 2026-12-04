@@ -1821,14 +1821,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
-                    "Legacy triage arguments and the sentinel command are also accepted."),
+                    "Direct triage arguments are also accepted."),
         )
         parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
         try:
             parser.parse_args(argv)
         except SystemExit as exc:
             return 0 if exc.code in (0, None) else EXIT_USAGE
-    if argv and argv[0] in ("run", "sentinel"):
+    if argv and argv[0] == "run":
         return run_command(argv[1:])
     if argv and argv[0] == "squad":
         return run_squad(argv[1:])

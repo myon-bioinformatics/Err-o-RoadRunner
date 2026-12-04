@@ -2,7 +2,7 @@
 
 Stable schema id: **`sentinel-report/v1`**
 
-The `erroroadrunner run` controller uses `errlib/sentinel.py` to keep a low-cost ring buffer while a command runs, then coordinates triage and squads when investigation is needed. The `sentinel` command alias produces the same report.
+The `erroroadrunner run` controller uses `errlib/sentinel.py` to keep a low-cost ring buffer while a command runs, then coordinates triage and squads when investigation is needed.
 
 **Stop / go (inverted logic):** wrapped exit `0` with no timeout, signal, or JUnit failure is a **stop** signal — triage and this JSON are **not** produced. Any other outcome is **go** — the read-only `errlib/triage.py` pipeline runs and an optional JSON document is written.
 

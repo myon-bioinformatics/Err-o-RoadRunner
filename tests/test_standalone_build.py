@@ -44,8 +44,7 @@ def test_standalone_and_package_agree_on_traceback(tmp_path):
         assert expected in single.stdout and expected in package.stdout
 
 
-@pytest.mark.parametrize('command', ['run', 'sentinel'])
-def test_standalone_supports_digest_and_wrapped_command(tmp_path, command):
+def test_standalone_supports_digest_and_wrapped_command(tmp_path):
     target = tmp_path / 'ErroRR.py'
     build(target)
     xml = tmp_path / 'result.xml'
@@ -53,7 +52,7 @@ def test_standalone_supports_digest_and_wrapped_command(tmp_path, command):
     digest = execute(target, 'digest', str(xml), cwd=tmp_path)
     assert digest.returncode == 1
     assert 'case' in digest.stdout
-    result = execute(target, command, '--print-triage', '--', sys.executable, '-c', 'raise ValueError("demo")', cwd=tmp_path)
+    result = execute(target, 'run', '--print-triage', '--', sys.executable, '-c', 'raise ValueError("demo")', cwd=tmp_path)
     assert result.returncode == 1, result.stderr
     assert 'python exception type: ValueError' in result.stdout
 

@@ -118,8 +118,7 @@ installed `erroroadrunner` command. The console command maps to
 | `erroroadrunner guide TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |
 
 Arguments without a subcommand still enter triage, so existing pasted-error
-and `--stderr` calls keep working. `sentinel` is an alias for `run`.
-There is one implementation of the failure path.
+and `--stderr` calls keep working. `run` is the sole command-monitoring entry.
 
 The package includes all supporting modules. For a standalone single-file
 entry, build `ErroRR.py` as described below. Shared workflows can obtain the

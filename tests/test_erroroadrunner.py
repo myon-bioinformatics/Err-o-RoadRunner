@@ -44,10 +44,9 @@ def test_run_preserves_child_arguments_and_output(tmp_path: Path) -> None:
     "entry",
     [
         ("-m", "erroroadrunner", "run"),
-        ("-m", "erroroadrunner", "sentinel"),
-        (str(ROOT / "erroroadrunner.py"), "sentinel"),
+        (str(ROOT / "erroroadrunner.py"), "run"),
     ],
-    ids=["run-subcommand", "sentinel-alias", "script-sentinel"],
+    ids=["module-run", "script-run"],
 )
 def test_monitor_entries_use_the_failure_controller(entry: tuple[str, ...], tmp_path: Path) -> None:
     report = tmp_path / "failure.json"
@@ -63,6 +62,14 @@ def test_monitor_entries_use_the_failure_controller(entry: tuple[str, ...], tmp_
     assert doc["mode"] == "escalated"
     assert doc["outcome"]["exit_code"] == 7
     assert "non_zero_exit" in doc["escalation_reasons"]
+
+
+def test_retired_monitor_alias_cannot_launch_a_child(tmp_path: Path) -> None:
+    report = tmp_path / "retired.json"
+    result = _cli("sentinel", "--report-json", str(report), "--",
+                  sys.executable, "-c", "raise SystemExit(7)")
+    assert result.returncode == 2, result.stderr
+    assert not report.exists()
 
 
 def test_squad_analyzes_saved_failures_without_a_child_command(tmp_path: Path) -> None:
