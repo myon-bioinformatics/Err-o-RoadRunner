@@ -8,12 +8,11 @@ stable shape those observations need before ONTO can draw them.
 The files under `docs/usage/` are a snapshot. Refresh them from a checkout:
 
 ```bash
-PYTHONPATH=/path/to/ONTO python3 -S scripts/usage_graph.py from-checkout
+python3 -S scripts/usage_graph.py from-checkout
 ```
 
-Without `knowledgegraph` on `PYTHONPATH`, pass `--skip-view`. ONTO is not pinned
-here. Its `ontology.violations` and `knowledgegraph.graph_mermaid` already accept
-the graph this script builds, so ONTO itself does not need a change.
+The pinned ONTO modules in `errlib/` supply both vocabulary validation and Mermaid
+rendering. No external checkout is needed. Pass `--skip-view` only to omit the view.
 
 ## `errorr-triage-event/v1` (JSONL)
 
@@ -94,7 +93,7 @@ JSON uses ONTO's `nodes` and `edges` shape, with an independent
 consumer to tell whether a required link is absent despite both endpoints
 being available, or whether an endpoint is missing or explicitly unavailable.
 A missing file or checksum mismatch is not counted as linked evidence.
-`--format markdown` requires ONTO on `PYTHONPATH`, a case ID, and
+`--format markdown` requires a case ID and
 `--revision` with the full Git commit SHA of the inspected corpus. For an
 unmodified checked-in corpus, use `git rev-parse HEAD`. GitHub file links
 use that commit and the displayed digests identify the inspected content.
