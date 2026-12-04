@@ -46,6 +46,7 @@ class RunOutcome:
     junit_failure: bool = False
     exception_type: str | None = None
     exception_message: str | None = None
+    process_errors: list[dict[str, Any]] = field(default_factory=list)
 
 
 class RingBuffer:
@@ -119,26 +120,58 @@ def _stream_reader(
         done.set()
 
 
-def _terminate_process_group(
-    pgid: int,
-    proc: subprocess.Popen[bytes],
-    *,
-    grace: float,
-) -> str:
-    """Send TERM to the group, then KILL after grace. Returns last signal name."""
-    try:
-        os.killpg(pgid, signal.SIGTERM)
-    except ProcessLookupError:
-        return "SIGTERM"
-    try:
-        proc.wait(timeout=grace)
-        return "SIGTERM"
-    except subprocess.TimeoutExpired:
+def _process_error(errors, phase, operation, error):
+    """Keep control failures separate from the wrapped command's exit."""
+    if len(errors) < 32:  # repeated external signals must not grow evidence without bound
+        errors.append({"phase": phase, "operation": operation,
+                       "error": type(error).__name__, "errno": getattr(error, "errno", None)})
+
+
+def _send_owned_signal(proc, pgid, signum, *, errors, phase):
+    """Request a signal only for the child/group created by this wrapper.
+
+    A group failure may be followed by a direct-child request, never a claim
+    that all descendants stopped. No probing or signalling arbitrary PIDs.
+    """
+    if proc.returncode is not None:
+        return False
+    if pgid is not None:
         try:
-            os.killpg(pgid, signal.SIGKILL)
+            os.killpg(pgid, signum)
+            return True
         except ProcessLookupError:
             pass
-        return "SIGKILL"
+        except OSError as error:
+            _process_error(errors, phase, "killpg", error)
+    if proc.poll() is not None:
+        return False
+    try:
+        proc.send_signal(signum)
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError as error:
+        _process_error(errors, phase, "send_signal", error)
+        return False
+
+
+def _terminate_process_group(pgid, proc, *, grace, errors):
+    """Request TERM then KILL, with bounded waits even when signalling fails."""
+    last = "SIGTERM" if _send_owned_signal(
+        proc, pgid, signal.SIGTERM, errors=errors, phase="timeout") else None
+    try:
+        proc.wait(timeout=grace)
+        return last
+    except subprocess.TimeoutExpired:
+        if _send_owned_signal(proc, pgid, signal.SIGKILL, errors=errors, phase="timeout"):
+            last = "SIGKILL"
+        try:
+            proc.wait(timeout=grace)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            _process_error(errors, "timeout", "wait", error)
+    except OSError as error:
+        _process_error(errors, "timeout", "wait", error)
+    return last
 
 
 def run_wrapped_command(
@@ -192,18 +225,10 @@ def run_wrapped_command(
 
     pgid = proc.pid if _USE_PROCESS_GROUP else None
     forwarded_handlers: dict[int, Any] = {}
+    process_errors = []
 
     def _forward_signal(signum: int, _frame: Any) -> None:
-        if pgid is not None:
-            try:
-                os.killpg(pgid, signum)
-            except ProcessLookupError:
-                pass
-        else:
-            try:
-                proc.send_signal(signum)
-            except ProcessLookupError:
-                pass
+        _send_owned_signal(proc, pgid, signum, errors=process_errors, phase="forward")
 
     if _USE_PROCESS_GROUP and pgid is not None:
         for sig in (signal.SIGINT, signal.SIGTERM):
@@ -243,13 +268,20 @@ def run_wrapped_command(
         timed_out = True
         if pgid is not None:
             termination_signal = _terminate_process_group(
-                pgid, proc, grace=TERM_GRACE_SECONDS
+                pgid, proc, grace=TERM_GRACE_SECONDS, errors=process_errors
             )
-            proc.wait()
         else:
-            termination_signal = "SIGKILL"
-            proc.kill()
-            proc.wait()
+            try:
+                proc.kill()
+                termination_signal = "SIGKILL"
+            except ProcessLookupError:
+                pass
+            except OSError as error:
+                _process_error(process_errors, "timeout", "kill", error)
+            try:
+                proc.wait(timeout=TERM_GRACE_SECONDS)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                _process_error(process_errors, "timeout", "wait", error)
     finally:
         for sig, handler in forwarded_handlers.items():
             signal.signal(sig, handler)
@@ -269,11 +301,13 @@ def run_wrapped_command(
             effective_exit_code=TIMEOUT_EXIT,
             timed_out=True,
             termination_signal=termination_signal,
+            process_errors=process_errors,
         )
     if code is not None and code < 0:
         sig = signal.Signals(-code).name
-        return state, RunOutcome(exit_code=code, effective_exit_code=code, signal_name=sig)
-    return state, RunOutcome(exit_code=code, effective_exit_code=code)
+        return state, RunOutcome(exit_code=code, effective_exit_code=code, signal_name=sig,
+                                 process_errors=process_errors)
+    return state, RunOutcome(exit_code=code, effective_exit_code=code, process_errors=process_errors)
 
 
 def is_stop_signal(
@@ -284,7 +318,7 @@ def is_stop_signal(
     go_on_stderr_traceback: bool,
 ) -> bool:
     """Early-stop path: wrapped exit 0 and no go triggers (no triage, no report)."""
-    if outcome.exception_type:
+    if outcome.exception_type or outcome.process_errors:
         return False
     if outcome.timed_out or outcome.signal_name:
         return False
