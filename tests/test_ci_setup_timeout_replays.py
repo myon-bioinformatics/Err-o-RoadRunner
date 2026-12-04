@@ -60,7 +60,7 @@ def test_fake_setup_failure_survives_junit_harvest_and_digest(tmp_path, observed
     outcome = "failure" if process.returncode else "success"
     raw_setup = tmp_path / "setup.xml"
     emitted = run_cli(
-        ROOT / "scripts/ci_setup_junit.py", observed["id"], str(raw_setup),
+        ROOT / "vendor/ci_setup_junit.py", observed["id"], str(raw_setup),
         python_options=("-S",),
         env={**os.environ, "SETUP_OUTCOMES": f"checkout=success\n{step}={outcome}\nproduct tests=skipped\n"},
     )

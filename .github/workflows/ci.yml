@@ -81,7 +81,7 @@ jobs:
             Setup uv and Python=${{ steps.setup_uv.outcome }}
             Fetch pinned shared vendor tool=${{ steps.vendor_tool.outcome }}
             Verify and recreate locked vendor snapshot=${{ steps.verify_vendor.outcome }}
-        run: python3 -S scripts/ci_setup_junit.py vendor-locked reports/setup.xml
+        run: python3 -S vendor/ci_setup_junit.py vendor-locked reports/setup.xml
       - name: Preserve setup JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -140,7 +140,7 @@ jobs:
             Install test dependencies=${{ steps.test_deps.outcome }}
             Compile=${{ steps.compile.outcome }}
             Import smoke=${{ steps.import_smoke.outcome }}
-        run: python3 -S scripts/ci_setup_junit.py pytest-py${{ matrix.python-version }} reports/setup.xml
+        run: python3 -S vendor/ci_setup_junit.py pytest-py${{ matrix.python-version }} reports/setup.xml
       - name: Preserve setup JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

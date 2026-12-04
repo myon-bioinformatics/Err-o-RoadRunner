@@ -12,7 +12,7 @@ from tests.support import load_vendored
 run_cli = load_vendored("err_o_roadrunner_cli_args", "vendor/cli_args.py").run_cli
 
 ROOT = Path(__file__).resolve().parents[1]
-WRITER = ROOT / "scripts" / "ci_setup_junit.py"
+WRITER = ROOT / "vendor" / "ci_setup_junit.py"
 
 
 def emit(path, outcomes):
