@@ -43,6 +43,24 @@ def test_junit_corpus_golden(entry: dict) -> None:
     assert re.search(r"FOUND: junit failures|FOUND: junit errors", actual)
 
 
+def _source_evidence(row: dict) -> tuple:
+    # Legacy rows identify the artifact by name. A payload hash alone
+    # cannot prove that the original run and archive member were recovered.
+    return tuple(row[field] for field in ("repo", "run_id", "artifact", "source_file", "sha256"))
+
+
+@pytest.mark.parametrize("field,value", [
+    ("repo", "example/other"), ("run_id", 2), ("artifact", "other"),
+    ("source_file", "other/junit.xml"), ("sha256", "different"),
+])
+def test_unavailable_evidence_requires_matching_source_and_payload(field, value) -> None:
+    original = {"repo": "example/repo", "run_id": 1, "artifact": "tests",
+                "source_file": "controlled-failure/junit.xml", "sha256": "same"}
+    candidate = {**original, field: value}
+    assert _source_evidence(original) not in {_source_evidence(candidate)}
+    assert _source_evidence(original) in {_source_evidence(candidate), _source_evidence(original.copy())}
+
+
 def test_junit_evidence_identity_and_unavailable_records() -> None:
     ids = [entry["id"] for entry in JUNIT_ENTRIES]
     assert len(ids) == len(set(ids))
@@ -54,7 +72,7 @@ def test_junit_evidence_identity_and_unavailable_records() -> None:
     by_id = {entry["id"]: entry for entry in JUNIT_ENTRIES}
     assert ledger["reason"] == "legacy-id-collision-no-matching-xml"
     assert ledger["records"]
-    available_hashes = {entry.get("sha256") for entry in JUNIT_ENTRIES}
+    available_sources = {_source_evidence(entry) for entry in JUNIT_ENTRIES if entry.get("sha256")}
     seen = set()
     for record in ledger["records"]:
         original = record["original_manifest_row"]
@@ -64,7 +82,7 @@ def test_junit_evidence_identity_and_unavailable_records() -> None:
         assert live["artifact"] == original["artifact"]
         assert live["source_file"] != original["source_file"]
         assert live["sha256"] == record["surviving_sha256"]
-        assert original["sha256"] not in available_hashes
+        assert _source_evidence(original) not in available_sources
         identity = (original["id"], original["sha256"])
         assert identity not in seen
         seen.add(identity)
