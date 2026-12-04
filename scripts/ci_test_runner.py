@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -21,14 +20,9 @@ SMOKE_MODULES = (
 )
 
 
-def _load_cli_args():
-    name = "err_o_roadrunner_ci_cli_args"
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, ROOT / "vendor/cli_args.py")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(ROOT))
+from scripts.cli_support import load_cli_args
 
 
 def select_targets(run_ci_setup: str, run_junit: str) -> list[str]:
@@ -63,13 +57,13 @@ def main(argv: list[str] | None = None) -> int:
     targets = select_targets(args.run_ci_setup, args.run_junit)
     junit_path = ROOT / args.junitxml
     junit_path.parent.mkdir(parents=True, exist_ok=True)
-    cli_args = _load_cli_args()
+    cli_args = load_cli_args()
     result = cli_args.run_command(
         cli_args.Command(["uv", "run", "pytest", "-q", *targets, f"--junitxml={args.junitxml}"]),
         cwd=ROOT,
         capture=False,
     )
-    return 0 if result.returncode is None else result.returncode
+    return 1 if result.returncode is None else result.returncode
 
 
 if __name__ == "__main__":

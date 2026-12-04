@@ -7,7 +7,6 @@ stdlib-only ``vendor/cli_args.py`` at import time.
 
 from __future__ import annotations
 
-import importlib.util
 import json, os, re, sys, tempfile
 from copy import deepcopy; from pathlib import Path; from typing import Any, Mapping, Sequence
 
@@ -15,28 +14,10 @@ from copy import deepcopy; from pathlib import Path; from typing import Any, Map
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _bootstrap_cli_args():
-    """Bootstrap only the trusted loader provider itself."""
-    key = "err_o_roadrunner_cli_args"
-    source = (ROOT / "vendor/cli_args.py").resolve(strict=True)
-    if key not in sys.modules:
-        spec = importlib.util.spec_from_file_location(key, source)
-        if spec is None or spec.loader is None:
-            raise ImportError("canonical cli_args loader unavailable")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[key] = module
-        try:
-            spec.loader.exec_module(module)
-        except BaseException:
-            sys.modules.pop(key, None)
-            raise
-    provider = sys.modules[key]
-    if Path(provider.__file__).resolve() != source:
-        raise ImportError("cli_args already loaded from a different source")
-    return provider
+from scripts.cli_support import load_cli_args
 
 
-_cli_args = _bootstrap_cli_args()
+_cli_args = load_cli_args()
 
 
 def load_vendored(name, relpath):

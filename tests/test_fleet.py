@@ -173,3 +173,25 @@ class SharedFailureHandoffTests(unittest.TestCase):
         self.assertEqual(runner.select_targets("false", "true"),
                          ["tests/test_junit.py", "tests/test_junit_redact.py", "tests/test_artifact_digest.py"])
         self.assertEqual(runner.run_smoke(), 0)
+
+    def test_ci_runner_shares_provider_and_rejects_unknown_status(self):
+        from unittest.mock import patch
+        from scripts.cli_support import load_cli_args
+
+        runner = load_vendored("err_o_roadrunner_ci_test_runner", "scripts/ci_test_runner.py")
+        provider = load_cli_args()
+        self.assertIs(runner.load_cli_args(), provider)
+        self.assertIs(load_vendored("err_o_roadrunner_cli_args", "vendor/cli_args.py"), provider)
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            report = str(Path(directory) / "junit.xml")
+            for status in (0, 7, None):
+                with self.subTest(status=status), patch.object(
+                    provider, "run_command",
+                    return_value=provider.CommandResult(("uv",), status, "", "", True),
+                ) as execute:
+                    self.assertEqual(runner.main(["pytest", "--junitxml", report]), 1 if status is None else status)
+                    execute.assert_called_once()
+                    self.assertEqual(execute.call_args.args[0].argv,
+                                     ("uv", "run", "pytest", "-q", "tests", f"--junitxml={report}"))
+                    self.assertEqual(execute.call_args.kwargs, {"cwd": ROOT, "capture": False})
