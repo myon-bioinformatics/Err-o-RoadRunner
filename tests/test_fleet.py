@@ -155,7 +155,9 @@ class SharedFailureHandoffTests(unittest.TestCase):
     def test_all_ci_prerequisites_reach_parent_collector(self):
         with self.subTest(collector="failure-identity"):
             job = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
-            self.assertIn("needs: [changes, vendor-locked, test, actionlint, python-result-parity]", job)
+            self.assertIn("needs: [changes, vendor-locked, test, actionlint, python-result-parity, follow-main]", job)
+            self.assertIn("log-only: ${{ needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false' }}", job)
+            self.assertIn("expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || (github.event_name == 'pull_request' && '[\"junit-py3.15/junit.xml\"]' || '[\"junit-py3.15/junit.xml\",\"junit-py3.x/junit.xml\"]') }}", job)
             self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
             self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
             self.assertIn("reusable-junit-identity.yml@main", job)
