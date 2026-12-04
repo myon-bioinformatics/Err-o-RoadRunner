@@ -7,22 +7,18 @@ rule and requires the ``mutation_guard`` tests here to fail.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 
-from scripts import capture_goldens, harvest_corpus
+from scripts import capture_goldens
 from tests.support import FIXTURES, ROOT, RUNTIME_LINE_PREFIXES
-from errlib.triage import Report, parse_junit_xml
+from errlib.triage import Report, parse_junit_xml, report_richness
 
 pytestmark = pytest.mark.mutation_guard
 
 CORPUS = FIXTURES / "junit_corpus"
-_spec = importlib.util.spec_from_file_location("usage_graph_partial", ROOT / "scripts" / "usage_graph.py")
-usage_graph = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(usage_graph)
 
 # Corpus ids of the 29 cases that were "partial" on main 6724b6d6, grouped by the rule that fixes them.
 STOP_ITERATION = [
@@ -85,8 +81,7 @@ def test_former_partial_ids_are_29_distinct_corpus_cases() -> None:
 @pytest.mark.parametrize("case_id", FIXED)
 def test_fixed_case_is_well_handled_from_fresh_triage(case_id: str) -> None:
     lines = _case(case_id)
-    assert harvest_corpus.classify(lines) == "well_handled"
-    assert usage_graph.classify_lines(lines) == "well_handled"
+    assert report_richness(lines)["classification"] == "well_handled"
 
 
 @pytest.mark.parametrize("case_id", FLUTTER_EXCEPTION_IN_LOG)
@@ -94,7 +89,7 @@ def test_flutter_case_without_exception_text_stays_partial(case_id: str) -> None
     lines = _case(case_id)
     assert _found(lines, "junit flutter test description")
     assert not _found(lines, "junit pytest exception type")
-    assert harvest_corpus.classify(lines) == "partial"
+    assert report_richness(lines)["classification"] == "partial"
 
 
 @pytest.mark.parametrize("case_id", STOP_ITERATION)
@@ -220,18 +215,22 @@ def test_other_collection_error_has_no_import_mismatch_line() -> None:
 # ──── classification keys ─────────────────────────────────────────
 
 
-def test_both_classifiers_share_the_richness_keys() -> None:
-    assert harvest_corpus.KEY_FOUND == usage_graph.KEY_FOUND
-    assert "junit playwright error" in harvest_corpus.KEY_FOUND
-    assert "junit collection import mismatch" in harvest_corpus.KEY_FOUND
-
-
 @pytest.mark.parametrize("key", ["junit playwright error", "junit collection import mismatch"])
-@pytest.mark.parametrize("classify", [harvest_corpus.classify, usage_graph.classify_lines])
-def test_new_key_counts_toward_well_handled(key: str, classify) -> None:
-    lines = ["FOUND: junit failures (s): 1", "FOUND: junit testcase classname (first) (s): c", f"FOUND: {key} (s): v"]
-    assert classify(lines) == "well_handled"
-    assert classify(lines[:2]) == "partial"
+def test_new_key_counts_toward_well_handled(key: str) -> None:
+    marker = "FOUND: junit failures (s): 1"
+    base = "FOUND: junit testcase classname (first) (s): c"
+    extra = f"FOUND: {key} (s): v"
+    assert report_richness([marker, base, extra, extra]) == {
+        "classification": "well_handled",
+        "found_keys": ["junit testcase classname (first)", key],
+    }
+    assert report_richness([marker, base]) == {
+        "classification": "partial", "found_keys": ["junit testcase classname (first)"],
+    }
+    assert report_richness([base, extra])["classification"] == "unknown"
+    assert report_richness([marker, "NOT FOUND: " + key]) == {
+        "classification": "unknown", "found_keys": [],
+    }
 
 
 def test_checkout_events_carry_new_found_keys() -> None:
