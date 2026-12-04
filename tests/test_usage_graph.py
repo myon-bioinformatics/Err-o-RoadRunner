@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from scripts import harvest_corpus
+from errlib import knowledgegraph, ontology
 
 
 def load_vendored(name, relpath):
@@ -117,7 +118,7 @@ def test_fixture_footprint_graph_and_cli(tmp_path: Path):
     quiet = [row for row in doc["repositories"] if row["repository"].endswith("/quiet")]
     assert quiet and quiet[0]["triage"]["cases"] == 0
     graph = usage_graph.graph_from_footprint(doc)
-    assert usage_graph.violations(graph) == []
+    assert ontology.violations(graph, usage_graph.VOCABULARY) == []
     relations = {edge["relation"] for edge in graph["edges"]}
     assert {"exposes", "observed_use", "harvests", "triaged", "same_as"} <= relations
     event = json.loads(events_path.read_text(encoding="utf-8"))
@@ -133,23 +134,20 @@ def test_fixture_footprint_graph_and_cli(tmp_path: Path):
     assert json.loads(drawn.stdout)["nodes"]
     empty = tmp_path / "no-onto"
     empty.mkdir()
-    missing = run_cli(
+    rendered = run_cli(
         SCRIPT, "mermaid", str(footprint), python_options=("-S",), cwd=ROOT,
         env={**os.environ, "PYTHONPATH": str(empty)},
     )
-    assert missing.returncode == 2
-    assert "knowledgegraph" in missing.stderr
+    assert rendered.returncode == 0, rendered.stderr
+    assert rendered.stdout == knowledgegraph.graph_mermaid(graph)
 
 
-def test_mermaid_and_html_use_an_importable_knowledgegraph(tmp_path: Path):
-    module = tmp_path / "knowledgegraph.py"
-    module.write_text(
-        "def graph_mermaid(data, focus=None):\n"
-        "    return '```mermaid\\nflowchart TD\\n  n0[\"Err-o-RoadRunner\"]\\n```\\n'\n"
-        "def mermaid_renderer_js():\n"
-        "    return 'export async function renderDiagram(id, source) { return \"<svg id=\\\"\" + id + \"\\\"></svg>\"; }\\n'\n",
-        encoding="utf-8",
-    )
+def test_mermaid_and_html_use_pinned_onto_even_with_shadow_module(tmp_path: Path):
+    for name in ("knowledgegraph", "ontology"):
+        (tmp_path / (name + ".py")).write_text(
+            "raise AssertionError('ambient ONTO module must not be imported')\n", encoding="utf-8",
+        )
+
     corpus = _corpus(tmp_path)
     footprint = tmp_path / "footprint.json"
     usage_graph.from_checkout(_adoption(tmp_path), corpus, _harvest(tmp_path), footprint, tmp_path / "events.jsonl", None)
@@ -158,7 +156,8 @@ def test_mermaid_and_html_use_an_importable_knowledgegraph(tmp_path: Path):
         env={**os.environ, "PYTHONPATH": str(tmp_path)},
     )
     assert rendered.returncode == 0, rendered.stderr
-    assert "flowchart TD" in rendered.stdout
+    graph = usage_graph.graph_from_footprint(json.loads(footprint.read_text(encoding="utf-8")))
+    assert rendered.stdout == knowledgegraph.graph_mermaid(graph)
     page = tmp_path / "fleet.html"
     written = run_cli(
         SCRIPT, "html", str(footprint), "-o", str(page), python_options=("-S",), cwd=ROOT,
@@ -166,7 +165,8 @@ def test_mermaid_and_html_use_an_importable_knowledgegraph(tmp_path: Path):
     )
     assert written.returncode == 0, written.stderr
     text = page.read_text(encoding="utf-8")
-    assert "renderDiagram" in text and "flowchart TD" in text
+    assert knowledgegraph.mermaid_renderer_js() in text and "flowchart TD" in text
+    assert "ambient ONTO" not in text
 
 
 def test_domain_range_violation_is_reported():
@@ -177,8 +177,11 @@ def test_domain_range_violation_is_reported():
         ],
         "edges": [{"source": "feature:triage", "relation": "triaged", "target": "outcome:partial"}],
     }
-    findings = usage_graph.violations(graph)
-    assert findings and findings[0]["kind"] == "domain-range"
+    findings = ontology.violations(graph, usage_graph.VOCABULARY)
+    assert findings == [{
+        "kind": "domain-range", "edge": 0,
+        "detail": "triaged joins Feature → Outcome, expected Repository → Outcome",
+    }]
 
 
 def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_file(tmp_path: Path):
@@ -231,7 +234,7 @@ def test_checkout_events_match_harvest_classify_and_onto_vocabulary():
     )
     assert usage_graph.check_footprint(doc, events) == []
     graph = usage_graph.graph_from_footprint(doc)
-    assert usage_graph.violations(graph) == []
+    assert ontology.violations(graph, usage_graph.VOCABULARY) == []
     outside = [
         edge for edge in graph["edges"]
         if edge["relation"] == "observed_use" and edge["source"] != "repo:myon-bioinformatics/Err-o-RoadRunner"
@@ -269,7 +272,7 @@ def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
     manifest.append(dict(manifest[0], id="demo_2"))
     (corpus / "manifest.json").write_text(json.dumps(manifest))
     graph = usage_graph.case_graph_from_corpus(corpus)
-    assert usage_graph.violations(graph, usage_graph.CASE_VOCABULARY) == []
+    assert ontology.violations(graph, usage_graph.CASE_VOCABULARY) == []
     assert len([n for n in graph["nodes"] if n["type"] == "CIRun"]) == 1
     expected = {"source": "case:demo_1:assessment", "relation": "supported_by",
                 "target": "case:demo_1:triage"}

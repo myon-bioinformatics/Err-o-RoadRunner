@@ -61,12 +61,12 @@ This complementary supplied panel shows the challenges, roles and intended outco
 
 ## Fleet footprint
 
-Which public repositories actually call ErrORR, and what the harvested JUnit goldens say after triage, is summarized in [`docs/usage/fleet-graph.md`](docs/usage/fleet-graph.md). The record shape is [`docs/errorr-footprint.md`](docs/errorr-footprint.md). Regenerate the snapshot with `python3 -S scripts/usage_graph.py from-checkout` (add an ONTO checkout on `PYTHONPATH` for the Mermaid page). It is a point-in-time view, not a live counter.
+Which public repositories actually call ErrORR, and what the harvested JUnit goldens say after triage, is summarized in [`docs/usage/fleet-graph.md`](docs/usage/fleet-graph.md). The record shape is [`docs/errorr-footprint.md`](docs/errorr-footprint.md). Regenerate the snapshot with `python3 -S scripts/usage_graph.py from-checkout` (using the pinned ONTO modules). It is a point-in-time view, not a live counter.
 
 For **case-level provenance** from the current checkout (no API or CCCC copy), use:
 ```bash
 python3 -S scripts/usage_graph.py case-graph > failures.json
-PYTHONPATH=/path/to/ONTO python3 -S scripts/usage_graph.py case-graph \
+python3 -S scripts/usage_graph.py case-graph \
   --case gh_identity_38137922161_junit-py3.10_0 --format markdown --revision "$(git rev-parse HEAD)"
 ```
 Use `--repository OWNER/NAME` for a smaller JSON graph. The Markdown view links

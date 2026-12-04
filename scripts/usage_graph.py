@@ -8,8 +8,7 @@
 
 ``from-checkout`` reads the adoption snapshot, harvest source list, and JUnit corpus
 goldens already in this repository. It does not call GitHub. Mermaid and HTML use
-ONTO ``knowledgegraph`` when that module is on ``PYTHONPATH``; this repository does
-not pin ONTO. Classification matches ``scripts/harvest_corpus.py`` ``classify``.
+the pinned ONTO modules in ``errlib``. Classification matches ``scripts/harvest_corpus.py`` ``classify``.
 Python 3.9+ standard library only.
 """
 
@@ -24,6 +23,10 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from errlib import knowledgegraph, ontology
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
 EVENT_SCHEMA = "errorr-triage-event/v1"
 ADOPTION_SCHEMA = "errorr-adoption/v1"
@@ -559,7 +562,7 @@ def case_graph_from_corpus(corpus, *, case_id=None, repository=None):
     graph["nodes"].sort(key=lambda n: n["id"])
     graph["edges"].sort(key=key)
     expected.sort(key=key)
-    findings = violations(graph, CASE_VOCABULARY)
+    findings = ontology.violations(graph, CASE_VOCABULARY)
     if findings:
         raise ValueError("case graph violates its vocabulary: %s" % findings[0]["detail"])
     return graph
@@ -586,63 +589,13 @@ def case_markdown(graph, revision):
     return "\n".join(out) + "\n"
 
 
-def violations(graph, relations=None):
-    """Same checks as ONTO ontology.violations for this node/edge shape."""
-    relations = VOCABULARY if relations is None else relations
-    known = set()
-    for domains, range_type in relations.values():
-        known.update(domains)
-        known.add(range_type)
-    findings = []
-    nodes = {}
-    for index, node in enumerate(graph["nodes"]):
-        if node["id"] in nodes:
-            findings.append({"kind": "duplicate-node", "node": index, "detail": "%s is listed twice" % node["id"]})
-        nodes[node["id"]] = node
-        if node["type"] not in known:
-            findings.append({"kind": "unknown-class", "node": index, "detail": "%s has class %r" % (node["id"], node["type"])})
-    for index, edge in enumerate(graph["edges"]):
-        missing = [end for end in ("source", "target") if edge[end] not in nodes]
-        for end in missing:
-            findings.append({"kind": "missing-reference", "edge": index, "detail": "%s %s is not a known node" % (end, edge[end])})
-        if edge["relation"] not in relations:
-            findings.append({"kind": "unknown-relation", "edge": index, "detail": "unknown relation %r" % edge["relation"]})
-        elif not missing:
-            domains, range_type = relations[edge["relation"]]
-            source = nodes[edge["source"]]["type"]
-            target = nodes[edge["target"]]["type"]
-            if source not in domains or target != range_type:
-                findings.append({
-                    "kind": "domain-range",
-                    "edge": index,
-                    "detail": "%s joins %s → %s, expected %s → %s" % (
-                        edge["relation"], source, target, " | ".join(domains), range_type,
-                    ),
-                })
-    return findings
-
-
-def _import_knowledgegraph():
-    try:
-        import knowledgegraph
-    except ImportError:
-        return None
-    return knowledgegraph
-
-
 def mermaid_from_graph(graph):
     """Return a fenced Mermaid document from ONTO knowledgegraph.graph_mermaid."""
-    knowledgegraph = _import_knowledgegraph()
-    if knowledgegraph is None:
-        raise RuntimeError("knowledgegraph is not importable; put an ONTO checkout on PYTHONPATH")
     return knowledgegraph.graph_mermaid(graph)
 
 
 def html_from_graph(graph, title):
     """HTML page that draws the graph with ONTO's Mermaid renderer module."""
-    knowledgegraph = _import_knowledgegraph()
-    if knowledgegraph is None:
-        raise RuntimeError("knowledgegraph is not importable; put an ONTO checkout on PYTHONPATH")
     diagram = knowledgegraph.graph_mermaid(graph)
     lines = diagram.splitlines()
     if lines and lines[0].startswith("```"):
@@ -703,7 +656,7 @@ def check_footprint(doc, events=None):
         graph = graph_from_footprint(doc)
     except (KeyError, TypeError, ValueError) as exc:
         return [str(exc)]
-    problems.extend(item["detail"] for item in violations(graph))
+    problems.extend(item["detail"] for item in ontology.violations(graph, VOCABULARY))
     totals = doc.get("totals") or {}
     summed = Counter()
     for row in doc.get("repositories") or []:
@@ -834,7 +787,7 @@ def main(argv=None):
     build.add_argument("--out", type=Path, default=ROOT / "docs" / "usage" / "fleet-footprint.json")
     build.add_argument("--events", type=Path, default=ROOT / "docs" / "usage" / "triage-events.jsonl")
     build.add_argument("--view", type=Path, default=ROOT / "docs" / "usage" / "fleet-graph.md")
-    build.add_argument("--skip-view", action="store_true", help="do not import ONTO knowledgegraph")
+    build.add_argument("--skip-view", action="store_true", help="omit the Mermaid view")
 
     check = sub.add_parser("check", help="validate a footprint and the graph vocabulary")
     check.add_argument("footprint", type=Path)
