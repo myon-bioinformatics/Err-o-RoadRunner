@@ -117,7 +117,7 @@ The investigation implementation is in `errlib/squad.py` (standard library only)
 
 ## Recovery JUnit (CI intake ticket)
 
-When the original producer cannot emit JUnit, the existing `scripts/ci_setup_junit.py`
+When the original producer cannot emit JUnit, the vendored parent `vendor/ci_setup_junit.py`
 can encode an observed failing CI job or evidence-collection failure in a separate
 JUnit document. Use a `ci.recovery.*` suite, `--error-type CIJobError` for a confirmed
 failed job, or `--error-type EvidenceMissing` for failed evidence collection. Supply
