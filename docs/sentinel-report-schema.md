@@ -8,6 +8,14 @@ The `erroroadrunner run` controller uses `errlib/sentinel.py` to keep a low-cost
 
 Process exit codes: see **`docs/sentinel-exit-codes.md`** (`--exit-mode child` vs `signal`).
 
+A failed process-control operation is recorded separately in optional
+`outcome.process_errors` (at most 32 records: phase, operation, exception type,
+errno) and adds `process_control_failure` to escalation reasons. A denied group
+signal may be followed by a direct-child signal request; neither that request
+nor a timeout proves that every descendant exited. A timeout still returns 124,
+and an observed child exit remains independent of cleanup errors. Termination
+waits are bounded; no successful signal is invented when all requests failed.
+
 `erroroadrunner squad --junit PATH` or `squad --actions-log PATH` explicitly investigates saved evidence with
 the same report builder and formats. Its report is marked `mode: "evidence"`;
 there is no wrapped command or child exit status. The CLI returns `0` when
