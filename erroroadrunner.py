@@ -1242,6 +1242,8 @@ def build_escalation_report(
         reasons.append("actions_log_evidence")
     if outcome.exception_type:
         reasons.append(f"wrapper:{outcome.exception_type}")
+    if outcome.process_errors:
+        reasons.append("process_control_failure")
     if stderr_has_python_traceback(stderr_text):
         reasons.append("stderr_traceback")
 
@@ -1351,6 +1353,8 @@ def build_escalation_report(
         "hypotheses": squad_pack.get("hypotheses") or [],
         "human_summary": "",
     }
+    if outcome.process_errors:
+        doc["outcome"]["process_errors"] = outcome.process_errors
     if squad_mod is not None and all_failure_records:
         doc["top_causes"] = squad_mod.summarize_top_causes(all_failure_records)
     if records_omitted:
@@ -1415,6 +1419,9 @@ def _human_summary(
         lines.append(f"- **Signal:** {outcome.signal_name}")
     if outcome.termination_signal:
         lines.append(f"- **Termination signal:** {outcome.termination_signal}")
+    for failure in outcome.process_errors:
+        lines.append(f"- **Process control:** {failure['phase']} / {failure['operation']}: "
+                     f"{failure['error']} (errno={failure['errno']})")
     hints = structured.get("hints") or []
     if hints:
         lines.append("")
