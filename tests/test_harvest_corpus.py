@@ -704,3 +704,48 @@ def test_identity_diagnostics_preserve_all_conditions(tmp_path):
         harvest.EvidenceFinding("incomplete_evidence", "truncated_report", "cut"),
         harvest.EvidenceFinding("invalid_evidence", "invalid_jsonl_row", "failure-identity.jsonl#L2"),
     ]
+
+
+def test_publish_corpus_pr_ignores_unrelated_changes(tmp_path, monkeypatch):
+    # Use a real local repository, without credentials or a remote.
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(tmp_path), *args], text=True)
+
+    git("init", "-q")
+    git("config", "user.name", "Corpus test")
+    git("config", "user.email", "corpus@example.invalid")
+    fixtures = tmp_path / "tests/fixtures"
+    fixtures.mkdir(parents=True)
+    (fixtures / "case.xml").write_text("<testsuite/>", encoding="utf-8")
+    unrelated = tmp_path / "README.md"
+    unrelated.write_text("original", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "seed")
+    unrelated.write_text("staged change", encoding="utf-8")
+    git("add", "README.md")
+    unrelated.write_text("unstaged change", encoding="utf-8")
+    (tmp_path / "untracked.txt").write_text("outside fixtures", encoding="utf-8")
+    monkeypatch.setattr(harvest, "ROOT", tmp_path)
+    head = git("rev-parse", "HEAD")
+    branch = git("symbolic-ref", "HEAD")
+    assert harvest.publish_corpus_pr(tmp_path / "summary.md", tmp_path / "notice.md") == 0
+    assert git("rev-parse", "HEAD") == head
+    assert git("symbolic-ref", "HEAD") == branch
+    assert not (tmp_path / "notice.md").exists()
+
+
+@pytest.mark.parametrize("status", ["M  tests/fixtures/case.xml\n", " M tests/fixtures/case.xml\n", "?? tests/fixtures/new.xml\n"])
+def test_publish_corpus_pr_observes_all_fixture_change_kinds(status, tmp_path, monkeypatch):
+    monkeypatch.setattr(harvest, "ROOT", tmp_path)
+    # Stop at the first mutating command. Check the observation and its scope.
+    with mock.patch.object(harvest.subprocess, "check_output", return_value=status) as observe, \
+         mock.patch.object(harvest.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "git")) as mutate:
+        with pytest.raises(subprocess.CalledProcessError):
+            harvest.publish_corpus_pr(tmp_path / "summary.md", tmp_path / "notice.md")
+    observe.assert_called_once_with(
+        ["git", "status", "--porcelain=v1", "--untracked-files=all", "--", "tests/fixtures"],
+        cwd=tmp_path, text=True,
+    )
+    mutate.assert_called_once_with(
+        ["git", "config", "user.name", "github-actions[bot]"], cwd=tmp_path, check=True,
+    )

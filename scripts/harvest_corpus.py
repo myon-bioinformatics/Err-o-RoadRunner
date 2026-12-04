@@ -1110,12 +1110,12 @@ def publish_coverage_summary(summary_path: Path, step_summary_env: str = "GITHUB
 
 def publish_corpus_pr(summary: Path, notice_path: Path) -> int:
     """Commit newly harvested fixtures and open or refresh the rolling harvest PR."""
-    diff = subprocess.run(["git", "diff", "--quiet"], cwd=ROOT)
-    untracked = subprocess.check_output(
-        ["git", "ls-files", "--others", "--exclude-standard", "tests/fixtures"],
+    # One scoped observation includes staged, unstaged and untracked fixture changes.
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain=v1", "--untracked-files=all", "--", "tests/fixtures"],
         cwd=ROOT, text=True,
-    ).strip()
-    if diff.returncode == 0 and not untracked:
+    )
+    if not status:
         print("No new corpus entries in confirmed scope; see coverage summary for unavailable repositories.")
         return 0
     branch = "corpus/harvest"
