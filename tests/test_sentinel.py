@@ -159,11 +159,12 @@ def test_process_group_permission_failure_preserves_timeout(monkeypatch):
     proc.wait.side_effect = [subprocess.TimeoutExpired("child", 0.1),
                              subprocess.TimeoutExpired("child", 2),
                              subprocess.TimeoutExpired("child", 2)]
-    monkeypatch.setattr(sentinel_mod.subprocess, "Popen", lambda *a, **kw: proc)
-    monkeypatch.setattr(sentinel_mod.os, "killpg",
-                        mock.Mock(side_effect=PermissionError(errno.EPERM, "denied")))
     proc.send_signal.side_effect = PermissionError(errno.EPERM, "denied")
-    state, outcome = run_wrapped_command(["controlled"], cwd=None, timeout=0.1, env=None)
+    with monkeypatch.context() as patch:
+        patch.setattr(sentinel_mod.subprocess, "Popen", lambda *a, **kw: proc)
+        patch.setattr(sentinel_mod.os, "killpg",
+                      mock.Mock(side_effect=PermissionError(errno.EPERM, "denied")))
+        state, outcome = run_wrapped_command(["controlled"], cwd=None, timeout=0.1, env=None)
     assert outcome.timed_out and outcome.effective_exit_code == TIMEOUT_EXIT
     assert outcome.exit_code is None and outcome.termination_signal is None
     assert proc.wait.call_args_list == [mock.call(timeout=0.1), mock.call(timeout=2.0), mock.call(timeout=2.0)]
