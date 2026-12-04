@@ -11,6 +11,7 @@ import pytest
 
 from scripts import harvest_corpus
 from errlib import knowledgegraph, ontology
+from errlib.triage import report_richness
 
 
 from tests.support import load_vendored
@@ -203,7 +204,7 @@ def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_fil
         usage_graph.events_from_corpus(corpus)
 
 
-def test_checkout_events_match_harvest_classify_and_onto_vocabulary():
+def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
     events, stats = usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
     manifest = json.loads((ROOT / "tests" / "fixtures" / "junit_corpus" / "manifest.json").read_text(encoding="utf-8"))
     assert stats["manifest_rows"] == len(manifest)
@@ -213,7 +214,7 @@ def test_checkout_events_match_harvest_classify_and_onto_vocabulary():
     for event in events:
         entry = by_id[event["case_id"]]
         golden = (ROOT / "tests" / "fixtures" / "junit_corpus" / entry["golden"]).read_text(encoding="utf-8")
-        assert event["classification"] == harvest_corpus.classify(golden.splitlines())
+        assert {key: event[key] for key in ("classification", "found_keys")} == report_richness(golden.splitlines())
     adoption = ROOT / "docs" / "usage" / "adoption.json"
     harvest = ROOT / "scripts" / "harvest_sources.json"
     doc = usage_graph.footprint_from_parts(
