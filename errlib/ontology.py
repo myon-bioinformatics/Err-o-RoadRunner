@@ -40,29 +40,36 @@ def violations(graph, relations):
 
 
 def key_report(items, candidates):
-    """Can an attribute set be the key of these entries? Identity is settled last: a handle first, a key only
-    when the observations support it, and a key that collides is reported, not overwritten.
+    """Can an attribute set serve as the key of these entries? One verdict per candidate (a tuple of field names).
 
-    key        complete and unique — may be promoted from handle to identity
-    repeat     unique except for entries equal in every field (the same entry listed twice)
-    collides   one value names entries that differ — not an identity
-    incomplete some entry lacks a field, so nothing is claimed
-    The verdict is about these entries only; one more entry can turn ``key`` into ``collides``.
+    key        : complete and unique — it may be promoted from a handle to the identity.
+    repeat     : unique except for entries that are equal in every field (the same entry listed twice).
+    collides   : one value names entries that differ — not an identity; ``examples`` lists some values.
+    incomplete : some entry lacks a field, or there are no observations.
+    Collisions take precedence over missing fields; both counts are always retained.
+    Values use canonical JSON identity (including type), not their display strings.
+    A verdict is about these entries only; one more entry can turn ``key`` into ``collides``.
     """
-    report = {}
+    items = list(items)
+    out = {}
     for fields in candidates:
-        groups, missing = {}, 0
+        fields = tuple(fields)
+        if not fields or any(not isinstance(f, str) or not f or "+" in f for f in fields) or len(set(fields)) != len(fields):
+            raise ValueError("candidates require distinct nonempty field names without '+'")
+        groups, labels, missing = {}, {}, 0
         for item in items:
-            if any(item.get(field) in (None, "") for field in fields):
+            if any(item.get(f) in (None, "") for f in fields):
                 missing += 1
                 continue
-            groups.setdefault(tuple(str(item[field]) for field in fields), []).append(json.dumps(item, sort_keys=True, ensure_ascii=False))
-        repeats = sorted(key for key, texts in groups.items() if len(texts) > 1 and len(set(texts)) == 1)
-        conflicts = sorted(key for key, texts in groups.items() if len(set(texts)) > 1)
-        verdict = "incomplete" if missing else "collides" if conflicts else "repeat" if repeats else "key"
-        report["+".join(fields)] = {"verdict": verdict, "distinct": len(groups), "repeats": len(repeats), "collisions": len(conflicts),
-                                    "missing": missing, "examples": ["+".join(key) for key in (conflicts or repeats)[:5]]}
-    return report
+            key = tuple(json.dumps(item[f], sort_keys=True, ensure_ascii=False, allow_nan=False) for f in fields)
+            labels[key] = "+".join(str(item[f]) for f in fields)
+            groups.setdefault(key, []).append(json.dumps(item, sort_keys=True, ensure_ascii=False, allow_nan=False))
+        repeats = sorted(k for k, v in groups.items() if len(v) > 1 and len(set(v)) == 1)
+        conflicts = sorted(k for k, v in groups.items() if len(set(v)) > 1)
+        verdict = "collides" if conflicts else "incomplete" if missing or not items else "repeat" if repeats else "key"
+        out["+".join(fields)] = {"verdict": verdict, "distinct": len(groups), "repeats": len(repeats), "collisions": len(conflicts),
+                                 "missing": missing, "examples": [labels[k] for k in (conflicts or repeats)[:5]]}
+    return out
 
 
 def identity(items, candidates):
@@ -288,5 +295,3 @@ def named_axioms(graph):
 
 
 __all__ += ["named_axioms"]
-if __name__ == "__main__":
-    raise SystemExit(main(prog="python -m ontology"))
