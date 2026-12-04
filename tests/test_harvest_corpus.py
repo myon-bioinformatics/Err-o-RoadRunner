@@ -342,11 +342,11 @@ def test_download_failure_in_one_repository_with_other_confirmed_empty(tmp_path,
 
 def test_workflow_publishes_coverage_summary(tmp_path, monkeypatch):
     workflow = (ROOT / ".github/workflows/harvest-corpus.yml").read_text()
-    publish_script = (ROOT / "scripts/publish_corpus_pr.sh").read_text()
+    harvest_script = (ROOT / "scripts/harvest_corpus.py").read_text()
     assert '--summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
     assert 'publish-summary --summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
-    assert 'bash scripts/publish_corpus_pr.sh' in workflow
-    assert '--body-file "$RUNNER_TEMP/harvest-summary.md"' in publish_script
+    assert 'publish-pr --summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
+    assert '"--body-file", str(summary)' in harvest_script
     assert "if: always() && steps.harvest.outcome" in workflow
     assert 'continue-on-error' not in workflow
     mod = _load_harvest_module()

@@ -72,4 +72,4 @@ jobs:
         if: success() && steps.validate.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/publish_corpus_pr.sh
+        run: uv run --no-project python -S scripts/harvest_corpus.py publish-pr --summary "$RUNNER_TEMP/harvest-summary.md" --notice "$RUNNER_TEMP/harvest-notice.md"

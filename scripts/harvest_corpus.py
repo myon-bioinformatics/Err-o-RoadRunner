@@ -1108,6 +1108,75 @@ def publish_coverage_summary(summary_path: Path, step_summary_env: str = "GITHUB
     return 1
 
 
+def publish_corpus_pr(summary: Path, notice_path: Path) -> int:
+    """Commit newly harvested fixtures and open or refresh the rolling harvest PR."""
+    diff = subprocess.run(["git", "diff", "--quiet"], cwd=ROOT)
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "tests/fixtures"],
+        cwd=ROOT, text=True,
+    ).strip()
+    if diff.returncode == 0 and not untracked:
+        print("No new corpus entries in confirmed scope; see coverage summary for unavailable repositories.")
+        return 0
+    branch = "corpus/harvest"
+    for key, val in (("user.name", "github-actions[bot]"),
+                     ("user.email", "41898282+github-actions[bot]@users.noreply.github.com")):
+        subprocess.run(["git", "config", key, val], cwd=ROOT, check=True)
+    subprocess.run(["git", "switch", "-c", branch], cwd=ROOT, check=True)
+    subprocess.run(["git", "add", "tests/fixtures"], cwd=ROOT, check=True)
+    from datetime import datetime, timezone
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    subprocess.run(["git", "commit", "-m", f"失敗コーパスを自動収集 ({today})"], cwd=ROOT, check=True)
+    subprocess.run(["git", "push", "--force", "origin", f"HEAD:{branch}"], cwd=ROOT, check=True)
+    title = f"失敗コーパスの定期収集 {today}"
+    notice_title = "失敗コーパスの定期収集: PR を開いてください"
+    note = subprocess.check_output(
+        ["gh", "issue", "list", "--state", "open", "--limit", "100", "--json", "number,title",
+         "--jq", f'map(select(.title == "{notice_title}")) | .[0].number // empty'],
+        cwd=ROOT, text=True,
+    ).strip()
+    existing = subprocess.check_output(
+        ["gh", "pr", "list", "--base", "main", "--head", branch, "--state", "open", "--json", "number",
+         "--jq", ".[0].number // empty"],
+        cwd=ROOT, text=True,
+    ).strip()
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if existing:
+        subprocess.run(["gh", "pr", "edit", existing, "--title", title, "--body-file", str(summary)],
+                       cwd=ROOT, check=True)
+        if step_summary:
+            with open(step_summary, "a", encoding="utf-8") as fh:
+                fh.write(f"Refreshed PR #{existing}\n")
+    else:
+        created = subprocess.run(
+            ["gh", "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", str(summary)],
+            cwd=ROOT,
+        )
+        if created.returncode == 0:
+            existing = "new"
+    if existing:
+        if note:
+            subprocess.run(["gh", "issue", "close", note, "--comment", "PR ができたので閉じます。"],
+                           cwd=ROOT, check=True)
+        return 0
+    repo = os.environ["GITHUB_REPOSITORY"]
+    link = f"https://github.com/{repo}/compare/main...{branch}?expand=1"
+    body = summary.read_text(encoding="utf-8")[:60000] if summary.is_file() else ""
+    notice_path.write_text(
+        f"ブランチ `{branch}` は検証を通って push 済みです。次のリンクから PR を開けます。\n\n{link}\n\n{body}",
+        encoding="utf-8",
+    )
+    if note:
+        subprocess.run(["gh", "issue", "edit", note, "--body-file", str(notice_path)], cwd=ROOT, check=True)
+    else:
+        subprocess.run(["gh", "issue", "create", "--title", notice_title, "--body-file", str(notice_path)],
+                       cwd=ROOT, check=True)
+    if step_summary:
+        with open(step_summary, "a", encoding="utf-8") as fh:
+            fh.write(f"PR creation refused; the notice issue links to {link}\n")
+    return 0
+
+
 def prepare_goldens() -> int:
     """Populate manifest job names and regenerate JUnit corpus goldens."""
     patch_manifest_jobs()
@@ -1131,6 +1200,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("prepare-goldens", help="set manifest job fields and refresh JUnit corpus goldens")
     pub = sub.add_parser("publish-summary", help="append harvest summary to GITHUB_STEP_SUMMARY or fail closed")
     pub.add_argument("--summary", type=Path, required=True, help="generated Markdown coverage summary file")
+    pr_cmd = sub.add_parser("publish-pr", help="commit newly harvested fixtures and open or refresh the harvest PR")
+    pr_cmd.add_argument("--summary", type=Path, required=True, help="generated Markdown coverage summary file")
+    pr_cmd.add_argument("--notice", type=Path, required=True, help="fallback issue notice Markdown file")
     sub.add_parser("classify", help="classify corpus cases by triage report richness")
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "harvest":
@@ -1143,6 +1215,8 @@ def main(argv: list[str] | None = None) -> int:
         return prepare_goldens()
     elif args.command == "publish-summary":
         return publish_coverage_summary(args.summary)
+    elif args.command == "publish-pr":
+        return publish_corpus_pr(args.summary, args.notice)
     else:
         classify_corpus()
     return 0
