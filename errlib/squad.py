@@ -6,6 +6,7 @@ import ast, json, os, re, subprocess, threading, time, xml.etree.ElementTree as 
 from concurrent.futures import as_completed, ThreadPoolExecutor; from dataclasses import dataclass, field; from pathlib import Path; from typing import Any, Callable, Mapping, Sequence
 
 from errlib.junit_redact import redact_text
+from errlib.triage import _junit_case_label
 
 DEFAULT_SQUAD_TIMEOUT = 10.0
 DEFAULT_SQUAD_BUDGET = 30.0
@@ -242,14 +243,6 @@ def _failure_blob(testcase: ET.Element, elem: ET.Element) -> str:
             if _local_tag(child) == extra and (child.text or "").strip():
                 parts.append((child.text or "").strip())
     return "\n".join(parts)
-
-
-def _case_test_id(testcase: ET.Element) -> str:
-    classname = (testcase.attrib.get("classname") or "").strip()
-    name = (testcase.attrib.get("name") or "").strip()
-    if classname and name:
-        return f"{classname}::{name}"
-    return name or classname or "testcase"
 
 
 def _message_first_line(message: str, blob: str) -> str:
@@ -524,7 +517,7 @@ def parse_junit_failure_records(path: Path) -> list[dict[str, Any]]:
             source_file, line_no, source_file_secondary, line_no_secondary = (
                 _traceback_location(blob)
             )
-            test_id = _case_test_id(testcase)
+            test_id = _junit_case_label(testcase)
             draft = {
                 "error_type": error_type,
                 "message": message[:500],
