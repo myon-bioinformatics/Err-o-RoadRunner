@@ -800,3 +800,97 @@ def test_squad_follow_main_input_cannot_be_report_destination(tmp_path):
     assert run_squad(["--follow-main-audit", str(source), "--offline",
                       "--report-json", str(source)]) == 2
     assert source.read_bytes() == before
+
+# Matches NagoyAction #130's merged collect receipt contract; no child is run by squad.
+def _pipeline_receipt(run_id="a" * 32):
+    rows = []
+    for sequence, (name, needs, status, code, kind) in enumerate([
+        ("first", [], "failed", 7, "nonzero_exit"),
+        ("dependent", ["first"], "blocked", None, None),
+        ("independent", [], "completed", 0, None),
+        ("slow", [], "failed", 124, "timeout"),
+        ("after-timeout", [], "blocked", None, None),
+    ], 1):
+        row = {"pipeline": "collect", "step": name, "sequence": sequence, "run_id": run_id,
+               "needs": needs, "timeout_seconds": 5, "failure_policy": "collect",
+               "argv": ["python", "private command payload"], "started": "2026-12-05T00:00:00+00:00"}
+        if status == "blocked":
+            row.update(status=status, skipped=True, blocked_by=["first" if sequence == 2 else "slow"])
+        else:
+            rows.append({**row, "status": "started"})
+            row.update(status=status, elapsed_ms=5100 if kind == "timeout" else 3,
+                       effective_exit_code=code, ended="2026-12-05T00:00:05+00:00")
+            if kind:
+                row["failure_kind"] = kind
+            if kind != "timeout":
+                row["returncode"] = code
+        rows.append(row)
+    return rows
+
+
+def _receipt_jsonl(rows):
+    return "".join(json.dumps(row) + "\n" for row in rows)
+
+
+@pytest.mark.sentinel
+def test_pipeline_receipt_preserves_multiple_failures_and_independent_runs():
+    first, second = _pipeline_receipt(), _pipeline_receipt("b" * 32)
+    report = squad.observe_pipeline_receipts(_receipt_jsonl(first + second[:-1]))
+    assert len(report["runs"]) == 2
+    run = report["runs"][0]
+    assert [r["status"] for r in run["steps"]] == ["failed", "blocked", "completed", "failed", "blocked"]
+    assert run["steps"][1]["blocked_by"] == [1]
+    assert run["steps"][4]["blocked_by"] == [4]
+    assert run["steps"][3]["returncode"] is None
+    assert run["steps"][3]["elapsed_ms"] == 5100
+    assert run["failure_boundaries"] == [
+        {"sequence": 1, "symptom": "nonzero_exit", "previous": None, "next": 2, "needs": []},
+        {"sequence": 4, "symptom": "timeout", "previous": 3, "next": 5, "needs": []},
+    ]
+    assert len(report["runs"][1]["steps"]) == 4
+    assert not run["plan_coverage_verified"] and not report["provenance_verified"]
+    assert not report["rerun_performed"]
+    assert "private command payload" not in json.dumps(report)
+
+
+@pytest.mark.sentinel
+def test_pipeline_receipt_unmatched_start_is_not_a_failed_or_passed_child():
+    report = squad.observe_pipeline_receipts(_receipt_jsonl(_pipeline_receipt()[:1]))
+    run = report["runs"][0]
+    assert run["steps"][0]["status"] == "outcome_unobserved"
+    assert run["failure_boundaries"][0]["symptom"] == "outcome_unobserved"
+    assert "returncode" not in run["steps"][0]
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("mutation", [
+    lambda rows: rows[1:],
+    lambda rows: rows[:2] + rows[1:],
+    lambda rows: [*rows[:1], {**rows[1], "argv": ["changed"]}, *rows[2:]],
+    lambda rows: [*rows[:1], {**rows[1], "effective_exit_code": 0}, *rows[2:]],
+    lambda rows: [*rows[:2], {**rows[2], "blocked_by": []}, *rows[3:]],
+    lambda rows: [*rows[:-1], {**rows[-1], "status": "started", "skipped": False}],
+])
+def test_pipeline_receipt_rejects_missing_duplicate_or_contradictory_evidence(mutation):
+    with pytest.raises(ValueError):
+        squad.observe_pipeline_receipts(_receipt_jsonl(mutation(_pipeline_receipt())))
+
+
+@pytest.mark.sentinel
+def test_squad_pipeline_receipt_cli_is_read_only_and_does_not_invent_junit(tmp_path, capsys):
+    from erroroadrunner import run_squad
+    path = tmp_path / "receipt.jsonl"
+    path.write_text(_receipt_jsonl(_pipeline_receipt()), encoding="utf-8")
+    before = path.read_bytes()
+    output = tmp_path / "report.json"
+    args = ["--pipeline-receipt", str(path), "--offline", "--squads", "none", "--report-json"]
+    assert run_squad([*args, str(output)]) == 0
+    doc = json.loads(output.read_text(encoding="utf-8"))
+    assert doc["mode"] == "evidence"
+    assert doc["outcome"]["exit_code"] is None
+    assert not doc.get("records")
+    assert doc["pipeline_observation"]["runs"][0]["steps"][3]["failure_kind"] == "timeout"
+    assert "pipeline boundaries" in capsys.readouterr().out
+    assert "private command payload" not in output.read_text()
+    assert run_squad([*args, str(path)]) == 2
+    assert path.read_bytes() == before

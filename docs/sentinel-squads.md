@@ -28,6 +28,22 @@ is separate. Missing history is unknown, not a successful test. It does not
 verify the receipt's origin or authorize a retry, cache reuse, or publication.
 No new executor or workflow is involved.
 
+## Pipeline boundary evidence
+
+`erroroadrunner squad --pipeline-receipt PATH --offline --report-json REPORT`
+accepts the NagoyAction collect JSONL emitted by merged #130, alone or with
+other saved evidence. It pairs start and terminal records per run ID and
+keeps failed, blocked, completed, dry-run and outcome-unobserved steps
+distinct. For a failed or unobserved boundary it retains the previous/next
+observed sequence and the declared prerequisite sequence IDs, without
+treating adjacency as dependency. A timeout has a wrapper exit, not an
+invented child exit. Multiple attempts are never folded into one success.
+Missing start, duplicate sequence, inconsistent outcome or truncated input
+fails closed. A start with no terminal record is an unknown outcome.
+This is bounded read-only observation, not verification of run provenance,
+plan completeness, side effects or permission to restore/retry. No raw
+command arguments are projected. The input file may not be a report destination.
+
 ## Purpose
 
 - Keep per-testcase failures (`error_type`, message, `signature`, `test_id`, `source_file` / line from the traceback), and merge multiple JUnit files (e.g. `py3.11` … `py3.15`) as **variants**.
