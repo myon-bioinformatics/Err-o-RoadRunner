@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast, json, os, re, subprocess, threading, time, xml.etree.ElementTree as ET
-from concurrent.futures import as_completed, ThreadPoolExecutor; from dataclasses import dataclass, field; from pathlib import Path; from typing import Any, Callable, Mapping, Sequence
+from concurrent.futures import as_completed, ThreadPoolExecutor; from dataclasses import dataclass; from pathlib import Path; from typing import Any, Callable, Mapping, Sequence
 
 from errlib.junit_redact import redact_text
 from errlib.triage import _junit_case_label
@@ -1324,14 +1324,6 @@ def _build_corpus_indexes(base: Path) -> _CorpusIndexes:
                 if run_id:
                     entry["run_ids"].add(run_id)
     return sig_index, mod_index
-
-
-def _corpus_module_index(corpus_dirs: Sequence[str]) -> dict[str, dict[str, Any]]:
-    return _corpus_indexes(corpus_dirs)[1]
-
-
-def _corpus_signature_index(corpus_dirs: Sequence[str]) -> dict[str, dict[str, Any]]:
-    return _corpus_indexes(corpus_dirs)[0]
 
 
 def run_history_squad(ctx: SquadContext) -> dict[str, Any]:
