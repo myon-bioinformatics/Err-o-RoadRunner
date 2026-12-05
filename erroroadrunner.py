@@ -1792,8 +1792,16 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
             raise ValueError("at least one JUnit, Actions log, or follow-main audit input is required")
         checkpoint = None
         if args.follow_main_audit:
+            source = Path(args.follow_main_audit).expanduser()
+            destinations = [args.report_json, os.environ.get("GITHUB_STEP_SUMMARY") if args.summary else None]
+            for raw in destinations:
+                if raw:
+                    destination = Path(raw)
+                    if (destination.resolve() == source.resolve()
+                            or (destination.exists() and source.exists() and destination.samefile(source))):
+                        raise ValueError("report destination must not overwrite the input audit")
             read_report = Report()
-            audit_text = safe_read_text(Path(args.follow_main_audit).expanduser(), read_report)
+            audit_text = safe_read_text(source, read_report)
             if (not audit_text or not audit_text.strip()
                     or any(line.startswith(("input truncated (", "binary or nul bytes present"))
                            for line in read_report.found)):
@@ -1822,6 +1830,8 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
                 finding += " (" + checkpoint["conflict_phase"] + ")"
             doc["triage"]["found"].append(finding)
             doc["human_summary"] += "\n- " + finding + "\n"
+            if not args.junit and not args.actions_log:
+                doc["next_investigation_steps"] = []
             doc["next_investigation_steps"].append(
                 "Verify run/attempt provenance, candidate commit/tree and archived check evidence before deciding whether to resume.")
         _emit_report(doc, args, outcome, stdout=True)

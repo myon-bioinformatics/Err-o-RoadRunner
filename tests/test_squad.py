@@ -790,3 +790,13 @@ def test_squad_reads_follow_main_audit_without_running_or_relabeling(tmp_path, c
     assert "post_check_gate_failure" in capsys.readouterr().out
     assert source.read_bytes() == before
     assert "private raw diagnostic" not in output.read_text()
+
+@pytest.mark.sentinel
+def test_squad_follow_main_input_cannot_be_report_destination(tmp_path):
+    from erroroadrunner import run_squad
+    source = tmp_path / "follow-main-audit.json"
+    source.write_text(json.dumps(_follow_main_audit(0)), encoding="utf-8")
+    before = source.read_bytes()
+    assert run_squad(["--follow-main-audit", str(source), "--offline",
+                      "--report-json", str(source)]) == 2
+    assert source.read_bytes() == before
