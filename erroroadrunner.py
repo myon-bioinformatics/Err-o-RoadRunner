@@ -1479,7 +1479,7 @@ def append_step_summary(markdown: str) -> None:
 def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=f"erroroadrunner {kind}",
-        description=("Investigate saved JUnit, Actions log or follow-main audit evidence without running a command." if kind == "squad"
+        description=("Investigate saved JUnit, Actions logs, follow-main audits or pipeline receipts without running a command." if kind == "squad"
                      else "Wrap a command with light monitoring; investigate failures."),
     )
     if kind == "run":
@@ -1513,6 +1513,10 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         parser.add_argument(
             "--follow-main-audit", metavar="PATH",
             help="Inspect saved follow-main/1 checkpoint evidence without rerunning or publishing.",
+        )
+        parser.add_argument(
+            "--pipeline-receipt", metavar="PATH",
+            help="Inspect NagoyAction collect JSONL boundaries without executing the pipeline.",
         )
     parser.add_argument(
         "--project-root",
@@ -1776,6 +1780,26 @@ def run_command(argv: Sequence[str] | None = None) -> int:
     return resolve_sentinel_exit(child_exit=child_exit, investigated=True, exit_mode=args.exit_mode)
 
 
+def _read_boundary_evidence(raw: str, args: argparse.Namespace) -> str:
+    from errlib.triage import Report, safe_read_text
+
+    source = Path(raw).expanduser()
+    destinations = [args.report_json, os.environ.get("GITHUB_STEP_SUMMARY") if args.summary else None]
+    for target in destinations:
+        if target:
+            destination = Path(target)
+            if (destination.resolve() == source.resolve()
+                    or (destination.exists() and source.exists() and destination.samefile(source))):
+                raise ValueError("report destination must not overwrite the input evidence")
+    read_report = Report()
+    evidence = safe_read_text(source, read_report)
+    if (not evidence or not evidence.strip()
+            or any(line.startswith(("input truncated (", "binary or nul bytes present"))
+                   for line in read_report.found)):
+        raise ValueError("boundary evidence is unreadable, empty, or truncated")
+    return evidence
+
+
 def run_squad(argv: Sequence[str] | None = None) -> int:
     """Investigate saved evidence through the same pipeline without running a child."""
     parser = build_parser("squad")
@@ -1788,25 +1812,14 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         options = _investigation_options(args)
         from errlib.triage import Report, safe_read_text, validate_junit_paths
 
-        if not args.junit and not args.actions_log and not args.follow_main_audit:
-            raise ValueError("at least one JUnit, Actions log, or follow-main audit input is required")
-        checkpoint = None
-        if args.follow_main_audit:
-            source = Path(args.follow_main_audit).expanduser()
-            destinations = [args.report_json, os.environ.get("GITHUB_STEP_SUMMARY") if args.summary else None]
-            for raw in destinations:
-                if raw:
-                    destination = Path(raw)
-                    if (destination.resolve() == source.resolve()
-                            or (destination.exists() and source.exists() and destination.samefile(source))):
-                        raise ValueError("report destination must not overwrite the input audit")
-            read_report = Report()
-            audit_text = safe_read_text(source, read_report)
-            if (not audit_text or not audit_text.strip()
-                    or any(line.startswith(("input truncated (", "binary or nul bytes present"))
-                           for line in read_report.found)):
-                raise ValueError("follow-main audit is unreadable, empty, or truncated")
-            checkpoint = _squad_module().observe_follow_main_audit(json.loads(audit_text))
+        if not any((args.junit, args.actions_log, args.follow_main_audit, args.pipeline_receipt)):
+            raise ValueError("at least one saved evidence input is required")
+        checkpoint = (_squad_module().observe_follow_main_audit(
+            json.loads(_read_boundary_evidence(args.follow_main_audit, args)))
+            if args.follow_main_audit else None)
+        pipeline = (_squad_module().observe_pipeline_receipts(
+            _read_boundary_evidence(args.pipeline_receipt, args))
+            if args.pipeline_receipt else None)
         junit_failure = validate_junit_paths(args.junit) if args.junit else False
         actions_text = None
         if args.actions_log:
@@ -1834,6 +1847,17 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
                 doc["next_investigation_steps"] = []
             doc["next_investigation_steps"].append(
                 "Verify run/attempt provenance, candidate commit/tree and archived check evidence before deciding whether to resume.")
+        if pipeline is not None:
+            doc["pipeline_observation"] = pipeline
+            doc["evidence"]["pipeline_receipt_path"] = _redact_text(args.pipeline_receipt)
+            doc["escalation_reasons"].append("pipeline_receipt_evidence")
+            finding = "pipeline boundaries: " + str(len(pipeline["runs"])) + " observed run(s)"
+            doc["triage"]["found"].append(finding)
+            doc["human_summary"] += "\n- " + finding + "\n"
+            if checkpoint is None and not args.junit and not args.actions_log:
+                doc["next_investigation_steps"] = []
+            doc["next_investigation_steps"].append(
+                "Inspect each failed or unobserved boundary and its adjacent receipts; verify run provenance, declared plan and outputs before resuming.")
         _emit_report(doc, args, outcome, stdout=True)
         return 0
     except Exception as exc:
@@ -1852,7 +1876,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
-                    "  squad    Investigate saved JUnit/Actions logs/follow-main audits without rerunning tests.\n"
+                    "  squad    Investigate saved JUnit/Actions logs/follow-main audits/pipeline receipts without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"

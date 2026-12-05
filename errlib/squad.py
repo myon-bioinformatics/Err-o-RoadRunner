@@ -79,6 +79,120 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
             "check_elapsed_ms": sum(row["elapsed_ms"] for row in observed) if history is not None else None,
             "provenance_verified": False, "rerun_performed": False}
 
+def observe_pipeline_receipts(text: str) -> dict[str, Any]:
+    """Inspect NagoyAction collect JSONL; receipts are observations, not proof.
+
+    Match start/terminal rows within each run. A missing terminal row means
+    outcome unknown, and a missing run-end/plan inventory cannot prove coverage.
+    Only observed step names and timings are projected; never commands or env.
+    """
+    runs = {}
+    rows = text.splitlines()
+    if not rows or len(rows) > 5000:
+        raise ValueError("pipeline receipt row budget exceeded or empty")
+    for line in rows:
+        row = json.loads(line)
+        if not isinstance(row, dict) or row.get("failure_policy") != "collect":
+            raise ValueError("expected NagoyAction collect receipt")
+        run_id, name, sequence = row.get("run_id"), row.get("step"), row.get("sequence")
+        needs, timeout, status = row.get("needs"), row.get("timeout_seconds"), row.get("status")
+        if (not isinstance(run_id, str) or re.fullmatch(r"[0-9a-f]{32}", run_id) is None
+                or not isinstance(name, str) or not name or len(name) > 512
+                or type(sequence) is not int or sequence < 1
+                or not isinstance(needs, list) or any(not isinstance(n, str) for n in needs)
+                or len(set(needs)) != len(needs)
+                or type(timeout) is not int or not 1 <= timeout <= 3600
+                or not isinstance(row.get("argv"), list)
+                or any(not isinstance(arg, str) for arg in row["argv"])
+                or not isinstance(row.get("started"), str)
+                or not (row.get("pipeline") is None or isinstance(row["pipeline"], str))):
+            raise ValueError("invalid pipeline receipt identity")
+        run = runs.setdefault(run_id, {"pipeline": row["pipeline"], "steps": [], "names": {},
+                                        "pending": None, "unsafe": None, "dry": None})
+        if row["pipeline"] != run["pipeline"]:
+            raise ValueError("pipeline receipt mixes plans within one run")
+        steps, names, pending = run["steps"], run["names"], run["pending"]
+        if sequence != len(steps) + 1 or name in names or any(n not in names for n in needs):
+            raise ValueError("pipeline receipt has duplicate, missing or unordered step")
+        identity = {k: row[k] for k in ("step", "sequence", "needs", "timeout_seconds",
+                                        "argv", "started")}
+        blocked = list(dict.fromkeys([*(n for n in needs if names[n]["status"] != "completed"),
+                                      *([run["unsafe"]] if run["unsafe"] is not None else [])]))
+        view = {"sequence": sequence, "step": redact_text(name)[:160],
+                "needs": [names[n]["sequence"] for n in needs], "timeout_seconds": timeout,
+                "status": status}
+        dry = status == "not_run"
+        if run["dry"] is not None and run["dry"] != dry:
+            raise ValueError("pipeline receipt mixes dry-run and execution")
+        run["dry"] = dry
+        if status == "started":
+            if pending is not None or blocked or any(k in row for k in
+                    ("returncode", "effective_exit_code", "elapsed_ms", "ended", "skipped", "failure_kind")):
+                raise ValueError("invalid pipeline start boundary")
+            run["pending"] = (identity, view)
+            continue
+        if status in ("completed", "failed"):
+            if pending is None or pending[0] != identity or blocked or "skipped" in row:
+                raise ValueError("pipeline terminal boundary does not match start")
+            code, elapsed, kind = row.get("effective_exit_code"), row.get("elapsed_ms"), row.get("failure_kind")
+            if (type(code) is not int or type(elapsed) is not int or elapsed < 0
+                    or not isinstance(row.get("ended"), str)
+                    or (status == "completed") != (code == 0)):
+                raise ValueError("invalid pipeline terminal outcome")
+            raw = row.get("returncode")
+            if status == "completed":
+                valid = type(raw) is int and raw == 0 and "failure_kind" not in row
+            elif kind in ("nonzero_exit", "signal"):
+                valid = type(raw) is int and raw == code and (code < 0 if kind == "signal" else code > 0)
+            elif kind in ("timeout", "launch_error", "process_control_error"):
+                valid = "returncode" not in row and code in {
+                    "timeout": (124,), "launch_error": (126, 127), "process_control_error": (125,),
+                }[kind]
+            else:
+                valid = False
+            if not valid:
+                raise ValueError("pipeline failure kind contradicts exit evidence")
+            view.update(effective_exit_code=code, returncode=raw, elapsed_ms=elapsed,
+                        failure_kind=kind)
+            if kind in ("timeout", "signal", "process_control_error"):
+                run["unsafe"] = name
+            run["pending"] = None
+        elif status in ("blocked", "not_run"):
+            if (pending is not None or row.get("skipped") is not True
+                    or any(k in row for k in ("returncode", "effective_exit_code", "elapsed_ms", "ended", "failure_kind"))):
+                raise ValueError("invalid unexecuted pipeline step")
+            if status == "blocked":
+                if not blocked or row.get("blocked_by") != blocked:
+                    raise ValueError("pipeline block lacks matching observed prerequisites")
+                view["blocked_by"] = [names[n]["sequence"] for n in blocked]
+            elif row.get("reason") != "dry-run" or "blocked_by" in row:
+                raise ValueError("invalid pipeline dry-run receipt")
+        else:
+            raise ValueError("unknown pipeline receipt status")
+        steps.append(view)
+        names[name] = view
+
+    observations = []
+    for run_id, run in runs.items():
+        steps = run["steps"]
+        if run["pending"] is not None:
+            view = run["pending"][1]
+            steps.append({**view, "status": "outcome_unobserved"})
+        # Adjacent boundaries are not necessarily data dependencies.
+        failures = []
+        for index, view in enumerate(steps):
+            if view["status"] in ("failed", "outcome_unobserved"):
+                failures.append({"sequence": view["sequence"],
+                                 "symptom": view.get("failure_kind") or "outcome_unobserved",
+                                 "previous": steps[index - 1]["sequence"] if index else None,
+                                 "next": steps[index + 1]["sequence"] if index + 1 < len(steps) else None,
+                                 "needs": view["needs"]})
+        observations.append({"run_id": run_id, "steps": steps, "failure_boundaries": failures,
+                             "plan_coverage_verified": False})
+    return {"schema": "errorr-pipeline-observation/1", "runs": observations,
+            "provenance_verified": False, "rerun_performed": False}
+
+
 _PYTEST_VARIANT_RE = re.compile(r"junit-(py3\.(?:\d+|x(?![a-z0-9])))", re.I)
 _FLUTTER_CORE_VARIANT_RE = re.compile(r"junit-flutter-core-(\d+)", re.I)
 _FLUTTER_REFACTOR_VARIANT_RE = re.compile(r"junit-flutter-refactor", re.I)
