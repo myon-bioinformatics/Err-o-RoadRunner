@@ -1479,7 +1479,7 @@ def append_step_summary(markdown: str) -> None:
 def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=f"erroroadrunner {kind}",
-        description=("Investigate saved JUnit or Actions log evidence without running a command." if kind == "squad"
+        description=("Investigate saved JUnit, Actions log or follow-main audit evidence without running a command." if kind == "squad"
                      else "Wrap a command with light monitoring; investigate failures."),
     )
     if kind == "run":
@@ -1509,6 +1509,11 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         metavar="PATH",
         help="Saved GitHub Actions job log for investigation (squad accepts log-only input).",
     )
+    if kind == "squad":
+        parser.add_argument(
+            "--follow-main-audit", metavar="PATH",
+            help="Inspect saved follow-main/1 checkpoint evidence without rerunning or publishing.",
+        )
     parser.add_argument(
         "--project-root",
         metavar="DIR",
@@ -1783,8 +1788,17 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         options = _investigation_options(args)
         from errlib.triage import Report, safe_read_text, validate_junit_paths
 
-        if not args.junit and not args.actions_log:
-            raise ValueError("at least one JUnit or Actions log input is required")
+        if not args.junit and not args.actions_log and not args.follow_main_audit:
+            raise ValueError("at least one JUnit, Actions log, or follow-main audit input is required")
+        checkpoint = None
+        if args.follow_main_audit:
+            read_report = Report()
+            audit_text = safe_read_text(Path(args.follow_main_audit).expanduser(), read_report)
+            if (not audit_text or not audit_text.strip()
+                    or any(line.startswith(("input truncated (", "binary or nul bytes present"))
+                           for line in read_report.found)):
+                raise ValueError("follow-main audit is unreadable, empty, or truncated")
+            checkpoint = _squad_module().observe_follow_main_audit(json.loads(audit_text))
         junit_failure = validate_junit_paths(args.junit) if args.junit else False
         actions_text = None
         if args.actions_log:
@@ -1799,6 +1813,17 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
             state, outcome, actions_log_path=args.actions_log, actions_log_text=actions_text, hooks=(),
             hook_timeout=DEFAULT_HOOK_TIMEOUT, evidence_only=True, **options,
         )
+        if checkpoint is not None:
+            doc["checkpoint_observation"] = checkpoint
+            doc["evidence"]["follow_main_audit_path"] = _redact_text(args.follow_main_audit)
+            doc["escalation_reasons"].append("follow_main_audit_evidence")
+            finding = "follow-main checkpoint: " + checkpoint["diagnosis"]
+            if checkpoint["conflict_phase"] is not None:
+                finding += " (" + checkpoint["conflict_phase"] + ")"
+            doc["triage"]["found"].append(finding)
+            doc["human_summary"] += "\n- " + finding + "\n"
+            doc["next_investigation_steps"].append(
+                "Verify run/attempt provenance, candidate commit/tree and archived check evidence before deciding whether to resume.")
         _emit_report(doc, args, outcome, stdout=True)
         return 0
     except Exception as exc:
@@ -1817,7 +1842,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
-                    "  squad    Investigate saved JUnit/Actions logs without rerunning tests.\n"
+                    "  squad    Investigate saved JUnit/Actions logs/follow-main audits without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
