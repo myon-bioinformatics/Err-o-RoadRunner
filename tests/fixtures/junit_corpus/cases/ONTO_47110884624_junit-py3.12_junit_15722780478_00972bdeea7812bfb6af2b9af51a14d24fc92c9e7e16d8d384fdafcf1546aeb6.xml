@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="27" tests="629" time="0.913" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_source_and_installed_api_publish_real_junit" time="0.001"><failure message="AssertionError: 'needs: consumer' not found in '    needs: [consumer, python-result-parity]\n    if: ${{ !cancelled() }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'[&quot;junit-py3.12/junit.xml&quot;,&quot;junit-py3.12/consumer.xml&quot;,&quot;junit-py3.15/junit.xml&quot;,&quot;junit-py3.15/consumer.xml&quot;]\'\n      artifact-pattern: &quot;junit-py*&quot;\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main\n'">self = &lt;test_fleet.SharedJUnitHandoffTests testMethod=test_source_and_installed_api_publish_real_junit&gt;
+
+    def test_source_and_installed_api_publish_real_junit(self):
+        job = fleet.workflow_job(ROOT, "consumer")
+        for expected in ("id: stdlib", "uv run --no-project python -S -m unittest discover -s tests -v",
+                         "if: ${{ !cancelled() &amp;&amp; (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml",
+                         "id: installed_tests", "consumer/bin/python -I -m unittest discover -s \"$GITHUB_WORKSPACE/tests\"",
+                         "if: ${{ !cancelled() &amp;&amp; (steps.installed_tests.outcome == 'success' || steps.installed_tests.outcome == 'failure') }}",
+                         "uv pip install --python consumer/bin/python pytest==9.1.1",
+                         'consumer/bin/python -I -m pytest --import-mode=append -q "$GITHUB_WORKSPACE/tests" --junitxml="$GITHUB_WORKSPACE/reports/consumer.xml"'):
+            self.assertIn(expected, job)
+        self.assertNotIn("continue-on-error: true", job)
+        upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+        for expected in ("if: ${{ !cancelled() }}", "name: junit-py${{ matrix.python }}",
+                         "path: reports/", "if-no-files-found: error", "retention-days: 14"):
+            self.assertIn(expected, upload)
+        collector = fleet.workflow_job(ROOT, "failure-identity")
+        for expected in ("needs: consumer", "if: ${{ !cancelled() }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+                         "commit-sha: ${{ github.sha }}", "reusable-junit-identity.yml@main",
+                         "contents: read", "actions: read"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: 'needs: consumer' not found in '    needs: [consumer, python-result-parity]\n    if: ${{ !cancelled() }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'["junit-py3.12/junit.xml","junit-py3.12/consumer.xml","junit-py3.15/junit.xml","junit-py3.15/consumer.xml"]\'\n      artifact-pattern: "junit-py*"\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main\n'
+
+tests/test_fleet.py:56: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="148" tests="18193" time="242.614" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_numpy_min" name="test_analyze_follows_into_rule_search" time="0.041"><failure message="AssertionError: assert 'pythdragoras/pythlib/rule_search.py:_masks_to_matrix' in []">def test_analyze_follows_into_rule_search():
+        used, visited = sm.analyze("numpy", [ENTRY])
+&gt;       assert "pythdragoras/pythlib/rule_search.py:_masks_to_matrix" in visited
+E       AssertionError: assert 'pythdragoras/pythlib/rule_search.py:_masks_to_matrix' in []
+
+tests/test_numpy_min.py:381: AssertionError</failure></testcase><testcase classname="tests.test_numpy_min" name="test_generated_file_is_current" time="0.090"><failure message="AssertionError: shrink/numpy_min.py が生成結果と違う。generate し直す&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_module.py', 'generate', 'numpy', 'dragow... stdout='', stderr='shrink/numpy_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode">def test_generated_file_is_current():
+        out = run_cli("scripts/shrink_module.py", "generate", "numpy", *ENTRIES,
+                      "--out", "shrink/numpy_min.py", "--check", cwd=ROOT)
+&gt;       assert out.returncode == 0, out.stderr
+E       AssertionError: shrink/numpy_min.py が生成結果と違う。generate し直す
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_module.py', 'generate', 'numpy', 'dragow... stdout='', stderr='shrink/numpy_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_min.py:388: AssertionError</failure></testcase><testcase classname="tests.test_shrink_polars" name="test_analyze_does_not_follow_imported_cond" time="0.041"><failure message="AssertionError: assert {'DataFrame', 'read_ndjson'} &lt;= set()&#10;  &#10;  Extra items in the left set:&#10;  'read_ndjson'&#10;  'DataFrame'">def test_analyze_does_not_follow_imported_cond():
+        used, visited = sm.analyze("polars", ["dragowing/draglib/overlap.py:load_overlap"])
+        assert "pythdragoras/pythlib/propositions.py:_cond" not in visited
+        assert "col" not in used
+&gt;       assert {"read_ndjson", "DataFrame"} &lt;= set(used)
+E       AssertionError: assert {'DataFrame', 'read_ndjson'} &lt;= set()
+E         
+E         Extra items in the left set:
+E         'read_ndjson'
+E         'DataFrame'
+
+tests/test_shrink_polars.py:38: AssertionError</failure></testcase><testcase classname="tests.test_shrink_polars" name="test_generated_file_is_current" time="0.095"><failure message="AssertionError: shrink/polars_min.py が生成結果と違う。generate し直す&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_polars.py', 'generate', 'dragowing/dragl...stdout='', stderr='shrink/polars_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode">def test_generated_file_is_current():
+        out = run_cli("scripts/shrink_polars.py", "generate", *ENTRY, "--out", "shrink/polars_min.py", "--check", cwd=ROOT)
+&gt;       assert out.returncode == 0, out.stderr
+E       AssertionError: shrink/polars_min.py が生成結果と違う。generate し直す
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_polars.py', 'generate', 'dragowing/dragl...stdout='', stderr='shrink/polars_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_shrink_polars.py:46: AssertionError</failure></testcase><testcase classname="tests.test_shrink_polars" name="test_absent_discovers_only_the_c001_surface" time="1.037"><failure message="AssertionError: assert 'dragowing/draglib/overlap.py:38:load_overlap' in 'step 1: AttributeError: polars.read_ndjson\n  scripts/shrink_polars.py:746:cmd_absent &lt;- scripts/shrink_polars.py:515... DataFrame.select, Expr.__eq__, Expr.__gt__, Expr.__le__, Series.to_list, polars.col, polars.lit, polars.read_ndjson\n'&#10; +  where 'step 1: AttributeError: polars.read_ndjson\n  scripts/shrink_polars.py:746:cmd_absent &lt;- scripts/shrink_polars.py:515... DataFrame.select, Expr.__eq__, Expr.__gt__, Expr.__le__, Series.to_list, polars.col, polars.lit, polars.read_ndjson\n' = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_polars.py', 'absent'), returncode=0, std...o_list, polars.col, polars.lit, polars.read_ndjson\n', stderr='', executed=True, timed_out=False, output_limited=False).stdout">def test_absent_discovers_only_the_c001_surface():
+        pytest.importorskip("numpy")
+        out = run_cli("scripts/shrink_polars.py", "absent", cwd=ROOT)
+        assert out.returncode == 0, out.stderr
+        for key in (
+            "polars.read_ndjson", "DataFrame.height", "DataFrame.columns", "DataFrame.__getitem__",
+            "DataFrame.select", "Series.to_list", "polars.col", "polars.lit", "Expr.__gt__", "Expr.__le__", "Expr.__eq__",
+        ):
+            assert key in out.stdout
+        assert "Expr.__and__" not in out.stdout
+        assert "succeeded regions=8" in out.stdout
+        lines = (ROOT / "dragowing/draglib/overlap.py").read_text(encoding="utf-8").splitlines()
+        read_line = next(i for i, line in enumerate(lines, 1) if "frame = pl.read_ndjson(path)" in line)
+&gt;       assert f"dragowing/draglib/overlap.py:{read_line}:load_overlap" in out.stdout
+E       AssertionError: assert 'dragowing/draglib/overlap.py:38:load_overlap' in 'step 1: AttributeError: polars.read_ndjson\n  scripts/shrink_polars.py:746:cmd_absent &lt;- scripts/shrink_polars.py:515... DataFrame.select, Expr.__eq__, Expr.__gt__, Expr.__le__, Series.to_list, polars.col, polars.lit, polars.read_ndjson\n'
+E        +  where 'step 1: AttributeError: polars.read_ndjson\n  scripts/shrink_polars.py:746:cmd_absent &lt;- scripts/shrink_polars.py:515... DataFrame.select, Expr.__eq__, Expr.__gt__, Expr.__le__, Series.to_list, polars.col, polars.lit, polars.read_ndjson\n' = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_polars.py', 'absent'), returncode=0, std...o_list, polars.col, polars.lit, polars.read_ndjson\n', stderr='', executed=True, timed_out=False, output_limited=False).stdout
+
+tests/test_shrink_polars.py:137: AssertionError</failure></testcase></testsuite></testsuites>

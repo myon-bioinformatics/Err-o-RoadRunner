@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="5" tests="6782" time="156.940" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages.FrontPageTests" name="test_front_page_is_what_the_generator_writes" time="0.047"><failure message="AssertionError: '&lt;!do[41490 chars] css/notice.css */\n@layer components{.ui-noti[96199 chars]l&gt;\n' != '&lt;!do[41490 chars] css/media-timeline.css */\n@layer components{[97260 chars]l&gt;\n'">self = &lt;test_pages.FrontPageTests testMethod=test_front_page_is_what_the_generator_writes&gt;
+
+    def test_front_page_is_what_the_generator_writes(self):
+        page = (ROOT / "ui.html").read_text(encoding="utf-8")
+&gt;       self.assertEqual(page, pysaiyanweboo.example_pages()["ui.html"])
+E       AssertionError: '&lt;!do[41490 chars] css/notice.css */\n@layer components{.ui-noti[96199 chars]l&gt;\n' != '&lt;!do[41490 chars] css/media-timeline.css */\n@layer components{[97260 chars]l&gt;\n'
+
+tests/test_pages.py:508: AssertionError</failure></testcase><testcase classname="tests.test_pages.StaticContractTest" name="test_example_pages_are_single_files_carrying_the_whole_bundle" time="0.003"><failure message="AssertionError: '&lt;!do[41490 chars] css/notice.css */\n@layer components{.ui-noti[96199 chars]l&gt;\n' != '&lt;!do[41490 chars] css/media-timeline.css */\n@layer components{[97260 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html">self = &lt;test_pages.StaticContractTest testMethod=test_example_pages_are_single_files_carrying_the_whole_bundle&gt;
+
+    def test_example_pages_are_single_files_carrying_the_whole_bundle(self):
+        self.assertEqual(sorted(PAGES), ["contract/v1/example.html", "examples/clipboard-shelf.html", "examples/composition-studio.html", "examples/coordinates.html", "examples/current-item.html", "examples/door.html", "examples/github-like.html",
+                                         "examples/image-studio.html", "examples/index.html", "examples/mcp-lab.html", "examples/parts.html", "examples/patterns.html", "examples/photo-studio.html", "examples/play-studio.html", "examples/playground.html", "examples/screens.html", "examples/showcase.html", "examples/test-report.html", "examples/timeline.html", "ui.html"])
+&gt;       self.assertEqual((ROOT / "ui.html").read_text(encoding="utf-8"), PAGES["ui.html"], "run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html")
+E       AssertionError: '&lt;!do[41490 chars] css/notice.css */\n@layer components{.ui-noti[96199 chars]l&gt;\n' != '&lt;!do[41490 chars] css/media-timeline.css */\n@layer components{[97260 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html
+
+tests/test_pages.py:6638: AssertionError</failure></testcase><testcase classname="tests.test_pages" name="test_css_variables_are_defined_or_generated" time="0.002"><failure message="AssertionError: ['--ui-media-position']&#10;assert {'--ui-media-position'} == set()&#10;  &#10;  Extra items in the left set:&#10;  '--ui-media-position'&#10;  &#10;  Full diff:&#10;  - set()&#10;  + {&#10;  +     '--ui-media-position',&#10;  + }">def test_css_variables_are_defined_or_generated():
+        css = {name: _css_text(name) for name in _css_sources()}
+        defined = {name for text in css.values() for name in re.findall(r"(--ui-[a-z0-9-]+)\s*:", text)}
+        used = {name for text in css.values() for name in re.findall(r"var\((--ui-[a-z0-9-]+)", text)}
+        # layout presets (tools/layout_presets.py) set the matrix ones; dial.js sets --ui-dial-angle on each dial; the stylesheets carry the fallbacks.
+        generated = {"--ui-matrix-col", "--ui-matrix-gap", "--ui-matrix-pad", "--ui-dial-angle"}
+&gt;       assert used - defined - generated == set(), sorted(used - defined - generated)   # 🎨 the diagnostics card too (--ui-panel / --ui-fg)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['--ui-media-position']
+E       assert {'--ui-media-position'} == set()
+E         
+E         Extra items in the left set:
+E         '--ui-media-position'
+E         
+E         Full diff:
+E         - set()
+E         + {
+E         +     '--ui-media-position',
+E         + }
+
+tests/test_pages.py:6745: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_documented_stdlib_unittest_recipes_still_run[StaticContractTest]" time="0.328"><failure message="AssertionError: ..F...........&#10;  ======================================================================&#10;  FAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)&#10;  ----------------------------------------------------------------------&#10;  Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/tests/test_pages.py&quot;, line 6638, in test_example_pages_are_single_files_carrying_the_whole_bundle&#10;      self.assertEqual((ROOT / &quot;ui.html&quot;).read_text(encoding=&quot;utf-8&quot;), PAGES[&quot;ui.html&quot;], &quot;run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html&quot;)&#10;      ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  AssertionError: '&lt;!do[41490 chars] css/notice.css */\n@layer components{.ui-noti[96199 chars]l&gt;\n' != '&lt;!do[41490 chars] css/media-timeline.css */\n@layer components{[97260 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html&#10;  &#10;  ----------------------------------------------------------------------&#10;  Ran 14 tests in 0.065s&#10;  &#10;  FAILED (failures=1)&#10;  &#10;assert (1 == 0)&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_pages.py', '-k', 'StaticContractTest'], returncode=1, stdout='', stderr='..F...........\n======================================================================\nFAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File &quot;&lt;runner-work&gt;/tests/test_pages.py&quot;, line 6638, in test_example_pages_are_single_files_carrying_the_whole_bundle\n    self.assertEqual((ROOT / &quot;ui.html&quot;).read_text(encoding=&quot;utf-8&quot;), PAGES[&quot;ui.html&quot;], &quot;run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html&quot;)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: \'&lt;!do[41490 chars] css/notice.css */\\n@layer components{.ui-noti[96199 chars]l&gt;\\n\' != \'&lt;!do[41490 chars] css/media-timeline.css */\\n@layer components{[97260 chars]l&gt;\\n\' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html\n\n----------------------------------------------------------------------\nRan 14 tests in 0.065s\n\nFAILED (failures=1)\n').returncode">name = 'StaticContractTest'
+
+    @pytest.mark.parametrize("name", ["EmbeddedModulesTests", "StaticContractTest", "CatalogTests"])
+    def test_documented_stdlib_unittest_recipes_still_run(name):
+        # README, TOOLING.md and docs/catalog-pages.md run these classes with `python -S -m unittest` (no pytest installed).
+        done = subprocess.run([sys.executable, "-S", "-m", "unittest", "discover", "-s", "tests", "-p", "test_pages.py", "-k", name],
+                              cwd=ROOT, capture_output=True, text=True, timeout=120)
+        ran = re.search(r"^Ran (\d+) tests?", done.stderr, re.M)
+&gt;       assert done.returncode == 0 and ran and int(ran.group(1)) &gt; 0, done.stderr[-2000:]
+E       AssertionError: ..F...........
+E         ======================================================================
+E         FAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)
+E         ----------------------------------------------------------------------
+E         Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/tests/test_pages.py", line 6638, in test_example_pages_are_single_files_carrying_the_whole_bundle
+E             self.assertEqual((ROOT / "ui.html").read_text(encoding="utf-8"), PAGES["ui.html"], "run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html")
+E             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         AssertionError: '&lt;!do[41490 chars] css/notice.css */\n@layer components{.ui-noti[96199 chars]l&gt;\n' != '&lt;!do[41490 chars] css/media-timeline.css */\n@layer components{[97260 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html
+E         
+E         ----------------------------------------------------------------------
+E         Ran 14 tests in 0.065s
+E         
+E         FAILED (failures=1)
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_pages.py', '-k', 'StaticContractTest'], returncode=1, stdout='', stderr='..F...........\n======================================================================\nFAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "&lt;runner-work&gt;/tests/test_pages.py", line 6638, in test_example_pages_are_single_files_carrying_the_whole_bundle\n    self.assertEqual((ROOT / "ui.html").read_text(encoding="utf-8"), PAGES["ui.html"], "run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html")\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: \'&lt;!do[41490 chars] css/notice.css */\\n@layer components{.ui-noti[96199 chars]l&gt;\\n\' != \'&lt;!do[41490 chars] css/media-timeline.css */\\n@layer components{[97260 chars]l&gt;\\n\' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html\n\n----------------------------------------------------------------------\nRan 14 tests in 0.065s\n\nFAILED (failures=1)\n').returncode
+
+tests/test_tooling.py:2069: AssertionError</failure></testcase></testsuite></testsuites>

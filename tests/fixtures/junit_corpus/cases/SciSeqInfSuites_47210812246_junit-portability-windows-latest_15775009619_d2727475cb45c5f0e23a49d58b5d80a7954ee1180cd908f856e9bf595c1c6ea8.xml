@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="13" skipped="1" tests="1577" time="39.117" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="examples.test_structure_report.StructureReportTest" name="test_ccd_bank_cached_all_twenty_and_sidechain_report" time="0.002"><failure message="ModuleNotFoundError: No module named 'cacherecycle'">self = &lt;test_structure_report.StructureReportTest testMethod=test_ccd_bank_cached_all_twenty_and_sidechain_report&gt;
+
+    def test_ccd_bank_cached_all_twenty_and_sidechain_report(self):
+        # Synthetic geometry for transport and topology only, never a
+        # substitute for the live CCD reference conformations.
+        from seqlib.protein_templates import (residue_topology, acquire_template_bank,
+                                             ideal_protein_heavy)
+        from seqlib.ideal_protein import ideal_protein_backbone
+        from seqlib.protein.residues import CANONICAL, RESIDUES
+&gt;       from cacherecycle import BinaryCache
+E       ModuleNotFoundError: No module named 'cacherecycle'
+
+examples\test_structure_report.py:288: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_explicit_vacuum_and_missingness_gate" time="0.047"><failure message="ModuleNotFoundError: No module named 'ascii_artist'">self = &lt;test_structure_report.StructureReportTest testMethod=test_explicit_vacuum_and_missingness_gate&gt;
+
+    def test_explicit_vacuum_and_missingness_gate(self):
+        lines = [pdb_line(1, 'CA', 'ALA', 'A', 1, 0., 0.),
+                 pdb_line(2, 'CA', 'GLY', 'A', 2, 3.8, 0.)]
+        def receipt(text):
+            return dict(schema='structure-download/1', id='synthetic',
+                        format='pdb', text=text, source='fixture',
+                        sha256=hashlib.sha256(text.encode()).hexdigest())
+        parameters = dict(schema='vacuum-forcefield/1', sites=[
+            dict(atom_id='1', charge_e=0.1, sigma_nm=0.3, epsilon_kj_mol=0.),
+            dict(atom_id='2', charge_e=-0.1, sigma_nm=0.3, epsilon_kj_mol=0.),
+        ])
+        record = receipt('\n'.join(lines) + '\n')
+&gt;       graph, *_ = build_report(record, parameters=parameters)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+record = {'schema': 'structure-download/1', 'id': 'synthetic', 'format': 'pdb', 'text': 'ATOM      1  CA  ALA A   1       0.000... 0.000  1.00 20.00           C\nATOM      2  CA  GLY A   2       3.800   0.000   0.000  1.00 20.00           C\n', ...}
+model = None
+parameters = {'schema': 'vacuum-forcefield/1', 'sites': [{'atom_id': '1', 'charge_e': 0.1, 'sigma_nm': 0.3, 'epsilon_kj_mol': 0.0}, {'atom_id': '2', 'charge_e': -0.1, 'sigma_nm': 0.3, 'epsilon_kj_mol': 0.0}]}
+allow_partial = False, parsed_cache = None, preview_options = None
+
+    def build_report(record, *, model=None, parameters=None, allow_partial=False,
+                     parsed_cache=None, preview_options=None):
+&gt;       from ascii_artist import render_table
+E       ModuleNotFoundError: No module named 'ascii_artist'
+
+examples\structure_report.py:260: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_four_provider_report" time="0.002"><failure message="ModuleNotFoundError: No module named 'ascii_artist'">self = &lt;test_structure_report.StructureReportTest testMethod=test_four_provider_report&gt;
+
+    def test_four_provider_report(self):
+        data = '\n'.join([pdb_line(1, 'CA', 'ALA', 'A', 1, 0., 0.),
+                          pdb_line(2, 'CA', 'GLY', 'A', 2, 3.8, 0.),
+                          pdb_line(3, "C4'", 'DA', 'E', 1, 0., 5.),
+                          pdb_line(4, "C4'", 'DT', 'E', 2, 6., 5.),
+                          pdb_line(5, "C4'", 'DT', 'F', 1, 0., 9.),
+                          pdb_line(6, "C4'", 'DA', 'F', 2, 6., 9.)]) + '\n'
+        record = dict(schema='structure-download/1', id='synthetic', format='pdb',
+                      text=data, source='fixture', sha256=hashlib.sha256(data.encode()).hexdigest())
+&gt;       graph, paths, figure, table, page, preview = build_report(record)
+                                                     ^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+record = {'schema': 'structure-download/1', 'id': 'synthetic', 'format': 'pdb', 'text': "ATOM      1  CA  ALA A   1       0.000... 0.000  1.00 20.00           C\nATOM      6 C4'   DA F   2       6.000   9.000   0.000  1.00 20.00           C\n", ...}
+model = None, parameters = None, allow_partial = False, parsed_cache = None
+preview_options = None
+
+    def build_report(record, *, model=None, parameters=None, allow_partial=False,
+                     parsed_cache=None, preview_options=None):
+&gt;       from ascii_artist import render_table
+E       ModuleNotFoundError: No module named 'ascii_artist'
+
+examples\structure_report.py:260: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_ideal_dna_preview_preserves_topology_and_integer_packet" time="0.002"><failure message="ModuleNotFoundError: No module named 'talkcompress'">self = &lt;test_structure_report.StructureReportTest testMethod=test_ideal_dna_preview_preserves_topology_and_integer_packet&gt;
+
+    def test_ideal_dna_preview_preserves_topology_and_integer_packet(self):
+&gt;       from talkcompress import unpack_integer_rows
+E       ModuleNotFoundError: No module named 'talkcompress'
+
+examples\test_structure_report.py:105: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_missing_carbonyl_is_candidate_only" time="0.002"><failure message="ValueError: protein backbone requires the pinned PythDRagoras coordinate_frames provider">def _placement():
+        try:
+&gt;           from pythlib.coordinate_frames import place_internal_point
+E           ModuleNotFoundError: No module named 'pythlib'
+
+seqlib\ideal_protein.py:41: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;test_structure_report.StructureReportTest testMethod=test_missing_carbonyl_is_candidate_only&gt;
+
+    def test_missing_carbonyl_is_candidate_only(self):
+        import math
+        from copy import deepcopy
+        from seqlib.ideal_protein import ideal_protein_backbone,propose_missing_backbone_oxygen
+&gt;       model=ideal_protein_backbone('AG')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+seqlib\ideal_protein.py:70: in ideal_protein_backbone
+    place = _placement()
+            ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _placement():
+        try:
+            from pythlib.coordinate_frames import place_internal_point
+        except ImportError as error:
+&gt;           raise ValueError('protein backbone requires the pinned PythDRagoras coordinate_frames provider') from error
+E           ValueError: protein backbone requires the pinned PythDRagoras coordinate_frames provider
+
+seqlib\ideal_protein.py:43: ValueError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_observed_preview_leaves_source_and_vacuum_unchanged" time="0.002"><failure message="ModuleNotFoundError: No module named 'ascii_artist'">self = &lt;test_structure_report.StructureReportTest testMethod=test_observed_preview_leaves_source_and_vacuum_unchanged&gt;
+
+    def test_observed_preview_leaves_source_and_vacuum_unchanged(self):
+        source = '\n'.join([pdb_line(1,'CA','ALA','A',1,.123,0.),
+                            pdb_line(2,'CA','GLY','A',2,3.923,0.)])+'\n'
+        record = dict(schema='structure-download/1',id='fixture',format='pdb',
+                      text=source,source='fixture',sha256=hashlib.sha256(source.encode()).hexdigest())
+        params = dict(schema='vacuum-forcefield/1',sites=[
+            dict(atom_id='1',charge_e=.1,sigma_nm=.3,epsilon_kj_mol=0.),
+            dict(atom_id='2',charge_e=-.1,sigma_nm=.3,epsilon_kj_mol=0.)])
+&gt;       original = build_report(record,parameters=params)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+record = {'schema': 'structure-download/1', 'id': 'fixture', 'format': 'pdb', 'text': 'ATOM      1  CA  ALA A   1       0.123  ... 0.000  1.00 20.00           C\nATOM      2  CA  GLY A   2       3.923   0.000   0.000  1.00 20.00           C\n', ...}
+model = None
+parameters = {'schema': 'vacuum-forcefield/1', 'sites': [{'atom_id': '1', 'charge_e': 0.1, 'sigma_nm': 0.3, 'epsilon_kj_mol': 0.0}, {'atom_id': '2', 'charge_e': -0.1, 'sigma_nm': 0.3, 'epsilon_kj_mol': 0.0}]}
+allow_partial = False, parsed_cache = None, preview_options = None
+
+    def build_report(record, *, model=None, parameters=None, allow_partial=False,
+                     parsed_cache=None, preview_options=None):
+&gt;       from ascii_artist import render_table
+E       ModuleNotFoundError: No module named 'ascii_artist'
+
+examples\structure_report.py:260: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_offline_cache_hit_and_miss" time="0.001"><failure message="ModuleNotFoundError: No module named 'cacherecycle'">self = &lt;test_structure_report.StructureReportTest testMethod=test_offline_cache_hit_and_miss&gt;
+
+    def test_offline_cache_hit_and_miss(self):
+&gt;       from cacherecycle import BinaryCache
+E       ModuleNotFoundError: No module named 'cacherecycle'
+
+examples\test_structure_report.py:41: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_p53_full_sequence_as_initial_backbone" time="0.009"><failure message="ValueError: protein backbone requires the pinned PythDRagoras coordinate_frames provider">def _placement():
+        try:
+&gt;           from pythlib.coordinate_frames import place_internal_point
+E           ModuleNotFoundError: No module named 'pythlib'
+
+seqlib\ideal_protein.py:41: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;test_structure_report.StructureReportTest testMethod=test_p53_full_sequence_as_initial_backbone&gt;
+
+    def test_p53_full_sequence_as_initial_backbone(self):
+        from pathlib import Path
+        from seqlib.ideal_protein import ideal_protein_backbone,read_protein_fasta
+        sequence=read_protein_fasta(Path(__file__).with_name('p53-canonical.fasta'))
+        self.assertEqual(len(sequence),393)
+&gt;       model=ideal_protein_backbone(sequence)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+seqlib\ideal_protein.py:70: in ideal_protein_backbone
+    place = _placement()
+            ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _placement():
+        try:
+            from pythlib.coordinate_frames import place_internal_point
+        except ImportError as error:
+&gt;           raise ValueError('protein backbone requires the pinned PythDRagoras coordinate_frames provider') from error
+E           ValueError: protein backbone requires the pinned PythDRagoras coordinate_frames provider
+
+seqlib\ideal_protein.py:43: ValueError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_parsed_cache_reuses_exact_numeric_rows_without_reparse" time="0.002"><failure message="ModuleNotFoundError: No module named 'cacherecycle'">self = &lt;test_structure_report.StructureReportTest testMethod=test_parsed_cache_reuses_exact_numeric_rows_without_reparse&gt;
+
+    def test_parsed_cache_reuses_exact_numeric_rows_without_reparse(self):
+&gt;       from cacherecycle import BinaryCache
+E       ModuleNotFoundError: No module named 'cacherecycle'
+
+examples\test_structure_report.py:85: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_protein_backbone_cli_matches_api" time="0.157"><failure message="subprocess.CalledProcessError: Command '['D:\\a\\SciSeqInfSuites\\SciSeqInfSuites\\.venv\\Scripts\\python.exe', '-S', 'D:\\a\\SciSeqInfSuites\\SciSeqInfSuites\\ssis.py', 'protein-backbone', 'AGP']' returned non-zero exit status 2.">self = &lt;test_structure_report.StructureReportTest testMethod=test_protein_backbone_cli_matches_api&gt;
+
+    def test_protein_backbone_cli_matches_api(self):
+        import json
+        import subprocess
+        import sys
+        from pathlib import Path
+        from seqlib.ideal_protein import ideal_protein_backbone
+        root=Path(__file__).resolve().parents[1]
+&gt;       run=subprocess.run([sys.executable,'-S',str(root/'ssis.py'),'protein-backbone','AGP'],
+                           cwd=root,capture_output=True,text=True,check=True,timeout=20)
+
+examples\test_structure_report.py:276: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = 20, check = True
+popenargs = (['D:\\a\\SciSeqInfSuites\\SciSeqInfSuites\\.venv\\Scripts\\python.exe', '-S', 'D:\\a\\SciSeqInfSuites\\SciSeqInfSuites\\ssis.py', 'protein-backbone', 'AGP'],)
+kwargs = {'cwd': WindowsPath('D:/a/SciSeqInfSuites/SciSeqInfSuites'), 'text': True, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout is given, and the process takes too long, a TimeoutExpired
+        exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['D:\\a\\SciSeqInfSuites\\SciSeqInfSuites\\.venv\\Scripts\\python.exe', '-S', 'D:\\a\\SciSeqInfSuites\\SciSeqInfSuites\\ssis.py', 'protein-backbone', 'AGP']' returned non-zero exit status 2.
+
+C:\hostedtoolcache\windows\Python\3.11.9\x64\Lib\subprocess.py:571: CalledProcessError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_protein_schematic_reuses_template_topology" time="0.002"><failure message="ValueError: protein backbone requires the pinned PythDRagoras coordinate_frames provider">def _placement():
+        try:
+&gt;           from pythlib.coordinate_frames import place_internal_point
+E           ModuleNotFoundError: No module named 'pythlib'
+
+seqlib\ideal_protein.py:41: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;test_structure_report.StructureReportTest testMethod=test_protein_schematic_reuses_template_topology&gt;
+
+    def test_protein_schematic_reuses_template_topology(self):
+        from copy import deepcopy
+        import json
+        from seqlib.ideal_protein import ideal_protein_backbone
+&gt;       model = ideal_protein_backbone('AGPV')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+seqlib\ideal_protein.py:70: in ideal_protein_backbone
+    place = _placement()
+            ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _placement():
+        try:
+            from pythlib.coordinate_frames import place_internal_point
+        except ImportError as error:
+&gt;           raise ValueError('protein backbone requires the pinned PythDRagoras coordinate_frames provider') from error
+E           ValueError: protein backbone requires the pinned PythDRagoras coordinate_frames provider
+
+seqlib\ideal_protein.py:43: ValueError</failure></testcase><testcase classname="examples.test_structure_report.StructureReportTest" name="test_protein_template_geometry_and_preview" time="0.002"><failure message="ModuleNotFoundError: No module named 'ascii_artist'">self = &lt;test_structure_report.StructureReportTest testMethod=test_protein_template_geometry_and_preview&gt;
+
+    def test_protein_template_geometry_and_preview(self):
+        import math
+        from seqlib.ideal_protein import ideal_protein_backbone, BACKBONE_TEMPLATE
+&gt;       model,figure,table,page,preview=build_protein_report(
+            'AGP',preview_options=dict(step=.01,max_error=.01),littlebit_rank=1)
+
+examples\test_structure_report.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+sequence = 'AGP', preview_options = {'step': 0.01, 'max_error': 0.01}
+littlebit_rank = 1, littlebit_max_error = None, ccd_bank = None
+
+    def build_protein_report(sequence, *, preview_options=None, littlebit_rank=None,
+                             littlebit_max_error=None, ccd_bank=None):
+        from seqlib.ideal_protein import ideal_protein_backbone
+&gt;       from ascii_artist import render_table
+E       ModuleNotFoundError: No module named 'ascii_artist'
+
+examples\structure_report.py:199: ModuleNotFoundError</failure></testcase><testcase classname="examples.test_structure_report.StructureBenchmarkTest" name="test_cold_warm_benchmark_with_real_providers" time="0.007"><failure message="ModuleNotFoundError: No module named 'cacherecycle'">self = &lt;test_structure_report.StructureBenchmarkTest testMethod=test_cold_warm_benchmark_with_real_providers&gt;
+
+    def test_cold_warm_benchmark_with_real_providers(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from seqlib.acquisition import Client
+        from structure_benchmark import benchmark
+        import json
+    
+        # Deterministic synthetic input, not a substitute for a live 3KMD run.
+        data = ('\n'.join([pdb_line(1,'CA','ALA','A',1,.123,-0.),
+                           pdb_line(2,'CA','GLY','A',2,3.923,0.),
+                           pdb_line(3,"C4'",'DA','E',1,0.,5.),
+                           pdb_line(4,"C4'",'DT','E',2,6.,5.)])+'\n').encode()
+        calls = []
+    
+        def transport(url, **kwargs):
+            calls.append(url)
+            return data
+    
+        def client(**kwargs):
+            kwargs.setdefault('transport', transport)
+            return Client(**kwargs)
+    
+        with TemporaryDirectory() as root, patch('seqlib.acquisition.Client', side_effect=client):
+            out = Path(root)/'benchmark'
+&gt;           result = benchmark('0SYN',out,format='pdb')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+examples\test_structure_report.py:386: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+identifier = '0SYN'
+output = WindowsPath('C:&lt;user-home&gt;/AppData/Local/Temp/tmpi_wcztd_/benchmark')
+format = 'pdb', step = 0.01, max_error = 0.01
+
+    def benchmark(identifier, output, *, format='cif', step=.01, max_error=.01):
+        """Measure one cold/warm pair; require a new output/cache directory."""
+&gt;       from cacherecycle import BinaryCache
+E       ModuleNotFoundError: No module named 'cacherecycle'
+
+examples\structure_benchmark.py:58: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

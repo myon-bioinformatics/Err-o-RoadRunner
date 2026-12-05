@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="22" tests="10702" time="180.946" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_informal_candidates" name="test_winner_matches_engine_and_legacy_aliases" time="0.001"><failure message="AssertionError: bc&#10;assert None == 'cuz'&#10; +  where None = &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt;('conjunction', 'bc')&#10; +    where &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt; = &lt;module 'MorphoGrammarMinimal.morpho_grammar_minimal' from '&lt;runner-work&gt;/MorphoGrammarMinimal/morpho_grammar_minimal.py'&gt;.canonicalize_closed">def test_winner_matches_engine_and_legacy_aliases():
+        m = _load("MorphoGrammarMinimal.morpho_grammar_minimal")
+        e = _entry("because")
+        assert e["winner"] in m.CONJ_CANONICAL
+        out = m.compress("We left because it rained.", unique=False, etymon=False)
+        assert "cuz" in out.split() and "bc" not in out.split() and "because" not in out
+        for src in ("because", "cuz", "bc", "∵"):
+&gt;           assert m.canonicalize_closed("conjunction", src) == "cuz", src
+E           AssertionError: bc
+E           assert None == 'cuz'
+E            +  where None = &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt;('conjunction', 'bc')
+E            +    where &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt; = &lt;module 'MorphoGrammarMinimal.morpho_grammar_minimal' from '&lt;runner-work&gt;/MorphoGrammarMinimal/morpho_grammar_minimal.py'&gt;.canonicalize_closed
+
+tests/test_informal_candidates.py:104: AssertionError</failure></testcase><testcase classname="tests.test_informal_candidates" name="test_ledger_because_row_points_at_winner" time="0.004"><failure message="AssertionError: assert None == 'cuz'&#10; +  where None = &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt;('conjunction', 'bc')&#10; +    where &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt; = &lt;module 'MorphoGrammarMinimal.morpho_grammar_minimal' from '&lt;runner-work&gt;/MorphoGrammarMinimal/morpho_grammar_minimal.py'&gt;.canonicalize_closed">def test_ledger_because_row_points_at_winner():
+        m = _load("MorphoGrammarMinimal.morpho_grammar_minimal")
+        led = json.loads((ROOT / "ShorthandSessionEdge/ledger/conventions.json").read_text(encoding="utf-8"))
+        row = next(c for c in led["conventions"] if c["id"] == "e-conj-because")
+        assert row["to"] == _entry("because")["winner"]
+        for a in row["input_aliases"]:
+&gt;           assert m.canonicalize_closed("conjunction", a) == row["to"]
+E           AssertionError: assert None == 'cuz'
+E            +  where None = &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt;('conjunction', 'bc')
+E            +    where &lt;function canonicalize_closed at 0x&lt;addr&gt;&gt; = &lt;module 'MorphoGrammarMinimal.morpho_grammar_minimal' from '&lt;runner-work&gt;/MorphoGrammarMinimal/morpho_grammar_minimal.py'&gt;.canonicalize_closed
+
+tests/test_informal_candidates.py:141: AssertionError</failure></testcase></testsuite></testsuites>

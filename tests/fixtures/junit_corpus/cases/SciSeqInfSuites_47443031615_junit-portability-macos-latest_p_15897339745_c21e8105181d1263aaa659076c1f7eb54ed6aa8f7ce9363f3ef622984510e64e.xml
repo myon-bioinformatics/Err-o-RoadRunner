@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="1" tests="1586" time="44.481" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedFailureHandoffTests" name="test_stdlib_runner_preserves_failure_and_rejects_empty_suite" time="0.024"><failure message="AttributeError: module 'ssis_ci_checks' has no attribute 'subprocess'">self = &lt;test_fleet.SharedFailureHandoffTests testMethod=test_stdlib_runner_preserves_failure_and_rejects_empty_suite&gt;
+
+    def test_stdlib_runner_preserves_failure_and_rejects_empty_suite(self):
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch, MagicMock
+    
+        helper = load_vendored("ssis_ci_checks", "scripts/ci_checks.py")
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "unittest.log"
+            for code, output, expected in (
+                (0, b"Ran 1 test in 0.001s\nOK\n", 0),
+                (0, b"Ran 0 tests in 0.001s\nOK\n", 1),
+                (1, b"Ran 1 test in 0.001s\nFAILED\n", 1),
+            ):
+                with self.subTest(code=code, output=output):
+&gt;                   with patch.object(helper.subprocess, "run", return_value=SimpleNamespace(returncode=code, stdout=output)) as run:
+                                      ^^^^^^^^^^^^^^^^^
+E                   AttributeError: module 'ssis_ci_checks' has no attribute 'subprocess'
+
+tests/test_fleet.py:176: AttributeError</failure><failure message="AttributeError: module 'ssis_ci_checks' has no attribute 'subprocess'">self = &lt;test_fleet.SharedFailureHandoffTests testMethod=test_stdlib_runner_preserves_failure_and_rejects_empty_suite&gt;
+
+    def test_stdlib_runner_preserves_failure_and_rejects_empty_suite(self):
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch, MagicMock
+    
+        helper = load_vendored("ssis_ci_checks", "scripts/ci_checks.py")
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "unittest.log"
+            for code, output, expected in (
+                (0, b"Ran 1 test in 0.001s\nOK\n", 0),
+                (0, b"Ran 0 tests in 0.001s\nOK\n", 1),
+                (1, b"Ran 1 test in 0.001s\nFAILED\n", 1),
+            ):
+                with self.subTest(code=code, output=output):
+&gt;                   with patch.object(helper.subprocess, "run", return_value=SimpleNamespace(returncode=code, stdout=output)) as run:
+                                      ^^^^^^^^^^^^^^^^^
+E                   AttributeError: module 'ssis_ci_checks' has no attribute 'subprocess'
+
+tests/test_fleet.py:176: AttributeError</failure><failure message="AttributeError: module 'ssis_ci_checks' has no attribute 'subprocess'">self = &lt;test_fleet.SharedFailureHandoffTests testMethod=test_stdlib_runner_preserves_failure_and_rejects_empty_suite&gt;
+
+    def test_stdlib_runner_preserves_failure_and_rejects_empty_suite(self):
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch, MagicMock
+    
+        helper = load_vendored("ssis_ci_checks", "scripts/ci_checks.py")
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "unittest.log"
+            for code, output, expected in (
+                (0, b"Ran 1 test in 0.001s\nOK\n", 0),
+                (0, b"Ran 0 tests in 0.001s\nOK\n", 1),
+                (1, b"Ran 1 test in 0.001s\nFAILED\n", 1),
+            ):
+                with self.subTest(code=code, output=output):
+&gt;                   with patch.object(helper.subprocess, "run", return_value=SimpleNamespace(returncode=code, stdout=output)) as run:
+                                      ^^^^^^^^^^^^^^^^^
+E                   AttributeError: module 'ssis_ci_checks' has no attribute 'subprocess'
+
+tests/test_fleet.py:176: AttributeError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="142" tests="18175" time="424.919" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_distributions" name="test_reusable_files_are_isolated_and_interoperate" time="0.002"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/queryu/queryulib/cache_core.py'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0')
+
+    def test_reusable_files_are_isolated_and_interoperate(tmp_path):
+        # 📄 束ねずに元のファイルをそのまま写す（docs/distributions.md の表と同じ一覧）
+        for rel in ('blueprobe/blueprobe.py', 'dragowing/dragowing.py',
+                    *(f'distributions/entries/{n}.py' for n in (
+                        'period_comparison', 'neighbor_comparison', 'score_math', 'sakanalytics_api', 'pythdragoras_api'))):
+            shutil.copyfile(ROOT / rel, tmp_path / Path(rel).name)
+        pyth_package = tmp_path / 'pythlib'
+        pyth_package.mkdir()
+        for name in ('__init__.py', 'registration_audit.py'):
+            shutil.copyfile(ROOT / 'pythdragoras/pythlib' / name, pyth_package / name)
+        package = tmp_path / 'queryulib'
+        package.mkdir()
+        for name in ('__init__.py', 'cache_core.py'):
+&gt;           shutil.copyfile(ROOT / 'queryu/queryulib' / name, package / name)
+
+tests/test_distributions.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/queryu/queryulib/cache_core.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0/queryulib/cache_core.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/queryu/queryulib/cache_core.py'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</failure></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_ast_reaches_the_heavy_calls_and_not_bitmatrix_svd" time="6.806"><failure message="AssertionError: assert ('linalg.svd' in {})">def test_ast_reaches_the_heavy_calls_and_not_bitmatrix_svd():
+        found = lf.analyze(lf.ENTRIES)
+        suggest = found["queryu/queryulib/suggest.py:Index"]["uses"]
+&gt;       assert "linalg.svd" in suggest and "linalg.norm" in suggest
+E       AssertionError: assert ('linalg.svd' in {})
+
+tests/test_numpy_linalg_min.py:154: AssertionError</failure></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_ast_rejects_decoy_loader_with_supported_names_in_dead_code" time="0.004"><failure message="StopIteration">def test_ast_rejects_decoy_loader_with_supported_names_in_dead_code():
+        tree = ast.parse((ROOT / "queryu" / "queryulib" / "suggest.py").read_text())
+&gt;       loader = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_load_numpy_min")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_numpy_linalg_min.py:334: StopIteration</failure></testcase><testcase classname="tests.test_numpy_min" name="test_generated_file_is_current" time="0.169"><failure message="AssertionError: shrink/numpy_min.py が生成結果と違う。generate し直す&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_module.py', 'generate', 'numpy', 'dragow... stdout='', stderr='shrink/numpy_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode">def test_generated_file_is_current():
+        out = run_cli("scripts/shrink_module.py", "generate", "numpy", *ENTRIES,
+                      "--out", "shrink/numpy_min.py", "--check", cwd=ROOT)
+&gt;       assert out.returncode == 0, out.stderr
+E       AssertionError: shrink/numpy_min.py が生成結果と違う。generate し直す
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_module.py', 'generate', 'numpy', 'dragow... stdout='', stderr='shrink/numpy_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_min.py:388: AssertionError</failure></testcase><testcase classname="tests.test_numpy_min" name="test_analyze_reaches_suggest_index" time="0.082"><failure message="AssertionError: assert {'argsort', '...alg.svd', ...} &lt;= set()&#10;  &#10;  Extra items in the left set:&#10;  'argsort'&#10;  'float32'&#10;  'divide'&#10;  'nan_to_num'&#10;  'packbits'&#10;  'linalg.svd'&#10;  'int8'&#10;  'linalg.norm'">def test_analyze_reaches_suggest_index():
+        used, visited = sm.analyze("numpy", ["queryu/queryulib/suggest.py:suggest"])
+        assert "queryu/queryulib/suggest.py:Index" in visited
+&gt;       assert {"linalg.svd", "linalg.norm", "argsort", "packbits", "nan_to_num", "divide", "int8", "float32"} &lt;= set(used)
+E       AssertionError: assert {'argsort', '...alg.svd', ...} &lt;= set()
+E         
+E         Extra items in the left set:
+E         'argsort'
+E         'float32'
+E         'divide'
+E         'nan_to_num'
+E         'packbits'
+E         'linalg.svd'
+E         'int8'
+E         'linalg.norm'
+
+tests/test_numpy_min.py:399: AssertionError</failure></testcase><testcase classname="pythdragoras.tests.test_littlebit_holdout_drift" name="test_littlebit_committed_provenance_matches_current_sources_and_untouched_evidence" time="0.001"><failure message="AssertionError: pythdragoras/pythdragoras.py: SHA-256 drift; review provenance, never auto-rebaseline">def test_littlebit_committed_provenance_matches_current_sources_and_untouched_evidence():
+        root = _REPO_ROOT
+        manifest = json.loads((root / PROVENANCE_PATH).read_text(encoding="utf-8"))
+        selected = _manifest_for_own_sources(manifest, SOURCE_ROOT)
+&gt;       _verify_provenance(root, selected, SOURCE_ROOT, report_source_drift=_source_hash_report_only())
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+manifest = {'artifacts_sha256': {'cycles/c001-chunichi/outputs/exploratory/littlebit-holdout/holdout.json': '02bb8e1b6ae89133b38a...cal years remain a temporal backtest, not independent confirmation on wholly unseen data.', 'posthoc': True, ...}, ...}
+source_root = PosixPath('&lt;runner-work&gt;/pythdragoras')
+report_source_drift = False
+
+    def _verify_provenance(root, manifest, source_root=None, report_source_drift=False):
+        """Fail closed on missing coverage, missing files, or any unreviewed byte change.
+    
+        Inputs and artifacts are read under ``root`` (Aoi). Sources are read under
+        ``source_root`` (default ``root / "pythdragoras"``); manifest keys keep the
+        ``pythdragoras/`` prefix. ``report_source_drift`` warns on source-hash
+        mismatch only. Callers default to strict; the env flag is opt-in.
+        """
+        if source_root is None:
+            source_root = root / SOURCE_PREFIX
+        assert manifest["schema"] == "littlebit-holdout-provenance/1"
+        diverged = _source_divergence(manifest)
+        for group, paths in PROVENANCE_GROUPS.items():
+            expected = manifest[group]
+            assert set(expected) == set(paths), f"{group}: incomplete or unexpected coverage"
+            for name in paths:
+                path = _source_file(source_root, name) if group == "source_sha256" else root / name
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                if name in diverged:
+                    assert group == "source_sha256"
+                    row = diverged[name]
+                    assert row["evidence_sha256"] == expected[name]
+                    recorded = row["current_sha256"]
+                else:
+                    recorded = expected[name]
+                if digest != recorded:
+                    message = f"{name}: {_SOURCE_DRIFT}"
+                    if group == "source_sha256" and report_source_drift:
+                        _warn_source_drift(message)
+                    else:
+&gt;                       raise AssertionError(message)
+E                       AssertionError: pythdragoras/pythdragoras.py: SHA-256 drift; review provenance, never auto-rebaseline
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:169: AssertionError</failure></testcase><testcase classname="pythdragoras.tests.test_littlebit_holdout_drift" name="test_littlebit_change_to_own_source_is_detected_even_if_aoi_copy_is_unchanged" time="0.003"><failure message="AssertionError: pythdragoras/pythdragoras.py: SHA-256 drift; review provenance, never auto-rebaseline">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_littlebit_change_to_own_s0')
+
+    def test_littlebit_change_to_own_source_is_detected_even_if_aoi_copy_is_unchanged(tmp_path):
+        root = _REPO_ROOT
+        manifest = json.loads((root / PROVENANCE_PATH).read_text(encoding="utf-8"))
+        manifest = _manifest_for_own_sources(manifest, SOURCE_ROOT)
+        own = tmp_path / "own"
+        own.mkdir()
+        for name in SOURCE_PATHS:
+            (own / name[len(SOURCE_PREFIX):]).write_bytes(_source_file(SOURCE_ROOT, name).read_bytes())
+&gt;       _verify_provenance(root, manifest, own, report_source_drift=_source_hash_report_only())
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+manifest = {'artifacts_sha256': {'cycles/c001-chunichi/outputs/exploratory/littlebit-holdout/holdout.json': '02bb8e1b6ae89133b38a...cal years remain a temporal backtest, not independent confirmation on wholly unseen data.', 'posthoc': True, ...}, ...}
+source_root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_littlebit_change_to_own_s0/own')
+report_source_drift = False
+
+    def _verify_provenance(root, manifest, source_root=None, report_source_drift=False):
+        """Fail closed on missing coverage, missing files, or any unreviewed byte change.
+    
+        Inputs and artifacts are read under ``root`` (Aoi). Sources are read under
+        ``source_root`` (default ``root / "pythdragoras"``); manifest keys keep the
+        ``pythdragoras/`` prefix. ``report_source_drift`` warns on source-hash
+        mismatch only. Callers default to strict; the env flag is opt-in.
+        """
+        if source_root is None:
+            source_root = root / SOURCE_PREFIX
+        assert manifest["schema"] == "littlebit-holdout-provenance/1"
+        diverged = _source_divergence(manifest)
+        for group, paths in PROVENANCE_GROUPS.items():
+            expected = manifest[group]
+            assert set(expected) == set(paths), f"{group}: incomplete or unexpected coverage"
+            for name in paths:
+                path = _source_file(source_root, name) if group == "source_sha256" else root / name
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                if name in diverged:
+                    assert group == "source_sha256"
+                    row = diverged[name]
+                    assert row["evidence_sha256"] == expected[name]
+                    recorded = row["current_sha256"]
+                else:
+                    recorded = expected[name]
+                if digest != recorded:
+                    message = f"{name}: {_SOURCE_DRIFT}"
+                    if group == "source_sha256" and report_source_drift:
+                        _warn_source_drift(message)
+                    else:
+&gt;                       raise AssertionError(message)
+E                       AssertionError: pythdragoras/pythdragoras.py: SHA-256 drift; review provenance, never auto-rebaseline
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:169: AssertionError</failure></testcase></testsuite></testsuites>

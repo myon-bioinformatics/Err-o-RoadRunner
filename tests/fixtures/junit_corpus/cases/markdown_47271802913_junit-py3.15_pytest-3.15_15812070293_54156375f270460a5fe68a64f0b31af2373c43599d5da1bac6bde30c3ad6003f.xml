@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="7" tests="11999" time="13.662" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_runtime_floor_runs_on_the_default_runner_without_skipping_behavior" time="0.014"><failure message="AssertionError: assert ['runtime', 'follow-main'] == 'runtime'">def test_runtime_floor_runs_on_the_default_runner_without_skipping_behavior():
+        assert not (ROOT / '.github/workflows/runtime-compatibility.yml').exists()
+        ci = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        job = ci['jobs']['runtime']
+        assert job['uses'].endswith('/reusable-stdlib-runtime.yml@main')
+        assert job['permissions'] == {'contents': 'read'}
+        assert job['with']['python-versions'] == '["3.15"]'
+        assert 'extra-runners' not in job['with']
+        assert job['with']['commands'] == 'python -S -m unittest discover -s tests -p test_runtime_compatibility.py -v'
+        assert 'if' not in job and 'continue-on-error' not in job
+        assert ci['jobs']['changes']['if'] == "github.event_name != 'schedule'"
+        assert ci['jobs']['follow-main']['if'] == "github.event_name == 'schedule'"
+        handoff = ci['jobs']['runtime-log-handoff']
+&gt;       assert handoff['needs'] == 'runtime'
+E       AssertionError: assert ['runtime', 'follow-main'] == 'runtime'
+
+tests/test_tooling.py:683: AssertionError</failure></testcase></testsuite></testsuites>

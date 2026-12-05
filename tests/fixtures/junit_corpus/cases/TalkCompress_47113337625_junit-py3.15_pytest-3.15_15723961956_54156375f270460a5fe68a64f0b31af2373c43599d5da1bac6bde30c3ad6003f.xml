@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="19" tests="10668" time="204.225" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_talkcompress_entry" name="test_existing_parity_workflow_calls_public_entry" time="0.000"><failure message="assert ('  pull_request:' in '    name: Python result parity\n    if: github.event_name == \'pull_request\' || github.event_name == \'push\'\n    p...        {&quot;script&quot;:&quot;talkcompress.py&quot;,&quot;args&quot;:[&quot;text&quot;,&quot;--pipeline&quot;,&quot;C,E&quot;,&quot;--text&quot;,&quot;um thank you for your information&quot;]}\n')">def test_existing_parity_workflow_calls_public_entry():
+        """The actual automatic version-parity lane exercises the public CLI."""
+        assert not (ROOT / ".github/workflows/python-result-parity.yml").exists()
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        workflow = workflow.split("\n  python-result-parity:\n", 1)[1].split("\n  changes:\n", 1)[0]
+        assert 'candidate-versions: "3.12"' in workflow
+        assert "compare-python-results@88260920e95c9f4a27f98c165a67969b0a67a810" in workflow
+        case = json.loads(next(line.strip() for line in workflow.splitlines()
+                               if line.lstrip().startswith('{"script":')))
+        assert case["script"] == "talkcompress.py"
+        assert case["args"][0] == "text"
+        assert "workflow_dispatch:" not in workflow
+&gt;       assert "  pull_request:" in workflow and "  push:" in workflow
+E       assert ('  pull_request:' in '    name: Python result parity\n    if: github.event_name == \'pull_request\' || github.event_name == \'push\'\n    p...        {"script":"talkcompress.py","args":["text","--pipeline","C,E","--text","um thank you for your information"]}\n')
+
+tests/test_talkcompress_entry.py:109: AssertionError</failure></testcase></testsuite></testsuites>

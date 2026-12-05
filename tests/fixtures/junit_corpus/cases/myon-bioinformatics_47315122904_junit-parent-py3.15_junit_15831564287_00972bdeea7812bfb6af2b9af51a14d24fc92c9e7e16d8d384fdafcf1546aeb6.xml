@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="24" tests="3298" time="141.950" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_contracts" name="test_refreshed_observation_matches_merged_lock[myon-bioinformatics/SakAnalytics]" time="0.003"><failure message="assert False">name = 'myon-bioinformatics/SakAnalytics'
+
+    @pytest.mark.parametrize("name", LATEST_REFRESH)
+    def test_refreshed_observation_matches_merged_lock(name):
+        if name == "myon-bioinformatics/search_seq_including_spaces":
+            pytest.skip("renamed to SciSeqInfSuites 2026-12-01; superseded by the refreshed observation under the new name")
+        registry = json.loads((ROOT / "vendor-consumers.json").read_text())
+        heads = sync.validate_child_heads(json.loads((ROOT / "child-heads.json").read_text()))
+        snapshot = LATEST_REFRESH[name]
+        observed = heads["heads"][name]
+        assert_reviewed_or_advanced(heads, name, snapshot["sha"])
+        assert observed["repository_id"] == snapshot["repository_id"]
+        lock = sync.validate(snapshot["lock"])
+        assert sync._transition_digest(lock) == snapshot["lock_sha256"]
+        registry = restore_retired(registry, name, lock)
+&gt;       assert consumers.compare(before_later_enrollments(registry, name, lock), lock, name)["matches"]
+E       assert False
+
+tests/test_vendor_contracts.py:1374: AssertionError</failure></testcase></testsuite></testsuites>

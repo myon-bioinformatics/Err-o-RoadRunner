@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="17" tests="604" time="24.642" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ooxml" name="test_native_xml_package_edits_xlsx_and_preserves_other_parts" time="0.005"><failure message="ValueError: destination must be a new file">tests/test_ooxml.py:2445: in test_native_xml_package_edits_xlsx_and_preserves_other_parts
+    edit_ooxml_part(source, output, member, [rule])
+ironlib/xml_structure.py:759: in edit_ooxml_part
+    publish_replaced_members(original, destination, {member: result}, validate=validate)
+ironlib/xml_structure.py:734: in publish_replaced_members
+    with stage_new_package(destination) as staged:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/contextlib.py:203: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+ironlib/xml_structure.py:725: in stage_new_package
+    raise ValueError("destination must be a new file")
+E   ValueError: destination must be a new file</failure></testcase></testsuite></testsuites>

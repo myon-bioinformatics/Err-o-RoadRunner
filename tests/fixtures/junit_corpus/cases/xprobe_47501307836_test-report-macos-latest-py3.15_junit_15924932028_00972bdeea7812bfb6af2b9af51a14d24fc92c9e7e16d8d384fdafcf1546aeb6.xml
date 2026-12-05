@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3637" time="46.953" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendored_launcher_keeps_its_contract" time="4.027"><failure message="AssertionError: primary=launcher handshake: {'step': 1, 'expected': b'ACK\n', 'received': b'', 'signal': 'SIGINT', 'elapsed_ms': 1126.788, 'returncode': 2, 'process': None}; case=('SIGINT', 'SIGTERM', 'json', 2, 2, b'', b'Traceback (most recent call last):\n  File &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hfks12a/tool.py&quot;, line 8, in &lt;module&gt;\n    print(\'READY\', flush=True)\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hfks12a/tool.py&quot;, line 2, in &lt;lambda&gt;\n    signal.signal(signal.SIGINT, lambda *_: print(\'ACK\', flush=True))\n                                            ~~~~~^^^^^^^^^^^^^^^^^^^\nRuntimeError: reentrant call inside &lt;_io.BufferedWriter name=\'&lt;stdout&gt;\'&gt;\nFatal Python error: _enter_buffered_busy: could not acquire lock for &lt;_io.BufferedReader name=\'&lt;stdin&gt;\'&gt; at interpreter shutdown, possibly due to daemon threads\nPython runtime state: finalizing (tstate=0x&lt;addr&gt;)\n\nCurrent thread 0x&lt;addr&gt; (most recent call first):\n{&quot;ok&quot;:false,&quot;code&quot;:&quot;ESIGNAL&quot;,&quot;message&quot;:&quot;py_launch: Python process terminated by signal SIGABRT&quot;,&quot;hint&quot;:&quot;The launcher forwards SIGINT and SIGTERM to the child and exits 2. Rerun; a signal is not a Python traceback.&quot;,&quot;exit_code&quot;:2}\n'); pid=2487; events=[{'step': 0, 'expected': b'READY\n', 'received': b'READY\n', 'signal': 'SIGINT', 'elapsed_ms': 126.872, 'returncode': None, 'process': None}, {'step': 1, 'expected': b'ACK\n', 'received': b'', 'signal': 'SIGINT', 'elapsed_ms': 1126.788, 'returncode': 2, 'process': None}]; before_cleanup={'returncode': 2, 'process': None}; cleanup=[]">argv = ['&lt;user-home&gt;/hostedtoolcache/node/26.14.0/arm64/bin/node', '/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hf...aunch.cjs', '--env-var', 'XPROBE_PYTHON', '--', '/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hfks12a/tool.py']
+env = {'ACTIONS_ORCHESTRATION_ID': 'b074eff2-ceb6-874a-b11d-019597bba208.test.macos-latest_3_15', 'ACTIONS_RUNNER_ACTION_ARC...he', 'AGENT_TOOLSDIRECTORY': '&lt;user-home&gt;/hostedtoolcache', 'ANDROID_HOME': '&lt;user-home&gt;/Library/Android/sdk', ...}
+ignored = 'SIGINT', last = 'SIGTERM', fmt = 'json', repeats = 2
+observe_process = None
+
+    def _launcher_signal_case(argv, env, ignored, last, fmt, repeats, *, observe_process=None):
+        import time
+    
+        child = subprocess.Popen(argv, env={**env, "PY_LAUNCH_ERROR_FORMAT": fmt}, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        events, finished = [], False
+        stdout, stderr = b"", b""
+    
+        def observation():
+            # The caller may supply yourself.process_facts; fleet_check stays a standalone vendor.
+            if observe_process is None:
+                return None
+            try:
+                return observe_process(child.pid)
+            except Exception as error:
+                return {"error": type(error).__name__, "errno": getattr(error, "errno", None)}
+    
+        try:
+            # Only the launcher PID is signalled, never the Python child or its group.
+            for step in range(repeats + 1):
+                expected = b"ACK\n" if step else b"READY\n"
+                name = last if step == repeats else ignored
+                event = {"step": step, "expected": expected, "received": None, "signal": name}
+                events.append(event)
+                started = time.monotonic()
+                try:
+                    event["received"] = _read_signal_line(child.stdout, 5)
+                finally:
+                    event["elapsed_ms"] = round((time.monotonic() - started) * 1000, 3)
+                    event["returncode"] = child.poll()
+                    event["process"] = observation()
+&gt;               assert event["received"] == expected and event["returncode"] is None, f"launcher handshake: {event!r}"
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               AssertionError: launcher handshake: {'step': 1, 'expected': b'ACK\n', 'received': b'', 'signal': 'SIGINT', 'elapsed_ms': 1126.788, 'returncode': 2, 'process': None}
+
+vendor/fleet_check.py:656: AssertionError
+
+The above exception was the direct cause of the following exception:
+
+    @needs_node
+    def test_vendored_launcher_keeps_its_contract():
+&gt;       fleet.launcher_contract(ROOT, ENV_VAR)
+
+tests/test_fleet.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+vendor/fleet_check.py:776: in launcher_contract
+    _launcher_signal_case(argv, env, ignored, last, fmt, repeats,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['&lt;user-home&gt;/hostedtoolcache/node/26.14.0/arm64/bin/node', '/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hf...aunch.cjs', '--env-var', 'XPROBE_PYTHON', '--', '/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hfks12a/tool.py']
+env = {'ACTIONS_ORCHESTRATION_ID': 'b074eff2-ceb6-874a-b11d-019597bba208.test.macos-latest_3_15', 'ACTIONS_RUNNER_ACTION_ARC...he', 'AGENT_TOOLSDIRECTORY': '&lt;user-home&gt;/hostedtoolcache', 'ANDROID_HOME': '&lt;user-home&gt;/Library/Android/sdk', ...}
+ignored = 'SIGINT', last = 'SIGTERM', fmt = 'json', repeats = 2
+observe_process = None
+
+    def _launcher_signal_case(argv, env, ignored, last, fmt, repeats, *, observe_process=None):
+        import time
+    
+        child = subprocess.Popen(argv, env={**env, "PY_LAUNCH_ERROR_FORMAT": fmt}, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        events, finished = [], False
+        stdout, stderr = b"", b""
+    
+        def observation():
+            # The caller may supply yourself.process_facts; fleet_check stays a standalone vendor.
+            if observe_process is None:
+                return None
+            try:
+                return observe_process(child.pid)
+            except Exception as error:
+                return {"error": type(error).__name__, "errno": getattr(error, "errno", None)}
+    
+        try:
+            # Only the launcher PID is signalled, never the Python child or its group.
+            for step in range(repeats + 1):
+                expected = b"ACK\n" if step else b"READY\n"
+                name = last if step == repeats else ignored
+                event = {"step": step, "expected": expected, "received": None, "signal": name}
+                events.append(event)
+                started = time.monotonic()
+                try:
+                    event["received"] = _read_signal_line(child.stdout, 5)
+                finally:
+                    event["elapsed_ms"] = round((time.monotonic() - started) * 1000, 3)
+                    event["returncode"] = child.poll()
+                    event["process"] = observation()
+                assert event["received"] == expected and event["returncode"] is None, f"launcher handshake: {event!r}"
+                child.send_signal(getattr(signal, name))
+            # Do not close the fixture control pipe until the launcher has exited.
+            # Otherwise EOF could win the race against the signal being tested.
+            child.wait(timeout=5)
+            stdout, stderr = child.communicate(timeout=5)
+            finished = True
+            seen = (ignored, last, fmt, repeats, child.returncode, stdout, stderr)
+            assert (child.returncode, stdout) == (2, b"") and stderr.count(b"\n") == 1, seen
+            message = stderr.decode("utf-8").strip()
+            if fmt:
+                error = json.loads(stderr)
+                assert (error["ok"], error["code"], error["exit_code"]) == (False, "ESIGNAL", 2), seen
+                message = error["message"]
+            assert message.endswith(f"terminated by signal {last}"), seen
+        except BaseException as primary:
+            before_cleanup = {"returncode": child.poll(), "process": observation()}
+            cleanup = []
+            if not finished:
+                stdout, stderr, cleanup = _cleanup_signal_case(child)
+            if not isinstance(primary, Exception):
+                raise
+            seen = (ignored, last, fmt, repeats, child.returncode, stdout, stderr)
+&gt;           raise AssertionError(f"primary={primary!s}; case={seen!r}; pid={child.pid}; "
+                                 f"events={events!r}; before_cleanup={before_cleanup!r}; cleanup={cleanup!r}") from primary
+E           AssertionError: primary=launcher handshake: {'step': 1, 'expected': b'ACK\n', 'received': b'', 'signal': 'SIGINT', 'elapsed_ms': 1126.788, 'returncode': 2, 'process': None}; case=('SIGINT', 'SIGTERM', 'json', 2, 2, b'', b'Traceback (most recent call last):\n  File "/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hfks12a/tool.py", line 8, in &lt;module&gt;\n    print(\'READY\', flush=True)\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File "/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp7hfks12a/tool.py", line 2, in &lt;lambda&gt;\n    signal.signal(signal.SIGINT, lambda *_: print(\'ACK\', flush=True))\n                                            ~~~~~^^^^^^^^^^^^^^^^^^^\nRuntimeError: reentrant call inside &lt;_io.BufferedWriter name=\'&lt;stdout&gt;\'&gt;\nFatal Python error: _enter_buffered_busy: could not acquire lock for &lt;_io.BufferedReader name=\'&lt;stdin&gt;\'&gt; at interpreter shutdown, possibly due to daemon threads\nPython runtime state: finalizing (tstate=0x&lt;addr&gt;)\n\nCurrent thread 0x&lt;addr&gt; (most recent call first):\n{"ok":false,"code":"ESIGNAL","message":"py_launch: Python process terminated by signal SIGABRT","hint":"The launcher forwards SIGINT and SIGTERM to the child and exits 2. Rerun; a signal is not a Python traceback.","exit_code":2}\n'); pid=2487; events=[{'step': 0, 'expected': b'READY\n', 'received': b'READY\n', 'signal': 'SIGINT', 'elapsed_ms': 126.872, 'returncode': None, 'process': None}, {'step': 1, 'expected': b'ACK\n', 'received': b'', 'signal': 'SIGINT', 'elapsed_ms': 1126.788, 'returncode': 2, 'process': None}]; before_cleanup={'returncode': 2, 'process': None}; cleanup=[]
+
+vendor/fleet_check.py:679: AssertionError</failure></testcase></testsuite></testsuites>

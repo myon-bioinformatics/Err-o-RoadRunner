@@ -1,0 +1,1199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="21" failures="0" skipped="1" tests="480" time="43.003" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_worker" name="test_snapshot_includes_canonical_package_bytes" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_snapshot_includes_canonic0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_snapshot_includes_canonic0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_real_restart_exactly_matches_uninterrupted" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_restart_exactly_matc0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_restart_exactly_matc0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_timeout_keeps_last_committed_unit" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_timeout_keeps_last_commit0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_timeout_keeps_last_commit0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_actual_subprocess_is_killed_at_deadline" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_subprocess_is_kill0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_subprocess_is_kill0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_stop_input_changes_corruption_lock_and_write_limit" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stop_input_changes_corrup0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_stop_input_changes_corrup0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_inflight_change_is_not_committed" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_inflight_change_is_not_co0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_inflight_change_is_not_co0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_paths_and_offline_capabilities" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_paths_and_offline_capabil0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_paths_and_offline_capabil0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_normalized_state_path_cannot_escape_containment" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_normalized_state_path_can0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_normalized_state_path_can0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_cli_watchdog_also_bounds_snapshot" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_watchdog_also_bounds_0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_watchdog_also_bounds_0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_cli_signals_do_not_orphan_worker[15]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_signals_do_not_orphan0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_signals_do_not_orphan0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_cli_signals_do_not_orphan_worker[2]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_signals_do_not_orphan1')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_signals_do_not_orphan1/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_explicit_paths_and_manifest_in_snapshot" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_explicit_paths_and0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_explicit_paths_and0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[hash]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[missing]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss1')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss1/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[symlink]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss2')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss2/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[parent_symlink]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss3')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss3/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[source_escape]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss4')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss4/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[overlay]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss5')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss5/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[role]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss6')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss6/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_rejects_mixed_missing_or_unsafe_inputs[id]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss7')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_rejects_mixed_miss7/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase><testcase classname="nagoyaction.tests.test_worker" name="test_bundle_selection_and_manifest_change_refuse_resume" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'&quot;">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_selection_and_mani0')
+
+    @pytest.fixture
+    def research(tmp_path):
+        root = tmp_path / "aoi"
+        root.mkdir()
+        for folder in ("research_loop", "pythdragoras"):
+            (root / folder).mkdir()
+            names = ["exploration.py"] if folder == "research_loop" else ["pythdragoras.py", "__init__.py", "sets.py", "propositions.py"]
+            for name in names:
+                package = folder == "pythdragoras" and name != "pythdragoras.py"
+                rel = Path(folder) / "pythlib" / name if package else Path(folder) / name
+                source, dest = AOI / rel, root / rel
+                dest.parent.mkdir(exist_ok=True)
+&gt;               shutil.copyfile(source, dest)
+
+nagoyaction/tests/test_worker.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py')
+dst = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bundle_selection_and_mani0/aoi/pythdragoras/pythlib/__init__.py')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/__init__.py'
+
+../../../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</error></testcase></testsuite></testsuites>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="9" tests="3082" time="206.357" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_portable_execution_njs_launch" name="test_mutation_subprocess_broken_timeout_fails_contract_test" time="0.290"><failure message="AssertionError: assert 4 == 0&#10; +  where 4 = _pytest_on_mutated_portable_execution(None, 'test_timeout_preserves_partial_output', collect_only=True)">def test_mutation_subprocess_broken_timeout_fails_contract_test():
+&gt;       _assert_mutation_subprocess_guard(
+            [
+                (
+                    '    if exc.code == "ELAUNCHFAILURE" and "timed out" in str(exc):',
+                    '    if False and exc.code == "ELAUNCHFAILURE" and "timed out" in str(exc):',
+                )
+            ],
+            "test_timeout_preserves_partial_output",
+        )
+
+tests/test_portable_execution_njs_launch.py:608: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+replacements = [('    if exc.code == "ELAUNCHFAILURE" and "timed out" in str(exc):', '    if False and exc.code == "ELAUNCHFAILURE" and "timed out" in str(exc):')]
+test_name = 'test_timeout_preserves_partial_output'
+
+    def _assert_mutation_subprocess_guard(
+        replacements: list[tuple[str, str]],
+        test_name: str,
+    ) -&gt; None:
+&gt;       assert _pytest_on_mutated_portable_execution(None, test_name, collect_only=True) == 0
+E       AssertionError: assert 4 == 0
+E        +  where 4 = _pytest_on_mutated_portable_execution(None, 'test_timeout_preserves_partial_output', collect_only=True)
+
+tests/test_portable_execution_njs_launch.py:602: AssertionError</failure></testcase><testcase classname="tests.test_portable_execution_njs_launch" name="test_mutation_subprocess_broken_stdin_zero_fails_contract_test" time="0.289"><failure message="AssertionError: assert 4 == 0&#10; +  where 4 = _pytest_on_mutated_portable_execution(None, 'test_stdin_closed_zero_exit_returns_stdout', collect_only=True)">def test_mutation_subprocess_broken_stdin_zero_fails_contract_test():
+&gt;       _assert_mutation_subprocess_guard(
+            [
+                (
+                    '    if exc.code == "ELAUNCHSTDINCLOSED":',
+                    '    if False and exc.code == "ELAUNCHSTDINCLOSED":',
+                )
+            ],
+            "test_stdin_closed_zero_exit_returns_stdout",
+        )
+
+tests/test_portable_execution_njs_launch.py:620: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+replacements = [('    if exc.code == "ELAUNCHSTDINCLOSED":', '    if False and exc.code == "ELAUNCHSTDINCLOSED":')]
+test_name = 'test_stdin_closed_zero_exit_returns_stdout'
+
+    def _assert_mutation_subprocess_guard(
+        replacements: list[tuple[str, str]],
+        test_name: str,
+    ) -&gt; None:
+&gt;       assert _pytest_on_mutated_portable_execution(None, test_name, collect_only=True) == 0
+E       AssertionError: assert 4 == 0
+E        +  where 4 = _pytest_on_mutated_portable_execution(None, 'test_stdin_closed_zero_exit_returns_stdout', collect_only=True)
+
+tests/test_portable_execution_njs_launch.py:602: AssertionError</failure></testcase><testcase classname="tests.test_portable_execution_njs_launch" name="test_mutation_subprocess_broken_over_cap_mapping_fails_execute_test" time="0.296"><failure message="AssertionError: assert 4 == 0&#10; +  where 4 = _pytest_on_mutated_portable_execution(None, 'test_receipt_over_cap_reports_bridge_failure', collect_only=True)">def test_mutation_subprocess_broken_over_cap_mapping_fails_execute_test():
+&gt;       _assert_mutation_subprocess_guard(
+            [
+                (
+                    '        if exc.code == "ERESPONSETOOLARGE":',
+                    '        if False and exc.code == "ERESPONSETOOLARGE":',
+                )
+            ],
+            "test_receipt_over_cap_reports_bridge_failure",
+        )
+
+tests/test_portable_execution_njs_launch.py:632: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+replacements = [('        if exc.code == "ERESPONSETOOLARGE":', '        if False and exc.code == "ERESPONSETOOLARGE":')]
+test_name = 'test_receipt_over_cap_reports_bridge_failure'
+
+    def _assert_mutation_subprocess_guard(
+        replacements: list[tuple[str, str]],
+        test_name: str,
+    ) -&gt; None:
+&gt;       assert _pytest_on_mutated_portable_execution(None, test_name, collect_only=True) == 0
+E       AssertionError: assert 4 == 0
+E        +  where 4 = _pytest_on_mutated_portable_execution(None, 'test_receipt_over_cap_reports_bridge_failure', collect_only=True)
+
+tests/test_portable_execution_njs_launch.py:602: AssertionError</failure></testcase></testsuite></testsuites>

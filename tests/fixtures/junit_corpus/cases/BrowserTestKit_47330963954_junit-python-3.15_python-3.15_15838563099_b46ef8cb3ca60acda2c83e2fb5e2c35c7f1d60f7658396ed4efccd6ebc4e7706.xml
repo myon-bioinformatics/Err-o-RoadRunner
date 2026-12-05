@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="4" tests="1193" time="34.157" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_unsupported_python_fails_before_backend[version0]" time="0.001"><failure message="FileNotFoundError: [Errno 2] No such file or directory: 'does-not-exist.png'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+version = (3, 9)
+
+    @pytest.mark.parametrize("version", [(3, 9), (3, 10)])
+    def test_unsupported_python_fails_before_backend(monkeypatch, capsys, version):
+        monkeypatch.setattr(image_diff.sys, "version_info", version)
+        with pytest.raises(SystemExit) as error:
+&gt;           image_diff.load("does-not-exist.png")
+
+tests/python/test_evidence.py:2401: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+btklib/image_diff.py:67: in load
+    if os.path.getsize(spec) &gt; MAX_INPUT_BYTES:
+       ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+filename = 'does-not-exist.png'
+
+&gt;   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: 'does-not-exist.png'
+
+&lt;frozen genericpath&gt;:87: FileNotFoundError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_unsupported_python_fails_before_backend[version1]" time="0.001"><failure message="FileNotFoundError: [Errno 2] No such file or directory: 'does-not-exist.png'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+version = (3, 10)
+
+    @pytest.mark.parametrize("version", [(3, 9), (3, 10)])
+    def test_unsupported_python_fails_before_backend(monkeypatch, capsys, version):
+        monkeypatch.setattr(image_diff.sys, "version_info", version)
+        with pytest.raises(SystemExit) as error:
+&gt;           image_diff.load("does-not-exist.png")
+
+tests/python/test_evidence.py:2401: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+btklib/image_diff.py:67: in load
+    if os.path.getsize(spec) &gt; MAX_INPUT_BYTES:
+       ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+filename = 'does-not-exist.png'
+
+&gt;   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: 'does-not-exist.png'
+
+&lt;frozen genericpath&gt;:87: FileNotFoundError</failure></testcase><testcase classname="tests.python.test_tooling" name="test_every_script_runs_as_a_module[btklib.image_backend]" time="0.033"><failure message="AssertionError: assert 'usage' in ''&#10; +  where '' = &lt;built-in method lower of str object at 0x151c0e8&gt;()&#10; +    where &lt;built-in method lower of str object at 0x151c0e8&gt; = ''.lower&#10; +      where '' = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'btklib.image_backend', '--help'), returncode=0, stdout='', stderr='', executed=True, timed_out=False, output_limited=False).stdout">module = 'btklib.image_backend'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_every_script_runs_as_a_mo12')
+
+    @pytest.mark.parametrize("module", sorted(({"btk"} | {"btklib." + path.stem for path in SCRIPTS.glob("*.py")}) - LIBRARY_MODULES))
+    def test_every_script_runs_as_a_module(module: str, tmp_path: Path) -&gt; None:
+        """Each installed command supports `python -m NAME --help`."""
+        env = cli_args.build_env({"PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"})
+        done = cli_args.run_cli(module, "--help", python_options=("-S", "-m"), cwd=tmp_path, env=env, timeout=60)
+        assert done.returncode == 0, done.stderr
+&gt;       assert "usage" in done.stdout.lower()
+E       AssertionError: assert 'usage' in ''
+E        +  where '' = &lt;built-in method lower of str object at 0x151c0e8&gt;()
+E        +    where &lt;built-in method lower of str object at 0x151c0e8&gt; = ''.lower
+E        +      where '' = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'btklib.image_backend', '--help'), returncode=0, stdout='', stderr='', executed=True, timed_out=False, output_limited=False).stdout
+
+tests/python/test_tooling.py:792: AssertionError</failure></testcase></testsuite></testsuites>

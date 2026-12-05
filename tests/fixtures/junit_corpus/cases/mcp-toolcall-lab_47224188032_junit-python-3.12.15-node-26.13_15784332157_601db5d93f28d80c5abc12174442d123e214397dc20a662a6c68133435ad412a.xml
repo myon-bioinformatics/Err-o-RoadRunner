@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="9" tests="3088" time="214.320" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_python_junit_workflow_keeps_failed_producer_visible" time="0.001"><failure message="assert &quot;if: ${{ !cancelled() &amp;&amp; github.event_name != 'schedule' &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}&quot; in '    needs: [changes, vendor-locked, test, public-resolver-compat, python-result-parity, actionlint]\n    if: ${{ !can...6.13.1/pytest.xml&quot;, &quot;junit-python-3.15-node-26.13.1/pytest.xml&quot;]\'\n      output-artifact: python-failure-identity\n\n'">def test_python_junit_workflow_keeps_failed_producer_visible():
+        workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        producer = workflow.split("  test:\n", 1)[1].split("  failure-identity:\n", 1)[0]
+        collector = workflow.split("  failure-identity:\n", 1)[1].split("  public-resolver-compat:", 1)[0]
+        assert "astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1" in producer
+        assert "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0" in producer
+        assert "node-version: ${{ matrix.node-version }}" in producer
+        assert "run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml" in producer
+        assert "continue-on-error" not in producer
+        assert "|| true" not in producer
+        assert "if: always()" in producer
+        assert "name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}" in producer
+        assert "path: reports/pytest.xml" in producer
+        assert "if-no-files-found: error" in producer
+        assert "needs: [changes, vendor-locked, test, public-resolver-compat, python-result-parity, actionlint]" in collector
+&gt;       assert "if: ${{ !cancelled() &amp;&amp; github.event_name != 'schedule' &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in collector
+E       assert "if: ${{ !cancelled() &amp;&amp; github.event_name != 'schedule' &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in '    needs: [changes, vendor-locked, test, public-resolver-compat, python-result-parity, actionlint]\n    if: ${{ !can...6.13.1/pytest.xml", "junit-python-3.15-node-26.13.1/pytest.xml"]\'\n      output-artifact: python-failure-identity\n\n'
+
+tests/test_tooling.py:449: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_jsonl_archive_portability_uses_locked_uv" time="0.004"><failure message="assert 'uv run --no-...ix.python }}&quot;' == 'uv run --no-...sys.version)&quot;'&#10;  &#10;  - uv run --no-project python -c &quot;import sys; assert '.'.join(map(str, sys.version_info[:3])) == '${{ matrix.python }}', sys.version; print(sys.version)&quot;&#10;  + uv run --no-project python -S scripts/ci_checks.py check-python-exact --expected &quot;${{ matrix.python }}&quot;">def test_jsonl_archive_portability_uses_locked_uv():
+        """No pip-only drift in the Windows/macOS/Linux x Python archive matrix."""
+        workflow = (Path(__file__).parents[1] / ".github/workflows/jsonl-archive.yml").read_text(
+            encoding="utf-8"
+        )
+        assert "os: [ubuntu-latest, windows-latest, macos-latest]" in workflow
+        assert "python: ['3.12.15', '3.13.17', '3.14.9']" in workflow
+        assert "node-version: '26.13.1'" in workflow
+        assert "astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e" in workflow
+        assert "python-version: ${{ matrix.python }}" in workflow
+        assert "run: uv run --locked --only-group ci-stdlib --exact pytest -q tests/test_jsonl_log_archive.py" in workflow
+        assert 'version: "latest"' in workflow
+        assert "actions/setup-python@" not in workflow
+        steps = yaml.safe_load(workflow)["jobs"]["archive"]["steps"]
+        setup_uv = [step for step in steps if step.get("uses", "").startswith("astral-sh/setup-uv@")]
+        assert len(setup_uv) == 1
+        assert setup_uv[0]["with"]["python-version"] == "${{ matrix.python }}"
+        assert "cache-python" not in setup_uv[0]["with"]
+        # setup-uv owns installation; a second install breaks cached Windows links.
+        assert all("uv python install" not in step.get("run", "") for step in steps)
+        verify_python = [step for step in steps if step.get("name") == "Verify exact Python version"]
+        assert len(verify_python) == 1
+&gt;       assert verify_python[0]["run"] == (
+            'uv run --no-project python -c "import sys; '
+            "assert '.'.join(map(str, sys.version_info[:3])) == '${{ matrix.python }}', "
+            'sys.version; print(sys.version)"'
+        )
+E       assert 'uv run --no-...ix.python }}"' == 'uv run --no-...sys.version)"'
+E         
+E         - uv run --no-project python -c "import sys; assert '.'.join(map(str, sys.version_info[:3])) == '${{ matrix.python }}', sys.version; print(sys.version)"
+E         + uv run --no-project python -S scripts/ci_checks.py check-python-exact --expected "${{ matrix.python }}"
+
+tests/test_tooling.py:490: AssertionError</failure></testcase></testsuite></testsuites>

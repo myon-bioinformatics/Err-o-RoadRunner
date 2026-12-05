@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="76" tests="18208" time="392.556" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_recovered_inputs" name="test_research_loop_and_dragowing_module_coexist_in_clean_process" time="0.047"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 2, in &lt;module&gt;&#10;      import research_loop.feedback&#10;    File &quot;&lt;runner-work&gt;/research_loop/feedback.py&quot;, line 15, in &lt;module&gt;&#10;      from dragowing_inspect import inspect&#10;    File &quot;&lt;runner-work&gt;/research_loop/dragowing_inspect.py&quot;, line 3, in &lt;module&gt;&#10;      from blueprobe import HtmlTree&#10;  ImportError: cannot import name 'HtmlTree' from 'blueprobe' (unknown location)&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-c', '\nimport research_loop.feedback\nimport dragowing...mport name \'HtmlTree\' from \'blueprobe\' (unknown location)\n', executed=True, timed_out=False, output_limited=False).returncode">def test_research_loop_and_dragowing_module_coexist_in_clean_process():
+        code = '''
+    import research_loop.feedback
+    import dragowing
+    from draglib import overlap
+    from dragowing import render_report
+    assert callable(render_report)
+    assert overlap._dragowing is dragowing
+    '''
+        result = run(['-c', code], ROOT)
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 2, in &lt;module&gt;
+E             import research_loop.feedback
+E           File "&lt;runner-work&gt;/research_loop/feedback.py", line 15, in &lt;module&gt;
+E             from dragowing_inspect import inspect
+E           File "&lt;runner-work&gt;/research_loop/dragowing_inspect.py", line 3, in &lt;module&gt;
+E             from blueprobe import HtmlTree
+E         ImportError: cannot import name 'HtmlTree' from 'blueprobe' (unknown location)
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-c', '\nimport research_loop.feedback\nimport dragowing...mport name \'HtmlTree\' from \'blueprobe\' (unknown location)\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_recovered_inputs.py:354: AssertionError</failure></testcase><testcase classname="tests.test_survey_third_party" name="test_committed_inventory_matches_the_tree" time="11.139"><failure message="AssertionError: &lt;runner-work&gt;/docs/evidence/third-party-survey.json is stale. Re-run with --json &lt;runner-work&gt;/docs/evidence/third-party-survey.json&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'surv...ome/runner/work/Aoi/Aoi/docs/evidence/third-party-survey.json\n', executed=True, timed_out=False, output_limited=False).returncode">def test_committed_inventory_matches_the_tree():
+        proc = run_cli(
+            SURVEY, "survey", "--check", str(ROOT / "docs" / "evidence" / "third-party-survey.json"),
+            cwd=ROOT,
+        )
+&gt;       assert proc.returncode == 0, proc.stderr
+E       AssertionError: &lt;runner-work&gt;/docs/evidence/third-party-survey.json is stale. Re-run with --json &lt;runner-work&gt;/docs/evidence/third-party-survey.json
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'surv...ome/runner/work/Aoi/Aoi/docs/evidence/third-party-survey.json\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_survey_third_party.py:225: AssertionError</failure></testcase></testsuite></testsuites>

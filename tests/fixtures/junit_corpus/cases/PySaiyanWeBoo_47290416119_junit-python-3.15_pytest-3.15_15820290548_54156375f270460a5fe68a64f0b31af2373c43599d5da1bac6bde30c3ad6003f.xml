@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="6759" time="151.517" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_one_locked_snapshot_and_one_product_suite_without_repository_writes" time="0.010"><failure message="assert (2 == 1)&#10; +  where 2 = len([9, 13])">def test_one_locked_snapshot_and_one_product_suite_without_repository_writes():
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+        assert "schedule" not in ci["on"]
+        assert ci.get("permissions", {"contents": "read"}) == {"contents": "read"}
+        jobs = ci["jobs"]
+        locked, tooling = jobs["vendor-locked"], jobs[TEST_JOB]
+        assert locked["needs"] == "changes"
+        assert locked["if"] == tooling["if"] == "needs.changes.outputs.product_changed == 'true'"
+        assert "strategy" not in locked and "strategy" not in tooling
+        assert tooling["needs"] == ["changes", "vendor-locked"]
+        assert locked["permissions"] == tooling["permissions"] == {"contents": "read"}
+        baseline, test = locked["steps"], tooling["steps"]
+        recreate = [s for s in baseline if "vendor_sync.py recreate" in s.get("run", "")]
+        assert len(recreate) == 1
+        assert recreate[0]["run"] == "python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json"
+        assert not any(s.get("uses", "").startswith(("actions/download-artifact@", "actions/setup-node@")) for s in baseline)
+        assert not any("pytest" in s.get("run", "") or "repository_metadata.py" in s.get("run", "") for s in baseline)
+        assert not any("vendor_sync.py recreate" in s.get("run", "") for s in test)
+        snapshot = next(s for s in baseline if s.get("name") == "Preserve verified vendor snapshot")
+        assert snapshot["if"] == "always()"
+        assert snapshot["with"]["name"] == "vendor-snapshot"
+        assert snapshot["with"]["path"] == "build/vendor-evidence-locked"
+        assert baseline.index(recreate[0]) &lt; baseline.index(snapshot)
+        download = next(i for i, s in enumerate(test) if s.get("name") == "Download verified vendor snapshot")
+        verify = next(i for i, s in enumerate(test) if s.get("name") == "Verify vendor snapshot before pytest")
+        tests = [i for i, s in enumerate(test) if "pytest " in s.get("run", "")]
+&gt;       assert len(tests) == 1 and download &lt; verify &lt; tests[0]
+E       assert (2 == 1)
+E        +  where 2 = len([9, 13])
+
+tests/test_tooling.py:1524: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="123" time="270.427" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_page_inspect" name="test_fill_then_click_writes_one_snapshot_per_step_and_hides_the_text" time="2.174"><failure message="assert (2 == 1)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_fill_then_click_writes_on0')
+
+    @pytest.mark.browser
+    def test_fill_then_click_writes_one_snapshot_per_step_and_hides_the_text(tmp_path):
+        (tmp_path / "form.html").write_text(PAGE_INSPECT_STEPS_FORM, encoding="utf-8")
+        (tmp_path / "result.html").write_text(RESULT, encoding="utf-8")
+        out = tmp_path / "steps"
+        out.mkdir()
+        handler = functools.partial(SimpleHTTPRequestHandler, directory=str(tmp_path))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/form.html"
+            done = run_btk(["observe", url, "--step", "fill:id:q=secret-value-42", "--step", "click:id:go",
+                            "--out-dir", str(out), "--json"], cwd=tmp_path)
+        finally:
+            server.shutdown()
+        assert done.returncode == 0, done.stderr
+        summary = json.loads(done.stdout)
+        assert summary["schema"] == "btk-page-observe-run/1"
+        assert len(summary["comparisons"]) == len(summary["steps"]) == 2
+        assert "secret-value-42" not in done.stdout
+        assert [Path(f).name for f in summary["files"]] == ["00-initial.json", "01-fill.json", "02-click.json"]
+        initial, filled, clicked = (json.loads(Path(f).read_text(encoding="utf-8")) for f in summary["files"])
+        assert initial["url"].endswith("/form.html") and "step" not in initial
+&gt;       assert filled["step"]["index"] == 1 and filled["step"]["action"] == "fill"
+E       assert (2 == 1)
+
+tests/python/test_page_inspect.py:1939: AssertionError</failure></testcase></testsuite></testsuites>

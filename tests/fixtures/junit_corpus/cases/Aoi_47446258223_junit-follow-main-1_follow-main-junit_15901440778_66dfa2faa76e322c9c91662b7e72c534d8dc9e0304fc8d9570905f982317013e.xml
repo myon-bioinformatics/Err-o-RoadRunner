@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="148" tests="18191" time="332.816" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="sakanalytics.tests.test_proposition_seed_audit" name="test_ci_resolves_aoi_at_runtime_and_sets_source_hash_mode" time="0.000"><failure message="assert 'ghi[&quot;verified_repo_ref&quot;]' in '&quot;&quot;&quot;Declarative CI helper commands for SakAnalytics workflows.\n\nUses gh_identity for verified external repository re... = parser.parse_args(argv)\n    return args.func(args)\n\n\nif __name__ == &quot;__main__&quot;:\n    raise SystemExit(main())\n'">def test_ci_resolves_aoi_at_runtime_and_sets_source_hash_mode():
+        root = Path(__file__).resolve().parents[1]
+        text = (root / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        helper = (root / 'scripts/ci_checks.py').read_text(encoding='utf-8')
+        assert 'AOI_SHA' not in text
+        assert 'e43f7d2087f3928e3e55908b03ae2554879990e1' not in text
+        assert 'scripts/ci_checks.py resolve-repo --repo myon-bioinformatics/Aoi --repo-id 1402862784 --ref refs/heads/main --heading Aoi' in text
+        assert 'ref: ${{ needs.resolve-vendor.outputs.sha }}' in text
+        assert '084e009d5b7b089b316e0aee531486a0f935bc8c' not in text
+&gt;       assert 'ghi["verified_repo_ref"]' in helper
+E       assert 'ghi["verified_repo_ref"]' in '"""Declarative CI helper commands for SakAnalytics workflows.\n\nUses gh_identity for verified external repository re... = parser.parse_args(argv)\n    return args.func(args)\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n'
+
+sakanalytics/tests/test_proposition_seed_audit.py:76: AssertionError</failure></testcase><testcase classname="pythdragoras.tests.test_littlebit_holdout_drift" name="test_ci_resolves_aoi_main_without_hard_pinning_its_sha" time="0.000"><failure message="assert 'ghi[&quot;verified_repo_ref&quot;]' in '&quot;&quot;&quot;Declarative CI helper commands for PythDRagoras workflows.\n\nOwns repository-ID-verified ref resolution, Aoi pyth... = parser.parse_args(argv)\n    return args.func(args)\n\n\nif __name__ == &quot;__main__&quot;:\n    raise SystemExit(main())\n'">def test_ci_resolves_aoi_main_without_hard_pinning_its_sha():
+        workflow = (SOURCE_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        helper = (SOURCE_ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
+        readme = (SOURCE_ROOT / "README.md").read_text(encoding="utf-8")
+        assert "AOI_SHA:" not in workflow
+        assert "scripts/ci_checks.py resolve-repo --repo myon-bioinformatics/Aoi --repo-id 1402862784 --ref refs/heads/main --ref-env AOI_REF --heading Aoi --env-var AOI_SHA" in workflow
+&gt;       assert 'ghi["verified_repo_ref"]' in helper
+E       assert 'ghi["verified_repo_ref"]' in '"""Declarative CI helper commands for PythDRagoras workflows.\n\nOwns repository-ID-verified ref resolution, Aoi pyth... = parser.parse_args(argv)\n    return args.func(args)\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n'
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:469: AssertionError</failure></testcase></testsuite></testsuites>
