@@ -719,3 +719,84 @@ def test_shared_failure_remains_invariant_without_exposing_private_cells(tmp_pat
     assert "invariant" in [hyp["classification"] for hyp in report["hypotheses"]]
     assert "M fails on all 2 variants" in short
     assert not any(key.startswith("matrix_") for record in report["records"] for key in record)
+
+# Synthetic producer receipts model the already integrated follow-main/1 fields.
+def _follow_main_audit(*exits, status="failed", phase=None):
+    history = [{"commit_sha": "a" * 40, "tree_sha": "b" * 40,
+                "exit_code": code, "elapsed_ms": 1000 * i}
+               for i, code in enumerate(exits, 1)]
+    return {"schema": "follow-main/1", "status": status, "pushed": status == "pushed",
+            "check_runs": len(history), "check_history": history,
+            "check_elapsed_ms": sum(row["elapsed_ms"] for row in history),
+            "conflict_phase": phase, "error": "private raw diagnostic text"}
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("exits,phase,expected", [
+    ((), "before_check", "before_check_gate_failure"),
+    ((0,), "after_check", "post_check_gate_failure"),
+    ((0, 7), "after_check", "check_failed"),
+    ((None,), None, "check_outcome_unobserved"),
+])
+def test_follow_main_checkpoint_triage_distinguishes_boundaries(exits, phase, expected):
+    audit = _follow_main_audit(*exits, phase=phase)
+    observed = squad.observe_follow_main_audit(audit)
+    assert observed["diagnosis"] == expected
+    assert observed["conflict_phase"] == phase
+    assert [row["exit_code"] for row in observed["checks"]] == list(exits)
+    assert observed["check_elapsed_ms"] == audit["check_elapsed_ms"]
+    assert not observed["provenance_verified"] and not observed["rerun_performed"]
+    assert "private raw diagnostic" not in json.dumps(observed)
+
+
+@pytest.mark.sentinel
+def test_follow_main_missing_history_is_unknown_not_pass():
+    audit = _follow_main_audit(0)
+    del audit["check_history"]
+    observed = squad.observe_follow_main_audit(audit)
+    assert observed["diagnosis"] == "needs_evidence"
+    assert observed["checks"] == [] and observed["check_elapsed_ms"] is None
+    assert not observed["check_history_available"]
+    published = squad.observe_follow_main_audit(_follow_main_audit(0, status="pushed"))
+    assert published["diagnosis"] == "publication_reported"
+    assert not published["provenance_verified"]
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("change", [
+    {"check_runs": 2}, {"check_runs": True}, {"check_elapsed_ms": 0},
+    {"check_history": [{"commit_sha": "bad"}]}, {"pushed": True},
+])
+def test_follow_main_rejects_inconsistent_evidence(change):
+    audit = _follow_main_audit(0)
+    audit.update(change)
+    with pytest.raises(ValueError):
+        squad.observe_follow_main_audit(audit)
+
+
+@pytest.mark.sentinel
+def test_squad_reads_follow_main_audit_without_running_or_relabeling(tmp_path, capsys):
+    from erroroadrunner import run_squad
+    source = tmp_path / "follow-main-audit.json"
+    source.write_text(json.dumps(_follow_main_audit(0, phase="after_check")), encoding="utf-8")
+    before = source.read_bytes()
+    output = tmp_path / "report.json"
+    assert run_squad(["--follow-main-audit", str(source), "--offline",
+                      "--squads", "none", "--report-json", str(output)]) == 0
+    doc = json.loads(output.read_text(encoding="utf-8"))
+    assert doc["mode"] == "evidence"
+    assert doc["outcome"]["exit_code"] is None
+    assert doc["checkpoint_observation"]["diagnosis"] == "post_check_gate_failure"
+    assert "post_check_gate_failure" in capsys.readouterr().out
+    assert source.read_bytes() == before
+    assert "private raw diagnostic" not in output.read_text()
+
+@pytest.mark.sentinel
+def test_squad_follow_main_input_cannot_be_report_destination(tmp_path):
+    from erroroadrunner import run_squad
+    source = tmp_path / "follow-main-audit.json"
+    source.write_text(json.dumps(_follow_main_audit(0)), encoding="utf-8")
+    before = source.read_bytes()
+    assert run_squad(["--follow-main-audit", str(source), "--offline",
+                      "--report-json", str(source)]) == 2
+    assert source.read_bytes() == before

@@ -51,6 +51,7 @@ Log evidence does not invent a child exit code or JUnit records.
 | `top_causes` | object[] | Optional. Up to three dominant failure signatures (`signature`, `count`, `error_type`) from all parsed records. |
 | `records_omitted` | number | Optional. Count of JUnit failure records dropped by `--max-records` (default 200). |
 | `diagnostic_hooks` | object[] | Present when `--hook` was used; per-hook `command`, `exit_code`, `stdout`, `stderr`. |
+| `checkpoint_observation` | object | Optional read-only `errorr-follow-main-observation/1` from `squad --follow-main-audit`; check history, observed elapsed time, gate diagnosis and separate conflict phase. `provenance_verified` and `rerun_performed` remain false. |
 
 Older consumers may ignore `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, `matrix`, `top_causes`, and `records_omitted`; all other v1 fields are unchanged.
 

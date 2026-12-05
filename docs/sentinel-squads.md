@@ -17,6 +17,17 @@ This command returns `0` after completed analysis, even for failing tests, and
 `mode: "evidence"` and empty command fields. It does not rerun the failed test.
 The `run` command keeps its original child/signal exit policy.
 
+## Checkpoint evidence
+
+`erroroadrunner squad --follow-main-audit PATH --offline --report-json REPORT`
+accepts the existing parent follow-main/1 audit alone or with JUnit/Actions
+logs. The optional checkpoint observation distinguishes failed checks,
+unobserved check outcomes, and failures before or after a check. It preserves
+the observed check commit/tree IDs, exit codes and elapsed times; conflict phase
+is separate. Missing history is unknown, not a successful test. It does not
+verify the receipt's origin or authorize a retry, cache reuse, or publication.
+No new executor or workflow is involved.
+
 ## Purpose
 
 - Keep per-testcase failures (`error_type`, message, `signature`, `test_id`, `source_file` / line from the traceback), and merge multiple JUnit files (e.g. `py3.11` … `py3.15`) as **variants**.

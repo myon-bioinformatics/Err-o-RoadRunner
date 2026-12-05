@@ -20,6 +20,65 @@ DEFAULT_SQUADS = (SQUAD_CODE, SQUAD_HISTORY)
 
 GITHUB_SEARCH_API = "https://api.github.com/search/issues"
 
+
+def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
+    """Read the existing follow-main/1 receipt without promoting it to CI proof.
+
+    The producer owns commit/tree identity and history. Here we only distinguish
+    a check failure, interrupted check, and a failure of the surrounding gate.
+    Missing historical fields stay unknown; no commands or retries are run.
+    """
+    if not isinstance(audit, dict) or audit.get("schema") != "follow-main/1":
+        raise ValueError("expected follow-main/1 audit")
+    status = audit.get("status")
+    if status not in ("failed", "pushed", "preview", "unchanged", "unverified"):
+        raise ValueError("invalid follow-main status")
+    if type(audit.get("pushed")) is not bool or audit["pushed"] != (status == "pushed"):
+        raise ValueError("inconsistent follow-main publication status")
+    count = audit.get("check_runs")
+    phase = audit.get("conflict_phase")
+    if type(count) is not int or count < 0 or phase not in (None, "before_check", "after_check"):
+        raise ValueError("invalid follow-main check count or conflict phase")
+
+    history = audit.get("check_history")
+    observed = []
+    if history is not None:
+        if not isinstance(history, list) or len(history) != count:
+            raise ValueError("follow-main check history count mismatch")
+        for index, row in enumerate(history, 1):
+            if (not isinstance(row, dict) or "exit_code" not in row
+                    or any(not isinstance(row.get(key), str)
+                           or re.fullmatch(r"[0-9a-f]{40}", row[key]) is None
+                           for key in ("commit_sha", "tree_sha"))
+                    or (row["exit_code"] is not None and type(row["exit_code"]) is not int)
+                    or type(row.get("elapsed_ms")) is not int or row["elapsed_ms"] < 0):
+                raise ValueError("invalid follow-main check observation")
+            observed.append({"index": index, **{key: row[key] for key in
+                             ("commit_sha", "tree_sha", "exit_code", "elapsed_ms")}})
+        if "check_elapsed_ms" in audit and (
+                type(audit["check_elapsed_ms"]) is not int
+                or audit["check_elapsed_ms"] != sum(row["elapsed_ms"] for row in observed)):
+            raise ValueError("follow-main check elapsed time mismatch")
+    last_exit = observed[-1]["exit_code"] if observed else None
+    if status == "failed":
+        if history is None:
+            diagnosis = "needs_evidence"
+        elif not observed:
+            diagnosis = "before_check_gate_failure"
+        elif last_exit is None:
+            diagnosis = "check_outcome_unobserved"
+        elif last_exit != 0:
+            diagnosis = "check_failed"
+        else:
+            diagnosis = "post_check_gate_failure"
+    else:
+        diagnosis = "publication_reported" if status == "pushed" else "no_failure_reported"
+    return {"schema": "errorr-follow-main-observation/1", "status": status,
+            "diagnosis": diagnosis, "conflict_phase": phase, "check_runs": count,
+            "check_history_available": history is not None, "checks": observed,
+            "check_elapsed_ms": sum(row["elapsed_ms"] for row in observed) if history is not None else None,
+            "provenance_verified": False, "rerun_performed": False}
+
 _PYTEST_VARIANT_RE = re.compile(r"junit-(py3\.(?:\d+|x(?![a-z0-9])))", re.I)
 _FLUTTER_CORE_VARIANT_RE = re.compile(r"junit-flutter-core-(\d+)", re.I)
 _FLUTTER_REFACTOR_VARIANT_RE = re.compile(r"junit-flutter-refactor", re.I)
