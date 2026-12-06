@@ -243,3 +243,68 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
         data = (evidence / name).read_bytes()
         manifest["files"][name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     save_json("manifest.json", manifest)
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("separator", ["\u0085", "\u2028", "\u2029"],
+                         ids=["next-line", "line-separator", "paragraph-separator"])
+def test_real_collect_unicode_identity_is_preserved(tmp_path, providers, separator):
+    cli, onto, artist = providers
+    source = tmp_path / "unicode.toml"
+    receipt = tmp_path / "receipt.jsonl"
+    plan_path = tmp_path / "plan.json"
+    output = tmp_path / "report.json"
+    first_name = "日本" + separator + "語"
+    code = 'value = "before' + separator + 'after"'
+    declaration = 'name = "unicode"\nfailure_policy = "collect"\n'
+    for name, needs in ((first_name, []), ("dependent", [first_name])):
+        declaration += ("\n[[step]]\nname = " + json.dumps(name)
+                        + "\nneeds = " + json.dumps(needs)
+                        + "\ntimeout_seconds = 5\nrun = "
+                        + json.dumps([sys.executable, "-c", code]) + "\n")
+    source.write_text(declaration, encoding="utf-8")
+
+    def invoke(*args):
+        return subprocess.run([sys.executable, "-S", str(cli), *map(str, args)],
+                              cwd=tmp_path, text=True, capture_output=True, timeout=30)
+
+    shown = invoke("show", source, "--json")
+    assert shown.returncode == 0, shown.stderr
+    plan_path.write_text(shown.stdout, encoding="utf-8")
+    plan = json.loads(shown.stdout)
+    produced = invoke("run", source, "--receipt", receipt)
+    assert produced.returncode == 0, produced.stderr
+    original = receipt.read_bytes()
+    assert separator.encode("utf-8") in original
+    assert len(original.split(b"\n")) == 5
+
+    # CRLF is a separately derived transport representation of real JSONL.
+    for data in (original, original.replace(b"\n", b"\r\n")):
+        run = observe_pipeline_receipts(data.decode("utf-8"), plan=plan)["runs"][0]
+        assert run["plan_coverage_verified"]
+        assert [step["step"] for step in run["steps"]] == [first_name, "dependent"]
+        assert [step["status"] for step in run["steps"]] == ["completed", "completed"]
+        assert [step["needs"] for step in run["steps"]] == [[], [1]]
+        view = project_pipeline_run(run, graph_factory=onto["Graph"],
+                                    execution_conformance=onto["execution_conformance"],
+                                    make_figure=artist["make_figure"])
+        assert view["conformance"]["complete"] and view["conformance"]["passed"]
+        assert view["conformance"]["satisfied_ids"] == ["1", "2"]
+        tags = DiagramTags(artist["figure_html"](view["figure"]))
+        assert set(tags.nodes) == {"1", "2"} and tags.edges == [("1", "2")]
+
+    args = ["--pipeline-receipt", str(receipt), "--pipeline-plan", str(plan_path),
+            "--offline", "--squads", "none", "--report-json", str(output)]
+    assert run_squad(args) == 0
+    observation = json.loads(output.read_text(encoding="utf-8"))["pipeline_observation"]
+    assert observation["runs"][0]["steps"][0]["step"] == first_name
+    assert not observation["provenance_verified"] and not observation["rerun_performed"]
+    assert receipt.read_bytes() == original
+
+    # Removing a Unicode character changes command identity, even when a
+    # terminal log reader would normally discard that character as a control.
+    plan["steps"][0]["expanded_run"][2] = code.replace(separator, "")
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    before = output.read_bytes()
+    assert run_squad(args) == 2
+    assert output.read_bytes() == before and receipt.read_bytes() == original

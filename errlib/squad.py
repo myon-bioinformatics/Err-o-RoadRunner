@@ -116,7 +116,11 @@ def observe_pipeline_receipts(text: str, *, plan: Mapping[str, Any] | None = Non
     """
     declared = _collect_plan_steps(plan) if plan is not None else None
     runs = {}
-    rows = text.splitlines()
+    # JSONL records end at LF; Unicode separators inside JSON strings are data.
+    # json.loads accepts CRLF's remaining CR as JSON whitespace.
+    rows = text.split("\n")
+    if rows[-1] == "":
+        rows.pop()
     if not rows or len(rows) > 5000:
         raise ValueError("pipeline receipt row budget exceeded or empty")
     for line in rows:
@@ -134,6 +138,7 @@ def observe_pipeline_receipts(text: str, *, plan: Mapping[str, Any] | None = Non
                 or not isinstance(row.get("argv"), list)
                 or any(not isinstance(arg, str) for arg in row["argv"])
                 or not isinstance(row.get("started"), str)
+                or "pipeline" not in row
                 or not (row.get("pipeline") is None or isinstance(row["pipeline"], str))):
             raise ValueError("invalid pipeline receipt identity")
         if declared is not None:

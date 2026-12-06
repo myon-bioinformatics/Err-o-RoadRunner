@@ -263,8 +263,12 @@ def strip_ansi(text: str) -> str:
     return strip_terminal_controls(text)
 
 
-def safe_read_text(path: Path, report: Report) -> str | None:
-    """Read a user path safely; never follow symlinks."""
+def safe_read_text(path: Path, report: Report, *, exact_utf8: bool = False) -> str | None:
+    """Read a bounded user path safely; never follow symlinks.
+
+    Exact UTF-8 keeps structured evidence unchanged for identity comparisons
+    and rejects decoding errors. Log reads retain terminal-control stripping.
+    """
     try:
         raw = path.expanduser()
         if ".." in path.parts:
@@ -313,10 +317,14 @@ def safe_read_text(path: Path, report: Report) -> str | None:
     except OSError as exc:
         report.add_not_found(f"file not readable: {path} ({type(exc).__name__})")
         return None
-    text = data.decode("utf-8", errors="replace")
+    try:
+        text = data.decode("utf-8", errors="strict" if exact_utf8 else "replace")
+    except UnicodeDecodeError:
+        report.add_not_found(f"invalid UTF-8 input: {path}")
+        return None
     if b"\x00" in data:
         report.add_found(f"binary or nul bytes present in: {path}")
-    return strip_terminal_controls(text)
+    return text if exact_utf8 else strip_terminal_controls(text)
 
 
 def read_stream_arg(value: str | None, report: Report, label: str) -> str | None:

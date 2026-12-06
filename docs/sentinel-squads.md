@@ -43,6 +43,10 @@ fails closed. A start with no terminal record is an unknown outcome.
 This is bounded read-only observation, not verification of run provenance,
 plan completeness, side effects or permission to restore/retry. No raw
 command arguments are projected. The input file may not be a report destination.
+Structured evidence is decoded as strict UTF-8 without terminal-control
+filtering before identity matching. JSONL records are separated by LF (CRLF
+is accepted); Unicode separators inside a JSON string remain data. Invalid
+UTF-8 is rejected, so altered bytes cannot silently become matching commands.
 
 Add `--pipeline-plan PATH` with the corresponding NagoyAction `show --json`
 output to match each raw receipt identity, command, needs and timeout against

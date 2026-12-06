@@ -1796,7 +1796,7 @@ def _read_boundary_evidence(raw: str, args: argparse.Namespace) -> str:
                     or (destination.exists() and source.exists() and destination.samefile(source))):
                 raise ValueError("report destination must not overwrite the input evidence")
     read_report = Report()
-    evidence = safe_read_text(source, read_report)
+    evidence = safe_read_text(source, read_report, exact_utf8=True)
     if (not evidence or not evidence.strip()
             or any(line.startswith(("input truncated (", "binary or nul bytes present"))
                    for line in read_report.found)):
