@@ -216,10 +216,9 @@ def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
         golden = (ROOT / "tests" / "fixtures" / "junit_corpus" / entry["golden"]).read_text(encoding="utf-8")
         assert {key: event[key] for key in ("classification", "found_keys")} == report_richness(golden.splitlines())
     adoption = ROOT / "docs" / "usage" / "adoption.json"
-    harvest = ROOT / "scripts" / "harvest_sources.json"
     doc = usage_graph.footprint_from_parts(
         usage_graph.load_json(adoption),
-        usage_graph.load_json(harvest),
+        harvest_corpus.harvest_sources(),
         events,
         len(json.loads((ROOT / "tests" / "fixtures" / "junit_corpus" / "classification.json").read_text(encoding="utf-8"))),
         stats,
@@ -250,7 +249,7 @@ def test_committed_snapshot_matches_the_checker():
 def test_committed_snapshot_harvest_sources_match_the_source_list():
     """The checker validates vocabulary only, so compare ``harvest_source`` with the list itself."""
     footprint = json.loads((ROOT / "docs" / "usage" / "fleet-footprint.json").read_text(encoding="utf-8"))
-    sources = json.loads((ROOT / "scripts" / "harvest_sources.json").read_text(encoding="utf-8"))
+    sources = harvest_corpus.harvest_sources()
     expected = {"%s/%s" % (sources["org"], name) for name in sources["repos"]}
     flagged = {row["repository"] for row in footprint["repositories"] if row["harvest_source"]}
     assert flagged == expected
@@ -324,7 +323,7 @@ def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name():
     before = [e.copy() for e in events]
     doc = usage_graph.footprint_from_parts(
         usage_graph.load_json(usage / "adoption.json"),
-        usage_graph.load_json(ROOT / "scripts" / "harvest_sources.json"),
+        harvest_corpus.harvest_sources(),
         events,
     )
     rows = {row["repository"]: row for row in doc["repositories"]}
@@ -343,3 +342,17 @@ def test_renamed_harvest_source_retains_exact_historical_artifact_key():
     assert (canonical, 42, 6, "junit.xml") not in keys
     assert digests == {"a" * 64}
     assert original["repo"] == old
+
+
+def test_default_harvest_policy_without_external_json(tmp_path):
+    corpus = _corpus(tmp_path)
+    adoption = _adoption(tmp_path)
+    exported = tmp_path / "exported-policy.json"
+    exported.write_text(json.dumps(harvest_corpus.harvest_sources()), encoding="utf-8")
+    implicit = usage_graph.from_checkout(adoption, corpus, None,
+                                         tmp_path / "implicit.json", tmp_path / "implicit.jsonl")
+    explicit = usage_graph.from_checkout(adoption, corpus, exported,
+                                         tmp_path / "explicit.json", tmp_path / "explicit.jsonl")
+    assert implicit == explicit
+    assert (tmp_path / "implicit.jsonl").read_bytes() == (tmp_path / "explicit.jsonl").read_bytes()
+    assert not (ROOT / "scripts" / "harvest_sources.json").exists()

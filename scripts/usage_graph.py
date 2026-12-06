@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 
 from errlib import knowledgegraph, ontology
 from errlib.triage import report_richness
+from scripts.harvest_corpus import harvest_sources
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
 EVENT_SCHEMA = "errorr-triage-event/v1"
 ADOPTION_SCHEMA = "errorr-adoption/v1"
@@ -721,7 +722,7 @@ def markdown_view(doc, diagram):
 
 def from_checkout(adoption_path, corpus, harvest_path, footprint_path, events_path, view_path=None):
     adoption = load_json(adoption_path)
-    harvest = load_json(harvest_path)
+    harvest = harvest_sources() if harvest_path is None else load_json(harvest_path)
     events, manifest_stats = events_from_corpus(corpus)
     unavailable_path = Path(corpus) / "unavailable-evidence.json"
     if unavailable_path.is_file():
@@ -759,7 +760,8 @@ def main(argv=None):
     build = sub.add_parser("from-checkout", help="write the footprint JSON, JSONL events, and optional Mermaid view")
     build.add_argument("--adoption", type=Path, default=ROOT / "docs" / "usage" / "adoption.json")
     build.add_argument("--corpus", type=Path, default=ROOT / "tests" / "fixtures" / "junit_corpus")
-    build.add_argument("--harvest-sources", type=Path, default=ROOT / "scripts" / "harvest_sources.json")
+    build.add_argument("--harvest-sources", type=Path,
+                       help="optional external JSON source list; defaults to the canonical harvest policy")
     build.add_argument("--out", type=Path, default=ROOT / "docs" / "usage" / "fleet-footprint.json")
     build.add_argument("--events", type=Path, default=ROOT / "docs" / "usage" / "triage-events.jsonl")
     build.add_argument("--view", type=Path, default=ROOT / "docs" / "usage" / "fleet-graph.md")
