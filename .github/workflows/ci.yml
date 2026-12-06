@@ -165,7 +165,11 @@ jobs:
           ref: main
           path: .rfp-deps/collect/NagoyAction
           persist-credentials: false
-          sparse-checkout: /nagoyaction.py
+          sparse-checkout: |
+            /nagoyaction.py
+            /nagoyalib/__init__.py
+            /nagoyalib/role_tests.py
+            /nagoyalib/parallel.py
           sparse-checkout-cone-mode: false
       - name: Checkout ONTO collect regression provider
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,6 +188,24 @@ jobs:
           path: .rfp-deps/collect/ascii_artist
           persist-credentials: false
           sparse-checkout: /ascii_artist.py
+          sparse-checkout-cone-mode: false
+      - name: Checkout PythDRagoras condition provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/PythDRagoras
+          ref: main
+          path: .rfp-deps/collect/PythDRagoras
+          persist-credentials: false
+          sparse-checkout: /pythlib/conditions.py
+          sparse-checkout-cone-mode: false
+      - name: Checkout SakAnalytics statistics provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/SakAnalytics
+          ref: main
+          path: .rfp-deps/collect/SakAnalytics
+          persist-credentials: false
+          sparse-checkout: /sakanalytics.py
           sparse-checkout-cone-mode: false
       - name: Tests with JUnit
         env:

@@ -1410,8 +1410,7 @@ def _human_summary(
         lines = [
             "## Err-o-RoadRunner squad (saved evidence)", "",
             f"- **Reasons:** {', '.join(reasons) or 'requested investigation'}",
-            "- **Command:** not executed; analyzing supplied Actions log and/or JUnit files"
-            if "actions_log_evidence" in reasons else "- **Command:** not executed; analyzing supplied JUnit files",
+            "- **Command:** not executed; analyzing supplied saved evidence",
         ]
     if outcome.timed_out:
         lines.append("- **Timed out:** yes")
@@ -1479,7 +1478,7 @@ def append_step_summary(markdown: str) -> None:
 def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=f"erroroadrunner {kind}",
-        description=("Investigate saved JUnit, Actions logs, follow-main audits or pipeline receipts without running a command." if kind == "squad"
+        description=("Investigate saved JUnit, Actions logs, checkpoint, pipeline or role-test evidence without running a command." if kind == "squad"
                      else "Wrap a command with light monitoring; investigate failures."),
     )
     if kind == "run":
@@ -1521,6 +1520,18 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         parser.add_argument(
             "--pipeline-plan", metavar="PATH",
             help="Match receipts against NagoyAction show --json for the same declared plan.",
+        )
+        parser.add_argument(
+            "--role-test-report", metavar="PATH",
+            help="Receive NagoyAction's evaluated role-test report without recalculating its verdicts.",
+        )
+        parser.add_argument(
+            "--role-test-scope", metavar="SCOPE",
+            help="Independently expected attempt identity; required with --role-test-report.",
+        )
+        parser.add_argument(
+            "--role-test-plan-sha256", metavar="SHA256",
+            help="Independently expected definition SHA-256; required with --role-test-report.",
         )
     parser.add_argument(
         "--project-root",
@@ -1804,6 +1815,17 @@ def _read_boundary_evidence(raw: str, args: argparse.Namespace) -> str:
     return evidence
 
 
+def _read_boundary_json(raw: str, args: argparse.Namespace) -> Any:
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate JSON evidence key")
+            result[key] = value
+        return result
+    return json.loads(_read_boundary_evidence(raw, args), object_pairs_hook=unique_object)
+
+
 def run_squad(argv: Sequence[str] | None = None) -> int:
     """Investigate saved evidence through the same pipeline without running a child."""
     parser = build_parser("squad")
@@ -1816,16 +1838,25 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         options = _investigation_options(args)
         from errlib.triage import Report, safe_read_text, validate_junit_paths
 
-        if not any((args.junit, args.actions_log, args.follow_main_audit, args.pipeline_receipt)):
+        if not any((args.junit, args.actions_log, args.follow_main_audit,
+                    args.pipeline_receipt, args.role_test_report)):
             raise ValueError("at least one saved evidence input is required")
+        role_args = (args.role_test_report, args.role_test_scope, args.role_test_plan_sha256)
+        if any(value is not None for value in role_args) and not all(
+                value is not None for value in role_args):
+            raise ValueError("--role-test-report, --role-test-scope and --role-test-plan-sha256 are required together")
+        role_test = (_squad_module().observe_role_test_report(
+            _read_boundary_json(args.role_test_report, args),
+            expected_scope=args.role_test_scope, expected_plan_sha256=args.role_test_plan_sha256)
+            if args.role_test_report is not None else None)
         checkpoint = (_squad_module().observe_follow_main_audit(
-            json.loads(_read_boundary_evidence(args.follow_main_audit, args)))
+            _read_boundary_json(args.follow_main_audit, args))
             if args.follow_main_audit else None)
         if args.pipeline_plan and not args.pipeline_receipt:
             raise ValueError("--pipeline-plan requires --pipeline-receipt")
         plan = None
         if args.pipeline_plan:
-            plan = json.loads(_read_boundary_evidence(args.pipeline_plan, args))
+            plan = _read_boundary_json(args.pipeline_plan, args)
             if not isinstance(plan, dict):
                 raise ValueError("expected pipeline plan object")
         pipeline = (_squad_module().observe_pipeline_receipts(
@@ -1871,6 +1902,20 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
                 doc["next_investigation_steps"] = []
             doc["next_investigation_steps"].append(
                 "Inspect each failed or unobserved boundary and its adjacent receipts; verify run provenance, declared plan and outputs before resuming.")
+        if role_test is not None:
+            doc["role_test_observation"] = role_test
+            doc["evidence"]["role_test_report_path"] = _redact_text(args.role_test_report)
+            doc["escalation_reasons"].append("role_test_report_evidence")
+            received = role_test["report"]
+            statuses = ", ".join(f"{name}={count}" for name, count in received["status_counts"].items())
+            finding = ("role-test evidence: reported gate=" + received["gate"]
+                       + "; observed execution rows: " + (statuses or "none"))
+            doc["triage"]["found"].append(finding)
+            doc["human_summary"] += "\n- " + finding + "\n"
+            if checkpoint is None and pipeline is None and not args.junit and not args.actions_log:
+                doc["next_investigation_steps"] = []
+            doc["next_investigation_steps"].append(
+                "Inspect received proposition verdicts, accepted test IDs, inventory and conformance; use original execution evidence for per-test failure details.")
         _emit_report(doc, args, outcome, stdout=True)
         return 0
     except Exception as exc:
@@ -1889,7 +1934,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
-                    "  squad    Investigate saved JUnit/Actions logs/follow-main audits/pipeline receipts without rerunning tests.\n"
+                    "  squad    Investigate saved JUnit/logs/checkpoint/pipeline/role-test evidence without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"

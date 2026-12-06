@@ -57,10 +57,10 @@ structural completeness only; it is not proof of origin or execution success.
 `errlib.squad.project_pipeline_run` accepts a plan-matched run and explicit
 ONTO Graph/conformance and ascii_artist make_figure callables: dependency
 edges are declared needs, while timeout-wide blocking remains an annotation.
-The existing CI tests execute pinned provider code; no second scheduler or
-renderer is added. For local cross-repository tests, set
-`PIPELINE_PROVIDER_ROOT` to a directory containing the three pinned checkouts
-listed in `tests/test_collect_integration.py`.
+The existing CI tests execute provider checkouts and record their actual
+commits; no second scheduler or renderer is added. For local cross-repository
+tests, set `PIPELINE_PROVIDER_ROOT` to a directory containing the five clean
+checkouts listed in `tests/test_collect_integration.py`.
 
 The existing CI job retains a separate `collect-evidence-py*` artifact for
 the controlled regression only (14 days). It contains the original TOML,
@@ -76,6 +76,50 @@ production command arguments through this test-only path. JUnit retains its
 existing separate artifact contract. For a local run,
 `PIPELINE_EVIDENCE_DIR` optionally names a new directory to retain the
 same controlled evidence.
+
+## Evaluated role-test handoff
+
+`erroroadrunner squad --role-test-report PATH --role-test-scope SCOPE
+--role-test-plan-sha256 SHA256 --offline --report-json REPORT` receives the
+existing `nagoyaction-role-test-report/1` emitted by
+`nagoyalib.role_tests.role_test_report`. Supply the expected attempt scope and
+definition SHA-256 from the calling CI's declaration, independently of the
+received report. All three options are required together. A different attempt
+or definition is rejected before a report or summary is written.
+
+The optional `role_test_observation` section contains the received producer
+report in `report`. PythDRagoras owns scalar comparisons, ONTO execution
+conformance, SakAnalytics statistics and NagoyAction the required/optional
+gate. Err-o-RoadRunner checks the receiving contract and retains those results
+without evaluating conditions, aggregating propositions or recalculating rates.
+The existing output redaction still applies; input bytes remain unchanged.
+
+Keep `evaluations.condition_result`, eligible `evaluations.verdict`,
+`propositions`, `roles`, `status_counts` and `gate` distinct. A false required
+proposition can produce `gate: failed` with every execution passed. A failed
+or timed-out required execution can produce the same gate with an unknown
+verdict. An optional false, unknown or failed check can coexist with
+`gate: passed`; the receiver does not replace the producer's decision.
+`accepted_test_ids` is the producer's final evidence eligibility list, after
+duplicate/prerequisite handling. Status counts describe observed rows before
+ID reconciliation, not unique tests. For individual timeout/block reasons,
+supply the original execution receipts separately; the aggregated role report
+does not establish a per-test execution history.
+
+The receiver rejects non-Boolean truth values, duplicate JSON object keys,
+duplicate/unknown evaluation identities, missing declared evaluations,
+verdicts inconsistent with accepted IDs and nonfinite JSON values.
+Scope/hash equality establishes matching declarations, not authenticity:
+`provenance_verified` and `rerun_performed` remain false. A successfully
+received report returns CLI exit 0 even when its producer gate is failed or
+incomplete; invalid input returns 2. The gate remains available in the JSON
+for the caller's declared routing policy.
+
+The existing collect regression also passes reports from actual ONTO,
+PythDRagoras, SakAnalytics and NagoyAction code through this receiver. Its
+controlled observations are explicit fixtures, not production measurements.
+The `role-handoff` subdirectory of the existing evidence artifact retains the
+producer reports, received projections and provider commit identities.
 
 ## Purpose
 
