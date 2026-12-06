@@ -58,6 +58,21 @@ renderer is added. For local cross-repository tests, set
 `PIPELINE_PROVIDER_ROOT` to a directory containing the three pinned checkouts
 listed in `tests/test_collect_integration.py`.
 
+The existing CI job retains a separate `collect-evidence-py*` artifact for
+the controlled regression only (14 days). It contains the original TOML,
+producer show JSON and append-only JSONL, observed process exits, the
+pipeline observation section, ONTO/figure projections and HTML fragments.
+The intentionally incomplete first-line receipt is separately named
+`receipt-prefix.jsonl`; it is not a producer failure or a replacement for
+the original. The manifest records file sizes/SHA-256, provider commits and
+GitHub context and is written only after the regression assertions pass.
+Partial artifacts without that manifest are not passing evidence. The
+manifest does not authenticate production runs. Never archive arbitrary
+production command arguments through this test-only path. JUnit retains its
+existing separate artifact contract. For a local run,
+`PIPELINE_EVIDENCE_DIR` optionally names a new directory to retain the
+same controlled evidence.
+
 ## Purpose
 
 - Keep per-testcase failures (`error_type`, message, `signature`, `test_id`, `source_file` / line from the traceback), and merge multiple JUnit files (e.g. `py3.11` … `py3.15`) as **variants**.

@@ -1,6 +1,7 @@
 """Real NagoyAction collect -> squad -> ONTO -> ascii_artist, no mocked runner."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import runpy
@@ -64,9 +65,24 @@ def _receipt_text(rows):
 def test_real_collect_pipeline_across_providers(tmp_path, providers):
     cli, onto, artist = providers
     source = tmp_path / "collect.toml"
-    receipt = tmp_path / "receipt.jsonl"
-    plan_path = tmp_path / "plan.json"
+    # Only this controlled test writes raw commands to a retained artifact.
+    # A pre-existing directory is a collision, never an append target.
+    evidence = Path(os.environ.get("PIPELINE_EVIDENCE_DIR") or
+                    tmp_path / "collect-evidence").resolve()
+    evidence.mkdir(parents=True)
+    receipt = evidence / "receipt.jsonl"
+    plan_path = evidence / "plan.json"
     output = tmp_path / "report.json"
+
+    def save_json(name, value):
+        (evidence / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n",
+                                     encoding="utf-8")
+
+    def save_projection(name, view):
+        save_json(name + ".json", view)
+        fragment = artist["figure_html"](view["figure"])
+        (evidence / (name + ".html")).write_text(fragment, encoding="utf-8")
+        return fragment
     steps = [
         ("first", [], 5, "raise SystemExit(7)"),
         ("dependent", ["first"], 5, "open('blocked-marker','w').close()"),
@@ -83,6 +99,7 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
                         + "\ntimeout_seconds = " + str(timeout)
                         + "\nrun = " + json.dumps([sys.executable, "-c", code]) + "\n")
     source.write_text(declaration, encoding="utf-8")
+    (evidence / "collect.toml").write_bytes(source.read_bytes())
 
     def invoke(*args):
         return subprocess.run([sys.executable, "-S", str(cli), *map(str, args)],
@@ -93,19 +110,24 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
     plan_path.write_text(shown.stdout, encoding="utf-8")
     plan = json.loads(shown.stdout)
 
-    def collect(*args):
-        return invoke("run", source, "--receipt", receipt, *args)
+    exits = {}
 
-    first = collect()
+    def collect(attempt, *args):
+        result = invoke("run", source, "--receipt", receipt, *args)
+        exits[attempt] = result.returncode
+        save_json("producer-exits.json", exits)
+        return result
+
+    first = collect("first")
     assert first.returncode == 7, (first.stdout, first.stderr)
     original = receipt.read_bytes()
     assert (tmp_path / "independent-marker").exists()
     assert not any((tmp_path / name).exists() for name in
                    ("blocked-marker", "unsafe-marker", "transitive-marker"))
-    repeated = collect()
+    repeated = collect("repeated")
     assert repeated.returncode == 7, repeated.stderr
     assert receipt.read_bytes().startswith(original)
-    dry = collect("--dry-run")
+    dry = collect("dry_run", "--dry-run")
     assert dry.returncode == 0, dry.stderr
 
     before = receipt.read_bytes()
@@ -117,13 +139,15 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
     assert report["mode"] == "evidence" and report["outcome"]["exit_code"] is None
     assert not report.get("records")
     observation = report["pipeline_observation"]
+    # Retain only the pipeline section, not the full environment-bearing report.
+    save_json("pipeline-observation.json", observation)
     assert not observation["provenance_verified"] and not observation["rerun_performed"]
     runs = observation["runs"]
     raw = [json.loads(line) for line in before.splitlines()]
     ids = list(dict.fromkeys(row["run_id"] for row in raw))
     assert len(ids) == 3 and [run["run_id"] for run in runs] == ids
     expected = ["failed", "blocked", "completed", "failed", "failed", "blocked", "blocked"]
-    for run in runs[:2]:
+    for index, run in enumerate(runs[:2], 1):
         observed = run["steps"]
         assert [s["sequence"] for s in observed] == list(range(1, 8))
         assert [s["status"] for s in observed] == expected
@@ -141,7 +165,7 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
         assert view["run_id"] == run["run_id"]
         assert view["conformance"]["complete"] and not view["conformance"]["passed"]
         assert view["conformance"]["satisfied_ids"] == ["3"]
-        fragment = artist["figure_html"](view["figure"])
+        fragment = save_projection("run-" + str(index), view)
         tags = DiagramTags(fragment)
         assert set(tags.nodes) == set(map(str, range(1, 8)))
         assert sorted(tags.edges) == [("1", "2"), ("2", "7")]
@@ -149,13 +173,23 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
         assert "blocked_by=5" in fragment
     assert runs[2]["plan_coverage_verified"]
     assert [s["status"] for s in runs[2]["steps"]] == ["not_run"] * 7
+    dry_view = project_pipeline_run(runs[2], graph_factory=onto["Graph"],
+                                    execution_conformance=onto["execution_conformance"],
+                                    make_figure=artist["make_figure"])
+    assert dry_view["conformance"]["complete"] and not dry_view["conformance"]["passed"]
+    assert not dry_view["conformance"]["satisfied_ids"]
+    assert "not_run" in save_projection("dry-run", dry_view)
     assert "blocked-marker" not in output.read_text(encoding="utf-8")
     assert run_squad([*args, str(receipt)]) == 2
     assert run_squad([*args, str(plan_path)]) == 2
     assert receipt.read_bytes() == before and plan_path.read_bytes() == plan_before
 
     first_rows = [row for row in raw if row["run_id"] == ids[0]]
-    partial = observe_pipeline_receipts(_receipt_text(first_rows[:1]), plan=plan)["runs"][0]
+    # Preserve the byte-exact first line as an intentionally incomplete
+    # derivative, separate from the full producer receipt.
+    prefix = original.splitlines(keepends=True)[0]
+    (evidence / "receipt-prefix.jsonl").write_bytes(prefix)
+    partial = observe_pipeline_receipts(prefix.decode("utf-8"), plan=plan)["runs"][0]
     assert [s["status"] for s in partial["declared_steps"]] == [
         "outcome_unobserved", *["evidence_missing"] * 6]
     assert not partial["plan_coverage_verified"]
@@ -165,8 +199,9 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
                                 make_figure=artist["make_figure"])
     assert not view["conformance"]["complete"]
     assert view["conformance"]["missing_ids"] == list(map(str, range(1, 8)))
-    assert "evidence_missing" in artist["figure_html"](view["figure"])
-    assert "outcome_unobserved" in artist["figure_html"](view["figure"])
+    partial_fragment = save_projection("incomplete-prefix", view)
+    assert "evidence_missing" in partial_fragment
+    assert "outcome_unobserved" in partial_fragment
 
     # Mutate real evidence, never handcraft a successful substitute.
     for index, change in ((0, {"run_id": "bad"}), (1, {"sequence": 2}),
@@ -181,3 +216,30 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
         observe_pipeline_receipts(_receipt_text(first_rows[1:]), plan=plan)
     with pytest.raises(ValueError):
         observe_pipeline_receipts(_receipt_text(first_rows[:2] + first_rows[3:]), plan=plan)
+
+    # A manifest exists only after the controlled regression assertions pass.
+    # Hash the original bytes; this is integrity information, not proof of origin.
+    expected_files = {
+        "collect.toml", "plan.json", "receipt.jsonl", "producer-exits.json",
+        "pipeline-observation.json", "receipt-prefix.jsonl",
+        "run-1.json", "run-1.html", "run-2.json", "run-2.html",
+        "dry-run.json", "dry-run.html",
+        "incomplete-prefix.json", "incomplete-prefix.html",
+    }
+    assert {path.name for path in evidence.iterdir()} == expected_files
+    manifest = {
+        "schema": "errorr-collect-regression-evidence/1",
+        "scope": "controlled_regression_not_production",
+        "contract_passed": True,
+        "provenance_verified": False,
+        "provider_commits": PINS,
+        "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "github_context_sha": os.environ.get("GITHUB_SHA"),
+        "pipeline_run_ids": ids,
+        "files": {},
+    }
+    for name in sorted(expected_files):
+        data = (evidence / name).read_bytes()
+        manifest["files"][name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    save_json("manifest.json", manifest)
