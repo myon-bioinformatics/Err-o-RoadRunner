@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="24" tests="3377" time="147.870" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_contracts" name="test_refreshed_observation_matches_merged_lock[myon-bioinformatics/Ironmate]" time="0.005"><failure message="assert False">name = 'myon-bioinformatics/Ironmate'
+
+    @pytest.mark.parametrize("name", LATEST_REFRESH)
+    def test_refreshed_observation_matches_merged_lock(name):
+        if name == "myon-bioinformatics/search_seq_including_spaces":
+            pytest.skip("renamed to SciSeqInfSuites 2026-12-01; superseded by the refreshed observation under the new name")
+        registry = json.loads((ROOT / "vendor-consumers.json").read_text())
+        heads = sync.validate_child_heads(json.loads((ROOT / "child-heads.json").read_text()))
+        snapshot = LATEST_REFRESH[name]
+        observed = heads["heads"][name]
+        assert_reviewed_or_advanced(heads, name, snapshot["sha"])
+        assert observed["repository_id"] == snapshot["repository_id"]
+        lock = sync.validate(snapshot["lock"])
+        assert sync._transition_digest(lock) == snapshot["lock_sha256"]
+        registry = restore_retired(registry, name, lock)
+&gt;       assert consumers.compare(before_later_enrollments(registry, name, lock), lock, name)["matches"]
+E       assert False
+
+tests/test_vendor_contracts.py:1382: AssertionError</failure></testcase><testcase classname="tests.test_vendor_registry_sync" name="test_web_ui_flow_workspace_lock_is_not_accepted_after_the_move_to_ascii_artist" time="0.006"><failure message="AssertionError: assert [('myon-bioin...et_check.py')] == [('myon-bioin...et_check.py')]&#10;  &#10;  At index 2 diff: ('myon-bioinformatics/myon-bioinformatics', 'ci_setup_junit.py') != ('myon-bioinformatics/myon-bioinformatics', 'fleet_check.py')&#10;  Left contains one more item: ('myon-bioinformatics/myon-bioinformatics', 'fleet_check.py')&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        (&#10;            'myon-bioinformatics/CaChereCyCle',&#10;            'LICENSE',&#10;        ),&#10;[+13 more lines; full report in element text]">def test_web_ui_flow_workspace_lock_is_not_accepted_after_the_move_to_ascii_artist():
+        old = load('tests/fixtures/ironmate-flow-workspace.lock.json')
+        result = vendor_consumers.compare(load('vendor-consumers.json'), old, IRONMATE)
+        assert not result['matches'] and len(old['files']) == 61
+        assert {x['repository'] for x in result['unexpected']} == {
+            'myon-bioinformatics/PySaiyanWeBoo',
+            'myon-bioinformatics/nvd_nist_known_vulns',
+            'myon-bioinformatics/myon-bioinformatics',
+            'myon-bioinformatics/yourself',
+            'myon-bioinformatics/LINENotifyAPI_Template',
+            'myon-bioinformatics/niconicoSearchAPI_Template',
+            'myon-bioinformatics/scapy_GUI_for_Beginners',
+            'myon-bioinformatics/python3nmap_GUI_for_Beginners',
+            'myon-bioinformatics/GitHub_api_Template',
+            'myon-bioinformatics/Qiita_API_Template',
+            'myon-bioinformatics/cumlative_usage',
+            'myon-bioinformatics/image_ext_converter_gui',
+            'myon-bioinformatics/video2audio_gui',
+            'myon-bioinformatics/audio_any2any_gui',
+            'myon-bioinformatics/video_to_image_gui',
+            'myon-bioinformatics/convert_img_fmt_to_webp-CUI-',
+            'myon-bioinformatics/convert_img_fmt_to_webp-GUI-',
+            'myon-bioinformatics/HelpYouBuildServer',
+            'myon-bioinformatics/oci-cost-analysis',
+        }
+        # 🧹 Ironmate #342 (Office only) dropped the PySaiyanWeBoo copies, the flow sample and pillow_min.
+&gt;       assert sorted((x['repository'], x['source']) for x in result['missing']) == [
+            ('myon-bioinformatics/CaChereCyCle', 'LICENSE'),
+            ('myon-bioinformatics/CaChereCyCle', 'ci/nano_apt.py'),
+            ('myon-bioinformatics/myon-bioinformatics', 'fleet_check.py')]
+E       AssertionError: assert [('myon-bioin...et_check.py')] == [('myon-bioin...et_check.py')]
+E         
+E         At index 2 diff: ('myon-bioinformatics/myon-bioinformatics', 'ci_setup_junit.py') != ('myon-bioinformatics/myon-bioinformatics', 'fleet_check.py')
+E         Left contains one more item: ('myon-bioinformatics/myon-bioinformatics', 'fleet_check.py')
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               (
+E                   'myon-bioinformatics/CaChereCyCle',
+E                   'LICENSE',
+E               ),
+E               (
+E                   'myon-bioinformatics/CaChereCyCle',
+E                   'ci/nano_apt.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E         +         'ci_setup_junit.py',
+E         +     ),
+E         +     (
+E         +         'myon-bioinformatics/myon-bioinformatics',
+E                   'fleet_check.py',
+E               ),
+E           ]
+
+tests/test_vendor_registry_sync.py:152: AssertionError</failure></testcase></testsuite></testsuites>

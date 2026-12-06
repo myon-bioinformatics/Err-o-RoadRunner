@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="17" tests="598" time="20.677" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ironmate_junit_failure_identity" name="test_workflow_keeps_suite_failure_and_exact_reports" time="0.318"><failure message="assert &quot;${{ !cancell...failure')) }}&quot; == &quot;${{ !cancell...failure')) }}&quot;&#10;  &#10;  Skipping 41 identical leading characters in diff, use -v to show&#10;  - ts.product != 'false' || contains(needs.*.result, 'failure')) }}&#10;  + ts.product_changed != 'false' || contains(needs.*.result, 'failure')) }}&#10;  ?           ++++++++">tests/test_ironmate_junit_failure_identity.py:162: in test_workflow_keeps_suite_failure_and_exact_reports
+    assert collector['if'] == ("${{ !cancelled() &amp;&amp; (needs.ci-scope.outputs.product != 'false' "
+E   assert "${{ !cancell...failure')) }}" == "${{ !cancell...failure')) }}"
+E     
+E     Skipping 41 identical leading characters in diff, use -v to show
+E     - ts.product != 'false' || contains(needs.*.result, 'failure')) }}
+E     + ts.product_changed != 'false' || contains(needs.*.result, 'failure')) }}
+E     ?           ++++++++</failure></testcase><testcase classname="tests.test_ironmate_junit_failure_identity" name="test_setup_junit_runs_before_tests_and_is_collected" time="0.011"><failure message="IndexError: list index out of range">tests/test_ironmate_junit_failure_identity.py:198: in test_setup_junit_runs_before_tests_and_is_collected
+    assert [line.partition(".outcome")[0].split("steps.", 1)[1]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: list index out of range</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="53" tests="5145" time="365.530" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_harvest_corpus" name="test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes" time="0.256"><failure message="AssertionError: Patched 2 entries (0 resolved, 2 null)&#10;  Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-9/test_prepare_redacts_existing_0/scripts/capture_goldens.py&quot;, line 19, in &lt;module&gt;&#10;      from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, mask_repo, triage_cli as _triage_cli&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-9/test_prepare_redacts_existing_0/tests/support.py&quot;, line 17, in &lt;module&gt;&#10;      from scripts.cli_support import load_cli_args&#10;  ModuleNotFoundError: No module named 'scripts.cli_support'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['bash', '-e', '-c', '&lt;runner-work&gt;/.venv/bin/python -S sc...n is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?\n').returncode">sandbox = PosixPath('&lt;pytest-tmp&gt;/pytest-9/test_prepare_redacts_existing_0')
+
+    def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path) -&gt; None:
+        corpus = sandbox / "tests/fixtures/junit_corpus"
+        entries = []
+        for run in (38908321131, 38908363336):
+            raw = '&lt;testsuite&gt;&lt;testcase name="bad"&gt;&lt;failure&gt;AssertionError: paths = [PosixPath(\'&lt;runner-work&gt;')]&lt;/failure&gt;&lt;/testcase&gt;&lt;/testsuite&gt;'
+            source = sandbox / f"{run}.xml"
+            source.write_text(raw)
+            # The collector must still keep failing cases, omit passing cases, and use shared redaction.
+            tree = ET.fromstring(raw)
+            ET.SubElement(tree, "testcase", {"name": "passing"})
+            assert len(harvest.extract_failing_xml(ET.ElementTree(tree)).getroot().findall(".//testcase")) == 1
+            entry, write = harvest._harvest_file("markdown", {"databaseId": run}, "junit-py3.9", source, "pytest-3.9.xml", [])
+            assert find_corpus_leaks(write.content) == []
+            entries.append(entry)
+            # Simulate a corpus written by the old collector and an already-existing leaky golden.
+            (corpus / entry["xml"]).write_text(raw)
+            (corpus / entry["golden"]).write_text("stale &lt;runner-work&gt;")
+            entry["sha256"] = hashlib.sha256(raw.encode()).hexdigest()
+        (corpus / "manifest.json").write_text(json.dumps(entries))
+        outside = sandbox / "tests/fixtures/unrelated.xml"
+        outside.write_text('&lt;testsuite name="untouched"/&gt;')
+        redacted = _run_step(sandbox, "Redact corpus (Silver)")
+        assert redacted.returncode == 0, redacted.stdout + redacted.stderr
+        prepared = _run_step(sandbox, "Prepare corpus goldens")
+&gt;       assert prepared.returncode == 0, prepared.stdout + prepared.stderr
+E       AssertionError: Patched 2 entries (0 resolved, 2 null)
+E         Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-9/test_prepare_redacts_existing_0/scripts/capture_goldens.py", line 19, in &lt;module&gt;
+E             from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, mask_repo, triage_cli as _triage_cli
+E           File "&lt;pytest-tmp&gt;/pytest-9/test_prepare_redacts_existing_0/tests/support.py", line 17, in &lt;module&gt;
+E             from scripts.cli_support import load_cli_args
+E         ModuleNotFoundError: No module named 'scripts.cli_support'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '-e', '-c', '&lt;runner-work&gt;/.venv/bin/python -S sc...n is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?\n').returncode
+
+tests/test_harvest_corpus.py:497: AssertionError</failure></testcase></testsuite></testsuites>

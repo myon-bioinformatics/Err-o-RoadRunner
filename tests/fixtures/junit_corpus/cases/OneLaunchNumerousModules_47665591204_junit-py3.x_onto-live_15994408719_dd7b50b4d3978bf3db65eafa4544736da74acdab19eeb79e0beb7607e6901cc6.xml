@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="5" time="5.276" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.onto_live.TestLiveOnto" name="test_online_then_warmed_offline_turtle_and_invalid_input" time="4.023"><failure message="AssertionError: 1 != 0 : Installed 5 packages in 11ms&#10;Set PYTHONPATH to QueRyu for queryulib.graph_query">self = &lt;tests.onto_live.TestLiveOnto testMethod=test_online_then_warmed_offline_turtle_and_invalid_input&gt;
+
+    def test_online_then_warmed_offline_turtle_and_invalid_input(self):
+        # Keep the original isolated cache and dial order; do not reuse a
+        # pre-populated ambient tool cache to satisfy the cold online lane.
+        with tempfile.TemporaryDirectory(prefix="onto-live-") as directory:
+            root = Path(directory)
+            dial = root / "dial"
+            env = dict(os.environ, DIAL_FILE=str(dial),
+                       UV_CACHE_DIR=str(root / "cache"), UV_TOOL_DIR=str(root / "tools"))
+            env.pop("UV_OFFLINE", None)
+            premise = json.dumps({"premises": [["OR", ["NOT", "cat"], "mammal"], "cat"],
+                                  "conclusion": "mammal"}) + "\n"
+            query = "ASK { ?check &lt;urn:otl:verdict&gt; &lt;urn:otl:entailed&gt; }"
+            for mode in (3, 0, 1):
+                with self.subTest(dial=mode):
+                    dial.write_text(str(mode) + "\n", encoding="utf-8")
+                    ttl = self.call_onto("otl", "entails", "-", "--ttl", env=env, stdin=premise)
+                    self.assertTrue(ttl.stdout.strip())
+&gt;                   answer = self.call_onto("exchange", "query", "-", query,
+                                            env=env, stdin=ttl.stdout)
+
+tests/onto_live.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:16: in call_onto
+    self.assertEqual(result.returncode, code, result.stderr)
+E   AssertionError: 1 != 0 : Installed 5 packages in 11ms
+E   Set PYTHONPATH to QueRyu for queryulib.graph_query</failure><failure message="AssertionError: 1 != 0 : Set PYTHONPATH to QueRyu for queryulib.graph_query">self = &lt;tests.onto_live.TestLiveOnto testMethod=test_online_then_warmed_offline_turtle_and_invalid_input&gt;
+
+    def test_online_then_warmed_offline_turtle_and_invalid_input(self):
+        # Keep the original isolated cache and dial order; do not reuse a
+        # pre-populated ambient tool cache to satisfy the cold online lane.
+        with tempfile.TemporaryDirectory(prefix="onto-live-") as directory:
+            root = Path(directory)
+            dial = root / "dial"
+            env = dict(os.environ, DIAL_FILE=str(dial),
+                       UV_CACHE_DIR=str(root / "cache"), UV_TOOL_DIR=str(root / "tools"))
+            env.pop("UV_OFFLINE", None)
+            premise = json.dumps({"premises": [["OR", ["NOT", "cat"], "mammal"], "cat"],
+                                  "conclusion": "mammal"}) + "\n"
+            query = "ASK { ?check &lt;urn:otl:verdict&gt; &lt;urn:otl:entailed&gt; }"
+            for mode in (3, 0, 1):
+                with self.subTest(dial=mode):
+                    dial.write_text(str(mode) + "\n", encoding="utf-8")
+                    ttl = self.call_onto("otl", "entails", "-", "--ttl", env=env, stdin=premise)
+                    self.assertTrue(ttl.stdout.strip())
+&gt;                   answer = self.call_onto("exchange", "query", "-", query,
+                                            env=env, stdin=ttl.stdout)
+
+tests/onto_live.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:16: in call_onto
+    self.assertEqual(result.returncode, code, result.stderr)
+E   AssertionError: 1 != 0 : Set PYTHONPATH to QueRyu for queryulib.graph_query</failure><failure message="AssertionError: 1 != 0 : Set PYTHONPATH to QueRyu for queryulib.graph_query">self = &lt;tests.onto_live.TestLiveOnto testMethod=test_online_then_warmed_offline_turtle_and_invalid_input&gt;
+
+    def test_online_then_warmed_offline_turtle_and_invalid_input(self):
+        # Keep the original isolated cache and dial order; do not reuse a
+        # pre-populated ambient tool cache to satisfy the cold online lane.
+        with tempfile.TemporaryDirectory(prefix="onto-live-") as directory:
+            root = Path(directory)
+            dial = root / "dial"
+            env = dict(os.environ, DIAL_FILE=str(dial),
+                       UV_CACHE_DIR=str(root / "cache"), UV_TOOL_DIR=str(root / "tools"))
+            env.pop("UV_OFFLINE", None)
+            premise = json.dumps({"premises": [["OR", ["NOT", "cat"], "mammal"], "cat"],
+                                  "conclusion": "mammal"}) + "\n"
+            query = "ASK { ?check &lt;urn:otl:verdict&gt; &lt;urn:otl:entailed&gt; }"
+            for mode in (3, 0, 1):
+                with self.subTest(dial=mode):
+                    dial.write_text(str(mode) + "\n", encoding="utf-8")
+                    ttl = self.call_onto("otl", "entails", "-", "--ttl", env=env, stdin=premise)
+                    self.assertTrue(ttl.stdout.strip())
+&gt;                   answer = self.call_onto("exchange", "query", "-", query,
+                                            env=env, stdin=ttl.stdout)
+
+tests/onto_live.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:16: in call_onto
+    self.assertEqual(result.returncode, code, result.stderr)
+E   AssertionError: 1 != 0 : Set PYTHONPATH to QueRyu for queryulib.graph_query</failure></testcase></testsuite></testsuites>

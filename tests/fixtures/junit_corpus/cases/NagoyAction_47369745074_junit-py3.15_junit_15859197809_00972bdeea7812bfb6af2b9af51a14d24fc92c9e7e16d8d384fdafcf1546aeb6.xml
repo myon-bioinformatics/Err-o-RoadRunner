@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="514" time="46.225" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_relocation" name="test_failed_child_keeps_exit_code_without_raw_output" time="0.001"><failure message="AssertionError: assert [{'cwd': 'emp...turncode': 7}] == [{'error_type...turncode': 7}]&#10;  &#10;  At index 0 diff: {'cwd': 'empty', 'error_type': 'CalledProcessError', 'returncode': 7} != {'error_type': 'CalledProcessError', 'returncode': 7}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;  +         'cwd': 'empty',&#10;            'error_type': 'CalledProcessError',&#10;            'returncode': 7,&#10;        },&#10;    ]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_failed_child_keeps_exit_c0')
+
+    def test_failed_child_keeps_exit_code_without_raw_output(tmp_path):
+        workspace = tmp_path / "stage"
+        workspace.mkdir()
+    
+        def probe(root, files, *, observe):
+            with pytest.raises(subprocess.CalledProcessError):
+                observe(workspace, {"scripts/tool.py": workspace / "tool.py",
+                                    "data.txt": workspace / "data.txt"})
+            return {"status": "baseline_failed"}
+    
+        def run_bytes(*args, **kwargs):
+            raise subprocess.CalledProcessError(7, args, stderr=b"private text")
+    
+        report = na.relocation_check(tmp_path, manifest(), probe=probe, command=tuple,
+                                     run_bytes=run_bytes, build_env=lambda env, **_: env)
+&gt;       assert report["observations"] == [{"error_type": "CalledProcessError", "returncode": 7}]
+E       AssertionError: assert [{'cwd': 'emp...turncode': 7}] == [{'error_type...turncode': 7}]
+E         
+E         At index 0 diff: {'cwd': 'empty', 'error_type': 'CalledProcessError', 'returncode': 7} != {'error_type': 'CalledProcessError', 'returncode': 7}
+E         
+E         Full diff:
+E           [
+E               {
+E         +         'cwd': 'empty',
+E                   'error_type': 'CalledProcessError',
+E                   'returncode': 7,
+E               },
+E           ]
+
+nagoyaction/tests/test_relocation.py:82: AssertionError</failure></testcase></testsuite></testsuites>

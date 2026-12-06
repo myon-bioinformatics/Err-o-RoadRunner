@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="1" tests="346" time="19.976" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.003"><failure message="AssertionError: assert {'88260920e95...a810', 'main'} == {'main'}&#10;  &#10;  Extra items in the left set:&#10;  '88260920e95c9f4a27f98c165a67969b0a67a810'&#10;  &#10;  Full diff:&#10;    {&#10;  +     '88260920e95c9f4a27f98c165a67969b0a67a810',&#10;        'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+&gt;       assert set(fleet.parent_refs(ROOT, skip=(".parent-parity",))) == {PARENT_WORKFLOW_PIN}
+E       AssertionError: assert {'88260920e95...a810', 'main'} == {'main'}
+E         
+E         Extra items in the left set:
+E         '88260920e95c9f4a27f98c165a67969b0a67a810'
+E         
+E         Full diff:
+E           {
+E         +     '88260920e95c9f4a27f98c165a67969b0a67a810',
+E               'main',
+E           }
+
+tests/test_fleet.py:55: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_workflow_actions_are_pinned_by_full_sha_with_version" time="0.001"><failure message="AssertionError: ci.yml: uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@88260920e95c9f4a27f98c165a67969b0a67a810: no version comment">def test_workflow_actions_are_pinned_by_full_sha_with_version():
+&gt;       assert fleet.check_actions(ROOT)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fleet.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;user-home&gt;/work/yourself/yourself'), pins = None
+workflow = '*.y*ml'
+
+    def check_actions(root, pins=None, workflow="*.y*ml") -&gt; list:
+        """Verify every ``uses: owner/repo[/path]@ref`` of the workflows; return ``(action, ref, version)`` rows.
+    
+        Each ref is a full 40-hex SHA followed by a ``# vN[.N[.N]]`` version
+        comment; only the parent's reusable workflows (no release tags) pass on
+        the SHA alone, with version ``None``. 🔁 The owner's own repositories may use ``@main`` (version
+        ``None``, no pin to review). ``pins`` maps every action in use to
+        its reviewed ``"&lt;sha&gt;"`` or ``"&lt;sha&gt; # &lt;version&gt;"``. Local ``./`` and
+        ``docker://`` steps are not refs to pin and are left out.
+        """
+        rows = []
+        for path in sorted((Path(root) / ".github/workflows").glob(workflow)):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                use = re.fullmatch(r"\s*(?:-\s+)?uses:\s*['\"]?([^\s'\"#]+)['\"]?\s*(?:#\s*(.*?))?\s*", line)
+                if not use or use[1].startswith(("./", "docker://")):
+                    continue
+                where = f"{path.name}: {line.strip()}"
+                action, _, ref = use[1].partition("@")
+                following = ref == "main" and action.split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+                assert following or re.fullmatch(r"[0-9a-f]{40}", ref), f"{where}: not a full SHA"
+                version = use[2] if re.fullmatch(r"v\d+(?:\.\d+){0,2}", use[2] or "") else None
+                if not action.startswith(PARENT + "/.github/workflows/") and not following:
+&gt;                   assert version, f"{where}: no version comment"
+                           ^^^^^^^
+E                   AssertionError: ci.yml: uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@88260920e95c9f4a27f98c165a67969b0a67a810: no version comment
+
+vendor/fleet_check.py:288: AssertionError</failure></testcase></testsuite></testsuites>

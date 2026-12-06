@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1586" time="33.126" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_signal_io.AudioIoTests" name="test_nonseekable_wav_resource_probe_detects_bounded_allocation_mutant" time="0.012"><failure message="AssertionError: True is not false : {'schema': 'xprobe.resource-probe/1', 'input_bytes': 44, 'tracemalloc_peak_bytes': 2806, 'max_peak_bytes': 1048575, 'wall_ns_samples': [], 'semantic_passed': True, 'budget_passed': True, 'passed': True}">self = &lt;test_signal_io.AudioIoTests testMethod=test_nonseekable_wav_resource_probe_detects_bounded_allocation_mutant&gt;
+
+    def test_nonseekable_wav_resource_probe_detects_bounded_allocation_mutant(self):
+        blob = _huge_declared_wav(b"JUNK", 0x&lt;addr&gt;, with_fmt=True)
+        baseline = self._nonseekable_rejection_probe(blob)
+        self.assertTrue(baseline["passed"], baseline)
+        skip = signal._skip_stepped
+    
+        def inflated_skip(handle, count):
+            # Model an eager allocation using a safe cap rather than trusting
+            # the untrusted 32-bit chunk size. Preserve the real rejection.
+            scratch = bytearray(min(count, 2 &lt;&lt; 20))
+            try:
+                return skip(handle, count)
+            finally:
+                del scratch
+    
+        with patch.object(signal, "_skip_stepped", inflated_skip):
+            mutant = self._nonseekable_rejection_probe(blob)
+        self.assertTrue(mutant["semantic_passed"], mutant)
+&gt;       self.assertFalse(mutant["budget_passed"], mutant)
+E       AssertionError: True is not false : {'schema': 'xprobe.resource-probe/1', 'input_bytes': 44, 'tracemalloc_peak_bytes': 2806, 'max_peak_bytes': 1048575, 'wall_ns_samples': [], 'semantic_passed': True, 'budget_passed': True, 'passed': True}
+
+tests/test_signal_io.py:490: AssertionError</failure></testcase></testsuite></testsuites>

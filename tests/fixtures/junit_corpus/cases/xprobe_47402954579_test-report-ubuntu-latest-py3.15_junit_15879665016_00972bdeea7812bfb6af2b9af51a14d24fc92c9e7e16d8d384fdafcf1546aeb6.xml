@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3570" time="19.029" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_reuses_actual_test_report_matrix" time="0.008"><failure message="AssertionError: assert ['test-report...ion-3.12.xml'] == ['test-report...15/junit.xml']&#10;  &#10;  Left contains one more item: 'test-report-relocation-py3.12/relocation-3.12.xml'&#10;  &#10;  Full diff:&#10;    [&#10;        'test-report-ubuntu-latest-py3.15/junit.xml',&#10;        'test-report-windows-latest-py3.15/junit.xml',&#10;        'test-report-macos-latest-py3.15/junit.xml',&#10;  +     'test-report-relocation-py3.12/relocation-3.12.xml',&#10;    ]">def test_shared_failure_handoff_reuses_actual_test_report_matrix():
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+        collector = jobs["failure-identity"]
+        assert collector["needs"] == ["changes", "node", "vendor-locked", "actionlint", "test", "python-result-parity"]
+        assert collector["if"] == "${{ !cancelled() }}"
+        assert collector["permissions"] == {"contents": "read", "actions": "read"}
+        assert collector["uses"] == fleet.PARENT + "/.github/workflows/reusable-junit-identity.yml@main"
+        inputs = collector["with"]
+        assert inputs["producer-failed"] == "${{ contains(needs.*.result, 'failure') }}"
+        assert inputs["commit-sha"] == "${{ github.sha }}"
+        assert inputs["artifact-pattern"] == "test-report-*"
+        matrix = jobs["test"]["strategy"]["matrix"]
+&gt;       assert json.loads(inputs["expected-reports"]) == [
+            f"test-report-{os_name}-py{version}/junit.xml"
+            for os_name in matrix["os"] for version in matrix["python"]
+        ]
+E       AssertionError: assert ['test-report...ion-3.12.xml'] == ['test-report...15/junit.xml']
+E         
+E         Left contains one more item: 'test-report-relocation-py3.12/relocation-3.12.xml'
+E         
+E         Full diff:
+E           [
+E               'test-report-ubuntu-latest-py3.15/junit.xml',
+E               'test-report-windows-latest-py3.15/junit.xml',
+E               'test-report-macos-latest-py3.15/junit.xml',
+E         +     'test-report-relocation-py3.12/relocation-3.12.xml',
+E           ]
+
+tests/test_fleet.py:225: AssertionError</failure></testcase></testsuite></testsuites>

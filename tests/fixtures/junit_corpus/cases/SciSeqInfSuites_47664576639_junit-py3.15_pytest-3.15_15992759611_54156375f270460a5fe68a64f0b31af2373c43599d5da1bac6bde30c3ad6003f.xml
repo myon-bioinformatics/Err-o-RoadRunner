@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1703" time="42.146" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_structure_provider_integration.StructureProviderIntegrationTests" name="test_structure_provider_suite" time="0.003"><failure message="AssertionError: 'b539697a61639293e1dba2f5633139a4a1f41785' != 'ccdc4a5ad3d9708d8755979342980cfdcadb1757'&#10;- b539697a61639293e1dba2f5633139a4a1f41785&#10;+ ccdc4a5ad3d9708d8755979342980cfdcadb1757&#10; : PythDRagoras">self = &lt;test_structure_provider_integration.StructureProviderIntegrationTests testMethod=test_structure_provider_suite&gt;
+
+    def test_structure_provider_suite(self):
+        value=os.environ.get('SSIS_STRUCTURE_PROVIDER_ROOT')
+        if not value:
+            self.skipTest('explicit pinned structure providers not staged')
+        root=Path(value).resolve()
+        for name,expected in PROVIDERS.items():
+            result = _cli.run_command(
+                _cli.Command(["git", "-C", str(root/name), "rev-parse", "HEAD"]),
+                cwd=ROOT, check=True, timeout=10, max_output_bytes=4096,
+            )
+&gt;           self.assertEqual(result.stdout.strip(),expected,name)
+E           AssertionError: 'b539697a61639293e1dba2f5633139a4a1f41785' != 'ccdc4a5ad3d9708d8755979342980cfdcadb1757'
+E           - b539697a61639293e1dba2f5633139a4a1f41785
+E           + ccdc4a5ad3d9708d8755979342980cfdcadb1757
+E            : PythDRagoras
+
+tests/test_structure_provider_integration.py:33: AssertionError</failure></testcase></testsuite></testsuites>

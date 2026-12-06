@@ -1,0 +1,896 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="28" failures="3" skipped="179" tests="18506" time="455.403" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_numpy_linalg_min" name="test_fixture_code_paths_match_numpy[auto]" time="0.381"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-same-real]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-same-min]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-missing]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-missing-consumer]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-zero-call]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-missing-call]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-bool-call]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-fake-kind]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-fake-hash]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-fake-module]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-fake-mini-module]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-fake-mini-version]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[auto-wrong-suggest]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_fixture_code_paths_match_numpy[stdlib]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-same-real]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-same-min]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-missing]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-missing-consumer]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-zero-call]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-missing-call]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-bool-call]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-fake-kind]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-fake-hash]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-fake-module]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-fake-mini-module]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-fake-mini-version]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_compare_rejects_invalid_execution_evidence[stdlib-wrong-suggest]" time="0.000"><error message="failed on setup with &quot;AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2738, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2734, in main&#10;      return COMMANDS[a.command](a.args)&#10;             ~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 2177, in linalg&#10;      payload = linalg_collect(args.scope, args.numpy)&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1856, in linalg_collect&#10;      _identity(shipped, SUGGEST_MIN_FILE)&#10;      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/scripts/stdlib_min.py&quot;, line 1813, in _identity&#10;      raise ValueError(f&quot;unexpected backend: {path}; expected {expected}&quot;)&#10;  ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x&lt;addr&gt;&gt;, _basetemp=PosixPath('&lt;pytest-tmp&gt;/pytest-0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def real_fixture_bytes(tmp_path_factory):
+        # Same source, scope, interpreter and real NumPy backend for both mini lanes.
+        real = tmp_path_factory.mktemp("linalg-real") / "real.json"
+        first = run_cli(
+            ROOT / "scripts" / "stdlib_min.py", "linalg", "--numpy", "real",
+            "--scope", "fixture", str(real), cwd=ROOT,
+        )
+&gt;       assert first.returncode == 0, first.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2738, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2734, in main
+E             return COMMANDS[a.command](a.args)
+E                    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 2177, in linalg
+E             payload = linalg_collect(args.scope, args.numpy)
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1856, in linalg_collect
+E             _identity(shipped, SUGGEST_MIN_FILE)
+E             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/scripts/stdlib_min.py", line 1813, in _identity
+E             raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E         ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'lina...ome/runner/work/Aoi/Aoi/queryu/vendor/aoi/shrink/numpy_min.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_linalg_min.py:237: AssertionError</error></testcase><testcase classname="tests.test_numpy_linalg_min" name="test_real_collection_rebinds_production_suggest_and_restores_it" time="0.002"><failure message="ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_real_collection_rebinds_production_suggest_and_restores_it(monkeypatch):
+        harness = _harness()
+        harness._prepare("real", allow_installed=True)
+        from queryulib import suggest
+        from pythlib import littlebit_prune
+        original = suggest.np
+        assert original is not np
+        observed = {}
+        def check(scope, backend, lp, rs, module):
+            observed["suggest"] = module.np._source
+            observed["littlebit"] = lp.np._source
+            raise RuntimeError("stop before numerical work")
+        monkeypatch.setattr(harness, "_collect", check)
+        with pytest.raises(RuntimeError, match="stop before"):
+&gt;           harness.linalg_collect("fixture", "real")
+
+tests/test_numpy_linalg_min.py:346: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/stdlib_min.py:1856: in linalg_collect
+    _identity(shipped, SUGGEST_MIN_FILE)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+module = &lt;module 'queryu_numpy_min' from '&lt;runner-work&gt;/queryu/vendor/numpy_min.py'&gt;
+expected = PosixPath('&lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py')
+
+    def _identity(module, expected: Path | None) -&gt; dict:
+        path = Path(module.__file__).resolve()
+        if expected is not None:
+            if path != expected.resolve():
+&gt;               raise ValueError(f"unexpected backend: {path}; expected {expected}")
+E               ValueError: unexpected backend: &lt;runner-work&gt;/queryu/vendor/numpy_min.py; expected &lt;runner-work&gt;/queryu/vendor/aoi/shrink/numpy_min.py
+
+scripts/stdlib_min.py:1813: ValueError</failure></testcase><testcase classname="tests.test_numpy_min" name="test_analyze_follows_into_rule_search" time="0.494"><failure message="AssertionError: assert {'asarray', '...ackbits', ...} &lt;= {'frombuffer'...its', 'zeros'}&#10;  &#10;  Extra items in the left set:&#10;  'asarray'&#10;  'ones'&#10;  'flatnonzero'">def test_analyze_follows_into_rule_search():
+        used, visited = sm.analyze("numpy", [ENTRY])
+        assert "pythdragoras/pythlib/rule_search.py:_masks_to_matrix" in visited
+&gt;       assert {"asarray", "ones", "flatnonzero", "zeros", "frombuffer", "uint8", "unpackbits"} &lt;= set(used)
+E       AssertionError: assert {'asarray', '...ackbits', ...} &lt;= {'frombuffer'...its', 'zeros'}
+E         
+E         Extra items in the left set:
+E         'asarray'
+E         'ones'
+E         'flatnonzero'
+
+tests/test_numpy_min.py:382: AssertionError</failure></testcase><testcase classname="tests.test_numpy_min" name="test_generated_file_is_current" time="0.583"><failure message="AssertionError: shrink/numpy_min.py が生成結果と違う。generate し直す&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_module.py', 'generate', 'numpy', 'dragow... stdout='', stderr='shrink/numpy_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode">def test_generated_file_is_current():
+        out = run_cli("scripts/shrink_module.py", "generate", "numpy", *ENTRIES,
+                      "--out", "shrink/numpy_min.py", "--check", cwd=ROOT)
+&gt;       assert out.returncode == 0, out.stderr
+E       AssertionError: shrink/numpy_min.py が生成結果と違う。generate し直す
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', 'scripts/shrink_module.py', 'generate', 'numpy', 'dragow... stdout='', stderr='shrink/numpy_min.py が生成結果と違う。generate し直す\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_numpy_min.py:408: AssertionError</failure></testcase></testsuite></testsuites>

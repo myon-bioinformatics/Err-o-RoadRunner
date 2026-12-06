@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="53" tests="5144" time="258.367" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_sentinel" name="test_process_group_permission_failure_preserves_timeout" time="0.001"><failure message="TypeError: 'unittest.mock.Mock' object does not support the context manager protocol (missed __exit__ method)">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.sentinel
+    def test_process_group_permission_failure_preserves_timeout(monkeypatch):
+        import errno
+        import signal
+        import subprocess
+        from errlib import sentinel as sentinel_mod
+    
+        if not sentinel_mod._USE_PROCESS_GROUP:
+            pytest.skip("POSIX process groups only")
+        proc = mock.Mock(pid=4242, returncode=None)
+        proc.stdout = mock.Mock(read=mock.Mock(return_value=b""))
+        proc.stderr = mock.Mock(read=mock.Mock(return_value=b""))
+        proc.poll.return_value = None
+        proc.wait.side_effect = [subprocess.TimeoutExpired("child", 0.1),
+                                 subprocess.TimeoutExpired("child", 2),
+                                 subprocess.TimeoutExpired("child", 2)]
+        monkeypatch.setattr(sentinel_mod.subprocess, "Popen", lambda *a, **kw: proc)
+        monkeypatch.setattr(sentinel_mod.os, "killpg",
+                            mock.Mock(side_effect=PermissionError(errno.EPERM, "denied")))
+        proc.send_signal.side_effect = PermissionError(errno.EPERM, "denied")
+        state, outcome = run_wrapped_command(["controlled"], cwd=None, timeout=0.1, env=None)
+        assert outcome.timed_out and outcome.effective_exit_code == TIMEOUT_EXIT
+        assert outcome.exit_code is None and outcome.termination_signal is None
+        assert proc.wait.call_args_list == [mock.call(timeout=0.1), mock.call(timeout=2.0), mock.call(timeout=2.0)]
+        assert proc.send_signal.call_args_list == [mock.call(signal.SIGTERM), mock.call(signal.SIGKILL)]
+        assert [(row["operation"], row["error"]) for row in outcome.process_errors] == [
+            ("killpg", "PermissionError"), ("send_signal", "PermissionError"),
+            ("killpg", "PermissionError"), ("send_signal", "PermissionError"), ("wait", "TimeoutExpired")]
+        assert outcome.process_errors[0]["errno"] == errno.EPERM
+&gt;       report = build_escalation_report(state, outcome, project_root=None, junit_paths=[],
+                                         actions_log_path=None, hooks=[], hook_timeout=5)
+
+tests/test_sentinel.py:175: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+erroroadrunner.py:1223: in build_escalation_report
+    report = _call_triage(
+erroroadrunner.py:108: in _call_triage
+    return triage(**kwargs)
+           ^^^^^^^^^^^^^^^^
+erroroadrunner.py:100: in triage
+    return triage_fn(
+errlib/triage.py:1830: in triage
+    collect_runtime_facts(report, project_root)
+errlib/triage.py:1718: in collect_runtime_facts
+    out = subprocess.run(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = 5, check = False
+popenargs = (['/usr/local/bin/node', '-v'],)
+kwargs = {'text': True, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+&gt;       with Popen(*popenargs, **kwargs) as process:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'unittest.mock.Mock' object does not support the context manager protocol (missed __exit__ method)
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/subprocess.py:669: TypeError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="349" time="21.974" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_consolidated_runtime_schedule_and_tls_evidence_are_preserved" time="0.015"><failure message="AssertionError: assert ['changes', '...'follow-main'] == ['changes', '...esult-parity']&#10;  &#10;  Left contains one more item: 'follow-main'&#10;  &#10;  Full diff:&#10;    [&#10;        'changes',&#10;        'runtime',&#10;        'tls-release-check',&#10;        'python-result-parity',&#10;  +     'follow-main',&#10;    ]">def test_consolidated_runtime_schedule_and_tls_evidence_are_preserved():
+        workflow = _workflow('ci.yml')
+        assert workflow['on']['schedule'] == [{'cron': '51 21 * * *'}]
+        jobs = workflow['jobs']
+        assert jobs['changes']['if'] == "github.event_name != 'schedule'"
+        assert jobs['follow-main']['if'] == "github.event_name == 'schedule'"
+        assert jobs['follow-main']['permissions'] == {'contents': 'write'}
+        tls = jobs['tls-release-check']
+        assert tls['strategy']['matrix']['python'] == ['3.12', '3.15']
+        assert tls['runs-on'] == 'ubuntu-24.04'
+        assert any('tests/test_tls_sequence.py' in step.get('run', '') for step in tls['steps'])
+        handoff = jobs['runtime-log-handoff']
+&gt;       assert handoff['needs'] == ['changes', 'runtime', 'tls-release-check', 'python-result-parity']
+E       AssertionError: assert ['changes', '...'follow-main'] == ['changes', '...esult-parity']
+E         
+E         Left contains one more item: 'follow-main'
+E         
+E         Full diff:
+E           [
+E               'changes',
+E               'runtime',
+E               'tls-release-check',
+E               'python-result-parity',
+E         +     'follow-main',
+E           ]
+
+tests/test_workflows.py:67: AssertionError</failure></testcase></testsuite></testsuites>

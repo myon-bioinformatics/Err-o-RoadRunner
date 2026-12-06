@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="54661" time="39.796" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.FleetContracts" name="test_ci_provisions_node_before_tests" time="0.003"><failure message="ValueError: substring not found">self = &lt;test_fleet.FleetContracts testMethod=test_ci_provisions_node_before_tests&gt;
+
+    def test_ci_provisions_node_before_tests(self):
+        job = fleet.workflow_job(ROOT, "test", node_floor=26)
+&gt;       self.assertLess(job.index("actions/setup-node@"), job.index("-m unittest"))
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_fleet.py:74: ValueError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="6" tests="468" time="54.192" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_localci" name="test_workflow_delegates_resolution_and_follows_parent_uses_style" time="0.001"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/nagoyaction/.github/workflows/python-result-parity.yml'">def test_workflow_delegates_resolution_and_follows_parent_uses_style():
+        text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        resolve = _workflow_job(text, "resolve-vendor")
+        assert "python nagoyaction.py localci resolve --github-output" in resolve
+        assert "sha: ${{ steps.resolve.outputs.sha }}" in resolve
+        assert "AOI_REPOSITORY_ID" not in resolve
+        assert "AOI_REPOSITORY_ID" in _workflow_job(text, "vendor-aoi")
+        polars = _workflow_job(text, "polars-min")
+        assert 'test "$(git -C .test-deps/aoi rev-parse HEAD)" = "$AOI_SHA"' in polars
+        assert "needs.resolve-vendor.outputs.sha" in polars
+        assert "nagoyaction/vendor/aoi/shrink/polars_min.py" in polars
+        assert "nagoyaction/vendor/aoi/scripts/shrink_module.py" in polars
+        assert "nagoyaction/vendor/aoi/scripts/shrink_polars.py" in polars
+        assert "nagoyaction/scripts/collect_with_polars_min.py" in polars
+        assert "nagoyaction/tests/test_vendor_aoi.py" in polars
+        assert "nagoyaction/scripts/shrink_polars.py" not in polars
+        assert "nagoyaction/scripts/shrink_module.py" not in polars
+        assert "nagoyaction/shrink/" not in polars
+        assert "test_polars_min.py" not in polars
+        assert 'python nagoyaction.py localci run --repeat 10 --seed "${seed}" --strict' in text
+        local_job = _workflow_job(text, "local-ci")
+        assert "RUN_FULL_LOCALCI: ${{ github.event_name == 'schedule' || needs.changes.outputs.product_changed != 'true' }}" in local_job
+        assert 'if [[ "$RUN_FULL_LOCALCI" == "true" ]]; then' in local_job
+        assert 'python nagoyaction.py localci run --skip-pytest --seed "${seed}" --strict' in local_job
+        assert "AOI_REF_INPUT:" not in text
+        assert 'python-version: "3.11"' not in text
+&gt;       parity = (ROOT / ".github/workflows/python-result-parity.yml").read_text(encoding="utf-8")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+nagoyaction/tests/test_localci.py:727: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/nagoyaction/.github/workflows/python-result-parity.yml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/aoi/nagoyaction/.github/workflows/python-result-parity.yml'
+
+../../../../_temp/uv-python-dir/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: FileNotFoundError</failure></testcase></testsuite></testsuites>

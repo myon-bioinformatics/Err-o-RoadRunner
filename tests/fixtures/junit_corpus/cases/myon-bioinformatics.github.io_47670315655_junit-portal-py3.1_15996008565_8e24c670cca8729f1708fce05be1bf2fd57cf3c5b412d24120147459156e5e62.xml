@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="707" time="80.060" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_repo_operations" name="test_unverified_attempt_and_missing_sources_never_become_success" time="0.069"><failure message="UnboundLocalError: cannot access local variable 'root' where it is not associated with a value">providers = (&lt;module '_portfolio_operations_nagoyaction' from '&lt;runner-work&gt;&lt;runner-work&gt;/.test-deps/flow/DRAgoWing/dragowing.py'&gt;)
+
+    def test_unverified_attempt_and_missing_sources_never_become_success(providers):
+        nagoya, yaml, onto, _ = providers
+        doc = b"name: CI\non: [push]\njobs:\n  check:\n    needs: missing\n    runs-on: ubuntu-24.04\n"
+        class WrongAttempt(Observations):
+            def artifact_file(self, repo, artifact, member, **kwargs):
+                record = super().artifact_file(repo, artifact, member, **kwargs)
+                value = json.loads(record["text"])
+                value["attempt"] = "1"
+                record["text"] = json.dumps(value)
+                record["sha256"] = hashlib.sha256(record["text"].encode()).hexdigest()
+                return record
+        graph = op.collect({REPO.split("/")[1]: A}, tree=lambda *_: ([(CI, len(doc))], True),
+            raw=lambda *_: doc, nagoya=nagoya, load_yaml=yaml, ontology=onto,
+            gh=WrongAttempt(), fleet=lambda: None)
+        assert graph["observations"][0]["handoffs"] == []
+        assert not any(e["relation"] in ("needs", "handoff_receipt", "failed_job_handoff") for e in graph["edges"])
+        assert graph["fleet"]["status"] == "unavailable"
+        assert any(g["reason"] == "tree_truncated" for g in graph["gaps"])
+        assert any(g["layer"] == "handoff" for g in graph["gaps"])
+&gt;       missing = op.collect({REPO.split("/")[1]: A}, tree=lambda *_: ([(CI, 10)], False),
+            raw=lambda *_: None, nagoya=nagoya, load_yaml=yaml, ontology=onto,
+            gh=Observations(), fleet=lambda: None)
+
+tests/test_repo_operations.py:251: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+commits = {'myon-bioinformatics.github.io': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+tree = &lt;function test_unverified_attempt_and_missing_sources_never_become_success.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+raw = &lt;function test_unverified_attempt_and_missing_sources_never_become_success.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+nagoya = &lt;module '_portfolio_operations_nagoyaction' from '&lt;runner-work&gt;/.test-deps/operations/NagoyAction/nagoyaction.py'&gt;
+load_yaml = &lt;function load_yaml at 0x&lt;addr&gt;&gt;
+ontology = &lt;module 'portfolio_map_knowledgegraph' from '&lt;runner-work&gt;/.test-deps/flow/ONTO/ontolib/knowledgegraph.py'&gt;
+gh = &lt;test_repo_operations.Observations object at 0x&lt;addr&gt;&gt;
+fleet = &lt;function test_unverified_attempt_and_missing_sources_never_become_success.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+max_workflows = 240, max_runs = 24, source_workers = 4, timing = None
+
+    def collect(commits, *, tree, raw, nagoya, load_yaml, ontology, gh=None, fleet=_fleet_document,
+                max_workflows=MAX_WORKFLOWS, max_runs=MAX_RUNS, source_workers=SOURCE_BATCH, timing=None):
+        """Read declarations at exact commits; sample latest main/push run per selected workflow.
+    
+        Limits and failures are coverage records, never evidence of no run or success.
+        All executable provider code was independently pinned by the caller.
+        Exact-SHA raw source reads are batched independently of worker count.
+        Discovered calls are prioritized for the next batch; no speculative reads
+        exceed the workflow limit. YAML parsing and Actions API observations stay serial.
+        """
+        if type(source_workers) is not int or not 1 &lt;= source_workers &lt;= SOURCE_BATCH:
+            raise ValueError("invalid source worker count")
+        nodes = {PLATFORM: {"id": PLATFORM, "name": "GitHub Actions", "kind": "platform"}}
+        edges, gaps, declarations, observations = [], [], [], []
+        docs, pending, attempted, inventories = {}, [], set(), {}
+        repos = {f"{OWNER}/{name}": sha for name, sha in commits.items() if _sha(sha)}
+    
+        def node(identity, label, kind, **fields):
+            nodes.setdefault(identity, {"id": identity, "name": label, "kind": kind, **fields})
+            return identity
+    
+        def edge(source, target, relation, layer, **fields):
+            edges.append({"source": source, "target": target, "relation": relation,
+                          "layer": layer, **fields})
+    
+        def gap(repo, path, reason, layer):
+            gaps.append({"repository": repo, "path": path, "reason": reason, "layer": layer})
+    
+        for repo, commit in sorted(repos.items(), key=lambda item: (item[0] != PORTFOLIO, item[0])):
+            try:
+                entries, truncated = tree(repo, commit)
+                paths = sorted({p for p, size in entries if WORKFLOW.fullmatch(p)
+                                and type(size) is int and 0 &lt;= size &lt;= 500_000},
+                               key=lambda p: (p != ".github/workflows/ci.yml", p))
+                inventories[(repo, commit)] = not truncated and not any(
+                    WORKFLOW.fullmatch(p) and (type(size) is not int or not 0 &lt;= size &lt;= 500_000)
+                    for p, size in entries)
+                if truncated:
+                    gap(repo, "", "tree_truncated", "declaration")
+                pending.extend((repo, commit, path) for path in paths)
+            except Exception as exc:
+                gap(repo, "", type(exc).__name__, "declaration")
+    
+        pending.sort(key=lambda k: (k[2] != ".github/workflows/ci.yml", k[0] != PORTFOLIO, k[0], k[2]))
+    
+        # Direct declarations and discovered pinned calls share one bounded queue.
+        # The batch width is independent of worker count so serial and parallel
+        # execution select exactly the same sources, even at the coverage limit.
+        def fetch_source(key):
+            try:
+                return raw(*key), None
+            except Exception as exc:
+                return None, exc
+    
+        index = 0
+        with ThreadPoolExecutor(max_workers=source_workers) as pool:
+            while index &lt; len(pending) and len(attempted) &lt; max_workflows:
+                batch = []
+                while (index &lt; len(pending) and len(batch) &lt; SOURCE_BATCH
+                       and len(attempted) &lt; max_workflows):
+                    key = pending[index]
+                    index += 1
+                    if key not in attempted:
+                        attempted.add(key)
+                        batch.append(key)
+                for key, (data, error) in zip(batch, pool.map(fetch_source, batch), strict=True):
+                    repo, commit, path = key
+                    try:
+                        if error is not None:
+                            raise error
+                        if not isinstance(data, bytes) or len(data) &gt; 500_000:
+                            raise ValueError("source unavailable")
+                        text = data.decode("utf-8")
+                        doc = load_yaml(text)
+                        if not isinstance(doc, dict) or not isinstance(doc.get("jobs"), dict):
+                            raise ValueError("invalid jobs mapping")
+                        if not doc["jobs"] or any(not isinstance(j, str) or not JOB.fullmatch(j)
+                                                 or not isinstance(v, dict) for j, v in doc["jobs"].items()):
+                            raise ValueError("invalid job declaration")
+                        docs[key] = (data, text, doc)
+                    except Exception as exc:
+                        gap(repo, path, type(exc).__name__, "declaration")
+                        continue
+                    for job in doc["jobs"].values():
+                        uses = job.get("uses")
+                        if isinstance(uses, str) and uses.startswith("./") and WORKFLOW.fullmatch(uses[2:]):
+                            pending.insert(index, (repo, commit, uses[2:]))
+                        elif isinstance(uses, str) and (m := CALL.fullmatch(uses)) and m[1] in repos:
+                            pending.insert(index, (m[1], m[3], m[2]))
+        for repo, commit, path in dict.fromkeys(pending[index:]):
+            if (repo, commit, path) not in attempted:
+                gap(repo, path, "workflow_limit", "declaration")
+    
+        # Invoke the actual RFP API once per source revision, using the same
+        # xprobe-parsed mapping. Keep only identifiers/codes in the public view.
+        findings = {}
+        for repo, commit in sorted({key[:2] for key in docs}):
+            group = {k[2]: v for k, v in docs.items() if k[:2] == (repo, commit)}
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                parsed = {}
+                for path, (data, text, doc) in group.items():
+                    target = root / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(data)
+                    parsed[target.read_text(encoding="utf-8")] = doc
+                rows = nagoya.rfp_workflow_check(root, load_yaml=lambda text: parsed[text],
+                                                 paths=sorted(group))
+                for row in rows:
+                    path = row.get("path")
+                    if not isinstance(path, str):
+                        continue
+                    if path not in group:
+                        # NagoyAction may use an absolute path for an unverified file.
+                        try:
+                            path = Path(path).relative_to(root).as_posix()
+                        except ValueError:
+                            continue
+                    if path not in group or (row.get("code") == "primary-ci-name"
+                             and not inventories.get((repo, commit))):
+                        continue
+                    findings.setdefault((repo, commit, path), []).append({
+                        "code": row.get("code"), "location": row.get("location")})
+    
+        for key, (data, _, doc) in docs.items():
+            repo, commit, path = key
+            source = _source(repo, commit, path, data)
+            wf = node(workflow_id(*key), repo.split("/")[1] + "/" + Path(path).name,
+                      "workflow", source=source)
+            edge(PLATFORM, wf, "hosts_definition", "declaration", source_record=source)
+            jobs = doc["jobs"]
+            for job in jobs:
+                jid = node(wf + "#" + job, job, "job_definition", source=source)
+                edge(wf, jid, "declares_job", "declaration", source_record=source)
+            record = {"workflow": wf, "source": source, "jobs": list(jobs),
+                      "needs": [], "calls": [], "rfp_findings": findings.get(key, []),
+                      "execution": "not_collected"}
+            for job, config in jobs.items():
+                jid = wf + "#" + job
+                needs = config.get("needs", [])
+                needs = [needs] if isinstance(needs, str) else needs
+                if not isinstance(needs, list) or any(not isinstance(n, str) for n in needs):
+                    gap(repo, path, "invalid_needs:" + job, "declaration")
+                    needs = []
+                for upstream in dict.fromkeys(needs):
+                    if upstream not in jobs:
+                        gap(repo, path, "unknown_needs:" + job, "declaration")
+                        continue
+                    edge(wf + "#" + upstream, jid, "needs", "declaration", source_record=source)
+                    record["needs"].append([upstream, job])
+                if "uses" not in config:
+                    continue
+                uses = config["uses"]
+                target = None
+                if isinstance(uses, str) and uses.startswith("./") and WORKFLOW.fullmatch(uses[2:]):
+                    target = (repo, commit, uses[2:])
+                elif isinstance(uses, str) and (m := CALL.fullmatch(uses)) and m[1] in repos:
+                    target = (m[1], m[3], m[2])
+                target_doc = docs.get(target)
+                triggers = target_doc[2].get("on") if target_doc else None
+                callable_workflow = (triggers == "workflow_call" or
+                                      isinstance(triggers, (dict, list)) and "workflow_call" in triggers)
+                if target_doc and callable_workflow:
+                    target_id = workflow_id(*target)
+                    # Target node may be inserted later; ONTO validates all endpoints.
+                    edge(jid, target_id, "calls", "declaration", source_record=source,
+                         target_record=_source(*target, target_doc[0]))
+                    record["calls"].append({"job": job, "target": target_id, "status": "verified_definition"})
+                else:
+                    # Record a candidate only; no graph edge or inferred provider.
+                    candidate = uses if isinstance(uses, str) and re.fullmatch(r"[A-Za-z0-9_./@-]{1,400}", uses) else None
+                    record["calls"].append({"job": job, "status": "unverifiable", "reference": candidate})
+                    gap(repo, path, "unverified_call:" + job, "declaration")
+            declarations.append(record)
+    
+        timing_reads = 0
+    
+        def observe(row):
+            nonlocal timing_reads
+            source = row["source"]
+            repo, commit, path = source["repository"], source["revision"], source["path"]
+            with gh.operation(timeout=20):
+                result = gh.workflow_run_discovery(repo, Path(path).name, branch="main",
+                    head_sha=commit, event="push", max_items=1, max_pages=1, page_size=10,
+                    transport="urllib", timeout=12)
+            if (result.get("repository") != repo or result.get("workflow_path") != path
+                    or not _id(result.get("workflow_id"))):
+                raise ValueError("workflow identity mismatch")
+            if not result.get("runs"):
+                row["execution"] = "not_collected"
+                gap(repo, path, "no_observed_matching_run", "execution")
+                return
+            run = result["runs"][0]
+            if (not _id(run.get("run_id")) or not _id(run.get("attempt"))
+                    or run.get("workflow_id") != result["workflow_id"] or run.get("head_sha") != commit
+                    or run.get("head_branch") != "main" or run.get("event") != "push"):
+                raise ValueError("run identity mismatch")
+            run_id, attempt = run["run_id"], run["attempt"]
+            base = f"{repo}:actions/runs/{run_id}"
+            aid = f"{base}/attempts/{attempt}"
+            url = f"https://github.com/{repo}/actions/runs/{run_id}"
+            node(base, f"run {run_id}", "run", url=url, head_sha=commit)
+            node(aid, f"attempt {attempt}", "attempt", url=f"{url}/attempts/{attempt}",
+                 status=_outcome(run.get("status")), conclusion=_outcome(run.get("conclusion")))
+            edge(row["workflow"], base, "observed_run", "execution", source_record=source,
+                 workflow_id=result["workflow_id"])
+            edge(base, aid, "observed_attempt", "execution")
+            row["execution"] = "recorded"
+            obs = {"workflow": row["workflow"], "workflow_id": result["workflow_id"],
+                   "repository": repo, "head_sha": commit, "run_id": run_id, "attempt": attempt,
+                   "status": _outcome(run.get("status")), "conclusion": _outcome(run.get("conclusion")),
+                   "created_at": run.get("created_at"), "jobs": [], "artifacts": [], "handoffs": [],
+                   "jobs_status": "not_collected", "artifacts_status": "not_collected",
+                   "handoff_status": "not_collected", "timing_status": "not_collected",
+                   "junit_timing_status": "not_collected", "junit_timing": []}
+            observations.append(obs)
+            try:
+                with gh.operation(timeout=20):
+                    info = gh.jobs(repo, run_id, attempt=attempt, transport="urllib", timeout=12)
+                if (info.get("repository") != repo or info.get("run_id") != run_id
+                        or info.get("attempt") != attempt or info.get("complete") is not True):
+                    raise ValueError("job listing identity mismatch")
+                found = info["jobs"]
+                ids = set()
+                for j in found:
+                    if (not _id(j.get("job_id")) or j["job_id"] in ids or j.get("run_id") != run_id
+                            or j.get("attempt") != attempt or j.get("head_sha") != commit):
+                        raise ValueError("job identity mismatch")
+                    ids.add(j["job_id"])
+                for j in found:
+                    job_id = j["job_id"]
+                    job = {"job_id": job_id, "name": str(j.get("name") or job_id)[:180],
+                           "status": _outcome(j.get("status")), "conclusion": _outcome(j.get("conclusion"))}
+                    obs["jobs"].append(job)
+                    n = node(f"{aid}/jobs/{job_id}", job["name"], "observed_job",
+                             url=f"{url}/job/{job_id}", conclusion=job["conclusion"])
+                    edge(aid, n, "observed_job", "execution")
+                obs["jobs_status"] = "recorded"
+                obs["jobs_observed_at"] = info.get("observed_at")
+                if timing is not None:
+                    try:
+                        report = timing.ci_timing(repo, commit, "push", run_id, attempt, result, info)
+                        obs["timing"] = report
+                        obs["timing_status"] = report["state"]
+                        if report["state"] != "observed":
+                            gap(repo, path, report.get("reason") or "timing_incomplete", "timing")
+                    except Exception as exc:
+                        obs["timing_status"] = "unverifiable"
+                        gap(repo, path, type(exc).__name__, "timing")
+            except Exception as exc:
+                gap(repo, path, type(exc).__name__, "jobs")
+            try:
+                with gh.operation(timeout=20):
+                    listing = gh.artifacts(repo, run_id, max_items=100, max_pages=1,
+                                           transport="urllib", timeout=12)
+                if listing.get("repository") != repo or listing.get("run_id") != run_id:
+                    raise ValueError("artifact listing identity mismatch")
+                obs["artifacts_status"] = "recorded" if listing.get("complete") is True else "partial"
+                obs["artifacts_observed_at"] = listing.get("observed_at")
+                handoffs = 0
+                for a in listing["artifacts"]:
+                    if not _id(a.get("artifact_id")) or a.get("head_sha") != commit:
+                        continue
+                    artifact_id = a["artifact_id"]
+                    an = node(f"{base}/artifacts/{artifact_id}", f"artifact {artifact_id}", "artifact",
+                              url=f"https://github.com/{repo}/actions/runs/{run_id}/artifacts/{artifact_id}")
+                    edge(base, an, "listed_artifact", "evidence")
+                    obs["artifacts"].append({"artifact_id": artifact_id, "expired": a.get("expired") is True,
+                                             "created_at": a.get("created_at")})
+                    if not (isinstance(a.get("name"), str) and a["name"].endswith("-handoff")
+                            and a.get("expired") is False and handoffs &lt; 2):
+                        continue
+                    handoffs += 1
+                    try:
+                        with gh.operation(timeout=20):
+                            artifact = gh.artifact_file(repo, artifact_id, "handoff.json",
+                                max_bytes=512_000, transport="urllib", timeout=12)
+                        if artifact.get("artifact_id") != artifact_id:
+                            raise ValueError("artifact identity mismatch")
+                        handoff = verified_handoff(artifact, run, obs["jobs"], repo)
+                        obs["handoffs"].append(handoff)
+                        hn = node(f"{an}/handoff.json", "Err-o-RoadRunner 申し送り", "handoff",
+                                  status=handoff["status"])
+                        edge(an, hn, "contains_receipt", "evidence")
+                        edge(aid, hn, "handoff_receipt", "evidence", sha256=handoff["sha256"])
+                        for job_id in handoff["failed_job_ids"]:
+                            edge(f"{aid}/jobs/{job_id}", hn, "failed_job_handoff", "evidence")
+                        obs["handoff_status"] = "recorded"
+                    except Exception as exc:
+                        gap(repo, path, type(exc).__name__, "handoff")
+                if timing is not None:
+                    # Names only select candidates. The parent verifies the actual
+                    # receipt, including its collection attempt and source digest.
+                    # Reuse this listing; bound extra downloads across the whole build.
+                    candidates = [a for a in listing["artifacts"] if _id(a.get("artifact_id"))
+                                  and a.get("head_sha") == commit and isinstance(a.get("name"), str)
+                                  and a["name"].endswith("-identity")]
+                    candidates.sort(key=lambda a: (a["name"] != "failure-identity", a["artifact_id"]))
+                    attempted, omitted = 0, 0
+                    for a in candidates:
+                        if a.get("expired") is not False or attempted &gt;= 2 or timing_reads &gt;= MAX_TIMING_RECEIPTS:
+                            omitted += 1
+                            continue
+                        attempted += 1
+                        timing_reads += 1
+                        try:
+                            with gh.operation(timeout=20):
+                                artifact = gh.artifact_file(repo, a["artifact_id"], "timing.json",
+                                    max_bytes=512_000, transport="urllib", timeout=12)
+                            if artifact.get("artifact_id") != a["artifact_id"]:
+                                raise ValueError("artifact identity mismatch")
+                            receipt = timing.ci_junit_timing_receipt(
+                                artifact, repository=repo, head_sha=commit, run_id=run_id, attempt=attempt)
+                            obs["junit_timing"].append(receipt)
+                        except Exception as exc:
+                            gap(repo, path, type(exc).__name__, "junit_timing")
+                    obs["junit_timing_candidates"] = len(candidates)
+                    obs["junit_timing_omitted"] = omitted
+                    if candidates:
+                        obs["junit_timing_status"] = (
+                            "recorded" if listing.get("complete") is True and not omitted
+                            and len(obs["junit_timing"]) == len(candidates)
+                            and all(r["state"] == "recorded" for r in obs["junit_timing"])
+                            else "partial" if obs["junit_timing"] else "unverifiable")
+                    if omitted:
+                        gap(repo, path, "timing_receipt_limit_or_expiry", "junit_timing")
+            except Exception as exc:
+                gap(repo, path, type(exc).__name__, "artifacts")
+    
+        # Prefer each repository's primary CI; other declarations are still retained.
+        current = [d for d in declarations
+                   if repos.get(d["source"]["repository"]) == d["source"]["revision"]]
+        current.sort(key=lambda d: (d["source"]["path"] != ".github/workflows/ci.yml",
+                                  d["source"]["repository"] != PORTFOLIO,
+                                  d["source"]["repository"], d["source"]["path"]))
+        if gh is not None:
+            for row in current[:max_runs]:
+                try:
+                    observe(row)
+                except Exception as exc:
+                    row["execution"] = "unverifiable"
+                    gap(row["source"]["repository"], row["source"]["path"], type(exc).__name__, "execution")
+            for row in current[max_runs:]:
+                gap(row["source"]["repository"], row["source"]["path"], "run_sample_limit", "execution")
+    
+        try:
+            parent = fleet_view(fleet())
+        except Exception as exc:
+            parent = {"status": "unavailable", "url": FLEET_URL, "reason": type(exc).__name__,
+                      "statements": []}
+        graph = ontology.build_graph(list(nodes.values()), edges, schema="repo-operations/1")
+        graph.update(status="recorded" if declarations else "not_collected",
+                     declarations=declarations, observations=observations, gaps=gaps, fleet=parent,
+                     limits={"workflows": max_workflows, "run_samples": max_runs},
+&gt;                    providers={repo: _provider_head(root, repo) for repo in PROVIDERS})
+                                                     ^^^^
+E       UnboundLocalError: cannot access local variable 'root' where it is not associated with a value
+
+scripts/repo_operations.py:521: UnboundLocalError</failure></testcase></testsuite></testsuites>

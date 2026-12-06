@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="6783" time="120.746" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_locked_baseline_runs_automatically_without_candidate_snapshot" time="0.009"><failure message="KeyError: 'shell'">def test_locked_baseline_runs_automatically_without_candidate_snapshot():
+        ci = _workflow()
+        job = ci["jobs"]["vendor-locked"]
+        assert job["permissions"] == {"contents": "read"}
+        assert "continue-on-error" not in job
+        assert job.get("needs") == ci["jobs"]["resolve-vendor"].get("needs")
+        assert job.get("if") == ci["jobs"]["resolve-vendor"].get("if")
+        assert "strategy" not in job
+        setup_node = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/setup-node@"))
+        assert setup_node["with"]["node-version"] == "26"
+        tooling = ci["jobs"]["tooling"]
+        assert "strategy" not in tooling  # One writer for the canonical evidence artifacts.
+        tooling_node = next(step for step in tooling["steps"] if step.get("uses", "").startswith("actions/setup-node@"))
+        assert tooling_node["with"]["node-version"] == "26"
+        steps = job["steps"]
+        assert not any("vendor_sync.py promote" in s.get("run", "") for s in steps)
+        assert not any("vendor_sync.py update" in s.get("run", "") for s in steps)
+        assert not any(s.get("uses", "").startswith("actions/download-artifact@") for s in steps)
+        assert not any("vendor_sync.py check" in s.get("run", "") for s in steps)
+        recreations = [i for i, s in enumerate(steps) if "vendor_sync.py recreate" in s.get("run", "")]
+        assert len(recreations) == 1
+        recreate = recreations[0]
+        tests = [i for i, s in enumerate(steps) if "pytest " in s.get("run", "")]
+        assert tests and recreate &lt; min(tests)
+&gt;       assert steps[recreate]["shell"] == "bash"
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'shell'
+
+tests/test_tooling.py:1987: KeyError</failure></testcase></testsuite></testsuites>

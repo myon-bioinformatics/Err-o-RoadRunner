@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="5" tests="6815" time="114.289" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_failure_evidence_workflow_contract" time="0.007"><failure message="AssertionError: assert 'env' not in {'name': 'Run pytest', 'run': 'uv run --group stagehand pytest -v --junitxml=build/test-results/pytest-3.15.xml', 'env': {'PSWB_DISTRIBUTION_CHECK': '1'}}">def test_failure_evidence_workflow_contract():
+&gt;       _assert_contract(yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8")))
+
+tests/test_tooling.py:265: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'push': {'branches': ['main']}, 'pull_request': None}, 'concurrency': {'group': '${{ github.work..."needs.changes.outputs.product_changed == 'true'", 'needs': 'changes', 'permissions': {'contents': 'read'}, ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["tooling"]
+        run = _step(producer, "Run pytest")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+&gt;       assert "env" not in run  # the test writes build/controlled-failure itself
+        ^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'env' not in {'name': 'Run pytest', 'run': 'uv run --group stagehand pytest -v --junitxml=build/test-results/pytest-3.15.xml', 'env': {'PSWB_DISTRIBUTION_CHECK': '1'}}
+
+tests/test_tooling.py:236: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_failure_evidence_contract_rejects_unsafe_mutations" time="0.006"><failure message="AssertionError: assert 'env' not in {'name': 'Run pytest', 'run': 'uv run --group stagehand pytest -v --junitxml=build/test-results/pytest-3.15.xml', 'env': {'PSWB_DISTRIBUTION_CHECK': '1'}}">def test_failure_evidence_contract_rejects_unsafe_mutations():
+        workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+&gt;       _assert_contract(workflow)  # A broken baseline must not make all mutants pass.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:270: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'push': {'branches': ['main']}, 'pull_request': None}, 'concurrency': {'group': '${{ github.work..."needs.changes.outputs.product_changed == 'true'", 'needs': 'changes', 'permissions': {'contents': 'read'}, ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["tooling"]
+        run = _step(producer, "Run pytest")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+&gt;       assert "env" not in run  # the test writes build/controlled-failure itself
+        ^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'env' not in {'name': 'Run pytest', 'run': 'uv run --group stagehand pytest -v --junitxml=build/test-results/pytest-3.15.xml', 'env': {'PSWB_DISTRIBUTION_CHECK': '1'}}
+
+tests/test_tooling.py:236: AssertionError</failure></testcase></testsuite></testsuites>

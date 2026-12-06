@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="713" time="68.224" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.002"><failure message="AssertionError: assert 'sparse-checkout: fleet_records.py' in '    timeout-minutes: 30\n    if: ${{ !cancelled() }}\n    needs: changes\n    runs-on: ubuntu-latest\n    outputs:\n ...ortal-py3.15\n          path: reports/portal.xml\n          if-no-files-found: error\n          retention-days: 14\n\n'">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        pins = fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))
+        assert set(pins) == {"main"}, pins  # 🔁 every parent reference follows main
+        assert f"uses: {fleet.PARENT}/.github/workflows/reusable-actionlint.yml@{PARENT_ACTIONLINT_PIN}" in fleet.workflow_job(ROOT, "actionlint", "ci.yml")
+        for job, workflow in (("static", "ci.yml"), ("build", "pages.yml")):
+            source = fleet.workflow_job(ROOT, job, workflow)
+            assert f"repository: {fleet.PARENT}" in source
+            assert f"ref: {PARENT_TIMING_PROVIDER_PIN}" in source
+&gt;           assert "sparse-checkout: fleet_records.py" in source
+E           AssertionError: assert 'sparse-checkout: fleet_records.py' in '    timeout-minutes: 30\n    if: ${{ !cancelled() }}\n    needs: changes\n    runs-on: ubuntu-latest\n    outputs:\n ...ortal-py3.15\n          path: reports/portal.xml\n          if-no-files-found: error\n          retention-days: 14\n\n'
+
+tests/test_fleet.py:39: AssertionError</failure></testcase></testsuite></testsuites>

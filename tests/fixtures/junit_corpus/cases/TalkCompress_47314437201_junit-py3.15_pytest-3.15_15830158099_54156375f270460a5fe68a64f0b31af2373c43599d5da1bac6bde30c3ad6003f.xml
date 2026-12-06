@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="10701" time="265.173" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.integration.test_cross_layer" name="test_parse_pipeline" time="0.000"><failure message="SystemExit: unknown pipeline layer: 3">def test_parse_pipeline():
+        c = load("DensityFacadeRoute.density_facade_route")
+        assert c.parse_pipeline("C,E") == ["C", "E"]
+&gt;       assert c.parse_pipeline("3,4") == ["C", "E"]
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_cross_layer.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+DensityFacadeRoute/density_facade_route.py:51: in parse_pipeline
+    return [resolve_layer(p) for p in parts]
+            ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = '3'
+
+    def resolve_layer(raw: str) -&gt; str:
+        """Accept canonical layer identifiers only; no numbered or named aliases."""
+        key = raw.strip()
+        if key == "D":
+            raise SystemExit("D (DensityFacadeRoute) is this router; omit it from --pipeline")
+        if key not in VALID_LAYERS:
+&gt;           raise SystemExit(f"unknown pipeline layer: {key}")
+E           SystemExit: unknown pipeline layer: 3
+
+DensityFacadeRoute/density_facade_route.py:43: SystemExit</failure></testcase></testsuite></testsuites>

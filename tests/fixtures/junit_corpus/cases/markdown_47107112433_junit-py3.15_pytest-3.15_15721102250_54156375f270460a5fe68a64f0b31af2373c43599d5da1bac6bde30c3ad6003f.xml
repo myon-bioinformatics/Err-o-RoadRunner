@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="7" tests="11998" time="13.085" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_ci_verifies_lock_without_promote_or_update" time="0.016"><failure message="AssertionError: assert 'schedule' not in {'push': {'branches': ['main']}, 'pull_request': '', 'schedule': [{'cron': '27 21 * * *'}]}">def test_ci_verifies_lock_without_promote_or_update():
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+&gt;       assert "schedule" not in ci["on"]
+E       AssertionError: assert 'schedule' not in {'push': {'branches': ['main']}, 'pull_request': '', 'schedule': [{'cron': '27 21 * * *'}]}
+
+tests/test_tooling.py:404: AssertionError</failure></testcase></testsuite></testsuites>

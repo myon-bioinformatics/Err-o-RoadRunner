@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="494" time="12.015" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_dispatch_verifies_the_lock_without_record" time="0.001"><failure message="AssertionError: assert 'python -S' not in '    name: V...ock.json\n\n'&#10;  &#10;  'python -S' is contained here:&#10;         run: python -S .test-deps/parent/scripts/implementation_scan.py --contract .test-deps/parent/docs/implementation-ownership.json --checkout myon-bioinformatics/DRAgoWing=.&#10;  ?           +++++++++&#10;          - name: Verify vendor lock&#10;            run: python .test-deps/parent/pilot/vendor_dispatch.py --manifest vendor.lock.json">def test_vendor_dispatch_verifies_the_lock_without_record():
+        text = (WORKFLOWS / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        assert "python -m pytest" not in text
+        assert """uv run --locked --python "${{ matrix.python == '3.x' &amp;&amp; '3' || matrix.python }}" pytest""" in text
+        job = fleet.workflow_job(WORKFLOWS, "vendor-dispatch")
+        assert "needs: changes" in job
+        assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" in job
+        assert SETUP_NODE in job
+        assert "actions/setup-python" not in text
+        assert SETUP_UV in job
+        assert 'node-version: "26"' in job
+        assert 'python-version: "3.15"' in job
+        assert "python scripts/ci_checks.py resolve-parent" in job
+        assert "python scripts/ci_checks.py checkout-parent --dir .test-deps/parent" in job
+        assert "python scripts/ci_checks.py verify-parent-runtime --dir .test-deps/parent" in job
+        assert 'PARENT_REPOSITORY_ID: "638801160"' in job
+&gt;       assert "python -S" not in job
+E       AssertionError: assert 'python -S' not in '    name: V...ock.json\n\n'
+E         
+E         'python -S' is contained here:
+E                run: python -S .test-deps/parent/scripts/implementation_scan.py --contract .test-deps/parent/docs/implementation-ownership.json --checkout myon-bioinformatics/DRAgoWing=.
+E         ?           +++++++++
+E                 - name: Verify vendor lock
+E                   run: python .test-deps/parent/pilot/vendor_dispatch.py --manifest vendor.lock.json
+
+tests/test_fleet.py:153: AssertionError</failure></testcase><testcase classname="tests.test_no_sibling_imports" name="test_no_sibling_subproject_imports" time="0.386"><failure message="AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/test_fleet.py', 'path:scripts/implementation_scan.py')]&#10;assert not {('tests/test_fleet.py', 'path:scripts/implementation_scan.py')}">def test_no_sibling_subproject_imports():
+        unexpected = find_uses() - KNOWN_EXCEPTIONS
+&gt;       assert not unexpected, f"Aoi の兄弟サブプロジェクトか scripts/ を使っている: {sorted(unexpected)}"
+E       AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/test_fleet.py', 'path:scripts/implementation_scan.py')]
+E       assert not {('tests/test_fleet.py', 'path:scripts/implementation_scan.py')}
+
+tests/test_no_sibling_imports.py:89: AssertionError</failure></testcase></testsuite></testsuites>
