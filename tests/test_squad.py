@@ -903,3 +903,187 @@ def test_squad_pipeline_receipt_cli_is_read_only_and_does_not_invent_junit(tmp_p
     assert "private command payload" not in output.read_text()
     assert run_squad([*args, str(path)]) == 2
     assert path.read_bytes() == before
+
+
+def _role_test_report():
+    """Synthetic producer-shaped evidence; no CI success or provenance claim."""
+    verdicts = {"negative": False, "missing": None, "unaccepted": None}
+    metrics = {"counts": {"numerator": 0, "denominator": 1, "total": 3,
+                           "inconclusive": 2, "rate": 0.0},
+               "weighted": {"numerator": 0.0, "denominator": 1.0, "total": 3.0,
+                            "inconclusive": 2.0, "rate": 0.0},
+               "count_coverage": 1 / 3, "weight_coverage": 1 / 3}
+    nodes = [{"id": "role/observe", "type": "Role", "label": "observe"},
+             {"id": "function/fixture:observe", "type": "Implementation", "label": "fixture:observe"}]
+    nodes += [{"id": "proposition/" + name, "type": "Proposition", "label": name} for name in verdicts]
+    nodes += [{"id": "test/" + name, "type": "TestCase", "label": name} for name in ("observed", "failed")]
+    edges = [["role/observe", "implemented_by", "function/fixture:observe"]]
+    edges += [["proposition/" + name, "constrains", "role/observe"] for name in verdicts]
+    edges += [["test/" + test, "checks", "proposition/" + name]
+              for test, name in (("observed", "negative"), ("observed", "missing"), ("failed", "unaccepted"))]
+    return {"schema": "nagoyaction-role-test-report/1", "scope": "synthetic/run-1/attempt-1",
+            "plan": {"schema": "nagoyaction-role-test-plan/1", "definition_sha256": "a" * 64,
+                     "basis": "declared_bindings_and_priority_factors", "required_tests": ["failed", "observed"],
+                     "ready_layers": [["failed", "observed"]],
+                     "priorities": {name: {"lower": 0.0, "upper": 0.0, "unknown_factors": [], "factors": {}}
+                                    for name in ("observed", "failed")},
+                     "priority_policy": "required_then_upper_then_lower_then_id_within_ready_layer",
+                     "graph": {"nodes": nodes, "edges": edges}},
+            "inventory": {"expected_count": 2, "observed_count": 2, "missing": [],
+                          "unexpected": [], "duplicates": [], "complete": True},
+            "conformance": {"schema": "onto-execution-conformance/1", "complete": True, "passed": False,
+                            "missing_ids": [], "satisfied_ids": ["test/observed"],
+                            "findings": [{"id": "test/failed", "kind": "failed"}]},
+            "accepted_test_ids": ["observed"], "status_counts": {"failed": 1, "passed": 1},
+            "status_count_unit": "observed_rows_before_id_reconciliation",
+            "evaluations": [{"test": test, "proposition": prop, "condition_result": raw, "verdict": verdict}
+                            for test, prop, raw, verdict in (("observed", "negative", False, False),
+                                ("observed", "missing", None, None), ("failed", "unaccepted", True, None))],
+            "propositions": verdicts, "roles": {"observe": False}, "uncovered_propositions": [],
+            "metrics": metrics, "required_metrics": json.loads(json.dumps(metrics)),
+            "density": {"planned_propositions_per_role": {"count": 3, "exposure": 1, "rate": 3.0, "none_reason": None},
+                        "satisfied_propositions_per_role": {"count": 0, "exposure": 1, "rate": 0.0, "none_reason": None},
+                        "unit": "unique_propositions/declared_role"}, "gate": "failed"}
+
+
+@pytest.mark.sentinel
+def test_role_test_observation_preserves_false_unknown_and_unaccepted_raw_true():
+    report = _role_test_report()
+    original = json.loads(json.dumps(report))
+    observed = squad.observe_role_test_report(report, expected_scope=report["scope"], expected_plan_sha256="a" * 64)
+    assert observed == {"schema": "errorr-role-test-observation/1", "report": original,
+                        "provenance_verified": False, "rerun_performed": False}
+    assert [row["condition_result"] for row in observed["report"]["evaluations"]] == [False, None, True]
+    assert [row["verdict"] for row in observed["report"]["evaluations"]] == [False, None, None]
+    observed["report"]["plan"]["graph"]["nodes"][0]["label"] = "changed"
+    observed["report"]["metrics"]["counts"]["rate"] = 1
+    assert report == original
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("mutation", [
+    lambda r: r.update(schema="nagoyaction-role-test-report/2"),
+    lambda r: r["plan"].update(schema="nagoyaction-role-test-plan/2"),
+    lambda r: r["evaluations"][0].update(condition_result=0),
+    lambda r: r["evaluations"][2].update(verdict=1),
+    lambda r: r["propositions"].update(negative=0),
+    lambda r: r["roles"].update(observe=1),
+    lambda r: r["evaluations"].append(dict(r["evaluations"][0])),
+    lambda r: r["accepted_test_ids"].append("observed"),
+    lambda r: r["accepted_test_ids"].append("not-declared"),
+    lambda r: r["evaluations"][0].update(test="not-declared"),
+    lambda r: r["evaluations"][0].update(proposition="not-declared"),
+    lambda r: r["evaluations"][0].update(verdict=True),
+    lambda r: r["evaluations"][2].update(verdict=True),
+    lambda r: r["metrics"]["weighted"].update(rate=float("nan")),
+    lambda r: r["plan"].update(priorities={f"test-{i}": {} for i in range(5001)}),
+    lambda r: r["plan"].pop("graph"),
+    lambda r: r.update(inventory={}),
+    lambda r: r.update(evaluations=[]),
+    lambda r: r["roles"].update(**{"not-in-plan": None}),
+    lambda r: (r["propositions"].pop("negative"), r.update(evaluations=r["evaluations"][1:])),
+    lambda r: r.update(conformance={}),
+    lambda r: r["conformance"].update(schema="onto-execution-conformance/2"),
+])
+def test_role_test_observation_rejects_ambiguous_or_malformed_handoff(mutation):
+    report = _role_test_report()
+    mutation(report)
+    with pytest.raises(ValueError):
+        squad.observe_role_test_report(report, expected_scope="synthetic/run-1/attempt-1", expected_plan_sha256="a" * 64)
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("scope,sha", [("synthetic/run-1/attempt-2", "a" * 64),
+                                       ("synthetic/run-1/attempt-1", "b" * 64),
+                                       ("synthetic/run-1/attempt-1", "main")])
+def test_role_test_observation_requires_independent_exact_identity(scope, sha):
+    with pytest.raises(ValueError):
+        squad.observe_role_test_report(_role_test_report(), expected_scope=scope, expected_plan_sha256=sha)
+
+
+def _role_test_args(source):
+    return ["--role-test-report", str(source), "--role-test-scope", "synthetic/run-1/attempt-1",
+            "--role-test-plan-sha256", "a" * 64, "--offline", "--squads", "none"]
+
+
+@pytest.mark.sentinel
+def test_squad_role_test_report_reads_without_rerunning_or_inventing_junit(tmp_path, capsys):
+    from erroroadrunner import run_squad
+    source, output = tmp_path / "role-tests.json", tmp_path / "observed.json"
+    report = _role_test_report()
+    source.write_text(json.dumps(report), encoding="utf-8")
+    before = source.read_bytes()
+    assert run_squad([*_role_test_args(source), "--report-json", str(output)]) == 0
+    doc = json.loads(output.read_text(encoding="utf-8"))
+    assert doc["mode"] == "evidence" and doc["outcome"]["exit_code"] is None
+    assert not doc.get("records")
+    assert doc["role_test_observation"]["report"] == report
+    assert doc["role_test_observation"]["rerun_performed"] is False
+    assert source.read_bytes() == before
+    capsys.readouterr()
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("destination", ["same", "hardlink", "summary"])
+def test_squad_role_test_report_never_overwrites_evidence(tmp_path, monkeypatch, destination):
+    from erroroadrunner import run_squad
+    source, output = tmp_path / "role-tests.json", tmp_path / "observed.json"
+    source.write_text(json.dumps(_role_test_report()), encoding="utf-8")
+    before = source.read_bytes()
+    args = _role_test_args(source)
+    if destination == "summary":
+        monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(source))
+        args += ["--summary", "--report-json", str(output)]
+    else:
+        if destination == "hardlink":
+            os.link(source, output)
+        args += ["--report-json", str(source if destination == "same" else output)]
+    assert run_squad(args) == 2
+    assert source.read_bytes() == before
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("payload", ["", "{", "[]", "null"])
+def test_squad_role_test_report_rejects_empty_or_malformed_json(tmp_path, payload):
+    from erroroadrunner import run_squad
+    source, output = tmp_path / "role-tests.json", tmp_path / "observed.json"
+    source.write_text(payload, encoding="utf-8")
+    assert run_squad([*_role_test_args(source), "--report-json", str(output)]) == 2
+    assert source.read_text(encoding="utf-8") == payload and not output.exists()
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("duplicate", ["scope", "verdict"])
+def test_squad_role_test_report_rejects_duplicate_json_keys_without_writes(tmp_path, duplicate):
+    from erroroadrunner import run_squad
+    source, output = tmp_path / "role-tests.json", tmp_path / "observed.json"
+    report = _role_test_report()
+    if duplicate == "verdict":
+        report["evaluations"][0].update(condition_result=True, verdict=True)
+        report["propositions"]["negative"], report["roles"]["observe"] = True, None
+        for metric in ("metrics", "required_metrics"):
+            for axis in ("counts", "weighted"):
+                report[metric][axis].update(numerator=1, rate=1.0)
+        report["density"]["satisfied_propositions_per_role"].update(count=1, rate=1.0)
+    payload = json.dumps(report)
+    payload = (payload.replace('"scope":', '"scope": "wrong-attempt", "scope":', 1)
+               if duplicate == "scope" else payload.replace('"verdict": true', '"verdict": false, "verdict": true', 1))
+    assert json.loads(payload) == report  # Last-key-wins would hide the contradiction.
+    source.write_text(payload, encoding="utf-8")
+    output.write_text("previous evidence\n", encoding="utf-8")
+    before, previous = source.read_bytes(), output.read_bytes()
+    assert run_squad([*_role_test_args(source), "--report-json", str(output)]) == 2
+    assert source.read_bytes() == before and output.read_bytes() == previous
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("flags", [["--role-test-scope", "synthetic/run-1/attempt-1"],
+                                    ["--role-test-plan-sha256", "a" * 64], ["--role-test-report", "missing.json"]])
+def test_squad_role_test_report_identity_flags_are_all_required(tmp_path, flags):
+    from erroroadrunner import run_squad
+    # Another valid input cannot hide incomplete role-report arguments.
+    source, output = tmp_path / "checkpoint.json", tmp_path / "observed.json"
+    source.write_text(json.dumps(_follow_main_audit(0)), encoding="utf-8")
+    assert run_squad(["--follow-main-audit", str(source), "--offline", "--squads", "none",
+                      "--report-json", str(output), *flags]) == 2
+    assert not output.exists()

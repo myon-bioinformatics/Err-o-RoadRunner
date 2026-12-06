@@ -79,6 +79,147 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
             "check_elapsed_ms": sum(row["elapsed_ms"] for row in observed) if history is not None else None,
             "provenance_verified": False, "rerun_performed": False}
 
+def observe_role_test_report(report: Mapping[str, Any], *, expected_scope: str,
+                             expected_plan_sha256: str) -> dict[str, Any]:
+    """Receive NagoyAction's evaluated results without evaluating them again.
+
+    The caller supplies the expected attempt and definition independently.
+    Equality checks prevent mixed inputs; they do not authenticate provenance.
+    NagoyAction owns gate/aggregation, PythDRagoras the conditions and
+    SakAnalytics the statistics. Execution counts stay separate from verdicts.
+    """
+    def identity(value):
+        if (not isinstance(value, str) or not value or value.strip() != value
+                or len(value) > 512):
+            raise ValueError("invalid role-test identity")
+        return value
+
+    def ids(values):
+        if not isinstance(values, list) or len(values) > 5000:
+            raise ValueError("expected bounded role-test identity list")
+        checked = [identity(value) for value in values]
+        if len(set(checked)) != len(checked):
+            raise ValueError("duplicate role-test identity")
+        return set(checked)
+
+    def truth(value):
+        if value is not None and type(value) is not bool:
+            raise ValueError("role-test verdict must be Boolean or null")
+
+    fields = {"schema", "scope", "plan", "inventory", "conformance", "accepted_test_ids",
+              "status_counts", "status_count_unit", "evaluations", "propositions", "roles",
+              "uncovered_propositions", "metrics", "required_metrics", "density", "gate"}
+    if (not isinstance(report, dict) or set(report) != fields
+            or report["schema"] != "nagoyaction-role-test-report/1"):
+        raise ValueError("expected nagoyaction-role-test-report/1")
+    if identity(report["scope"]) != identity(expected_scope):
+        raise ValueError("role-test scope mismatch")
+    plan = report["plan"]
+    plan_fields = {"schema", "definition_sha256", "basis", "required_tests", "ready_layers",
+                   "priorities", "priority_policy", "graph"}
+    if (not isinstance(expected_plan_sha256, str)
+            or re.fullmatch(r"[0-9a-f]{64}", expected_plan_sha256) is None
+            or not isinstance(plan, dict) or set(plan) != plan_fields
+            or plan.get("schema") != "nagoyaction-role-test-plan/1"
+            or plan.get("definition_sha256") != expected_plan_sha256):
+        raise ValueError("role-test plan identity mismatch")
+    if report["gate"] not in ("passed", "failed", "incomplete"):
+        raise ValueError("invalid role-test gate")
+    priorities = plan.get("priorities")
+    if not isinstance(priorities, dict) or not priorities:
+        raise ValueError("role-test plan lacks declared tests")
+    declared = ids(list(priorities))
+    accepted = ids(report["accepted_test_ids"])
+    if not accepted <= declared:
+        raise ValueError("accepted role-test identity is undeclared")
+    for field in ("propositions", "roles"):
+        values = report[field]
+        if not isinstance(values, dict) or not values:
+            raise ValueError("expected role-test verdict mapping")
+        ids(list(values))
+        for value in values.values():
+            truth(value)
+    graph = plan["graph"]
+    if (not isinstance(graph, dict) or set(graph) != {"nodes", "edges"}
+            or not isinstance(graph["nodes"], list) or not isinstance(graph["edges"], list)
+            or len(graph["edges"]) > 20000
+            or any(not isinstance(node, dict) or set(node) != {"id", "type", "label"}
+                   for node in graph["nodes"])):
+        raise ValueError("invalid role-test declaration graph")
+    node_ids = ids([node["id"] for node in graph["nodes"]])
+    for kind, prefix, expected in (("TestCase", "test/", declared),
+                                   ("Proposition", "proposition/", set(report["propositions"])),
+                                   ("Role", "role/", set(report["roles"]))):
+        actual = {node["id"] for node in graph["nodes"] if node["type"] == kind}
+        if actual != {prefix + name for name in expected}:
+            raise ValueError("role-test report identities differ from declared graph")
+    checks = set()
+    for edge in graph["edges"]:
+        if (not isinstance(edge, list) or len(edge) != 3
+                or any(not isinstance(value, str) for value in edge)
+                or edge[0] not in node_ids or edge[2] not in node_ids):
+            raise ValueError("invalid role-test declaration edge")
+        if edge[1] == "checks":
+            pair = (edge[0].removeprefix("test/"), edge[2].removeprefix("proposition/"))
+            if pair in checks or pair[0] not in declared or pair[1] not in report["propositions"]:
+                raise ValueError("invalid role-test declared check")
+            checks.add(pair)
+    if not ids(report["uncovered_propositions"]) <= report["propositions"].keys():
+        raise ValueError("uncovered proposition is undeclared")
+    evaluations = report["evaluations"]
+    if not isinstance(evaluations, list) or len(evaluations) > 5000:
+        raise ValueError("expected bounded role-test evaluations")
+    seen = set()
+    for row in evaluations:
+        if not isinstance(row, dict) or set(row) != {"test", "proposition", "condition_result", "verdict"}:
+            raise ValueError("invalid role-test evaluation fields")
+        pair = (identity(row["test"]), identity(row["proposition"]))
+        if pair[0] not in declared or pair[1] not in report["propositions"] or pair in seen:
+            raise ValueError("undeclared or duplicate role-test evaluation")
+        seen.add(pair)
+        truth(row["condition_result"])
+        truth(row["verdict"])
+        expected = row["condition_result"] if pair[0] in accepted else None
+        if row["verdict"] is not expected:
+            raise ValueError("role-test verdict contradicts accepted execution evidence")
+    if seen != checks:
+        raise ValueError("role-test evaluations differ from declared checks")
+    counts = report["status_counts"]
+    statuses = {"passed", "restored", "failed", "timed_out", "blocked", "skipped", "cancelled", "not_run"}
+    if (not isinstance(counts, dict) or not counts.keys() <= statuses
+            or any(type(value) is not int or value < 0 for value in counts.values())
+            or report["status_count_unit"] != "observed_rows_before_id_reconciliation"):
+        raise ValueError("invalid role-test execution status counts")
+    for field in ("inventory", "conformance", "metrics", "required_metrics", "density"):
+        if not isinstance(report[field], dict):
+            raise ValueError("invalid role-test report section")
+    inventory, conformance = report["inventory"], report["conformance"]
+    if (set(inventory) != {"expected_count", "observed_count", "missing", "unexpected", "duplicates", "complete"}
+            or any(type(inventory[key]) is not int or inventory[key] < 0
+                   for key in ("expected_count", "observed_count"))
+            or type(inventory["complete"]) is not bool
+            or inventory["expected_count"] != len(declared)):
+        raise ValueError("invalid role-test inventory")
+    for key in ("missing", "unexpected", "duplicates"):
+        ids(inventory[key])
+    if (set(conformance) != {"schema", "complete", "passed", "missing_ids", "satisfied_ids", "findings"}
+            or conformance["schema"] != "onto-execution-conformance/1"
+            or any(type(conformance[key]) is not bool for key in ("complete", "passed"))
+            or not isinstance(conformance["findings"], list)):
+        raise ValueError("invalid role-test execution conformance")
+    for key in ("missing_ids", "satisfied_ids"):
+        if not ids(conformance[key]) <= {"test/" + name for name in declared}:
+            raise ValueError("undeclared role-test conformance identity")
+    # Copy the producer results, including zero/unknown statistics, without
+    # recomputing gate, conjunctions, rates, weights or execution conformance.
+    try:
+        received = json.loads(json.dumps(report, ensure_ascii=False, allow_nan=False))
+    except (TypeError, ValueError, RecursionError) as error:
+        raise ValueError("role-test report must contain finite JSON values") from error
+    return {"schema": "errorr-role-test-observation/1", "report": received,
+            "provenance_verified": False, "rerun_performed": False}
+
+
 def _collect_plan_steps(plan: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Index the producer's show JSON, without executing or publishing its commands."""
     if (not isinstance(plan, dict) or plan.get("schema") != "nagoyaction-pipeline/1"

@@ -1,4 +1,4 @@
-"""Real NagoyAction collect -> squad -> ONTO -> ascii_artist, no mocked runner."""
+"""Real collect and role-report providers handed to squad without reevaluation."""
 from __future__ import annotations
 
 import hashlib
@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 
+from errlib import squad
 from errlib.squad import observe_pipeline_receipts, project_pipeline_run
 from erroroadrunner import run_squad
 
-PROVIDERS = ("NagoyAction", "ONTO", "ascii_artist")  # CI checks out each provider's main
+PROVIDERS = ("NagoyAction", "ONTO", "ascii_artist", "PythDRagoras", "SakAnalytics")
 
 
 @pytest.fixture(scope="module")
@@ -304,3 +305,199 @@ def test_real_collect_unicode_identity_is_preserved(tmp_path, providers, separat
     before = output.read_bytes()
     assert run_squad(args) == 2
     assert output.read_bytes() == before and receipt.read_bytes() == original
+
+
+@pytest.fixture(scope="module")
+def role_reports(providers):
+    cli, _, _ = providers
+    root = cli.parent.parent
+    plan = {
+        "schema": "nagoyaction-role-tests/1",
+        "roles": [{"id": "verify", "functions": ["controlled.py:observe"]}],
+        "propositions": [
+            {"id": "required_truth", "roles": ["verify"], "required": True, "weight": 0},
+            {"id": "optional_truth", "roles": ["verify"], "required": False, "weight": 1},
+        ],
+        "tests": [
+            {"id": name, "checks": [{"proposition": name + "_truth", "condition":
+                {"col": "valid", "op": "==", "value": True}}], "needs": [], "factors": {}}
+            for name in ("required", "optional")
+        ],
+        "priority_weights": {},
+    }
+    cases = {}
+    for case in ("all_true", "required_false", "unknown", "missing", "failed",
+                 "timed_out", "optional_false", "optional_missing", "optional_failed",
+                 "optional_timed_out"):
+        rows = [{"id": name, "status": "passed", "facts": {"valid": True}}
+                for name in ("required", "optional")]
+        if case == "required_false":
+            rows[0]["facts"]["valid"] = False
+        elif case == "unknown":
+            rows[0]["facts"] = {}
+        elif case == "missing":
+            rows.pop(0)
+        elif case in ("failed", "timed_out"):
+            rows[0]["status"] = case
+        elif case == "optional_false":
+            rows[1]["facts"]["valid"] = False
+        elif case == "optional_missing":
+            rows.pop(1)
+        elif case in ("optional_failed", "optional_timed_out"):
+            rows[1]["status"] = case.removeprefix("optional_")
+        cases[case] = rows
+    # These observation cases are explicitly synthetic. The actual providers
+    # evaluate them in an isolated interpreter; no sibling imports reach EoRR.
+    program = """
+import json, runpy, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "NagoyAction"))
+from nagoyalib.role_tests import role_test_plan, role_test_report
+onto = runpy.run_path(str(root / "ONTO/ontolib/typed_graph.py"))
+pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
+saka = runpy.run_path(str(root / "SakAnalytics/sakanalytics.py"))
+source = json.load(sys.stdin)
+before = json.dumps(source, sort_keys=True, allow_nan=False)
+plan = source["plan"]
+definition = role_test_plan(plan, graph_factory=onto["Graph"])["definition_sha256"]
+reports = {}
+for case, rows in source["cases"].items():
+    scope = "synthetic/role-handoff/" + case + "/attempt-1"
+    evidence = {"schema": "nagoyaction-role-evidence/1", "scope": scope,
+                "plan_sha256": definition, "observations": rows}
+    reports[case] = role_test_report(plan, evidence, expected_scope=scope,
+        graph_factory=onto["Graph"], execution_conformance=onto["execution_conformance"],
+        compare_condition=pyth["compare_condition"],
+        weighted_proportion=saka["weighted_observed_proportion"],
+        density=saka["observed_density"])
+assert json.dumps(source, sort_keys=True, allow_nan=False) == before
+print(json.dumps(reports, sort_keys=True, ensure_ascii=False, allow_nan=False))
+"""
+    source = {"plan": plan, "cases": cases}
+    produced = subprocess.run([sys.executable, "-S", "-c", program, str(root)],
+                              input=json.dumps(source), capture_output=True, text=True,
+                              check=False, timeout=30)
+    assert produced.returncode == 0, produced.stderr
+    commits = {
+        name: subprocess.run(["git", "-C", str(root / name), "rev-parse", "HEAD"],
+                             check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+        for name in PROVIDERS
+    }
+    return source, json.loads(produced.stdout), commits
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("case,gate,verdict", [
+    ("all_true", "passed", True),
+    ("required_false", "failed", False),
+    ("unknown", "incomplete", None),
+    ("missing", "incomplete", None),
+    ("failed", "failed", None),
+    ("timed_out", "failed", None),
+    ("optional_false", "passed", True),
+    ("optional_missing", "passed", True),
+    ("optional_failed", "passed", True),
+    ("optional_timed_out", "passed", True),
+])
+def test_real_role_report_handoff(tmp_path, role_reports, case, gate, verdict):
+    source, reports, commits = role_reports
+    report = reports[case]
+    raw = json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
+    before = json.loads(raw)
+    scope, definition = report["scope"], report["plan"]["definition_sha256"]
+    observation = squad.observe_role_test_report(
+        report, expected_scope=scope, expected_plan_sha256=definition)
+    assert observation == {
+        "schema": "errorr-role-test-observation/1", "report": before,
+        "provenance_verified": False, "rerun_performed": False,
+    }
+    assert report["gate"] == gate
+    assert report["propositions"]["required_truth"] is verdict
+    if case == "required_false":
+        assert report["status_counts"] == {"passed": 2}
+        # Zero weight never removes a required obligation from the producer gate.
+        assert report["metrics"]["weighted"]["rate"] == 1
+    elif case in ("failed", "timed_out"):
+        assert report["status_counts"][case] == 1
+        evaluation = next(row for row in report["evaluations"] if row["test"] == "required")
+        assert evaluation["condition_result"] is True and evaluation["verdict"] is None
+    elif case == "optional_false":
+        assert report["propositions"]["optional_truth"] is False
+        assert report["roles"]["verify"] is False
+    elif case == "optional_missing":
+        assert not report["inventory"]["complete"]
+        assert report["propositions"]["optional_truth"] is None
+    elif case in ("optional_failed", "optional_timed_out"):
+        assert report["status_counts"][case.removeprefix("optional_")] == 1
+        assert report["propositions"]["optional_truth"] is None
+    # Mutating the consumer copy cannot alter the provider's result.
+    observation["report"]["propositions"].clear()
+    observation["report"]["plan"]["graph"]["nodes"].clear()
+    assert report == before
+
+    evidence = Path(os.environ.get("PIPELINE_EVIDENCE_DIR") or
+                    tmp_path / "collect-evidence").resolve() / "role-handoff" / case
+    evidence.mkdir(parents=True)
+    report_path = evidence / "producer-report.json"
+    report_path.write_text(raw, encoding="utf-8")
+    original = report_path.read_bytes()
+    output = tmp_path / "squad-report.json"
+    args = ["--role-test-report", str(report_path), "--role-test-scope", scope,
+            "--role-test-plan-sha256", definition, "--offline", "--squads", "none",
+            "--report-json"]
+    assert run_squad([*args, str(output)]) == 0
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["mode"] == "evidence" and result["outcome"]["exit_code"] is None
+    assert not result.get("records")
+    consumed = result["role_test_observation"]
+    assert consumed["report"] == before
+    assert not consumed["provenance_verified"] and not consumed["rerun_performed"]
+    assert run_squad([*args, str(report_path)]) == 2
+    assert report_path.read_bytes() == original and report == before
+
+    # Retain only controlled producer inputs and the read-only handoff, not
+    # the environment-bearing full squad report. The earlier collect manifest
+    # is complete before these separate role-handoff directories are created.
+    for filename, value in (("producer-input.json", {"plan": source["plan"],
+                                 "observations": source["cases"][case], "scope": scope}),
+                            ("observation.json", consumed)):
+        (evidence / filename).write_text(json.dumps(value, ensure_ascii=False, indent=2,
+                                                     allow_nan=False) + "\n", encoding="utf-8")
+    files = {}
+    for path in sorted(evidence.iterdir()):
+        data = path.read_bytes()
+        files[path.name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    manifest = {"schema": "errorr-role-handoff-regression-evidence/1",
+                "scope": "controlled_synthetic_regression_not_production",
+                "contract_passed": True, "provenance_verified": False,
+                "provider_commits": commits, "files": files,
+                "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+                "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+                "github_context_sha": os.environ.get("GITHUB_SHA")}
+    (evidence / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
+                                           encoding="utf-8")
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("identity", ["scope", "plan"])
+def test_real_role_report_rejects_wrong_identity(tmp_path, role_reports, identity):
+    _, reports, _ = role_reports
+    report = reports["required_false"]
+    raw = json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    scope = report["scope"] + "/different" if identity == "scope" else report["scope"]
+    definition = "0" * 64 if identity == "plan" else report["plan"]["definition_sha256"]
+    with pytest.raises(ValueError):
+        squad.observe_role_test_report(report, expected_scope=scope,
+                                       expected_plan_sha256=definition)
+    source = tmp_path / "producer-report.json"
+    source.write_text(raw, encoding="utf-8")
+    original = source.read_bytes()
+    output = tmp_path / "previous.json"
+    output.write_text("previous report\n", encoding="utf-8")
+    before = output.read_bytes()
+    assert run_squad(["--role-test-report", str(source), "--role-test-scope", scope,
+                      "--role-test-plan-sha256", definition, "--offline", "--squads", "none",
+                      "--report-json", str(output)]) == 2
+    assert source.read_bytes() == original and output.read_bytes() == before
+    assert json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False) == raw

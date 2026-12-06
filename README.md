@@ -114,6 +114,7 @@ installed `erroroadrunner` command. The console command maps to
 | `erroroadrunner run -- COMMAND ...` | Monitor a command with sentinel, then invoke triage and the selected squads on failure. Preserve the child exit code by default. |
 | `erroroadrunner triage ...` / `erroroadrunner diagnose ...` | Parse an existing error, stderr/log file, JUnit report, or test-event stream. |
 | `erroroadrunner squad --junit PATH ...` | Investigate saved JUnit evidence with the selected squads, without rerunning the failed command. |
+| `erroroadrunner squad --role-test-report PATH --role-test-scope SCOPE --role-test-plan-sha256 SHA256 ...` | Receive NagoyAction's evaluated propositions, execution status counts and gate for the expected attempt/definition. See [role-test handoff](docs/sentinel-squads.md#evaluated-role-test-handoff). |
 | `erroroadrunner digest PATH ...` | Summarize downloaded artifacts and report failed or unverifiable inputs. |
 | `erroroadrunner guide TEXT` | 🧭 Say what to do about a word, a pasted line or a log, from the error guide. |
 
