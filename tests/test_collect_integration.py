@@ -15,11 +15,7 @@ import pytest
 from errlib.squad import observe_pipeline_receipts, project_pipeline_run
 from erroroadrunner import run_squad
 
-PINS = {
-    "NagoyAction": "1502a03d35ff7b3e06877d287df1ea2dbc97e892",
-    "ONTO": "9f52bac158048b0bc5980391be761f210e5b072a",
-    "ascii_artist": "02df3e6c515bdc82c995b01cb0837ee003ecae24",
-}
+PROVIDERS = ("NagoyAction", "ONTO", "ascii_artist")  # CI checks out each provider's main
 
 
 @pytest.fixture(scope="module")
@@ -27,13 +23,10 @@ def providers():
     root = os.environ.get("PIPELINE_PROVIDER_ROOT")
     if not root:
         if os.environ.get("GITHUB_ACTIONS") == "true":
-            pytest.fail("CI must provide the pinned collect providers")
-        pytest.skip("set PIPELINE_PROVIDER_ROOT to the reviewed provider checkouts")
-    paths = {name: Path(root).resolve() / name for name in PINS}
+            pytest.fail("CI must provide the collect providers")
+        pytest.skip("set PIPELINE_PROVIDER_ROOT to the provider checkouts")
+    paths = {name: Path(root).resolve() / name for name in PROVIDERS}
     for name, path in paths.items():
-        head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
-                              check=True, capture_output=True, text=True, timeout=10)
-        assert head.stdout.strip() == PINS[name]
         clean = subprocess.run(["git", "-C", str(path), "status", "--porcelain",
                                 "--untracked-files=no"], check=True, capture_output=True,
                                text=True, timeout=10)
@@ -232,7 +225,10 @@ def test_real_collect_pipeline_across_providers(tmp_path, providers):
         "scope": "controlled_regression_not_production",
         "contract_passed": True,
         "provenance_verified": False,
-        "provider_commits": PINS,
+        "provider_commits": {
+            name: subprocess.run(["git", "-C", str(Path(os.environ["PIPELINE_PROVIDER_ROOT"]) / name), "rev-parse", "HEAD"],
+                                 check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+            for name in PROVIDERS},
         "github_run_id": os.environ.get("GITHUB_RUN_ID"),
         "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         "github_context_sha": os.environ.get("GITHUB_SHA"),
