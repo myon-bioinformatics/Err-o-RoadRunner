@@ -1,0 +1,183 @@
+"""Real NagoyAction collect -> squad -> ONTO -> ascii_artist, no mocked runner."""
+from __future__ import annotations
+
+import json
+import os
+import runpy
+import subprocess
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+from errlib.squad import observe_pipeline_receipts, project_pipeline_run
+from erroroadrunner import run_squad
+
+PINS = {
+    "NagoyAction": "1502a03d35ff7b3e06877d287df1ea2dbc97e892",
+    "ONTO": "9f52bac158048b0bc5980391be761f210e5b072a",
+    "ascii_artist": "02df3e6c515bdc82c995b01cb0837ee003ecae24",
+}
+
+
+@pytest.fixture(scope="module")
+def providers():
+    root = os.environ.get("PIPELINE_PROVIDER_ROOT")
+    if not root:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            pytest.fail("CI must provide the pinned collect providers")
+        pytest.skip("set PIPELINE_PROVIDER_ROOT to the reviewed provider checkouts")
+    paths = {name: Path(root).resolve() / name for name in PINS}
+    for name, path in paths.items():
+        head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
+                              check=True, capture_output=True, text=True, timeout=10)
+        assert head.stdout.strip() == PINS[name]
+        clean = subprocess.run(["git", "-C", str(path), "status", "--porcelain",
+                                "--untracked-files=no"], check=True, capture_output=True,
+                               text=True, timeout=10)
+        assert not clean.stdout
+    onto = runpy.run_path(str(paths["ONTO"] / "ontolib/typed_graph.py"))
+    artist = runpy.run_path(str(paths["ascii_artist"] / "ascii_artist.py"))
+    return paths["NagoyAction"] / "nagoyaction.py", onto, artist
+
+
+class DiagramTags(HTMLParser):
+    def __init__(self, fragment):
+        super().__init__()
+        self.nodes, self.edges = {}, []
+        self.feed(fragment)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "data-diagram-node" in attrs:
+            self.nodes[attrs["data-diagram-node"]] = attrs
+        if "data-diagram-edge-source" in attrs:
+            self.edges.append((attrs["data-diagram-edge-source"], attrs["data-diagram-edge-target"]))
+
+
+def _receipt_text(rows):
+    return "".join(json.dumps(row) + "\n" for row in rows)
+
+
+@pytest.mark.sentinel
+def test_real_collect_pipeline_across_providers(tmp_path, providers):
+    cli, onto, artist = providers
+    source = tmp_path / "collect.toml"
+    receipt = tmp_path / "receipt.jsonl"
+    plan_path = tmp_path / "plan.json"
+    output = tmp_path / "report.json"
+    steps = [
+        ("first", [], 5, "raise SystemExit(7)"),
+        ("dependent", ["first"], 5, "open('blocked-marker','w').close()"),
+        ("independent", [], 5, "open('independent-marker','w').close()"),
+        ("raw124", [], 5, "raise SystemExit(124)"),
+        ("slow", [], 1, "import time; time.sleep(30)"),
+        ("after-timeout", [], 5, "open('unsafe-marker','w').close()"),
+        ("transitive", ["dependent"], 5, "open('transitive-marker','w').close()"),
+    ]
+    declaration = 'name = "collect"\nfailure_policy = "collect"\n'
+    for name, needs, timeout, code in steps:
+        declaration += ("\n[[step]]\nname = " + json.dumps(name)
+                        + "\nneeds = " + json.dumps(needs)
+                        + "\ntimeout_seconds = " + str(timeout)
+                        + "\nrun = " + json.dumps([sys.executable, "-c", code]) + "\n")
+    source.write_text(declaration, encoding="utf-8")
+
+    def invoke(*args):
+        return subprocess.run([sys.executable, "-S", str(cli), *map(str, args)],
+                              cwd=tmp_path, text=True, capture_output=True, timeout=30)
+
+    shown = invoke("show", source, "--json")
+    assert shown.returncode == 0, shown.stderr
+    plan_path.write_text(shown.stdout, encoding="utf-8")
+    plan = json.loads(shown.stdout)
+
+    def collect(*args):
+        return invoke("run", source, "--receipt", receipt, *args)
+
+    first = collect()
+    assert first.returncode == 7, (first.stdout, first.stderr)
+    original = receipt.read_bytes()
+    assert (tmp_path / "independent-marker").exists()
+    assert not any((tmp_path / name).exists() for name in
+                   ("blocked-marker", "unsafe-marker", "transitive-marker"))
+    repeated = collect()
+    assert repeated.returncode == 7, repeated.stderr
+    assert receipt.read_bytes().startswith(original)
+    dry = collect("--dry-run")
+    assert dry.returncode == 0, dry.stderr
+
+    before = receipt.read_bytes()
+    plan_before = plan_path.read_bytes()
+    args = ["--pipeline-receipt", str(receipt), "--pipeline-plan", str(plan_path),
+            "--offline", "--squads", "none", "--report-json"]
+    assert run_squad([*args, str(output)]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["mode"] == "evidence" and report["outcome"]["exit_code"] is None
+    assert not report.get("records")
+    observation = report["pipeline_observation"]
+    assert not observation["provenance_verified"] and not observation["rerun_performed"]
+    runs = observation["runs"]
+    raw = [json.loads(line) for line in before.splitlines()]
+    ids = list(dict.fromkeys(row["run_id"] for row in raw))
+    assert len(ids) == 3 and [run["run_id"] for run in runs] == ids
+    expected = ["failed", "blocked", "completed", "failed", "failed", "blocked", "blocked"]
+    for run in runs[:2]:
+        observed = run["steps"]
+        assert [s["sequence"] for s in observed] == list(range(1, 8))
+        assert [s["status"] for s in observed] == expected
+        assert [s["needs"] for s in observed] == [[], [1], [], [], [], [], [2]]
+        assert observed[0]["failure_kind"] == "nonzero_exit"
+        assert observed[1]["blocked_by"] == [1]
+        assert (observed[3]["failure_kind"], observed[3]["returncode"]) == ("nonzero_exit", 124)
+        assert (observed[4]["failure_kind"], observed[4]["returncode"],
+                observed[4]["effective_exit_code"]) == ("timeout", None, 124)
+        assert observed[5]["blocked_by"] == [5] and observed[6]["blocked_by"] == [2, 5]
+        assert run["plan_coverage_verified"]
+        view = project_pipeline_run(run, graph_factory=onto["Graph"],
+                                    execution_conformance=onto["execution_conformance"],
+                                    make_figure=artist["make_figure"])
+        assert view["run_id"] == run["run_id"]
+        assert view["conformance"]["complete"] and not view["conformance"]["passed"]
+        assert view["conformance"]["satisfied_ids"] == ["3"]
+        fragment = artist["figure_html"](view["figure"])
+        tags = DiagramTags(fragment)
+        assert set(tags.nodes) == set(map(str, range(1, 8)))
+        assert sorted(tags.edges) == [("1", "2"), ("2", "7")]
+        assert "timeout" in fragment and "nonzero_exit" in fragment
+        assert "blocked_by=5" in fragment
+    assert runs[2]["plan_coverage_verified"]
+    assert [s["status"] for s in runs[2]["steps"]] == ["not_run"] * 7
+    assert "blocked-marker" not in output.read_text(encoding="utf-8")
+    assert run_squad([*args, str(receipt)]) == 2
+    assert run_squad([*args, str(plan_path)]) == 2
+    assert receipt.read_bytes() == before and plan_path.read_bytes() == plan_before
+
+    first_rows = [row for row in raw if row["run_id"] == ids[0]]
+    partial = observe_pipeline_receipts(_receipt_text(first_rows[:1]), plan=plan)["runs"][0]
+    assert [s["status"] for s in partial["declared_steps"]] == [
+        "outcome_unobserved", *["evidence_missing"] * 6]
+    assert not partial["plan_coverage_verified"]
+    assert "returncode" not in partial["steps"][0]
+    view = project_pipeline_run(partial, graph_factory=onto["Graph"],
+                                execution_conformance=onto["execution_conformance"],
+                                make_figure=artist["make_figure"])
+    assert not view["conformance"]["complete"]
+    assert view["conformance"]["missing_ids"] == list(map(str, range(1, 8)))
+    assert "evidence_missing" in artist["figure_html"](view["figure"])
+    assert "outcome_unobserved" in artist["figure_html"](view["figure"])
+
+    # Mutate real evidence, never handcraft a successful substitute.
+    for index, change in ((0, {"run_id": "bad"}), (1, {"sequence": 2}),
+                          (1, {"status": "completed"}), (1, {"failure_kind": "timeout"}),
+                          (2, {"needs": []}), (2, {"blocked_by": []}),
+                          (1, {"blocked_by": ["first"]})):
+        altered = [{**row, **change} if i == index else row
+                   for i, row in enumerate(first_rows)]
+        with pytest.raises(ValueError):
+            observe_pipeline_receipts(_receipt_text(altered), plan=plan)
+    with pytest.raises(ValueError):
+        observe_pipeline_receipts(_receipt_text(first_rows[1:]), plan=plan)
+    with pytest.raises(ValueError):
+        observe_pipeline_receipts(_receipt_text(first_rows[:2] + first_rows[3:]), plan=plan)

@@ -52,7 +52,7 @@ Log evidence does not invent a child exit code or JUnit records.
 | `records_omitted` | number | Optional. Count of JUnit failure records dropped by `--max-records` (default 200). |
 | `diagnostic_hooks` | object[] | Present when `--hook` was used; per-hook `command`, `exit_code`, `stdout`, `stderr`. |
 | `checkpoint_observation` | object | Optional read-only `errorr-follow-main-observation/1` from `squad --follow-main-audit`; check history, observed elapsed time, gate diagnosis and separate conflict phase. `provenance_verified` and `rerun_performed` remain false. |
-| `pipeline_observation` | object | Optional `errorr-pipeline-observation/1` from `squad --pipeline-receipt`; per-run observed steps and failure boundaries with adjacent sequence IDs, prerequisite IDs, raw/effective exits and elapsed times. Plan coverage and provenance are not verified; no rerun performed. |
+| `pipeline_observation` | object | Optional `errorr-pipeline-observation/1` from `squad --pipeline-receipt`; per-run observed steps and failure boundaries with adjacent sequence IDs, prerequisite IDs, raw/effective exits and elapsed times. With `--pipeline-plan`, `declared_steps` includes explicitly labeled `evidence_missing` entries; `plan_coverage_verified` means all declared boundaries match and have observed terminal statuses, not verified origin or successful completion. Without a plan, coverage is unknown. Provenance remains unverified; no rerun performed. |
 
 Older consumers may ignore `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, `matrix`, `top_causes`, and `records_omitted`; all other v1 fields are unchanged.
 

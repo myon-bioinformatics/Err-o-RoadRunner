@@ -79,13 +79,42 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
             "check_elapsed_ms": sum(row["elapsed_ms"] for row in observed) if history is not None else None,
             "provenance_verified": False, "rerun_performed": False}
 
-def observe_pipeline_receipts(text: str) -> dict[str, Any]:
+def _collect_plan_steps(plan: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Index the producer's show JSON, without executing or publishing its commands."""
+    if (not isinstance(plan, dict) or plan.get("schema") != "nagoyaction-pipeline/1"
+            or plan.get("failure_policy") != "collect"
+            or not isinstance(plan.get("name"), str)
+            or not isinstance(plan.get("steps"), list)
+            or not 1 <= len(plan["steps"]) <= 5000):
+        raise ValueError("expected bounded NagoyAction collect plan")
+    names = {}
+    steps = []
+    for sequence, step in enumerate(plan["steps"], 1):
+        if not isinstance(step, dict):
+            raise ValueError("invalid declared pipeline step")
+        name, needs = step.get("name"), step.get("needs")
+        timeout, argv = step.get("timeout_seconds"), step.get("expanded_run")
+        if (not isinstance(name, str) or not name or len(name) > 512 or name in names
+                or not isinstance(needs, list) or any(not isinstance(n, str) for n in needs)
+                or len(set(needs)) != len(needs) or any(n not in names for n in needs)
+                or type(timeout) is not int or not 1 <= timeout <= 3600
+                or not isinstance(argv, list) or any(not isinstance(a, str) for a in argv)):
+            raise ValueError("invalid declared pipeline step")
+        steps.append({"step": name, "needs": needs, "timeout_seconds": timeout, "argv": argv,
+                      "view": {"sequence": sequence, "step": redact_text(name)[:160],
+                               "needs": [names[n] for n in needs], "timeout_seconds": timeout}})
+        names[name] = sequence
+    return steps
+
+
+def observe_pipeline_receipts(text: str, *, plan: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Inspect NagoyAction collect JSONL; receipts are observations, not proof.
 
     Match start/terminal rows within each run. A missing terminal row means
     outcome unknown, and a missing run-end/plan inventory cannot prove coverage.
     Only observed step names and timings are projected; never commands or env.
     """
+    declared = _collect_plan_steps(plan) if plan is not None else None
     runs = {}
     rows = text.splitlines()
     if not rows or len(rows) > 5000:
@@ -107,6 +136,14 @@ def observe_pipeline_receipts(text: str) -> dict[str, Any]:
                 or not isinstance(row.get("started"), str)
                 or not (row.get("pipeline") is None or isinstance(row["pipeline"], str))):
             raise ValueError("invalid pipeline receipt identity")
+        if declared is not None:
+            if (sequence > len(declared)
+                    or (row.get("pipeline") != plan["name"]
+                        and not (row.get("pipeline") is None and plan["name"] == ""))):
+                raise ValueError("pipeline receipt does not match declared plan")
+            expected = declared[sequence - 1]
+            if any(row.get(k) != expected[k] for k in ("step", "needs", "timeout_seconds", "argv")):
+                raise ValueError("pipeline receipt does not match declared step")
         run = runs.setdefault(run_id, {"pipeline": row["pipeline"], "steps": [], "names": {},
                                         "pending": None, "unsafe": None, "dry": None})
         if row["pipeline"] != run["pipeline"]:
@@ -127,12 +164,13 @@ def observe_pipeline_receipts(text: str) -> dict[str, Any]:
         run["dry"] = dry
         if status == "started":
             if pending is not None or blocked or any(k in row for k in
-                    ("returncode", "effective_exit_code", "elapsed_ms", "ended", "skipped", "failure_kind")):
+                    ("returncode", "effective_exit_code", "elapsed_ms", "ended", "skipped", "failure_kind", "blocked_by")):
                 raise ValueError("invalid pipeline start boundary")
             run["pending"] = (identity, view)
             continue
         if status in ("completed", "failed"):
-            if pending is None or pending[0] != identity or blocked or "skipped" in row:
+            if (pending is None or pending[0] != identity or blocked
+                    or "skipped" in row or "blocked_by" in row):
                 raise ValueError("pipeline terminal boundary does not match start")
             code, elapsed, kind = row.get("effective_exit_code"), row.get("elapsed_ms"), row.get("failure_kind")
             if (type(code) is not int or type(elapsed) is not int or elapsed < 0
@@ -187,9 +225,58 @@ def observe_pipeline_receipts(text: str) -> dict[str, Any]:
                                  "previous": steps[index - 1]["sequence"] if index else None,
                                  "next": steps[index + 1]["sequence"] if index + 1 < len(steps) else None,
                                  "needs": view["needs"]})
-        observations.append({"run_id": run_id, "steps": steps, "failure_boundaries": failures,
-                             "plan_coverage_verified": False})
+        observation = {"run_id": run_id, "steps": steps, "failure_boundaries": failures,
+                       "plan_coverage_verified": False}
+        if declared is not None:
+            # Missing declarations are projections, never fabricated receipt events.
+            observed = {step["sequence"]: step for step in steps}
+            inventory = [observed.get(d["view"]["sequence"],
+                         {**d["view"], "status": "evidence_missing"}) for d in declared]
+            observation["declared_steps"] = inventory
+            observation["plan_coverage_verified"] = all(
+                step["status"] not in ("evidence_missing", "outcome_unobserved")
+                for step in inventory)
+        observations.append(observation)
     return {"schema": "errorr-pipeline-observation/1", "runs": observations,
+            "provenance_verified": False, "rerun_performed": False}
+
+
+def project_pipeline_run(run: Mapping[str, Any], *, graph_factory, execution_conformance, make_figure):
+    """Project one plan-matched run via explicit canonical ONTO/ascii_artist providers.
+
+    Only declared needs form graph edges. blocked_by may also name an unsafe
+    process boundary; it remains an annotation, never an invented dependency.
+    The conformance API checks completion, not origin or permission to retry.
+    """
+    steps = run["declared_steps"]
+    graph = graph_factory()
+    for step in steps:
+        graph.add(str(step["sequence"]), "Step")
+    for step in steps:
+        for need in step["needs"]:
+            graph.link(str(step["sequence"]), "needs", str(need))
+    statuses = {"completed": "completed", "failed": "failed", "blocked": "skipped",
+                "not_run": "skipped"}
+    events = [{"id": str(step["sequence"]), "status": statuses[step["status"]]}
+              for step in steps if step["status"] in statuses]
+    conformance = execution_conformance(graph, events, step_type="Step",
+                                        dependency_predicate="needs")
+    tones = {"completed": "success", "failed": "danger"}
+    nodes = []
+    for step in steps:
+        status = step["status"]
+        note = status
+        if step.get("failure_kind"):
+            note += " | " + step["failure_kind"]
+        if step.get("blocked_by"):
+            note += " | blocked_by=" + ",".join(map(str, step["blocked_by"]))
+        nodes.append({"id": str(step["sequence"]), "label": "Step " + str(step["sequence"]),
+                      "note": note, "tone": tones.get(status, "neutral")})
+    edges = [{"source": prerequisite, "target": dependent, "label": predicate}
+             for dependent, predicate, prerequisite in graph.edges]
+    figure = make_figure("diagram", title="Collect pipeline evidence", layout="cards",
+                         nodes=nodes, edges=edges)
+    return {"run_id": run["run_id"], "conformance": conformance, "figure": figure,
             "provenance_verified": False, "rerun_performed": False}
 
 
