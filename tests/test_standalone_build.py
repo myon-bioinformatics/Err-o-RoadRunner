@@ -118,7 +118,7 @@ def test_common_package_preserves_bundle_and_command_names(tmp_path):
     config = tomllib.loads((out / "pyproject.toml").read_text())
     assert config["project"]["name"] == "err-o-roadrunner"
     assert config["project"]["version"] == "0.6.0"
-    assert config["project"]["requires-python"] == ">=3.11"
+    assert config["project"]["requires-python"] == ">=3.12"
     assert config["project"]["dependencies"] == []
     assert config["project"]["scripts"] == {
         "erroroadrunner": "erroroadrunner:main"}

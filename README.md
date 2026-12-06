@@ -630,7 +630,7 @@ More captured scenarios (JUnit mix, hostile symlink refusal, additional Node err
 
 ## Development
 
-Requires Python 3.11 or later.
+Requires Python 3.12 or later.
 
 With uv (the lockfile is `uv.lock`, and CI runs the same commands; CI provisions Python with `astral-sh/setup-uv`, not `actions/setup-python`):
 
@@ -671,7 +671,7 @@ checkout modules alone are not a self-contained single-file distribution.
 
 ### Build a standalone Python file
 
-From a complete source checkout, build the standalone file using Python 3.11+:
+From a complete source checkout, build the standalone file using Python 3.12+:
 
 ```bash
 python scripts/build_standalone.py dist/ErroRR.py
@@ -681,7 +681,7 @@ python dist/ErroRR.py --paste
 ```
 
 Copy the generated `dist/ErroRR.py` to another directory or machine and
-run it with Python 3.11+ (✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x). It embeds the project-owned stdlib modules at build time;
+run it with Python 3.12+ (✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x). It embeds the project-owned stdlib modules at build time;
 no network or pip installation is needed. The generator is the maintained source
 of the bundled file. The bundle installs an internal import hook while executing
 and refuses to run if one of its backend module names is already imported in the
