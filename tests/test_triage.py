@@ -745,6 +745,25 @@ def test_safe_read_text_read_bytes_capped_at_max_read_bytes(tmp_path: Path) -> N
     assert f"input truncated (size {MAX_READ_BYTES + extra} > {MAX_READ_BYTES})" in joined
 
 
+@pytest.mark.gap
+def test_safe_read_text_exact_utf8_preserves_evidence_content(tmp_path: Path) -> None:
+    path = tmp_path / "receipt.jsonl"
+    content = '{"text":"before\u0085\u2028\u2029after"}\r\n'
+    path.write_bytes(content.encode("utf-8"))
+    assert safe_read_text(path, Report(), exact_utf8=True) == content
+    assert safe_read_text(path, Report()) == strip_terminal_controls(content)
+
+
+@pytest.mark.gap
+def test_safe_read_text_exact_utf8_rejects_lossy_decoding(tmp_path: Path) -> None:
+    path = tmp_path / "receipt.jsonl"
+    path.write_bytes(b'{"text":"before\xffafter"}\n')
+    report = Report()
+    assert safe_read_text(path, report, exact_utf8=True) is None
+    assert "invalid UTF-8" in "\n".join(report.lines())
+    assert "\ufffd" in safe_read_text(path, Report())
+
+
 # ──── direct_error_input ──────────────────────────────────────────
 
 def test_direct_traceback_is_parsed(capsys):

@@ -863,6 +863,15 @@ def test_pipeline_receipt_unmatched_start_is_not_a_failed_or_passed_child():
 
 
 @pytest.mark.sentinel
+def test_pipeline_receipt_requires_pipeline_key_but_allows_unnamed_plan():
+    rows = [{**row, "pipeline": None} for row in _pipeline_receipt()]
+    assert len(squad.observe_pipeline_receipts(_receipt_jsonl(rows))["runs"]) == 1
+    del rows[0]["pipeline"]
+    with pytest.raises(ValueError, match="invalid pipeline receipt identity"):
+        squad.observe_pipeline_receipts(_receipt_jsonl(rows))
+
+
+@pytest.mark.sentinel
 @pytest.mark.parametrize("mutation", [
     lambda rows: rows[1:],
     lambda rows: rows[:2] + rows[1:],

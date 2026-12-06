@@ -188,6 +188,7 @@ jobs:
       - name: Tests with JUnit
         env:
           PIPELINE_PROVIDER_ROOT: .rfp-deps/collect
+          PIPELINE_EVIDENCE_DIR: reports/collect-evidence
           RUN_CI_SETUP_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') }}
           RUN_JUNIT_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit') }}
         run: python3 -S scripts/ci_test_runner.py pytest --junitxml reports/junit.xml
@@ -197,6 +198,14 @@ jobs:
         with:
           name: junit-py${{ matrix.python-version }}
           path: reports/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve controlled collect regression evidence
+        if: ${{ !cancelled() && hashFiles('reports/collect-evidence/**') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: collect-evidence-py${{ matrix.python-version }}
+          path: reports/collect-evidence/
           if-no-files-found: error
           retention-days: 14
 

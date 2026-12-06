@@ -43,6 +43,10 @@ fails closed. A start with no terminal record is an unknown outcome.
 This is bounded read-only observation, not verification of run provenance,
 plan completeness, side effects or permission to restore/retry. No raw
 command arguments are projected. The input file may not be a report destination.
+Structured evidence is decoded as strict UTF-8 without terminal-control
+filtering before identity matching. JSONL records are separated by LF (CRLF
+is accepted); Unicode separators inside a JSON string remain data. Invalid
+UTF-8 is rejected, so altered bytes cannot silently become matching commands.
 
 Add `--pipeline-plan PATH` with the corresponding NagoyAction `show --json`
 output to match each raw receipt identity, command, needs and timeout against
@@ -57,6 +61,21 @@ The existing CI tests execute pinned provider code; no second scheduler or
 renderer is added. For local cross-repository tests, set
 `PIPELINE_PROVIDER_ROOT` to a directory containing the three pinned checkouts
 listed in `tests/test_collect_integration.py`.
+
+The existing CI job retains a separate `collect-evidence-py*` artifact for
+the controlled regression only (14 days). It contains the original TOML,
+producer show JSON and append-only JSONL, observed process exits, the
+pipeline observation section, ONTO/figure projections and HTML fragments.
+The intentionally incomplete first-line receipt is separately named
+`receipt-prefix.jsonl`; it is not a producer failure or a replacement for
+the original. The manifest records file sizes/SHA-256, provider commits and
+GitHub context and is written only after the regression assertions pass.
+Partial artifacts without that manifest are not passing evidence. The
+manifest does not authenticate production runs. Never archive arbitrary
+production command arguments through this test-only path. JUnit retains its
+existing separate artifact contract. For a local run,
+`PIPELINE_EVIDENCE_DIR` optionally names a new directory to retain the
+same controlled evidence.
 
 ## Purpose
 
