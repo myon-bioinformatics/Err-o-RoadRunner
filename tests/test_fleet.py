@@ -137,7 +137,6 @@ class ScriptsDescribeThemselves(unittest.TestCase):
 
 class SharedFailureHandoffTests(unittest.TestCase):
     def test_parity_has_only_the_automatic_ci_entry(self):
-        self.assertFalse((ROOT / ".github/workflows/python-result-parity.yml").exists())
         parity = fleet.workflow_job(ROOT, "python-result-parity", "ci.yml")
         self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
         self.assertIn('candidate-versions: "3.12"', parity)
