@@ -1518,6 +1518,10 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
             "--pipeline-receipt", metavar="PATH",
             help="Inspect NagoyAction collect JSONL boundaries without executing the pipeline.",
         )
+        parser.add_argument(
+            "--pipeline-plan", metavar="PATH",
+            help="Match receipts against NagoyAction show --json for the same declared plan.",
+        )
     parser.add_argument(
         "--project-root",
         metavar="DIR",
@@ -1817,8 +1821,15 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         checkpoint = (_squad_module().observe_follow_main_audit(
             json.loads(_read_boundary_evidence(args.follow_main_audit, args)))
             if args.follow_main_audit else None)
+        if args.pipeline_plan and not args.pipeline_receipt:
+            raise ValueError("--pipeline-plan requires --pipeline-receipt")
+        plan = None
+        if args.pipeline_plan:
+            plan = json.loads(_read_boundary_evidence(args.pipeline_plan, args))
+            if not isinstance(plan, dict):
+                raise ValueError("expected pipeline plan object")
         pipeline = (_squad_module().observe_pipeline_receipts(
-            _read_boundary_evidence(args.pipeline_receipt, args))
+            _read_boundary_evidence(args.pipeline_receipt, args), plan=plan)
             if args.pipeline_receipt else None)
         junit_failure = validate_junit_paths(args.junit) if args.junit else False
         actions_text = None
@@ -1850,6 +1861,8 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         if pipeline is not None:
             doc["pipeline_observation"] = pipeline
             doc["evidence"]["pipeline_receipt_path"] = _redact_text(args.pipeline_receipt)
+            if args.pipeline_plan:
+                doc["evidence"]["pipeline_plan_path"] = _redact_text(args.pipeline_plan)
             doc["escalation_reasons"].append("pipeline_receipt_evidence")
             finding = "pipeline boundaries: " + str(len(pipeline["runs"])) + " observed run(s)"
             doc["triage"]["found"].append(finding)

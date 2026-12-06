@@ -44,6 +44,20 @@ This is bounded read-only observation, not verification of run provenance,
 plan completeness, side effects or permission to restore/retry. No raw
 command arguments are projected. The input file may not be a report destination.
 
+Add `--pipeline-plan PATH` with the corresponding NagoyAction `show --json`
+output to match each raw receipt identity, command, needs and timeout against
+the declared plan. A missing tail is `evidence_missing`, unlike a started
+boundary without a terminal (`outcome_unobserved`) or an explicitly skipped
+step. Interior gaps and contradictions remain rejected. Plan coverage means
+structural completeness only; it is not proof of origin or execution success.
+`errlib.squad.project_pipeline_run` accepts a plan-matched run and explicit
+ONTO Graph/conformance and ascii_artist make_figure callables: dependency
+edges are declared needs, while timeout-wide blocking remains an annotation.
+The existing CI tests execute pinned provider code; no second scheduler or
+renderer is added. For local cross-repository tests, set
+`PIPELINE_PROVIDER_ROOT` to a directory containing the three pinned checkouts
+listed in `tests/test_collect_integration.py`.
+
 ## Purpose
 
 - Keep per-testcase failures (`error_type`, message, `signature`, `test_id`, `source_file` / line from the traceback), and merge multiple JUnit files (e.g. `py3.11` … `py3.15`) as **variants**.

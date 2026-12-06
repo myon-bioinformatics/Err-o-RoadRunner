@@ -158,8 +158,36 @@ jobs:
       - name: Partial-case mutation (zero survivors)
         if: github.event_name == 'push' && matrix.python-version == '3.15'
         run: uv run --locked python scripts/check_mutations.py partial
+      - name: Checkout pinned NagoyAction collect regression provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/NagoyAction
+          ref: 1502a03d35ff7b3e06877d287df1ea2dbc97e892
+          path: .rfp-deps/collect/NagoyAction
+          persist-credentials: false
+          sparse-checkout: /nagoyaction.py
+          sparse-checkout-cone-mode: false
+      - name: Checkout pinned ONTO collect regression provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/ONTO
+          ref: 9f52bac158048b0bc5980391be761f210e5b072a
+          path: .rfp-deps/collect/ONTO
+          persist-credentials: false
+          sparse-checkout: /ontolib/typed_graph.py
+          sparse-checkout-cone-mode: false
+      - name: Checkout pinned ascii_artist collect regression provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/ascii_artist
+          ref: 02df3e6c515bdc82c995b01cb0837ee003ecae24
+          path: .rfp-deps/collect/ascii_artist
+          persist-credentials: false
+          sparse-checkout: /ascii_artist.py
+          sparse-checkout-cone-mode: false
       - name: Tests with JUnit
         env:
+          PIPELINE_PROVIDER_ROOT: .rfp-deps/collect
           RUN_CI_SETUP_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') }}
           RUN_JUNIT_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit') }}
         run: python3 -S scripts/ci_test_runner.py pytest --junitxml reports/junit.xml
