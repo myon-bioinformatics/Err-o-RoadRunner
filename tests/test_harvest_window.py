@@ -131,8 +131,18 @@ def test_summary_without_aged_runs_has_no_window_section():
 
 
 def test_newly_public_repositories_are_sources():
-    sources = json.loads((Path(harvest.__file__).parent / "harvest_sources.json").read_text(encoding="utf-8"))
-    repos = sources["repos"]
+    repos = harvest.harvest_sources()["repos"]
     assert repos == sorted(repos, key=str.lower) and len(repos) == len(set(repos))
     for name in ("FluidFullSpeedSimulation", "OneLaunchNumerousModules", "ONTO", "OnTautoLogy", "TaxOntOy", "TopOntoLogy"):
         assert name in harvest.REPOS
+
+
+def test_harvest_sources_projection_cannot_mutate_the_collection_policy():
+    before = harvest.harvest_sources()
+    detached = harvest.harvest_sources()
+    detached["repos"].clear()
+    detached["repository_aliases"].clear()
+    detached["artifact_markers"].clear()
+    detached["skip_workflows"].clear()
+    assert harvest.harvest_sources() == before
+    assert not (Path(harvest.__file__).parent / "harvest_sources.json").exists()

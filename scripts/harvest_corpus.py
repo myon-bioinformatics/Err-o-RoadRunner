@@ -8,7 +8,7 @@
 
 ``harvest`` keeps only failures (redacted) of failed-run test results (JUnit XML, JSON, JSONL).
 
-Sources: every public, non-archived repository listed in ``scripts/harvest_sources.json``.
+Sources: the explicit harvest policy (REPOS and related constants) defined in this module.
 Formats are treated equally:
 
 * JUnit XML (pytest ``--junitxml``, Playwright/Flutter JUnit) -> ``tests/fixtures/junit_corpus``
@@ -39,16 +39,69 @@ sys.path.insert(0, str(ROOT))
 from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text, redact_xml_document
 from errlib.triage import report_richness
 
-SOURCES = ROOT / "scripts" / "harvest_sources.json"
 RESULTS_CORPUS = FIXTURES / "results_corpus"
 RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.json"
 
-_SOURCES = json.loads(SOURCES.read_text(encoding="utf-8"))
-ORG = _SOURCES["org"]
-REPOS: list[str] = list(_SOURCES["repos"])
-REPOSITORY_ALIASES: dict[str, str] = _SOURCES.get("repository_aliases", {})
-ARTIFACT_MARKERS: tuple[str, ...] = tuple(_SOURCES["artifact_markers"])
-SKIP_WORKFLOWS = frozenset(_SOURCES["skip_workflows"])
+# Explicit collection policy, not a general fleet inventory or a live API result.
+# CaChereCyCle previously had no workflow; retain archived flutter_navigation_basic
+# for corpus history. Update this reviewed allowlist when collection coverage changes.
+ORG = "myon-bioinformatics"
+REPOS: list[str] = [
+    "Aoi",
+    "ascii_artist",
+    "BlueProbe",
+    "BrowserTestKit",
+    "cli_args",
+    "DRAgoWing",
+    "Err-o-RoadRunner",
+    "FluidFullSpeedSimulation",
+    "flutter_navigation_basic",
+    "gh_identity",
+    "Ironmate",
+    "markdown",
+    "mcp-toolcall-lab",
+    "myon-bioinformatics",
+    "myon-bioinformatics.github.io",
+    "NagoyAction",
+    "nvd_nist_known_vulns",
+    "OneLaunchNumerousModules",
+    "OnTautoLogy",
+    "ONTO",
+    "PySaiyanWeBoo",
+    "PythDRagoras",
+    "QueRyu",
+    "SakAnalytics",
+    "SciSeqInfSuites",
+    "TalkCompress",
+    "TaxOntOy",
+    "TopOntoLogy",
+    "xprobe",
+    "yourself",
+]
+REPOSITORY_ALIASES: dict[str, str] = {
+    "myon-bioinformatics/search_seq_including_spaces": "myon-bioinformatics/SciSeqInfSuites",
+}
+ARTIFACT_MARKERS: tuple[str, ...] = (
+    "junit",
+    "failure-identity",
+    "test-report",
+    "test-results",
+    "playwright-report",
+    "pytest-events",
+    "results",
+)
+SKIP_WORKFLOWS = frozenset({
+    "Copilot",
+    "copilot-pull-request-reviewer",
+    "Copilot code review",
+    "Dependabot Updates",
+})
+
+
+def harvest_sources() -> dict:
+    """Detached projection of the current collection policy for consumers."""
+    return {"org": ORG, "repos": list(REPOS), "repository_aliases": dict(REPOSITORY_ALIASES),
+            "artifact_markers": list(ARTIFACT_MARKERS), "skip_workflows": sorted(SKIP_WORKFLOWS)}
 
 MAX_ARTIFACT_BYTES = 50 * 1024 * 1024
 MAX_STRING_CHARS = 4000
