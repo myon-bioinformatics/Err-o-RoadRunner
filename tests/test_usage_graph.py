@@ -344,6 +344,34 @@ def test_renamed_harvest_source_retains_exact_historical_artifact_key():
     assert original["repo"] == old
 
 
+def test_makimono_rename_keeps_historical_cases_under_the_new_name():
+    old = "myon-bioinformatics/mcp-toolcall-lab"
+    canonical = "myon-bioinformatics/MAKIMONO"
+    usage = ROOT / "docs" / "usage"
+    events = [e for e in usage_graph.read_events(usage / "triage-events.jsonl") if e["repository"] == old]
+    assert events
+    doc = usage_graph.footprint_from_parts(
+        usage_graph.load_json(usage / "adoption.json"),
+        harvest_corpus.harvest_sources(),
+        events,
+    )
+    rows = {row["repository"]: row for row in doc["repositories"]}
+    assert rows[canonical]["harvest_source"]
+    assert rows[canonical]["triage"]["cases"] == len(events)
+    assert rows[old]["triage"]["cases"] == 0 and not rows[old]["harvest_source"]
+    assert {"from": old, "to": canonical} == {k: v for k, v in doc["renames"][-1].items() if k != "evidence"}
+
+
+def test_makimono_rename_retains_exact_historical_artifact_key():
+    old = "myon-bioinformatics/mcp-toolcall-lab"
+    canonical = "myon-bioinformatics/MAKIMONO"
+    original = {"repo": old, "run_id": 42, "artifact_id": 5, "source_file": "junit.xml", "sha256": "b" * 64}
+    keys, digests = harvest_corpus._existing_keys([original])
+    assert (canonical, 42, 5, "junit.xml") in keys
+    assert (canonical, 42, 6, "junit.xml") not in keys
+    assert digests == {"b" * 64}
+
+
 def test_default_harvest_policy_without_external_json(tmp_path):
     corpus = _corpus(tmp_path)
     adoption = _adoption(tmp_path)
