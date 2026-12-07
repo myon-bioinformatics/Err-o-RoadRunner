@@ -586,7 +586,7 @@ def html_from_graph(graph, title):
 <head>
 <meta charset="utf-8">
 <title>%s</title>
-<style>body{font-family:sans-serif;margin:1.5rem} #diagram{overflow:auto}</style>
+<style>body{font-family:Meiryo,メイリオ,sans-serif;margin:1.5rem} #diagram{overflow:auto}</style>
 </head>
 <body>
 <h1>%s</h1>
