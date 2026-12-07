@@ -18,7 +18,7 @@ Formats are treated equally:
 
 Artifacts are fetched with ``gh api .../actions/artifacts/{id}/zip`` and extracted in Python with
 path checks (``gh run download`` refuses some upload-artifact@v7 archives with "would result in
-path traversal", which is why mcp-toolcall-lab produced 0 entries before).
+path traversal", which is why MAKIMONO (then mcp-toolcall-lab) produced 0 entries before).
 
 The harvest is incremental: entries already in a manifest (same repo, run, artifact, file) or with
 identical redacted content are skipped, and new entries are appended.
@@ -58,8 +58,8 @@ REPOS: list[str] = [
     "flutter_navigation_basic",
     "gh_identity",
     "Ironmate",
+    "MAKIMONO",
     "markdown",
-    "mcp-toolcall-lab",
     "myon-bioinformatics",
     "myon-bioinformatics.github.io",
     "NagoyAction",
@@ -79,6 +79,7 @@ REPOS: list[str] = [
     "yourself",
 ]
 REPOSITORY_ALIASES: dict[str, str] = {
+    "myon-bioinformatics/mcp-toolcall-lab": "myon-bioinformatics/MAKIMONO",
     "myon-bioinformatics/search_seq_including_spaces": "myon-bioinformatics/SciSeqInfSuites",
 }
 ARTIFACT_MARKERS: tuple[str, ...] = (

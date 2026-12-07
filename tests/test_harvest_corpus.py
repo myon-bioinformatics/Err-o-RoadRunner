@@ -190,7 +190,7 @@ def test_download_failure_recorded() -> None:
 def test_all_public_repos_and_result_artifact_names_are_covered() -> None:
     mod = _load_harvest_module()
     assert len(mod.REPOS) == len(set(mod.REPOS)) >= 18
-    assert "mcp-toolcall-lab" in mod.REPOS and "xprobe" in mod.REPOS
+    assert "MAKIMONO" in mod.REPOS and "mcp-toolcall-lab" not in mod.REPOS and "xprobe" in mod.REPOS
     for name in ("junit-py3.12", "python-failure-identity", "test-report-ubuntu-latest-py3.12", "locked-junit-py3.10", "galleria-junit", "playwright-report"):
         assert mod.is_result_artifact(name), name
     assert not mod.is_result_artifact("coverage-html")
