@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="503" time="16.054" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_graph_spine.SpineLayoutTests" name="test_graph_labels_use_declared_margins_without_unclipping_edges" time="0.001"><failure message="AssertionError: Lists differ: ['申請A[13 chars] '関係', '−1', '−0.5', '0', '0.5', '1', '−0.5', [23 chars]0.5'] != ['申請A[13 chars] '関係']&#10;&#10;First list contains 10 additional elements.&#10;First extra element 3:&#10;'−1'&#10;&#10;+ ['申請ABC123', '根拠', '関係']&#10;- ['申請ABC123',&#10;-  '根拠',&#10;-  '関係',&#10;-  '−1',&#10;-  '−0.5',&#10;-  '0',&#10;-  '0.5',&#10;-  '1',&#10;-  '−0.5',&#10;-  '−0.25',&#10;-  '0',&#10;-  '0.25',&#10;-  '0.5']">self = &lt;test_graph_spine.SpineLayoutTests testMethod=test_graph_labels_use_declared_margins_without_unclipping_edges&gt;
+
+    def test_graph_labels_use_declared_margins_without_unclipping_edges(self):
+        import xml.etree.ElementTree as ET
+        args = dict(nodes=["a", "b"], edges=[["a", "b"]],
+                    node_labels={"a": "申請ABC123", "b": "根拠"}, edge_labels=["関係"])
+        spec = graph_figure(**args, margin={"l": 128, "r": 48})
+        edges, nodes, labels = spec["data"]
+        self.assertNotIn("cliponaxis", edges)
+        self.assertIs(nodes["cliponaxis"], False)
+        self.assertIs(labels["cliponaxis"], False)
+        ns = {"s": "http://www.w3.org/2000/svg"}
+        root = ET.fromstring(figure_svg(spec))
+&gt;       self.assertEqual([t.text for t in root.findall("s:text", ns)], ["申請ABC123", "根拠", "関係"])
+E       AssertionError: Lists differ: ['申請A[13 chars] '関係', '−1', '−0.5', '0', '0.5', '1', '−0.5', [23 chars]0.5'] != ['申請A[13 chars] '関係']
+E       
+E       First list contains 10 additional elements.
+E       First extra element 3:
+E       '−1'
+E       
+E       + ['申請ABC123', '根拠', '関係']
+E       - ['申請ABC123',
+E       -  '根拠',
+E       -  '関係',
+E       -  '−1',
+E       -  '−0.5',
+E       -  '0',
+E       -  '0.5',
+E       -  '1',
+E       -  '−0.5',
+E       -  '−0.25',
+E       -  '0',
+E       -  '0.25',
+E       -  '0.5']
+
+tests/test_graph_spine.py:81: AssertionError</failure></testcase></testsuite></testsuites>

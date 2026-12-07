@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="12" tests="6987" time="147.365" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_distribution" name="test_built_distribution_outside_checkout" time="2.692"><failure message="AssertionError: ({'schema': 'python-distribution-members/1', 'members': ['pswlib/__init__.py', 'pswlib/browser.py', 'pswlib/html.py', 'pswlib/makimono_pyodide.py', 'pswlib/mathml.py', 'pswlib/render_market.py', ...], 'missing': [], 'unexpected': [], ...}, ['pswlib/makimono_pyodide.py'])&#10;assert (True and not ['pswlib/makimono_pyodide.py'])">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0')
+
+    @pytest.mark.skipif(os.environ.get("PSWB_DISTRIBUTION_CHECK") != "1",
+                        reason="distribution check is enabled by the existing tooling CI")
+    def test_built_distribution_outside_checkout(tmp_path):
+        """Build once, audit with CCCC, and verify actual installed imports and rendering."""
+        provider = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_gh_identity", ROOT / "vendor/gh_identity.py")
+        staged = tmp_path / "sources"
+        pins = tuple(pin for pin in render_market_pins(provider)
+                     if pin[0] in {"markdown", "toon-format/toon-python"})
+        stage_render_sources(staged, provider, pins=(AUDIT_PIN, *pins))
+        audit = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_audit",
+            staged / AUDIT_PIN[0] / AUDIT_PIN[2],
+        ).audit_distribution
+    
+        def run(*args, cwd=tmp_path):
+            return cli_args.run_command(
+                cli_args.Command(list(map(str, args))), cwd=cwd,
+                check=True, timeout=180,
+            ).stdout
+    
+        dist = tmp_path / "dist"
+        run("uv", "build", "--python", sys.executable, "--out-dir", dist, cwd=ROOT)
+        wheel, = dist.glob("*.whl")
+        sdist, = dist.glob("*.tar.gz")
+    
+        def payload_contract(artifact, required):
+            # CCCC owns archive observation. PSWB owns the exact runtime file
+            # allowlist, so a newly added module needs an explicit distribution decision.
+            receipt = audit(artifact, required=required, forbidden=FORBIDDEN)
+            extra_python = sorted(
+                path for path in receipt["members"]
+                if path.endswith((".py", ".pyi")) and path not in LIBRARY_PATHS
+            )
+            return receipt, extra_python
+    
+        for archive, required in (
+            (wheel, LIBRARY_PATHS),
+            (sdist, (*LIBRARY_PATHS, "pyproject.toml", "LICENSE")),
+        ):
+            report, extra_python = payload_contract(archive, required)
+&gt;           assert report["passed"] and not extra_python, (report, extra_python)
+E           AssertionError: ({'schema': 'python-distribution-members/1', 'members': ['pswlib/__init__.py', 'pswlib/browser.py', 'pswlib/html.py', 'pswlib/makimono_pyodide.py', 'pswlib/mathml.py', 'pswlib/render_market.py', ...], 'missing': [], 'unexpected': [], ...}, ['pswlib/makimono_pyodide.py'])
+E           assert (True and not ['pswlib/makimono_pyodide.py'])
+
+tests/test_distribution.py:71: AssertionError</failure></testcase><testcase classname="tests.test_pages.FrontPageTests" name="test_front_page_is_what_the_generator_writes" time="0.047"><failure message="AssertionError: '&lt;!do[35029 chars]css/formatlab.css */\n@layer components{.ui-fo[103772 chars]l&gt;\n' != '&lt;!do[35029 chars]css/file-capacity.css */\n.ui-file-capacity{di[104104 chars]l&gt;\n'">self = &lt;test_pages.FrontPageTests testMethod=test_front_page_is_what_the_generator_writes&gt;
+
+    def test_front_page_is_what_the_generator_writes(self):
+        page = (ROOT / "ui.html").read_text(encoding="utf-8")
+&gt;       self.assertEqual(page, pysaiyanweboo.example_pages()["ui.html"])
+E       AssertionError: '&lt;!do[35029 chars]css/formatlab.css */\n@layer components{.ui-fo[103772 chars]l&gt;\n' != '&lt;!do[35029 chars]css/file-capacity.css */\n.ui-file-capacity{di[104104 chars]l&gt;\n'
+
+tests/test_pages.py:490: AssertionError</failure></testcase><testcase classname="tests.test_pages.StaticContractTest" name="test_example_pages_are_single_files_carrying_the_whole_bundle" time="0.003"><failure message="AssertionError: '&lt;!do[35029 chars]css/formatlab.css */\n@layer components{.ui-fo[103772 chars]l&gt;\n' != '&lt;!do[35029 chars]css/file-capacity.css */\n.ui-file-capacity{di[104104 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html">self = &lt;test_pages.StaticContractTest testMethod=test_example_pages_are_single_files_carrying_the_whole_bundle&gt;
+
+    def test_example_pages_are_single_files_carrying_the_whole_bundle(self):
+        self.assertEqual(sorted(PAGES), ["contract/v1/example.html", "examples/clipboard-shelf.html", "examples/composition-studio.html", "examples/coordinates.html", "examples/current-item.html", "examples/door.html", "examples/github-like.html",
+                                         "examples/image-studio.html", "examples/index.html", "examples/mcp-lab.html", "examples/parts.html", "examples/patterns.html", "examples/photo-studio.html", "examples/play-studio.html", "examples/playground.html", "examples/screens.html", "examples/showcase.html", "examples/test-report.html", "examples/timeline.html", "ui.html"])
+&gt;       self.assertEqual((ROOT / "ui.html").read_text(encoding="utf-8"), PAGES["ui.html"], "run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html")
+E       AssertionError: '&lt;!do[35029 chars]css/formatlab.css */\n@layer components{.ui-fo[103772 chars]l&gt;\n' != '&lt;!do[35029 chars]css/file-capacity.css */\n.ui-file-capacity{di[104104 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html
+
+tests/test_pages.py:6632: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_documented_stdlib_unittest_recipes_still_run[StaticContractTest]" time="0.331"><failure message="AssertionError: ..F...........&#10;  ======================================================================&#10;  FAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)&#10;  ----------------------------------------------------------------------&#10;  Traceback (most recent call last):&#10;    File &quot;&lt;runner-work&gt;/tests/test_pages.py&quot;, line 6632, in test_example_pages_are_single_files_carrying_the_whole_bundle&#10;      self.assertEqual((ROOT / &quot;ui.html&quot;).read_text(encoding=&quot;utf-8&quot;), PAGES[&quot;ui.html&quot;], &quot;run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html&quot;)&#10;      ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  AssertionError: '&lt;!do[35029 chars]css/formatlab.css */\n@layer components{.ui-fo[103772 chars]l&gt;\n' != '&lt;!do[35029 chars]css/file-capacity.css */\n.ui-file-capacity{di[104104 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html&#10;  &#10;  ----------------------------------------------------------------------&#10;  Ran 14 tests in 0.064s&#10;  &#10;  FAILED (failures=1)&#10;  &#10;assert (1 == 0)&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_pages.py', '-k', 'StaticContractTest'], returncode=1, stdout='', stderr='..F...........\n======================================================================\nFAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File &quot;&lt;runner-work&gt;/tests/test_pages.py&quot;, line 6632, in test_example_pages_are_single_files_carrying_the_whole_bundle\n    self.assertEqual((ROOT / &quot;ui.html&quot;).read_text(encoding=&quot;utf-8&quot;), PAGES[&quot;ui.html&quot;], &quot;run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html&quot;)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: \'&lt;!do[35029 chars]css/formatlab.css */\\n@layer components{.ui-fo[103772 chars]l&gt;\\n\' != \'&lt;!do[35029 chars]css/file-capacity.css */\\n.ui-file-capacity{di[104104 chars]l&gt;\\n\' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html\n\n----------------------------------------------------------------------\nRan 14 tests in 0.064s\n\nFAILED (failures=1)\n').returncode">name = 'StaticContractTest'
+
+    @pytest.mark.parametrize("name", ["EmbeddedModulesTests", "StaticContractTest", "CatalogTests"])
+    def test_documented_stdlib_unittest_recipes_still_run(name):
+        # README, TOOLING.md and docs/catalog-pages.md run these classes with `python -S -m unittest` (no pytest installed).
+        done = subprocess.run([sys.executable, "-S", "-m", "unittest", "discover", "-s", "tests", "-p", "test_pages.py", "-k", name],
+                              cwd=ROOT, capture_output=True, text=True, timeout=120)
+        ran = re.search(r"^Ran (\d+) tests?", done.stderr, re.M)
+&gt;       assert done.returncode == 0 and ran and int(ran.group(1)) &gt; 0, done.stderr[-2000:]
+E       AssertionError: ..F...........
+E         ======================================================================
+E         FAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)
+E         ----------------------------------------------------------------------
+E         Traceback (most recent call last):
+E           File "&lt;runner-work&gt;/tests/test_pages.py", line 6632, in test_example_pages_are_single_files_carrying_the_whole_bundle
+E             self.assertEqual((ROOT / "ui.html").read_text(encoding="utf-8"), PAGES["ui.html"], "run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html")
+E             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         AssertionError: '&lt;!do[35029 chars]css/formatlab.css */\n@layer components{.ui-fo[103772 chars]l&gt;\n' != '&lt;!do[35029 chars]css/file-capacity.css */\n.ui-file-capacity{di[104104 chars]l&gt;\n' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html
+E         
+E         ----------------------------------------------------------------------
+E         Ran 14 tests in 0.064s
+E         
+E         FAILED (failures=1)
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_pages.py', '-k', 'StaticContractTest'], returncode=1, stdout='', stderr='..F...........\n======================================================================\nFAIL: test_example_pages_are_single_files_carrying_the_whole_bundle (test_pages.StaticContractTest.test_example_pages_are_single_files_carrying_the_whole_bundle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "&lt;runner-work&gt;/tests/test_pages.py", line 6632, in test_example_pages_are_single_files_carrying_the_whole_bundle\n    self.assertEqual((ROOT / "ui.html").read_text(encoding="utf-8"), PAGES["ui.html"], "run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html")\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: \'&lt;!do[35029 chars]css/formatlab.css */\\n@layer components{.ui-fo[103772 chars]l&gt;\\n\' != \'&lt;!do[35029 chars]css/file-capacity.css */\\n.ui-file-capacity{di[104104 chars]l&gt;\\n\' : run: python -S pysaiyanweboo.py --site DIR; copy DIR/ui.html\n\n----------------------------------------------------------------------\nRan 14 tests in 0.064s\n\nFAILED (failures=1)\n').returncode
+
+tests/test_tooling.py:938: AssertionError</failure></testcase></testsuite></testsuites>

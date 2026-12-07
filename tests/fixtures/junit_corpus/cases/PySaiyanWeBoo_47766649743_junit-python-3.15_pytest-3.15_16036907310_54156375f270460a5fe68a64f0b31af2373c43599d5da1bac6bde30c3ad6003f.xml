@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="8" tests="6846" time="137.874" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_distribution" name="test_built_distribution_outside_checkout" time="2.117"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport hashlib\nimport importlib.util\nimport json\nimport sys\nfrom pathlib import Path\n\nbase, provider = (Path(arg).resolve() for arg in sys.argv[1:])\nsys.path[:0] = [str(base), str(provider)]\nimport pysaiyanweboo as ui\nassert &quot;pswlib&quot; not in sys.modules and &quot;markdown&quot; not in sys.modules\nassert importlib.util.find_spec(&quot;render_market&quot;) is None\nfrom pswlib import render_market as market\nfrom pswlib import browser, html as html_authoring, mathml, tonejs\nimport pswlib\nassert &quot;markdown&quot; not in sys.modules\nfor module, relative in (\n    (ui, &quot;pysaiyanweboo.py&quot;),\n    (pswlib, &quot;pswlib/__init__.py&quot;),\n    (market, &quot;pswlib/render_market.py&quot;),\n    (mathml, &quot;pswlib/mathml.py&quot;),\n    (tonejs, &quot;pswlib/tonejs.py&quot;),\n    (html_authoring, &quot;pswlib/html.py&quot;),\n    (browser, &quot;pswlib/browser.py&quot;),\n):\n    assert Path(module.__file__).resolve() == base / relative\nassert html_authoring.tag(&quot;x-test&quot;, &quot;A &lt; B&quot;) == &quot;&lt;x-test&gt;A &amp;lt; B&lt;/x-test&gt;&quot;\nassert \'provider[&quot;setCurrentItem&quot;]\' in browser.mount_html(&quot;ol&quot;, id=&quot;items&quot;,\n    module=&quot;./js/current-item.js&quot;, entry=&quot;setCurrentItem&quot;, args=[0])\naudio = tonejs.player_html([tonejs.note(&quot;A4&quot;, 250000)], id=&quot;audio&quot;,\n                           module_base=&quot;./pswb&quot;, tone_module=&quot;./tone.js&quot;)\nassert &quot;bindPlannedAudio&quot; in audio and &quot;data-tone-plan&quot; in audio\nimport markdown as md\nassert Path(md.__file__).resolve() == provider / &quot;markdown.py&quot;\nassert market.fence_renderers() == {&quot;pswb-blocks&quot;: ui.page_fence_html, &quot;mathml&quot;: mathml.mathml_fence_html}\nblocks = [{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;配布検査 &lt;fixture&gt;&quot;}]\nsource = &quot;# Distribution\\n\\n&quot; + md.code_block(\n    json.dumps(blocks, ensure_ascii=False), &quot;pswb-blocks&quot;) + &quot;\\n&quot; + md.code_block(\n    mathml.math(mathml.mfrac(1, 2)), &quot;mathml&quot;)\nbody = md.markdown_to_html(source, fence_renderers=market.fence_renderers())\npage = market.render_document(source, markdown=md, cards=[(\'確認 &lt;fixture&gt;\', \'# Summary\')])\nassert \'&lt;div class=&quot;ui-grid&quot;&gt;\' in page and \'確認 &amp;lt;fixture&amp;gt;\' in page\nassert &quot;配布検査 &amp;lt;fixture&amp;gt;&quot; in body\nassert &quot;&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;&quot; in body\nassert body in page and &quot;&lt;script&quot; not in page\nprint(json.dumps({\n    &quot;body&quot;: hashlib.sha256(body.encode(&quot;utf-8&quot;)).hexdigest(),\n    &quot;page&quot;: hashlib.sha256(page.encode(&quot;utf-8&quot;)).hexdigest(),\n}, sort_keys=True))\n', '&lt;runner-work&gt;', '&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0/sources/markdown') returned non-zero exit status 1.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0')
+
+    @pytest.mark.skipif(os.environ.get("PSWB_DISTRIBUTION_CHECK") != "1",
+                        reason="distribution check is enabled by the existing tooling CI")
+    def test_built_distribution_outside_checkout(tmp_path):
+        """Build once, audit with CCCC, and verify actual installed imports and rendering."""
+        provider = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_gh_identity", ROOT / "vendor/gh_identity.py")
+        staged = tmp_path / "sources"
+        markdown_pin, = (pin for pin in RENDER_MARKET_PINS
+                         if pin[0] == "markdown" and pin[2] == "markdown.py")
+        stage_render_sources(staged, provider, pins=(AUDIT_PIN, markdown_pin))
+        audit = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_audit",
+            staged / AUDIT_PIN[0] / AUDIT_PIN[2],
+        ).audit_distribution
+    
+        def run(*args, cwd=tmp_path):
+            return cli_args.run_command(
+                cli_args.Command(list(map(str, args))), cwd=cwd,
+                check=True, timeout=180,
+            ).stdout
+    
+        dist = tmp_path / "dist"
+        run("uv", "build", "--python", sys.executable, "--out-dir", dist, cwd=ROOT)
+        wheel, = dist.glob("*.whl")
+        sdist, = dist.glob("*.tar.gz")
+    
+        def payload_contract(artifact, required):
+            # CCCC owns archive observation. PSWB owns the exact runtime file
+            # allowlist, so a newly added module needs an explicit distribution decision.
+            receipt = audit(artifact, required=required, forbidden=FORBIDDEN)
+            extra_python = sorted(
+                path for path in receipt["members"]
+                if path.endswith((".py", ".pyi")) and path not in LIBRARY_PATHS
+            )
+            return receipt, extra_python
+    
+        for archive, required in (
+            (wheel, LIBRARY_PATHS),
+            (sdist, (*LIBRARY_PATHS, "pyproject.toml", "LICENSE")),
+        ):
+            report, extra_python = payload_contract(archive, required)
+            assert report["passed"] and not extra_python, (report, extra_python)
+    
+        # Byte equality is deliberately separate from CCCC's path inventory.
+        with zipfile.ZipFile(wheel) as archive:
+            for path in LIBRARY_PATHS:
+                assert archive.read(path) == (ROOT / path).read_bytes(), path
+            assert any(name.endswith(".dist-info/licenses/LICENSE")
+                       or name.endswith(".dist-info/LICENSE")
+                       for name in archive.namelist())
+            metadata, = (name for name in archive.namelist()
+                         if name.endswith(".dist-info/METADATA"))
+            assert not BytesParser().parsebytes(archive.read(metadata)).get_all("Requires-Dist")
+    
+        with tarfile.open(sdist, "r:gz") as archive:
+            # The canonical inventory already validated a single enclosing root.
+            prefix = archive.getnames()[0].split("/", 1)[0]
+            for path in (*LIBRARY_PATHS, "pyproject.toml", "LICENSE"):
+                with archive.extractfile(f"{prefix}/{path}") as member:
+                    assert member.read() == (ROOT / path).read_bytes(), path
+    
+        # Deliberate name mutation on a disposable copy of the real wheel. This
+        # checks the same consumer contract, never installs the invalid archive,
+        # and makes no claim that the unchanged RECORD authenticates the mutation.
+        mutant = tmp_path / "distribution-mutant.whl"
+        with zipfile.ZipFile(wheel) as source, zipfile.ZipFile(
+            mutant, "w", compression=zipfile.ZIP_DEFLATED
+        ) as changed:
+            for info in source.infolist():
+                name = ("render_market.py" if info.filename == "pswlib/render_market.py"
+                        else info.filename)
+                changed.writestr(name, source.read(info))
+            changed.writestr("pswlib/unapproved_probe.py", b"# synthetic negative input\\n")
+            changed.writestr("examples/unapproved_probe.md", b"synthetic negative input\\n")
+        report, extra_python = payload_contract(mutant, LIBRARY_PATHS)
+        assert not report["passed"]
+        assert report["missing"] == ["pswlib/render_market.py"]
+        assert report["unexpected"] == ["examples/unapproved_probe.md", "render_market.py"]
+        assert extra_python == ["pswlib/unapproved_probe.py", "render_market.py"]
+    
+        target = tmp_path / "installed"
+        run("uv", "pip", "install", "--python", sys.executable,
+            "--target", target, "--no-deps", wheel)
+    
+        code = r"""
+    import hashlib
+    import importlib.util
+    import json
+    import sys
+    from pathlib import Path
+    
+    base, provider = (Path(arg).resolve() for arg in sys.argv[1:])
+    sys.path[:0] = [str(base), str(provider)]
+    import pysaiyanweboo as ui
+    assert "pswlib" not in sys.modules and "markdown" not in sys.modules
+    assert importlib.util.find_spec("render_market") is None
+    from pswlib import render_market as market
+    from pswlib import browser, html as html_authoring, mathml, tonejs
+    import pswlib
+    assert "markdown" not in sys.modules
+    for module, relative in (
+        (ui, "pysaiyanweboo.py"),
+        (pswlib, "pswlib/__init__.py"),
+        (market, "pswlib/render_market.py"),
+        (mathml, "pswlib/mathml.py"),
+        (tonejs, "pswlib/tonejs.py"),
+        (html_authoring, "pswlib/html.py"),
+        (browser, "pswlib/browser.py"),
+    ):
+        assert Path(module.__file__).resolve() == base / relative
+    assert html_authoring.tag("x-test", "A &lt; B") == "&lt;x-test&gt;A &amp;lt; B&lt;/x-test&gt;"
+    assert 'provider["setCurrentItem"]' in browser.mount_html("ol", id="items",
+        module="./js/current-item.js", entry="setCurrentItem", args=[0])
+    audio = tonejs.player_html([tonejs.note("A4", 250000)], id="audio",
+                               module_base="./pswb", tone_module="./tone.js")
+    assert "bindPlannedAudio" in audio and "data-tone-plan" in audio
+    import markdown as md
+    assert Path(md.__file__).resolve() == provider / "markdown.py"
+    assert market.fence_renderers() == {"pswb-blocks": ui.page_fence_html, "mathml": mathml.mathml_fence_html}
+    blocks = [{"type": "text", "text": "配布検査 &lt;fixture&gt;"}]
+    source = "# Distribution\n\n" + md.code_block(
+        json.dumps(blocks, ensure_ascii=False), "pswb-blocks") + "\n" + md.code_block(
+        mathml.math(mathml.mfrac(1, 2)), "mathml")
+    body = md.markdown_to_html(source, fence_renderers=market.fence_renderers())
+    page = market.render_document(source, markdown=md, cards=[('確認 &lt;fixture&gt;', '# Summary')])
+    assert '&lt;div class="ui-grid"&gt;' in page and '確認 &amp;lt;fixture&amp;gt;' in page
+    assert "配布検査 &amp;lt;fixture&amp;gt;" in body
+    assert "&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;" in body
+    assert body in page and "&lt;script" not in page
+    print(json.dumps({
+        "body": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "page": hashlib.sha256(page.encode("utf-8")).hexdigest(),
+    }, sort_keys=True))
+    """
+        # Isolated stdlib interpreter, cwd outside checkout, exact origin assertions.
+&gt;       expected = json.loads(run(sys.executable, "-I", "-S", "-c", code,
+                                  ROOT, staged / "markdown"))
+
+tests/test_distribution.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_distribution.py:46: in run
+    return cli_args.run_command(
+vendor/cli_args.py:632: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport hash...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = ''
+stderr = 'Traceback (most recent call last):\n  File "&lt;string&gt;", line 35, in &lt;module&gt;\n    assert market.fence_renderers() == {... ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport hashlib\nimport importlib.util\nimport json\nimport sys\nfrom pathlib import Path\n\nbase, provider = (Path(arg).resolve() for arg in sys.argv[1:])\nsys.path[:0] = [str(base), str(provider)]\nimport pysaiyanweboo as ui\nassert "pswlib" not in sys.modules and "markdown" not in sys.modules\nassert importlib.util.find_spec("render_market") is None\nfrom pswlib import render_market as market\nfrom pswlib import browser, html as html_authoring, mathml, tonejs\nimport pswlib\nassert "markdown" not in sys.modules\nfor module, relative in (\n    (ui, "pysaiyanweboo.py"),\n    (pswlib, "pswlib/__init__.py"),\n    (market, "pswlib/render_market.py"),\n    (mathml, "pswlib/mathml.py"),\n    (tonejs, "pswlib/tonejs.py"),\n    (html_authoring, "pswlib/html.py"),\n    (browser, "pswlib/browser.py"),\n):\n    assert Path(module.__file__).resolve() == base / relative\nassert html_authoring.tag("x-test", "A &lt; B") == "&lt;x-test&gt;A &amp;lt; B&lt;/x-test&gt;"\nassert \'provider["setCurrentItem"]\' in browser.mount_html("ol", id="items",\n    module="./js/current-item.js", entry="setCurrentItem", args=[0])\naudio = tonejs.player_html([tonejs.note("A4", 250000)], id="audio",\n                           module_base="./pswb", tone_module="./tone.js")\nassert "bindPlannedAudio" in audio and "data-tone-plan" in audio\nimport markdown as md\nassert Path(md.__file__).resolve() == provider / "markdown.py"\nassert market.fence_renderers() == {"pswb-blocks": ui.page_fence_html, "mathml": mathml.mathml_fence_html}\nblocks = [{"type": "text", "text": "配布検査 &lt;fixture&gt;"}]\nsource = "# Distribution\\n\\n" + md.code_block(\n    json.dumps(blocks, ensure_ascii=False), "pswb-blocks") + "\\n" + md.code_block(\n    mathml.math(mathml.mfrac(1, 2)), "mathml")\nbody = md.markdown_to_html(source, fence_renderers=market.fence_renderers())\npage = market.render_document(source, markdown=md, cards=[(\'確認 &lt;fixture&gt;\', \'# Summary\')])\nassert \'&lt;div class="ui-grid"&gt;\' in page and \'確認 &amp;lt;fixture&amp;gt;\' in page\nassert "配布検査 &amp;lt;fixture&amp;gt;" in body\nassert "&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;" in body\nassert body in page and "&lt;script" not in page\nprint(json.dumps({\n    "body": hashlib.sha256(body.encode("utf-8")).hexdigest(),\n    "page": hashlib.sha256(page.encode("utf-8")).hexdigest(),\n}, sort_keys=True))\n', '&lt;runner-work&gt;', '&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0/sources/markdown') returned non-zero exit status 1.
+
+vendor/cli_args.py:644: CalledProcessError</failure></testcase></testsuite></testsuites>

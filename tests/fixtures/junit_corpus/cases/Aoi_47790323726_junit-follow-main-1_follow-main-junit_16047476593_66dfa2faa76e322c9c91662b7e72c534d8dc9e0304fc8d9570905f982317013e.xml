@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="105" tests="18256" time="314.534" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_survey_third_party" name="test_committed_traces_keep_the_names_the_report_cites" time="0.002"><failure message="AssertionError: assert (['T', '__add_..._iter__', ...] == []&#10;  &#10;  Left contains 29 more items, first extra item: 'T'&#10;  &#10;  Full diff:&#10;  - []&#10;  + [&#10;  +     'T',&#10;  +     '__add__',&#10;  +     '__eq__',&#10;  +     '__getitem__',&#10;  +     '__gt__',&#10;  +     '__iter__',&#10;  +     '__matmul__',&#10;  +     '__mul__',&#10;  +     '__radd__',&#10;  +     '__rtruediv__',&#10;  +     '__setitem__',&#10;  +     '__sub__',&#10;  +     'abs',&#10;  +     'any',&#10;  +     'asarray',&#10;  +     'astype',&#10;  +     'divide',&#10;  +     'float32',&#10;  +     'int8',&#10;  +     'linalg',&#10;  +     'log',&#10;  +     'mean',&#10;  +     'norm',&#10;  +     'packbits',&#10;  +     'shape',&#10;  +     'sign',&#10;  +     'svd',&#10;  +     'zeros',&#10;  +     'zeros_like',&#10;  + ])">def test_committed_traces_keep_the_names_the_report_cites():
+        """The live re-run is the workflow. This locks the names that note depends on."""
+        data = json.loads((ROOT / "docs" / "evidence" / "trace-surfaces.json").read_text(encoding="utf-8"))
+        runs = {(row["mode"], row["package"], row["driver"]): row for row in data["runs"]}
+    
+        polars = runs[("wrap", "polars", "load_overlap")]
+        assert {"height", "columns", "select", "to_list", "__gt__"} &lt;= set(polars["missed_by_ast"])
+        assert polars["status"] == 0
+    
+        numpy_overlap = runs[("wrap", "numpy", "load_overlap")]
+        assert {"reshape", "astype", "__getitem__"} &lt;= set(numpy_overlap["missed_by_ast"])
+        suggest = runs[("wrap", "numpy", "suggest_index")]
+        assert suggest["status"] == 0 and suggest["exception"] is None
+&gt;       assert suggest["dynamic_attributes"] == [] and suggest["first_events"] == []
+E       AssertionError: assert (['T', '__add_..._iter__', ...] == []
+E         
+E         Left contains 29 more items, first extra item: 'T'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     'T',
+E         +     '__add__',
+E         +     '__eq__',
+E         +     '__getitem__',
+E         +     '__gt__',
+E         +     '__iter__',
+E         +     '__matmul__',
+E         +     '__mul__',
+E         +     '__radd__',
+E         +     '__rtruediv__',
+E         +     '__setitem__',
+E         +     '__sub__',
+E         +     'abs',
+E         +     'any',
+E         +     'asarray',
+E         +     'astype',
+E         +     'divide',
+E         +     'float32',
+E         +     'int8',
+E         +     'linalg',
+E         +     'log',
+E         +     'mean',
+E         +     'norm',
+E         +     'packbits',
+E         +     'shape',
+E         +     'sign',
+E         +     'svd',
+E         +     'zeros',
+E         +     'zeros_like',
+E         + ])
+
+tests/test_survey_third_party.py:569: AssertionError</failure></testcase></testsuite></testsuites>

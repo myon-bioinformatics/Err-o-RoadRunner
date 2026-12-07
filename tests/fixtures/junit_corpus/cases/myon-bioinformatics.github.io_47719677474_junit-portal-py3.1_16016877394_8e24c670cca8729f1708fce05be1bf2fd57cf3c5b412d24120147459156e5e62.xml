@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="23" tests="714" time="108.091" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_pinned_web_ui_reports_rejected_node_version[False-24]" time="0.004"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+major = 24, explicit = False
+
+    @pytest.mark.parametrize("major", [24, 25])
+    @pytest.mark.parametrize("explicit", [False, True])
+    def test_pinned_web_ui_reports_rejected_node_version(monkeypatch, major, explicit):
+        import pysaiyanweboo as ui  # the pinned PySaiyanWeBoo (pyproject.toml pages group)
+        launcher = ui._njs_launch_module()
+        message = f"node_launch: Node must be 26 or newer (found {major})"
+        if explicit:
+            error = launcher.NodeNotFoundError(message)
+            node = "node-test"
+        else:
+            error = launcher.NodeNotFoundError("node executable not found")
+            node = None
+            monkeypatch.setattr(ui.shutil, "which", lambda _: "node-test")
+    
+            def reject(*args):
+                raise launcher.NodeNotFoundError(message)
+    
+            monkeypatch.setattr(launcher, "_probe_node_once", reject)
+        with pytest.raises(RuntimeError, match=rf"Node 26 or newer; found Node {major}"):
+&gt;           ui._raise_node_not_found(error, node)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'
+
+tests/test_tooling.py:44: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_pinned_web_ui_reports_rejected_node_version[False-25]" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+major = 25, explicit = False
+
+    @pytest.mark.parametrize("major", [24, 25])
+    @pytest.mark.parametrize("explicit", [False, True])
+    def test_pinned_web_ui_reports_rejected_node_version(monkeypatch, major, explicit):
+        import pysaiyanweboo as ui  # the pinned PySaiyanWeBoo (pyproject.toml pages group)
+        launcher = ui._njs_launch_module()
+        message = f"node_launch: Node must be 26 or newer (found {major})"
+        if explicit:
+            error = launcher.NodeNotFoundError(message)
+            node = "node-test"
+        else:
+            error = launcher.NodeNotFoundError("node executable not found")
+            node = None
+            monkeypatch.setattr(ui.shutil, "which", lambda _: "node-test")
+    
+            def reject(*args):
+                raise launcher.NodeNotFoundError(message)
+    
+            monkeypatch.setattr(launcher, "_probe_node_once", reject)
+        with pytest.raises(RuntimeError, match=rf"Node 26 or newer; found Node {major}"):
+&gt;           ui._raise_node_not_found(error, node)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'
+
+tests/test_tooling.py:44: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_pinned_web_ui_reports_rejected_node_version[True-24]" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+major = 24, explicit = True
+
+    @pytest.mark.parametrize("major", [24, 25])
+    @pytest.mark.parametrize("explicit", [False, True])
+    def test_pinned_web_ui_reports_rejected_node_version(monkeypatch, major, explicit):
+        import pysaiyanweboo as ui  # the pinned PySaiyanWeBoo (pyproject.toml pages group)
+        launcher = ui._njs_launch_module()
+        message = f"node_launch: Node must be 26 or newer (found {major})"
+        if explicit:
+            error = launcher.NodeNotFoundError(message)
+            node = "node-test"
+        else:
+            error = launcher.NodeNotFoundError("node executable not found")
+            node = None
+            monkeypatch.setattr(ui.shutil, "which", lambda _: "node-test")
+    
+            def reject(*args):
+                raise launcher.NodeNotFoundError(message)
+    
+            monkeypatch.setattr(launcher, "_probe_node_once", reject)
+        with pytest.raises(RuntimeError, match=rf"Node 26 or newer; found Node {major}"):
+&gt;           ui._raise_node_not_found(error, node)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'
+
+tests/test_tooling.py:44: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_pinned_web_ui_reports_rejected_node_version[True-25]" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+major = 25, explicit = True
+
+    @pytest.mark.parametrize("major", [24, 25])
+    @pytest.mark.parametrize("explicit", [False, True])
+    def test_pinned_web_ui_reports_rejected_node_version(monkeypatch, major, explicit):
+        import pysaiyanweboo as ui  # the pinned PySaiyanWeBoo (pyproject.toml pages group)
+        launcher = ui._njs_launch_module()
+        message = f"node_launch: Node must be 26 or newer (found {major})"
+        if explicit:
+            error = launcher.NodeNotFoundError(message)
+            node = "node-test"
+        else:
+            error = launcher.NodeNotFoundError("node executable not found")
+            node = None
+            monkeypatch.setattr(ui.shutil, "which", lambda _: "node-test")
+    
+            def reject(*args):
+                raise launcher.NodeNotFoundError(message)
+    
+            monkeypatch.setattr(launcher, "_probe_node_once", reject)
+        with pytest.raises(RuntimeError, match=rf"Node 26 or newer; found Node {major}"):
+&gt;           ui._raise_node_not_found(error, node)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute '_raise_node_not_found'
+
+tests/test_tooling.py:44: AttributeError</failure></testcase></testsuite></testsuites>
