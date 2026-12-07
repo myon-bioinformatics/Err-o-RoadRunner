@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="155" time="17.805" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.RegenerationContractTests" name="test_report_checkout_pins_real_git_and_cleans_failed_or_temporary_checkout" time="0.017"><failure message="AttributeError: module 'scripts.ci_checks' has no attribute 'run_command_bytes'">self = &lt;test_fleet.RegenerationContractTests testMethod=test_report_checkout_pins_real_git_and_cleans_failed_or_temporary_checkout&gt;
+
+    def test_report_checkout_pins_real_git_and_cleans_failed_or_temporary_checkout(self):
+        import subprocess
+        import tempfile
+        from unittest.mock import patch
+        from scripts import ci_checks
+    
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            def git(*args):
+                return ci_checks.run_command_bytes(
+                    ci_checks.Command(["git", *args]), cwd=source).stdout.decode("utf-8").strip()
+    
+&gt;           git("init", "-q")
+
+tests/test_fleet.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = ('init', '-q')
+
+    def git(*args):
+&gt;       return ci_checks.run_command_bytes(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            ci_checks.Command(["git", *args]), cwd=source).stdout.decode("utf-8").strip()
+E       AttributeError: module 'scripts.ci_checks' has no attribute 'run_command_bytes'
+
+tests/test_fleet.py:123: AttributeError</failure></testcase><testcase classname="tests.test_fleet.RegenerationContractTests" name="test_report_pin_is_independent_of_workflow_and_rejects_mutable_refs" time="0.001"><failure message="AttributeError: module 'scripts.ci_checks' has no attribute '_report_commit'">self = &lt;test_fleet.RegenerationContractTests testMethod=test_report_pin_is_independent_of_workflow_and_rejects_mutable_refs&gt;
+
+    def test_report_pin_is_independent_of_workflow_and_rejects_mutable_refs(self):
+        import tempfile
+        from scripts import ci_checks
+    
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / "pyproject.toml"
+            for pin in ("a" * 40, "main", "a" * 39, "A" * 40):
+                manifest.write_text('[tool.taxontoy.reports]\notl_commit = "' + pin + '"\n',
+                                    encoding="utf-8")
+                if pin == "a" * 40:
+&gt;                   self.assertEqual(ci_checks._report_commit(root), pin)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+E                   AttributeError: module 'scripts.ci_checks' has no attribute '_report_commit'
+
+tests/test_fleet.py:104: AttributeError</failure></testcase></testsuite></testsuites>

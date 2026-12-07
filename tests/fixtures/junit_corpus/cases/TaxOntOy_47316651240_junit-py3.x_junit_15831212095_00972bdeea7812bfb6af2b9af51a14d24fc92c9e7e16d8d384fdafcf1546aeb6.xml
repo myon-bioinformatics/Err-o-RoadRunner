@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="153" time="19.258" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_taxontoy.ZLineCoverageTests" name="test_executed_excluded_and_unexecuted_partition_the_file" time="0.280"><failure message="AssertionError: onto_path.py unexecuted branches 1&#10;1:&lt;module&gt; lines 41-&gt;41 (394-&gt;438)">self = &lt;test_taxontoy.ZLineCoverageTests testMethod=test_executed_excluded_and_unexecuted_partition_the_file&gt;
+
+    def test_executed_excluded_and_unexecuted_partition_the_file(self):
+        child_lines = {str(ROOT / name): set() for name in branchcov.SOURCES}
+        child_arcs = {path: set() for path in child_lines}
+        for report in _COVER_DIR.iterdir():
+            for path, (lines, arcs) in read_trace(report).items():
+                child_lines[path].update(lines)
+                child_arcs[path].update(arcs)
+        for path in child_lines:
+&gt;           self._partition(Path(path), branchcov.trace.lines[path] | child_lines[path],
+                            branchcov.trace.arcs[path] | child_arcs[path])
+
+tests/test_taxontoy.py:4125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_taxontoy.py:4181: in _partition
+    self.fail(f"{label} unexecuted branches {len(branch_unexecuted)}\n{preview}")
+E   AssertionError: onto_path.py unexecuted branches 1
+E   1:&lt;module&gt; lines 41-&gt;41 (394-&gt;438)</failure></testcase></testsuite></testsuites>

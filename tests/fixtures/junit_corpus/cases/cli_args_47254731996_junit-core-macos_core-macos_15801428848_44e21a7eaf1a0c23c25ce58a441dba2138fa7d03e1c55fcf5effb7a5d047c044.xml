@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="257" time="54.909" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_node_bridge.LauncherRegressionTests" name="test_vendored_launcher_keeps_its_contract" time="3.210"><failure message="PermissionError: [Errno 1] Operation not permitted">vendor/fleet_check.py:643: in launcher_contract
+    assert child.stdout.readline() == (b"ACK\n" if step else b"READY\n") and child.poll() is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError
+
+During handling of the above exception, another exception occurred:
+tests/test_node_bridge.py:323: in test_vendored_launcher_keeps_its_contract
+    fleet.launcher_contract(self.root, "CLI_ARGS_PYTHON")
+vendor/fleet_check.py:660: in launcher_contract
+    os.killpg(child.pid, signal.SIGKILL)
+E   PermissionError: [Errno 1] Operation not permitted</failure></testcase></testsuite></testsuites>

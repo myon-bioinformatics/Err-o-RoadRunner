@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="665" time="36.003" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_proposition_seed_audit" name="test_ci_resolves_aoi_at_runtime_and_sets_source_hash_mode" time="0.000"><failure message="assert '&quot;git&quot;, &quot;ls-remote&quot;' in '&quot;&quot;&quot;Declarative CI helper commands for SakAnalytics workflows.\n\nResolves external repository heads with GitHub repos... = parser.parse_args(argv)\n    return args.func(args)\n\n\nif __name__ == &quot;__main__&quot;:\n    raise SystemExit(main())\n'">def test_ci_resolves_aoi_at_runtime_and_sets_source_hash_mode():
+        root = Path(__file__).resolve().parents[1]
+        text = (root / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        helper = (root / 'scripts/ci_checks.py').read_text(encoding='utf-8')
+        assert 'AOI_SHA' not in text
+        assert 'e43f7d2087f3928e3e55908b03ae2554879990e1' not in text
+        assert 'scripts/ci_checks.py resolve-repo --repo myon-bioinformatics/Aoi --repo-id 1402862784 --ref refs/heads/main --heading Aoi' in text
+&gt;       assert '"git", "ls-remote"' in helper
+E       assert '"git", "ls-remote"' in '"""Declarative CI helper commands for SakAnalytics workflows.\n\nResolves external repository heads with GitHub repos... = parser.parse_args(argv)\n    return args.func(args)\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n'
+
+tests/test_proposition_seed_audit.py:74: AssertionError</failure></testcase></testsuite></testsuites>

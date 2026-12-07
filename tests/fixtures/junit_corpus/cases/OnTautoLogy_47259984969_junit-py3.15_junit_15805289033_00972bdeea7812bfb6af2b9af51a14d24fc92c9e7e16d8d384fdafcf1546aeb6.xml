@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="54681" time="50.389" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_sibling_format.ZCoverageTests" name="test_statements_and_branches_are_fully_executed" time="0.124"><failure message="AssertionError: unexecuted lines 0&#10;&#10;unexecuted branches 1&#10;('1:&lt;module&gt;', 680, 736)">self = &lt;test_sibling_format.ZCoverageTests testMethod=test_statements_and_branches_are_fully_executed&gt;
+
+    def test_statements_and_branches_are_fully_executed(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        dest = Path(folder.name) / "cli.json"
+        cli = subprocess.run(
+            trace_command(
+                _TARGET, dest, [_TARGET], "export", "cases",
+                str(ROOT / "examples" / "concepts-20261115.json"),
+            ),
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        child_lines, child_arcs = read_trace(dest)[_TARGET]
+        self.assertTrue(child_lines, "CLI subprocesses did not record executed lines")
+        source = Path(_TARGET).read_text(encoding="utf-8")
+        total = len(source.splitlines())
+        compiled = compile(source, _TARGET, "exec")
+        executable = executable_lines(compiled)
+        seen_lines = _TRACE.lines[_TARGET] | child_lines
+        executed = executable &amp; seen_lines
+        excluded = set(range(1, total + 1)) - executable
+        unexecuted = executable - seen_lines
+        self.assertEqual(len(executed) + len(excluded) + len(unexecuted), total)
+        arcs = static_arcs(compiled)
+        seen_arcs = _TRACE.arcs[_TARGET] | child_arcs
+        executed_arcs = arcs &amp; seen_arcs
+        excluded_arcs = set()
+        unexecuted_arcs = arcs - seen_arcs
+        self.assertEqual(len(executed_arcs) + len(excluded_arcs) + len(unexecuted_arcs), len(arcs))
+        guard = next(number for number, line in enumerate(source.splitlines(), start=1) if line.startswith("if __name__"))
+        self.assertIn(guard, child_lines)
+        sys.stderr.write(
+            f"statements executed={len(executed)} excluded={len(excluded)} "
+            f"unexecuted={len(unexecuted)} total={total}\n"
+            f"branches executed={len(executed_arcs)} excluded={len(excluded_arcs)} "
+            f"unexecuted={len(unexecuted_arcs)} total={len(arcs)}\n"
+        )
+        if unexecuted or unexecuted_arcs:
+            lines = source.splitlines()
+            preview = "\n".join(f"{number}: {lines[number - 1]}" for number in sorted(unexecuted))
+            arc_preview = "\n".join(repr(item) for item in sorted(unexecuted_arcs)[:40])
+&gt;           self.fail(f"unexecuted lines {len(unexecuted)}\n{preview}\nunexecuted branches {len(unexecuted_arcs)}\n{arc_preview}")
+E           AssertionError: unexecuted lines 0
+E           
+E           unexecuted branches 1
+E           ('1:&lt;module&gt;', 680, 736)
+
+tests/test_sibling_format.py:778: AssertionError</failure></testcase></testsuite></testsuites>

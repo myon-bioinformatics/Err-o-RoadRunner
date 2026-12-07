@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="6" tests="6814" time="129.927" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_one_module_and_no_old_name" time="0.001"><failure message="AssertionError: assert ['pysaiyanweb...ender_market'] == ['pysaiyanweboo']&#10;  &#10;  Left contains one more item: 'render_market'&#10;  &#10;  Full diff:&#10;    [&#10;        'pysaiyanweboo',&#10;  +     'render_market',&#10;    ]">def test_one_module_and_no_old_name():
+        """pysaiyanweboo.py is the only module: the forwarding file web_ui.py is gone and is not installed."""
+        import tomllib
+        assert not (ROOT / 'web_ui.py').exists()
+        project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
+&gt;       assert project['tool']['setuptools']['py-modules'] == ['pysaiyanweboo']
+E       AssertionError: assert ['pysaiyanweb...ender_market'] == ['pysaiyanweboo']
+E         
+E         Left contains one more item: 'render_market'
+E         
+E         Full diff:
+E           [
+E               'pysaiyanweboo',
+E         +     'render_market',
+E           ]
+
+tests/test_tooling.py:1346: AssertionError</failure></testcase></testsuite></testsuites>

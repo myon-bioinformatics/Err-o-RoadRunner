@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3652" time="36.268" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_factor_generation" name="test_saved_evidence_consistent_with_exact_replay" time="0.035"><failure message="AssertionError: assert '77e01450ab3b...f59b024a2dc37' == '957fdc82f380...fd0442dd3af86'&#10;  &#10;  - 957fdc82f380ddc64944d29690a86d33b426fcd8f8d416cf423fd0442dd3af86&#10;  + 77e01450ab3b30603c99129c99ab0bd15a9417a35767244395af59b024a2dc37">def test_saved_evidence_consistent_with_exact_replay():
+        import gzip
+        import json
+        data = json.loads(gzip.decompress((ROOT/'docs/experiments/consumer-selection.json.gz').read_bytes()))
+        assert len(data['rows']) == 500
+        assert len({(r['size'],r['method'],r['budget'],r['seed']) for r in data['rows']}) == 500
+        for filename, digest in data['source_sha256'].items():
+            # Historical timing provenance is frozen, not relabeled after runtime changes.
+            source_path = ('tests/fixtures/xprobe-consumer-selection-measured.py'
+                           if filename == 'xprobe.py' else filename)
+            source = (ROOT/source_path).read_bytes()
+            # Permit Git's LF/CRLF checkout translation for code, not fixture bytes.
+            if not source_path.startswith('tests/fixtures/'):
+                source = source.replace(b'\r\n', b'\n')
+&gt;           assert hashlib.sha256(source).hexdigest() == digest
+E           AssertionError: assert '77e01450ab3b...f59b024a2dc37' == '957fdc82f380...fd0442dd3af86'
+E             
+E             - 957fdc82f380ddc64944d29690a86d33b426fcd8f8d416cf423fd0442dd3af86
+E             + 77e01450ab3b30603c99129c99ab0bd15a9417a35767244395af59b024a2dc37
+
+tests\test_factor_generation.py:400: AssertionError</failure></testcase></testsuite></testsuites>

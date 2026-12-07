@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3652" time="40.531" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_relocation_probe" name="test_compiler_invalid_rename_is_configuration_error[from __future__ import annotations\n-names2-None]" time="0.003"><failure message="  File &quot;&lt;unknown&gt;&quot;, line 1&#10;SyntaxError: future feature probe_feature is not defined">tmp_path = WindowsPath('C:&lt;user-home&gt;/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_compiler_invalid_rename_i2')
+data = b'from __future__ import annotations\n'
+names = {'annotations': 'probe_feature'}, scope = None
+
+    @pytest.mark.parametrize("data, names, scope", [
+        (b"def f():\n    old = 42\n    return old\n", {"old": "__debug__"}, None),
+        (b"def f():\n    old = 42\n    return old\n", {"old": "__debug__"}, "f"),
+        (b"from __future__ import annotations\n", {"annotations": "probe_feature"}, None),
+    ])
+    def test_compiler_invalid_rename_is_configuration_error(tmp_path, data, names, scope):
+        from xprobe import rename_python_names
+    
+        # AST parsing alone accepts these candidates. The compiler rejects them.
+        import ast
+        old, new = next(iter(names.items()))
+        candidate = data.replace(old.encode(), new.encode())
+&gt;       ast.parse(candidate)
+
+tests\test_relocation_probe.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+source = b'from __future__ import probe_feature\n', filename = '&lt;unknown&gt;'
+mode = 'exec', type_comments = False, feature_version = -1, optimize = -1
+module = None
+
+    def parse(source, filename='&lt;unknown&gt;', mode='exec', *,
+              type_comments=False, feature_version=None, optimize=-1, module=None):
+        """
+        Parse the source into an AST node.
+        Equivalent to compile(source, filename, mode, PyCF_ONLY_AST).
+        Pass type_comments=True to get back type comments where the syntax allows.
+        """
+        flags = PyCF_ONLY_AST
+        if optimize &gt; 0:
+            flags |= PyCF_OPTIMIZED_AST
+        if type_comments:
+            flags |= PyCF_TYPE_COMMENTS
+        if feature_version is None:
+            feature_version = -1
+        elif isinstance(feature_version, tuple):
+            major, minor = feature_version  # Should be a 2-tuple.
+            if major != 3:
+                raise ValueError(f"Unsupported major version: {major}")
+            feature_version = minor
+        # Else it should be an int giving the minor version for 3.x.
+&gt;       return compile(source, filename, mode, flags,
+                       _feature_version=feature_version, optimize=optimize,
+                       module=module)
+E         File "&lt;unknown&gt;", line 1
+E       SyntaxError: future feature probe_feature is not defined
+
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:46: SyntaxError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="24" tests="3382" time="151.406" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_contracts" name="test_observed_lock_topology_and_immutable_revision[myon-bioinformatics/Aoi]" time="0.008"><failure message="assert False">name = 'myon-bioinformatics/Aoi'
+
+    @pytest.mark.parametrize("name", sorted(FIXTURES))
+    def test_observed_lock_topology_and_immutable_revision(name):
+        if name == "myon-bioinformatics/flutter_navigation_basic":
+            pytest.skip("archived 2026-11-18; dropped from live child-heads and vendor tracking")
+        if name == "myon-bioinformatics/search_seq_including_spaces":
+            pytest.skip("renamed to SciSeqInfSuites 2026-12-01; the new name is checked via the refreshed observation")
+        heads = vendor_sync.validate_child_heads(pre_refresh_heads())
+        # Ironmate #237 has the same lock as #235, including pillow_min from
+        # tools/stdlib_min/. Keep the historical #223 contract for transition tests.
+        if name == "myon-bioinformatics/Ironmate":
+            registry = copy.deepcopy(REOBSERVED["ironmate_235"]["registry"])
+            fixture = {
+                "sha": "4d3713b412f5ecf39df6146af5a3c2bf4c8740ab",
+                "repository_id": 1181998414,
+                "lock_sha256": "b2cf9a4d57ac53d46b84a350e6743900898b8675e600f67a18b480373d81c1f0",
+                "lock": json.loads((ROOT / "tests/fixtures/ironmate-stdlib-pillow-min-235.lock.json").read_text()),
+            }
+        else:
+            registry = baseline_registry(json.loads((ROOT / "vendor-consumers.json").read_text()))
+            fixture = LATEST_FIXTURES.get(name, ROLLOUT_FIXTURES.get(name, REFRESHED_FIXTURES.get(name, FIXTURES[name])))
+        lock = vendor_sync.validate(fixture["lock"])
+        if name != "myon-bioinformatics/Ironmate":
+            registry = before_replacements(registry, name, lock)
+        observed = json.loads((ROOT / "tests/fixtures/parent_observation_20261102.json").read_text())
+        expected_sha = fixture["sha"]
+        if name in ROLLOUT_FIXTURES or name in LATEST_FIXTURES:
+            digest = hashlib.sha256(json.dumps(lock, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            assert digest == fixture["lock_sha256"]
+            assert heads["heads"][name]["repository_id"] == fixture["repository_id"]
+        elif name in observed:
+            digest = hashlib.sha256(json.dumps(lock, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            assert digest == observed[name]["lock_sha256"]
+            expected_sha = observed[name]["sha"]
+        assert_reviewed_or_advanced(heads, name, expected_sha)
+&gt;       assert vendor_consumers.compare(registry, lock, name)["matches"]
+E       assert False
+
+tests/test_vendor_contracts.py:450: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_refreshed_observation_matches_merged_lock[myon-bioinformatics/Aoi]" time="0.004"><failure message="assert False">name = 'myon-bioinformatics/Aoi'
+
+    @pytest.mark.parametrize("name", LATEST_REFRESH)
+    def test_refreshed_observation_matches_merged_lock(name):
+        if name == "myon-bioinformatics/search_seq_including_spaces":
+            pytest.skip("renamed to SciSeqInfSuites 2026-12-01; superseded by the refreshed observation under the new name")
+        registry = json.loads((ROOT / "vendor-consumers.json").read_text())
+        heads = sync.validate_child_heads(json.loads((ROOT / "child-heads.json").read_text()))
+        snapshot = LATEST_REFRESH[name]
+        observed = heads["heads"][name]
+        assert_reviewed_or_advanced(heads, name, snapshot["sha"])
+        assert observed["repository_id"] == snapshot["repository_id"]
+        lock = sync.validate(snapshot["lock"])
+        assert sync._transition_digest(lock) == snapshot["lock_sha256"]
+        registry = restore_retired(registry, name, lock)
+&gt;       assert consumers.compare(before_later_enrollments(registry, name, lock), lock, name)["matches"]
+E       assert False
+
+tests/test_vendor_contracts.py:1410: AssertionError</failure></testcase><testcase classname="tests.test_vendor_contracts" name="test_current_transitions_and_aoi_observation_are_consistent" time="0.004"><failure message="assert False">def test_current_transitions_and_aoi_observation_are_consistent():
+        registry = json.loads((ROOT / 'vendor-consumers.json').read_text())
+        heads = json.loads((ROOT / 'child-heads.json').read_text())
+        transitions = json.loads((ROOT / 'vendor-observation-transitions.json').read_text())
+        for row in transitions['transitions']:
+            assert sync._transition_digest(consumers.get_consumer(registry, row['consumer'])) == row['target_consumer_sha256']
+        name = 'myon-bioinformatics/Aoi'
+        assert name not in {row['consumer'] for row in transitions['transitions']}
+        snapshot = LATEST_REFRESH[name]
+        assert_reviewed_or_advanced(heads, name, snapshot['sha'])
+        assert heads['heads'][name]['repository_id'] == snapshot['repository_id']
+        assert sync._transition_digest(snapshot['lock']) == snapshot['lock_sha256']
+        with patch.object(sync, '_load_recorded_child_lock', side_effect=AssertionError('retired observation read')):
+            resolved, reports = sync._registry_for_recorded_transitions(registry, heads, transitions, [name])
+        assert reports == []
+&gt;       assert consumers._compare_exact(resolved, snapshot['lock'], name)['matches']
+E       assert False
+
+tests/test_vendor_contracts.py:1430: AssertionError</failure></testcase></testsuite></testsuites>

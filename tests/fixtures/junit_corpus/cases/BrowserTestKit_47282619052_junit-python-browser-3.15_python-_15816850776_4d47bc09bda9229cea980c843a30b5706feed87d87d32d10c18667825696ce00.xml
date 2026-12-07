@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="123" time="238.140" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_page_inspect" name="test_click_then_second_snapshot_in_its_own_file" time="1.991"><failure message="assert (2 == 1)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_click_then_second_snapsho0')
+
+    @pytest.mark.browser
+    def test_click_then_second_snapshot_in_its_own_file(tmp_path):
+        (tmp_path / "first.html").write_text(FIRST, encoding="utf-8")
+        (tmp_path / "second.html").write_text(SECOND, encoding="utf-8")
+        handler = functools.partial(SimpleHTTPRequestHandler, directory=str(tmp_path))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/first.html"
+            done = run_btk(["observe", url, "--after-action", "click:id:next", "--out", str(tmp_path / "before.json"),
+                        "--after-out", str(tmp_path / "after.json"), "--json"], cwd=tmp_path)
+        finally:
+            server.shutdown()
+        assert done.returncode == 0, done.stderr
+        before = json.loads((tmp_path / "before.json").read_text(encoding="utf-8"))
+        after = json.loads((tmp_path / "after.json").read_text(encoding="utf-8"))
+        assert before["url"].endswith("/first.html") and "step" not in before
+        assert after["url"].endswith("/second.html")
+&gt;       assert after["step"]["index"] == 1 and after["step"]["action"] == "click"
+E       assert (2 == 1)
+
+tests/python/test_page_inspect.py:1720: AssertionError</failure></testcase></testsuite></testsuites>

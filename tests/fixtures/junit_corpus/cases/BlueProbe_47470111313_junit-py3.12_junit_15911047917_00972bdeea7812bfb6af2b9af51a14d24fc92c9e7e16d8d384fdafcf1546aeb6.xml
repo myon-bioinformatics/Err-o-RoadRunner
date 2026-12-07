@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="519" time="4.552" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_blueprobe_dom" name="test_asset_observation_declared_urls_and_stale_relocation" time="0.001"><failure message="AssertionError: assert 'https://exam...89 data/p.png' == 'https://exam...%20data/p.png'&#10;  &#10;  - https://example.test/%E5%85%B1%E6%9C%89%20data/p.png&#10;  ?                                        ^^^&#10;  + https://example.test/%E5%85%B1%E6%9C%89 data/p.png&#10;  ?                                        ^">no_network = None
+
+    def test_asset_observation_declared_urls_and_stale_relocation(no_network):
+        url = "https://example.test/deep/index.html"
+        inventory = ["https://example.test/js/app.js?v=1", "https://example.test/共有 data/p.png",
+                     "https://example.test/deep/worker.mjs", "https://cdn.example.test/theme.css"]
+        html = """&lt;script src="../js/app.js?v=1#fragment"&gt;&lt;/script&gt;
+        &lt;img src="../共有 data/p.png"&gt;&lt;script src="worker.mjs"&gt;&lt;/script&gt;
+        &lt;link rel="stylesheet" href="https://cdn.example.test/theme.css"&gt;
+        &lt;a href="page.html"&gt;Navigate&lt;/a&gt;&lt;link rel="canonical" href="/index.html"&gt;"""
+        baseline = blueprobe.assets.observe(html, url, declared_urls=inventory)
+        assert baseline["schema"] == "blueprobe-dom-assets/1"
+        assert baseline["counts"] == {"declared": 4}
+        assert baseline["unreferenced_declared_count"] == 0
+&gt;       assert baseline["records"][1]["url"] == "https://example.test/%E5%85%B1%E6%9C%89%20data/p.png"
+E       AssertionError: assert 'https://exam...89 data/p.png' == 'https://exam...%20data/p.png'
+E         
+E         - https://example.test/%E5%85%B1%E6%9C%89%20data/p.png
+E         ?                                        ^^^
+E         + https://example.test/%E5%85%B1%E6%9C%89 data/p.png
+E         ?                                        ^
+
+tests/test_blueprobe_dom.py:627: AssertionError</failure></testcase></testsuite></testsuites>

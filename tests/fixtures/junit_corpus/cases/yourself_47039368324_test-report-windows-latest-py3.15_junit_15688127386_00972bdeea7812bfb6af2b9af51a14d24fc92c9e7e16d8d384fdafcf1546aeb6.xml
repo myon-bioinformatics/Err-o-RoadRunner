@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="12" tests="345" time="56.762" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tls_sequence" name="test_failed_connection_then_verified_tls" time="0.954"><failure message="ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine">tmp_path = WindowsPath('C:&lt;user-home&gt;/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_failed_connection_then_ve0')
+
+    @pytest.mark.skipif(shutil.which("openssl") is None, reason="requires openssl CLI for a temporary certificate")
+    def test_failed_connection_then_verified_tls(tmp_path):
+        cert = tmp_path / "cert.pem"
+        key = tmp_path / "key.pem"
+        subprocess.run([
+            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+            "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+            "-keyout", str(key), "-out", str(cert),
+        ], check=True, capture_output=True)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, key)
+    
+        def serve(listener, use_tls):
+            connection, _ = listener.accept()
+            with connection:
+                connection.settimeout(5)
+                if use_tls:
+                    with context.wrap_socket(connection, server_side=True):
+                        pass
+                else:
+                    connection.sendall(b"HTTP/1.0 400 Bad Request\r\n\r\n")
+    
+        with closing(socket.create_server(("127.0.0.1", 0))) as bad, closing(
+            socket.create_server(("127.0.0.1", 0))
+        ) as good, ThreadPoolExecutor(max_workers=2) as pool:
+            for listener in (bad, good):
+                listener.settimeout(5)
+            servers = [pool.submit(serve, bad, False), pool.submit(serve, good, True)]
+            hosts = [f"127.0.0.1:{listener.getsockname()[1]}" for listener in (bad, good)]
+            first, second = yourself.reach(hosts, environ={}, cafile=str(cert), timeout=5)
+            for server in servers:
+&gt;               server.result()
+
+tests\test_tls_sequence.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\concurrent\futures\_base.py:454: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\concurrent\futures\_base.py:396: in __get_result
+    raise self._exception
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\concurrent\futures\thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\concurrent\futures\thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+tests\test_tls_sequence.py:31: in serve
+    with context.wrap_socket(connection, server_side=True):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ssl.py:469: in wrap_socket
+    return self.sslsocket_class._create(
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ssl.py:1103: in _create
+    self.do_handshake()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;ssl.SSLSocket [closed] fd=-1, family=2, type=1, proto=0&gt;, block = False
+
+    @_sslcopydoc
+    def do_handshake(self, block=False):
+        self._check_connected()
+        timeout = self.gettimeout()
+        try:
+            if timeout == 0.0 and block:
+                self.settimeout(None)
+&gt;           self._sslobj.do_handshake()
+E           ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ssl.py:1434: ConnectionAbortedError</failure></testcase></testsuite></testsuites>

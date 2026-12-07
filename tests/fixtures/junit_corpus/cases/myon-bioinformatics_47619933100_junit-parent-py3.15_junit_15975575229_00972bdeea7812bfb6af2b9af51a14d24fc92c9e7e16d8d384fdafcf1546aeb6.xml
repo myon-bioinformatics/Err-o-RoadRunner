@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="21" tests="2919" time="141.730" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_registry_sync" name="test_njs_launch_is_registered_for_markdown_not_auto_proposed" time="0.002"><failure message="assert 5 == 4">def test_njs_launch_is_registered_for_markdown_not_auto_proposed():
+        result = vendor_fleet_plan.plan(
+            load("vendor-catalog.json"),
+            load("vendor-consumers.json"),
+            active_consumers=[MARKDOWN],
+        )
+        njs_launch = [x for x in result["rows"] if x["source"] == "njs_launch.py"]
+        assert len(njs_launch) == 1
+        assert njs_launch[0]["action"] == "registered"
+        assert njs_launch[0]["destination"] == "vendor/njs_launch.py"
+&gt;       assert result["counts"]["registered"] == 4
+E       assert 5 == 4
+
+tests/test_vendor_registry_sync.py:102: AssertionError</failure></testcase><testcase classname="tests.test_vendor_registry_sync" name="test_njs_launch_is_registered_for_mcp_toolcall_lab_not_auto_proposed" time="0.002"><failure message="assert 8 == 7">def test_njs_launch_is_registered_for_mcp_toolcall_lab_not_auto_proposed():
+        result = vendor_fleet_plan.plan(
+            load("vendor-catalog.json"),
+            load("vendor-consumers.json"),
+            active_consumers=[MCP_TOOLCALL_LAB],
+        )
+        njs_launch = [x for x in result["rows"] if x["source"] == "njs_launch.py"]
+        assert len(njs_launch) == 1
+        assert njs_launch[0]["action"] == "registered"
+        assert njs_launch[0]["destination"] == "vendor/njs_launch.py"
+        web_ui = [x for x in result["rows"] if x["source"] == "web_ui.py"]
+        assert len(web_ui) == 1
+        assert web_ui[0]["action"] == "needs_registration"
+        # The old catalog recommendation is not the desired canonical-module contract.
+        assert web_ui[0]["destination"] is None
+&gt;       assert result["counts"]["registered"] == 7
+E       assert 8 == 7
+
+tests/test_vendor_registry_sync.py:127: AssertionError</failure></testcase></testsuite></testsuites>

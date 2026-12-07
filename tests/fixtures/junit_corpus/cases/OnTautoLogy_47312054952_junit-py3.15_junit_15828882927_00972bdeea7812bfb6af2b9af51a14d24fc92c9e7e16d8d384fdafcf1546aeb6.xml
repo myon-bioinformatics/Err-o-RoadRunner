@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="5" tests="54661" time="32.514" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_sibling_format.ProjectionTests" name="test_assumed_table_matches_the_published_edge_counts" time="0.443"><failure message="AssertionError: 1688 != 2304">self = &lt;test_sibling_format.ProjectionTests testMethod=test_assumed_table_matches_the_published_edge_counts&gt;
+
+    def test_assumed_table_matches_the_published_edge_counts(self):
+        """#29 が固定した辺数を、TOL を起動せず投影と想定分類表だけで確かめる。"""
+        table = classification(ASSUMED)
+        for profile in ASSUMED:
+            document = self.snapshot if profile == "audit" else self.corpus
+            groups = relation_groups(
+                export_graph(profile, document), table[profile], ASSUMED_DIRECTIONS)
+            wave = self.published["waves"][profile]
+            with self.subTest(profile=profile):
+&gt;               self.assertEqual(groups["unclassified"], wave["unclassified_edges"])
+E               AssertionError: 1688 != 2304
+
+tests/test_sibling_format.py:86: AssertionError</failure></testcase><testcase classname="tests.test_tools.OntologyTests" name="test_readme_tables_hold_exactly_the_code_vocabulary" time="0.001"><failure message="AssertionError: Items in the first set but not the second:&#10;('Observation', 'changesFile', 'PRの変更ファイル')&#10;('Observation', 'updates', '移管先ファイル')&#10;Items in the second set but not the first:&#10;('Observation', 'changesFile', 'File')&#10;('Observation', 'updates', 'File')">self = &lt;test_tools.OntologyTests testMethod=test_readme_tables_hold_exactly_the_code_vocabulary&gt;
+
+    def test_readme_tables_hold_exactly_the_code_vocabulary(self):
+        classes, triples = self.readme_vocabulary("### 🔭 第一弾のクラスと関係")
+        self.assertEqual(classes, set(ontology.classes(ga.RELATIONS)))
+&gt;       self.assertEqual(triples, {(domain, relation, target) for relation, (domains, target) in ga.RELATIONS.items() for domain in domains})
+E       AssertionError: Items in the first set but not the second:
+E       ('Observation', 'changesFile', 'PRの変更ファイル')
+E       ('Observation', 'updates', '移管先ファイル')
+E       Items in the second set but not the first:
+E       ('Observation', 'changesFile', 'File')
+E       ('Observation', 'updates', 'File')
+
+tests/test_tools.py:188: AssertionError</failure></testcase><testcase classname="tests.test_wave_relations.PinnedTaxOntOyTests" name="test_wave_relations_runs_against_the_pinned_checkout" time="0.566"><failure message="AssertionError: 1 != 0 : wave_relations: {&#10;  &quot;command&quot;: &quot;coverage&quot;,&#10;  &quot;errors&quot;: [&#10;    &quot;stale audit: depends_on, overlapsWith, targets, updates&quot;&#10;  ],&#10;  &quot;inputs&quot;: [&#10;    {&#10;      &quot;path&quot;: &quot;examples/tol-export/audit.json&quot;,&#10;      &quot;sha256&quot;: &quot;cad2682042cf065a90151d841aff66c3d79270ff30af822c6d0eb4411e0e968e&quot;&#10;    },&#10;    {&#10;      &quot;path&quot;: &quot;examples/tol-export/cases.json&quot;,&#10;      &quot;sha256&quot;: &quot;70065049a442c455a03f62fe063d8ae0d6feec780f0d5bb27d5691aef2b62c66&quot;&#10;    },&#10;    {&#10;      &quot;path&quot;: &quot;examples/tol-export/concepts.json&quot;,&#10;      &quot;sha256&quot;: &quot;fad9fd6d9dad657ecff1a64428e1f68048a6be0206b1157f5e43a6d202abfcab&quot;&#10;    },&#10;    {&#10;      &quot;path&quot;: &quot;too/otl-relations.json&quot;,&#10;      &quot;sha256&quot;: &quot;857e015d7df020509dda6ec43dd8a9f74784c8a1976a40828d174b7cba4c3b4a&quot;&#10;    }&#10;  ],&#10;  &quot;ok&quot;: false,&#10;  &quot;onto&quot;: {&#10;    &quot;path&quot;: &quot;ontautology_shared/_onto/knowledgegraph.py&quot;,&#10;    &quot;sha256&quot;: &quot;9a5e36dc4aebba605bd8b50a6495d0d46b11c279a7a7d02272abb0cdb8d5e995&quot;&#10;  },&#10;  &quot;tool&quot;: &quot;taxontoy&quot;,&#10;  &quot;version&quot;: &quot;0.6.0&quot;,&#10;  &quot;waves&quot;: {&#10;    &quot;audit&quot;: {&#10;      &quot;alias_candidates&quot;: [&#10;        {&#10;          &quot;detection&quot;: &quot;inverse-pair&quot;,&#10;          &quot;folded&quot;: false,&#10;          &quot;relations&quot;: [&#10;            &quot;blocks&quot;,&#10;            &quot;dependsOn&quot;&#10;          ]&#10;        },&#10;        {&#10;          &quot;detection&quot;: &quot;inverse-pair&quot;,&#10;          &quot;folded&quot;: false,&#10;          &quot;relations&quot;: [&#10;            &quot;has_status&quot;,&#10;            &quot;observes&quot;&#10;          ]&#10;        }&#10;      ],&#10;      &quot;class_edges&quot;: {&#10;        &quot;dependency&quot;: 13,&#10;        &quot;overlap&quot;: 25&#10;      },&#10;      &quot;edge_weight&quot;: {&#10;        &quot;classified&quot;: 38,&#10;        &quot;classified_ratio&quot;: {&#10;          &quot;denominator&quot;: 1726,&#10;          &quot;numerator&quot;: 38&#10;        },&#10;        &quot;excluded&quot;: 1688,&#10;        &quot;total&quot;: 1726,&#10;        &quot;unclassified&quot;: 0&#10;      },&#10;      &quot;excluded_edges&quot;: {&#10;        &quot;belongsTo&quot;: 691,&#10;        &quot;blocks&quot;: 13,&#10;        &quot;changesFile&quot;: 564,&#10;        &quot;derived_from&quot;: 14,&#10;        &quot;hasBase&quot;: 14,&#10;        &quot;hasHead&quot;: 14,&#10;        &quot;hasMain&quot;: 14,&#10;        &quot;hasRun&quot;: 209,&#10;        &quot;has_status&quot;: 14,&#10;        &quot;integrates_into&quot;: 14,&#10;        &quot;missingFromMain&quot;: 6,&#10;        &quot;observes&quot;: 14,&#10;        &quot;runsAt&quot;: 93,&#10;        &quot;targetsBranch&quot;: 14&#10;      },&#10;      &quot;names&quot;: {&#10;        &quot;classified&quot;: [&#10;          &quot;dependsOn&quot;,&#10;          &quot;duplicates&quot;&#10;        ],&#10;        &quot;excluded&quot;: [&#10;          &quot;belongsTo&quot;,&#10;          &quot;blocks&quot;,&#10;          &quot;changesFile&quot;,&#10;          &quot;derived_from&quot;,&#10;          &quot;hasBase&quot;,&#10;          &quot;hasHead&quot;,&#10;          &quot;hasMain&quot;,&#10;          &quot;hasRun&quot;,&#10;          &quot;has_status&quot;,&#10;          &quot;integrates_into&quot;,&#10;          &quot;missingFromMain&quot;,&#10;          &quot;observes&quot;,&#10;          &quot;runsAt&quot;,&#10;          &quot;targetsBranch&quot;&#10;        ],&#10;        &quot;stale&quot;: [&#10;          &quot;depends_on&quot;,&#10;          &quot;overlapsWith&quot;,&#10;          &quot;targets&quot;,&#10;          &quot;updates&quot;&#10;        ],&#10;        &quot;unclassified&quot;: []&#10;      },&#10;      &quot;partition&quot;: {&#10;        &quot;classified&quot;: 2,&#10;        &quot;excluded&quot;: 14,&#10;        &quot;holds&quot;: true,&#10;        &quot;stale&quot;: 4,&#10;        &quot;total&quot;: 16,&#10;        &quot;unclassified&quot;: 0&#10;      },&#10;      &quot;relations&quot;: {&#10;        &quot;dependsOn&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;dependency&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;forward&quot;,&#10;          &quot;edges&quot;: 13,&#10;          &quot;symmetric&quot;: false&#10;        },&#10;        &quot;duplicates&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;overlap&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;undirected&quot;,&#10;          &quot;edges&quot;: 25,&#10;          &quot;symmetric&quot;: false&#10;        }&#10;      },&#10;      &quot;types&quot;: {&#10;        &quot;relations&quot;: {&#10;          &quot;belongsTo&quot;: {&#10;            &quot;actual&quot;: [&#10;              {&#10;                &quot;edges&quot;: 93,&#10;                &quot;source&quot;: &quot;ActionsRun&quot;,&#10;                &quot;target&quot;: &quot;Repository&quot;&#10;              },&#10;              {&#10;                &quot;edges&quot;: 9,&#10;                &quot;source&quot;: &quot;Branch&quot;,&#10;                &quot;target&quot;: &quot;Repository&quot;&#10;              },&#10;              {&#10;                &quot;edges&quot;: 32,&#10;                &quot;source&quot;: &quot;Commit&quot;,&#10;                &quot;target&quot;: &quot;Repository&quot;&#10;              },&#10;              {&#10;                &quot;edges&quot;: 542,&#10;                &quot;source&quot;: &quot;File&quot;,&#10;                &quot;target&quot;: &quot;Repository&quot;&#10;              },&#10;              {&#10;                &quot;edges&quot;: 15,&#10;                &quot;source&quot;: &quot;PullRequest&quot;,&#10;                &quot;target&quot;: &quot;Repository&quot;&#10;              }&#10;            ],&#10;            &quot;declared&quot;: {&#10;              &quot;domain&quot;: [&#10;                &quot;ActionsRun&quot;,&#10;                &quot;Branch&quot;,&#10;                &quot;Commit&quot;,&#10;                &quot;File&quot;,&#10;                &quot;PullRequest&quot;&#10;              ],&#10;              &quot;range&quot;: [&#10;                &quot;Repository&quot;&#10;              ]&#10;            },&#10;            &quot;gap&quot;: {&#10;              &quot;actual_only&quot;: [],&#10;              &quot;declared_only&quot;: []&#10;            }&#10;          }&#10;        }&#10;      },&#10;      &quot;unclassified_edges&quot;: {}&#10;    },&#10;    &quot;cases&quot;: {&#10;      &quot;alias_candidates&quot;: [],&#10;      &quot;class_edges&quot;: {&#10;        &quot;affirmation&quot;: 3,&#10;        &quot;hypothesis&quot;: 3,&#10;        &quot;judgment-record&quot;: 3,&#10;        &quot;unknown-element&quot;: 1&#10;      },&#10;      &quot;edge_weight&quot;: {&#10;        &quot;classified&quot;: 10,&#10;        &quot;classified_ratio&quot;: {&#10;          &quot;denominator&quot;: 10,&#10;          &quot;numerator&quot;: 10&#10;        },&#10;        &quot;excluded&quot;: 0,&#10;        &quot;total&quot;: 10,&#10;        &quot;unclassified&quot;: 0&#10;      },&#10;      &quot;excluded_edges&quot;: {},&#10;      &quot;names&quot;: {&#10;        &quot;classified&quot;: [&#10;          &quot;candidate&quot;,&#10;          &quot;holds true&quot;,&#10;          &quot;judgment&quot;,&#10;          &quot;to_model&quot;&#10;        ],&#10;        &quot;excluded&quot;: [],&#10;        &quot;stale&quot;: [],&#10;        &quot;unclassified&quot;: []&#10;      },&#10;      &quot;partition&quot;: {&#10;        &quot;classified&quot;: 4,&#10;        &quot;excluded&quot;: 0,&#10;        &quot;holds&quot;: true,&#10;        &quot;stale&quot;: 0,&#10;        &quot;total&quot;: 4,&#10;        &quot;unclassified&quot;: 0&#10;      },&#10;      &quot;relations&quot;: {&#10;        &quot;candidate&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;hypothesis&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;forward&quot;,&#10;          &quot;edges&quot;: 3,&#10;          &quot;symmetric&quot;: false&#10;        },&#10;        &quot;holds true&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;affirmation&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;forward&quot;,&#10;          &quot;edges&quot;: 3,&#10;          &quot;symmetric&quot;: false&#10;        },&#10;        &quot;judgment&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;judgment-record&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;forward&quot;,&#10;          &quot;edges&quot;: 3,&#10;          &quot;symmetric&quot;: false&#10;        },&#10;        &quot;to_model&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;unknown-element&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;forward&quot;,&#10;          &quot;edges&quot;: 1,&#10;          &quot;symmetric&quot;: false&#10;        }&#10;      },&#10;      &quot;unclassified_edges&quot;: {}&#10;    },&#10;    &quot;concepts&quot;: {&#10;      &quot;alias_candidates&quot;: [],&#10;      &quot;class_edges&quot;: {&#10;        &quot;hierarchy&quot;: 29,&#10;        &quot;similarity&quot;: 62&#10;      },&#10;      &quot;edge_weight&quot;: {&#10;        &quot;classified&quot;: 91,&#10;        &quot;classified_ratio&quot;: {&#10;          &quot;denominator&quot;: 826,&#10;          &quot;numerator&quot;: 91&#10;        },&#10;        &quot;excluded&quot;: 735,&#10;        &quot;total&quot;: 826,&#10;        &quot;unclassified&quot;: 0&#10;      },&#10;      &quot;excluded_edges&quot;: {&#10;        &quot;derived_from&quot;: 43,&#10;        &quot;differentiaElement&quot;: 43,&#10;        &quot;genusElement&quot;: 114,&#10;        &quot;hasElement&quot;: 408,&#10;        &quot;hasName&quot;: 84,&#10;        &quot;observes&quot;: 43&#10;      },&#10;      &quot;names&quot;: {&#10;        &quot;classified&quot;: [&#10;          &quot;narrower&quot;,&#10;          &quot;similarTo&quot;&#10;        ],&#10;        &quot;excluded&quot;: [&#10;          &quot;derived_from&quot;,&#10;          &quot;differentiaElement&quot;,&#10;          &quot;genusElement&quot;,&#10;          &quot;hasElement&quot;,&#10;          &quot;hasName&quot;,&#10;          &quot;observes&quot;&#10;        ],&#10;        &quot;stale&quot;: [],&#10;        &quot;unclassified&quot;: []&#10;      },&#10;      &quot;partition&quot;: {&#10;        &quot;classified&quot;: 2,&#10;        &quot;excluded&quot;: 6,&#10;        &quot;holds&quot;: true,&#10;        &quot;stale&quot;: 0,&#10;        &quot;total&quot;: 8,&#10;        &quot;unclassified&quot;: 0&#10;      },&#10;      &quot;relations&quot;: {&#10;        &quot;narrower&quot;: {&#10;          &quot;acyclic&quot;: true,&#10;          &quot;class&quot;: &quot;hierarchy&quot;,&#10;          &quot;cycle_samples&quot;: 0,&#10;          &quot;direction&quot;: &quot;forward&quot;,&#10;          &quot;edges&quot;: 29,&#10;          &quot;symmetric&quot;: false&#10;        },&#10;        &quot;similarTo&quot;: {&#10;          &quot;acyclic&quot;: false,&#10;          &quot;class&quot;: &quot;similarity&quot;,&#10;          &quot;cycle_samples&quot;: 5,&#10;          &quot;direction&quot;: &quot;mutual&quot;,&#10;          &quot;edges&quot;: 62,&#10;          &quot;symmetric&quot;: true&#10;        }&#10;      },&#10;      &quot;unclassified_edges&quot;: {}&#10;    }&#10;  }&#10;}">self = &lt;test_wave_relations.PinnedTaxOntOyTests testMethod=test_wave_relations_runs_against_the_pinned_checkout&gt;
+
+    def test_wave_relations_runs_against_the_pinned_checkout(self):
+        too_sha = "c80f39cd9a5359403fdfce0fec9be4605594c8eb"
+        tol_sha = "d61c3fc6bc813966357dfc8f614217aaf50d2c15"
+        workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
+        self.assertIn(too_sha, workflow)
+        self.assertIn(tol_sha, workflow)
+        with tempfile.TemporaryDirectory(prefix="otl-wave-") as directory:
+            workspace = Path(directory)
+            shutil.copytree(ROOT / "examples", workspace / "examples",
+                            ignore=shutil.ignore_patterns("tol-export", "__pycache__"))
+            shutil.copytree(ROOT / "ontautology_shared", workspace / "ontautology_shared",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+    
+            def checkout(name, repository, sha):
+                destination = workspace / name
+                existing = ROOT / name
+                if existing.exists() or existing.is_symlink():
+                    head = subprocess.check_output(
+                        ["git", "-C", str(existing), "rev-parse", "HEAD"], text=True).strip()
+                    self.assertEqual(head, sha, name)
+                    destination.symlink_to(existing, target_is_directory=True)
+                    return
+                subprocess.run(["git", "init", "--quiet", str(destination)], check=True)
+                subprocess.run(["git", "fetch", "--quiet", "--depth=1",
+                                f"https://github.com/myon-bioinformatics/{repository}.git", sha],
+                               cwd=destination, check=True)
+                subprocess.run(["git", "checkout", "--quiet", "--detach", sha], cwd=destination, check=True)
+    
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                too = pool.submit(checkout, "too", "TaxOntOy", too_sha)
+                tol = pool.submit(checkout, "tol", "TopOntoLogy", tol_sha)
+                too.result()
+                tol.result()
+            env = os.environ.copy()
+            env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(ROOT), env.get("PYTHONPATH"))))
+            env["ONTO_ROOT"] = str(workspace / "ontautology_shared" / "_onto")
+            env["OTL_ROOT"] = str(ROOT / "tautolib")
+            result = run_cli(
+                workspace / "examples/wave_relations.py", "too/otl-relations.json",
+                python_options=("-S",), cwd=workspace, env=env,
+            )
+&gt;           self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+E           AssertionError: 1 != 0 : wave_relations: {
+E             "command": "coverage",
+E             "errors": [
+E               "stale audit: depends_on, overlapsWith, targets, updates"
+E             ],
+E             "inputs": [
+E               {
+E                 "path": "examples/tol-export/audit.json",
+E                 "sha256": "cad2682042cf065a90151d841aff66c3d79270ff30af822c6d0eb4411e0e968e"
+E               },
+E               {
+E                 "path": "examples/tol-export/cases.json",
+E                 "sha256": "70065049a442c455a03f62fe063d8ae0d6feec780f0d5bb27d5691aef2b62c66"
+E               },
+E               {
+E                 "path": "examples/tol-export/concepts.json",
+E                 "sha256": "fad9fd6d9dad657ecff1a64428e1f68048a6be0206b1157f5e43a6d202abfcab"
+E               },
+E               {
+E                 "path": "too/otl-relations.json",
+E                 "sha256": "857e015d7df020509dda6ec43dd8a9f74784c8a1976a40828d174b7cba4c3b4a"
+E               }
+E             ],
+E             "ok": false,
+E             "onto": {
+E               "path": "ontautology_shared/_onto/knowledgegraph.py",
+E               "sha256": "9a5e36dc4aebba605bd8b50a6495d0d46b11c279a7a7d02272abb0cdb8d5e995"
+E             },
+E             "tool": "taxontoy",
+E             "version": "0.6.0",
+E             "waves": {
+E               "audit": {
+E                 "alias_candidates": [
+E                   {
+E                     "detection": "inverse-pair",
+E                     "folded": false,
+E                     "relations": [
+E                       "blocks",
+E                       "dependsOn"
+E                     ]
+E                   },
+E                   {
+E                     "detection": "inverse-pair",
+E                     "folded": false,
+E                     "relations": [
+E                       "has_status",
+E                       "observes"
+E                     ]
+E                   }
+E                 ],
+E                 "class_edges": {
+E                   "dependency": 13,
+E                   "overlap": 25
+E                 },
+E                 "edge_weight": {
+E                   "classified": 38,
+E                   "classified_ratio": {
+E                     "denominator": 1726,
+E                     "numerator": 38
+E                   },
+E                   "excluded": 1688,
+E                   "total": 1726,
+E                   "unclassified": 0
+E                 },
+E                 "excluded_edges": {
+E                   "belongsTo": 691,
+E                   "blocks": 13,
+E                   "changesFile": 564,
+E                   "derived_from": 14,
+E                   "hasBase": 14,
+E                   "hasHead": 14,
+E                   "hasMain": 14,
+E                   "hasRun": 209,
+E                   "has_status": 14,
+E                   "integrates_into": 14,
+E                   "missingFromMain": 6,
+E                   "observes": 14,
+E                   "runsAt": 93,
+E                   "targetsBranch": 14
+E                 },
+E                 "names": {
+E                   "classified": [
+E                     "dependsOn",
+E                     "duplicates"
+E                   ],
+E                   "excluded": [
+E                     "belongsTo",
+E                     "blocks",
+E                     "changesFile",
+E                     "derived_from",
+E                     "hasBase",
+E                     "hasHead",
+E                     "hasMain",
+E                     "hasRun",
+E                     "has_status",
+E                     "integrates_into",
+E                     "missingFromMain",
+E                     "observes",
+E                     "runsAt",
+E                     "targetsBranch"
+E                   ],
+E                   "stale": [
+E                     "depends_on",
+E                     "overlapsWith",
+E                     "targets",
+E                     "updates"
+E                   ],
+E                   "unclassified": []
+E                 },
+E                 "partition": {
+E                   "classified": 2,
+E                   "excluded": 14,
+E                   "holds": true,
+E                   "stale": 4,
+E                   "total": 16,
+E                   "unclassified": 0
+E                 },
+E                 "relations": {
+E                   "dependsOn": {
+E                     "acyclic": true,
+E                     "class": "dependency",
+E                     "cycle_samples": 0,
+E                     "direction": "forward",
+E                     "edges": 13,
+E                     "symmetric": false
+E                   },
+E                   "duplicates": {
+E                     "acyclic": true,
+E                     "class": "overlap",
+E                     "cycle_samples": 0,
+E                     "direction": "undirected",
+E                     "edges": 25,
+E                     "symmetric": false
+E                   }
+E                 },
+E                 "types": {
+E                   "relations": {
+E                     "belongsTo": {
+E                       "actual": [
+E                         {
+E                           "edges": 93,
+E                           "source": "ActionsRun",
+E                           "target": "Repository"
+E                         },
+E                         {
+E                           "edges": 9,
+E                           "source": "Branch",
+E                           "target": "Repository"
+E                         },
+E                         {
+E                           "edges": 32,
+E                           "source": "Commit",
+E                           "target": "Repository"
+E                         },
+E                         {
+E                           "edges": 542,
+E                           "source": "File",
+E                           "target": "Repository"
+E                         },
+E                         {
+E                           "edges": 15,
+E                           "source": "PullRequest",
+E                           "target": "Repository"
+E                         }
+E                       ],
+E                       "declared": {
+E                         "domain": [
+E                           "ActionsRun",
+E                           "Branch",
+E                           "Commit",
+E                           "File",
+E                           "PullRequest"
+E                         ],
+E                         "range": [
+E                           "Repository"
+E                         ]
+E                       },
+E                       "gap": {
+E                         "actual_only": [],
+E                         "declared_only": []
+E                       }
+E                     }
+E                   }
+E                 },
+E                 "unclassified_edges": {}
+E               },
+E               "cases": {
+E                 "alias_candidates": [],
+E                 "class_edges": {
+E                   "affirmation": 3,
+E                   "hypothesis": 3,
+E                   "judgment-record": 3,
+E                   "unknown-element": 1
+E                 },
+E                 "edge_weight": {
+E                   "classified": 10,
+E                   "classified_ratio": {
+E                     "denominator": 10,
+E                     "numerator": 10
+E                   },
+E                   "excluded": 0,
+E                   "total": 10,
+E                   "unclassified": 0
+E                 },
+E                 "excluded_edges": {},
+E                 "names": {
+E                   "classified": [
+E                     "candidate",
+E                     "holds true",
+E                     "judgment",
+E                     "to_model"
+E                   ],
+E                   "excluded": [],
+E                   "stale": [],
+E                   "unclassified": []
+E                 },
+E                 "partition": {
+E                   "classified": 4,
+E                   "excluded": 0,
+E                   "holds": true,
+E                   "stale": 0,
+E                   "total": 4,
+E                   "unclassified": 0
+E                 },
+E                 "relations": {
+E                   "candidate": {
+E                     "acyclic": true,
+E                     "class": "hypothesis",
+E                     "cycle_samples": 0,
+E                     "direction": "forward",
+E                     "edges": 3,
+E                     "symmetric": false
+E                   },
+E                   "holds true": {
+E                     "acyclic": true,
+E                     "class": "affirmation",
+E                     "cycle_samples": 0,
+E                     "direction": "forward",
+E                     "edges": 3,
+E                     "symmetric": false
+E                   },
+E                   "judgment": {
+E                     "acyclic": true,
+E                     "class": "judgment-record",
+E                     "cycle_samples": 0,
+E                     "direction": "forward",
+E                     "edges": 3,
+E                     "symmetric": false
+E                   },
+E                   "to_model": {
+E                     "acyclic": true,
+E                     "class": "unknown-element",
+E                     "cycle_samples": 0,
+E                     "direction": "forward",
+E                     "edges": 1,
+E                     "symmetric": false
+E                   }
+E                 },
+E                 "unclassified_edges": {}
+E               },
+E               "concepts": {
+E                 "alias_candidates": [],
+E                 "class_edges": {
+E                   "hierarchy": 29,
+E                   "similarity": 62
+E                 },
+E                 "edge_weight": {
+E                   "classified": 91,
+E                   "classified_ratio": {
+E                     "denominator": 826,
+E                     "numerator": 91
+E                   },
+E                   "excluded": 735,
+E                   "total": 826,
+E                   "unclassified": 0
+E                 },
+E                 "excluded_edges": {
+E                   "derived_from": 43,
+E                   "differentiaElement": 43,
+E                   "genusElement": 114,
+E                   "hasElement": 408,
+E                   "hasName": 84,
+E                   "observes": 43
+E                 },
+E                 "names": {
+E                   "classified": [
+E                     "narrower",
+E                     "similarTo"
+E                   ],
+E                   "excluded": [
+E                     "derived_from",
+E                     "differentiaElement",
+E                     "genusElement",
+E                     "hasElement",
+E                     "hasName",
+E                     "observes"
+E                   ],
+E                   "stale": [],
+E                   "unclassified": []
+E                 },
+E                 "partition": {
+E                   "classified": 2,
+E                   "excluded": 6,
+E                   "holds": true,
+E                   "stale": 0,
+E                   "total": 8,
+E                   "unclassified": 0
+E                 },
+E                 "relations": {
+E                   "narrower": {
+E                     "acyclic": true,
+E                     "class": "hierarchy",
+E                     "cycle_samples": 0,
+E                     "direction": "forward",
+E                     "edges": 29,
+E                     "symmetric": false
+E                   },
+E                   "similarTo": {
+E                     "acyclic": false,
+E                     "class": "similarity",
+E                     "cycle_samples": 5,
+E                     "direction": "mutual",
+E                     "edges": 62,
+E                     "symmetric": true
+E                   }
+E                 },
+E                 "unclassified_edges": {}
+E               }
+E             }
+E           }
+
+tests/test_wave_relations.py:186: AssertionError</failure></testcase></testsuite></testsuites>

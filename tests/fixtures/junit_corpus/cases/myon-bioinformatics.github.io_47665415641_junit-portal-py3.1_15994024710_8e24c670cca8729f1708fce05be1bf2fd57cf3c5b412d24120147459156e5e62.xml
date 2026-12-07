@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="713" time="75.368" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="0.420"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 1896, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 1888, in main&#10;      build(args.output)&#10;      ~~~~~^^^^^^^^^^^^^&#10;[+36 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        import subprocess
+        import sys
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'profile.json', 'site.config.json', 'services.json', 'projects.json',
+            'api/repos.json', 'docs/weekly-view.md', 'docs/operations.md',                         # 🧭 the operations deck's source
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py',
+            'scripts/repo_operations.py',
+            'scripts/london-dragon.json', 'scripts/chat.py', 'scripts/publish_composition.py',
+            'scripts/listen_lab.py', 'vendor/ssislib/__init__.py', 'vendor/ssislib/wave.py', 'vendor/ssislib/result_summary.py', 'vendor/ssislib/signal.py', 'vendor/dragowing/dragowing.py',   # 🎧 the listen card's maker and what it loads
+            'vendor/dragowing/vendor/tools/stdlib_min/plotly_min.py',
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))),
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            (ROOT / relative).copy_into(directory)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-lock', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1896, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1888, in main
+E             build(args.output)
+E             ~~~~~^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1781, in build
+E             payload = {**generate(root), **render_front(root, samples), **card_parts(ui, output, recorded=True)}  # Fail closed first.
+E                          ~~~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1768, in generate
+E             return {**result, **render_pages(ui, root)}   # 🧰 this site's own parts: built from its source, which git already holds
+E                                 ~~~~~~~~~~~~^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1692, in render_pages
+E             return card_parts(ui)
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1681, in card_parts
+E             made = make(ui, output) if recorded else make(ui)
+E                                                      ~~~~^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 130, in worlds_panel
+E             return {'tools/#worlds': world_page(ui), WORLD_CSS_ASSET: '@layer components{' + _world().world_base_css() + '}',
+E                                      ~~~~~~~~~~^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 138, in world_page
+E             runtime = {key: _chat().RUNTIME[key] for key in ('wllama', 'model')}
+E                             ~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1254, in _chat
+E             return load_module('chat', 'scripts/chat.py')
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 207, in load_module
+E             spec.loader.exec_module(module)
+E             ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+E           File "&lt;frozen importlib._bootstrap&gt;", line 491, in _call_with_frames_removed
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/chat.py", line 44, in &lt;module&gt;
+E             mcp_inprocess = cli_args.load_vendored('mcp_inprocess', _MCP_SOURCE)
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/cli_args.py", line 55, in load_vendored
+E             source = Path(path).resolve(strict=True)
+E           File "&lt;runner-work&gt;/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 1137, in resolve
+E             return self.with_segments(os.path.realpath(self, strict=strict))
+E                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;frozen posixpath&gt;", line 460, in realpath
+E         FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools'
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...unner/pytest-1/test_refresh_and_cli_output_ar0/source/tools\'\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:357: AssertionError</failure></testcase></testsuite></testsuites>

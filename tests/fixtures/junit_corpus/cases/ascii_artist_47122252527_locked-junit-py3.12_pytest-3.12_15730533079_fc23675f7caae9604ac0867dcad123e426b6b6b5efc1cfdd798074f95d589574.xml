@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="494" time="24.244" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_ci_excludes_auto_vendor_updates_and_legacy_provenance" time="0.019"><failure message="AssertionError: assert 'schedule' not in {'push': {'branches': ['main']}, 'pull_request': '', 'schedule': [{'cron': '25 19 * * *'}]}">def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
+        text = WORKFLOW.read_text(encoding="utf-8")
+        forbidden = (
+            "vendor_sync.py promote",
+            "vendor_sync.py update",
+            "sync_vendor_provenance",
+            "provenance.json",
+            "vendor-promotion.json",
+            "vendor-mode",
+        )
+        for token in forbidden:
+            assert token not in text
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+&gt;       assert "schedule" not in ci["on"]
+E       AssertionError: assert 'schedule' not in {'push': {'branches': ['main']}, 'pull_request': '', 'schedule': [{'cron': '25 19 * * *'}]}
+
+tests/test_tooling.py:58: AssertionError</failure></testcase></testsuite></testsuites>

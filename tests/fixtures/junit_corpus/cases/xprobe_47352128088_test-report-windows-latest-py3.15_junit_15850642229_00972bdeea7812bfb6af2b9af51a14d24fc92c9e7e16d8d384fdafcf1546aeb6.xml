@@ -1,0 +1,481 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="3563" time="31.753" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_convention_discovery" name="test_resolved_calls_include_stable_import_aliases[import runpy as rp\n(rp.run_path(&quot;provider.py&quot;) for value in values)-rp.run_path]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: genexpr:2">source = 'import runpy as rp\n(rp.run_path("provider.py") for value in values)'
+spelling = 'rp.run_path'
+
+    @pytest.mark.parametrize("source,spelling", [
+        ('import runpy as rp\nrp.run_path("provider.py")', "rp.run_path"),
+        ('from runpy import run_path as load\nload("provider.py")', "load"),
+        ('from runpy import run_path\nrun_path("provider.py")', "run_path"),
+        ('def f():\n import runpy as rp\n return rp.run_path("provider.py")', "rp.run_path"),
+        ('import runpy as rp\ndef outer():\n def inner():\n  return rp.run_path("provider.py")', "rp.run_path"),
+        ('def outer():\n from runpy import run_path as load\n class C:\n  def f(self):\n   return load("provider.py")', "load"),
+        ('import runpy as rp\n[rp.run_path("provider.py") for value in values]', "rp.run_path"),
+        ('import runpy as rp\n(rp.run_path("provider.py") for value in values)', "rp.run_path"),
+        ('import runpy as rp\n{key: rp.run_path("provider.py") for key in values}', "rp.run_path"),
+        ('class C:\n import runpy as __rp\n __rp.run_path("provider.py")', "__rp.run_path"),
+        ('class C:\n from runpy import run_path as __load\n __load("provider.py")', "__load"),
+        ('class C:\n def f(self):\n  import runpy as __rp\n  return __rp.run_path("provider.py")', "__rp.run_path"),
+    ])
+    def test_resolved_calls_include_stable_import_aliases(source, spelling):
+&gt;       rows = xprobe.python_call_references(
+            source, names=("runpy.run_path",), argument_patterns=("*.py",), resolve_imports=True,
+        )
+
+tests\test_convention_discovery.py:646: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:552: in generic_visit
+    self.visit(value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1413: in visit_GeneratorExp
+    self.comprehension(node, "genexpr", (node.elt,))
+xprobe.py:1396: in comprehension
+    self.enter(node, name, body)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = GeneratorExp(elt=Call(func=Attribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='provider....rs=[comprehension(target=Name(id='value', ctx=Store(...)), iter=Name(id='values', ctx=Load(...)), ifs=[], is_async=0)])
+name = 'genexpr'
+body = [Name(id='value', ctx=Store()), Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='provider.py', kind=None)], keywords=[])]
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: genexpr:2
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_calls_do_not_attribute_shadowed_or_ambiguous_imports[import runpy as rp\n(lambda rp: rp.run_path(&quot;provider.py&quot;))(other)]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: lambda:2">source = 'import runpy as rp\n(lambda rp: rp.run_path("provider.py"))(other)'
+
+    @pytest.mark.parametrize("source", [
+        'import runpy as rp\ndef f(rp):\n return rp.run_path("provider.py")',
+        'import runpy as rp\ndef f():\n rp.run_path("provider.py")\n rp = other',
+        'import runpy as rp\nrp = other\nrp.run_path("provider.py")',
+        'import runpy as rp\ndef rp(): pass\nrp.run_path("provider.py")',
+        'import runpy as rp\n(lambda rp: rp.run_path("provider.py"))(other)',
+        'import runpy as rp\n[rp.run_path("provider.py") for rp in values]',
+        'import runpy as rp\n{rp.run_path("provider.py") for rp in values}',
+        'import runpy as rp\n(rp.run_path("provider.py") for rp in values)',
+        'import runpy as rp\nimport other as rp\nrp.run_path("provider.py")',
+        'from .runpy import run_path as load\nload("provider.py")',
+        'import runpy as rp\nfrom other import *\nrp.run_path("provider.py")',
+        'from other import run_path\nrun_path("provider.py")',
+        'import runpy as rp\ndef f():\n global rp\n rp = other\n rp.run_path("provider.py")',
+        'import runpy as rp\ndef f():\n global rp\n import other as rp\n rp.run_path("provider.py")',
+        'def outer():\n import runpy as rp\n def f():\n  nonlocal rp\n  rp = other\n  rp.run_path("provider.py")',
+        'def outer():\n import runpy as rp\n def f():\n  nonlocal rp\n  import other as rp\n  rp.run_path("provider.py")',
+    ])
+    def test_resolved_calls_do_not_attribute_shadowed_or_ambiguous_imports(source):
+&gt;       assert xprobe.python_call_references(
+            source, names=("runpy.run_path",), resolve_imports=True,
+        ) == []
+
+tests\test_convention_discovery.py:673: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:552: in generic_visit
+    self.visit(value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1345: in visit_Call
+    self.generic_visit(node)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:552: in generic_visit
+    self.visit(value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1381: in visit_Lambda
+    self.enter(node, "lambda", (node.body,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = Lambda(args=arguments(posonlyargs=[], args=[arg(arg='rp', annotation=None, type_comment=None)], vararg=None, kwonlyarg...ribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='provider.py', kind=None)], keywords=[]))
+name = 'lambda'
+body = (Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='provider.py', kind=None)], keywords=[]),)
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: lambda:2
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_calls_do_not_attribute_shadowed_or_ambiguous_imports[import runpy as rp\n(rp.run_path(&quot;provider.py&quot;) for rp in values)]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: genexpr:2">source = 'import runpy as rp\n(rp.run_path("provider.py") for rp in values)'
+
+    @pytest.mark.parametrize("source", [
+        'import runpy as rp\ndef f(rp):\n return rp.run_path("provider.py")',
+        'import runpy as rp\ndef f():\n rp.run_path("provider.py")\n rp = other',
+        'import runpy as rp\nrp = other\nrp.run_path("provider.py")',
+        'import runpy as rp\ndef rp(): pass\nrp.run_path("provider.py")',
+        'import runpy as rp\n(lambda rp: rp.run_path("provider.py"))(other)',
+        'import runpy as rp\n[rp.run_path("provider.py") for rp in values]',
+        'import runpy as rp\n{rp.run_path("provider.py") for rp in values}',
+        'import runpy as rp\n(rp.run_path("provider.py") for rp in values)',
+        'import runpy as rp\nimport other as rp\nrp.run_path("provider.py")',
+        'from .runpy import run_path as load\nload("provider.py")',
+        'import runpy as rp\nfrom other import *\nrp.run_path("provider.py")',
+        'from other import run_path\nrun_path("provider.py")',
+        'import runpy as rp\ndef f():\n global rp\n rp = other\n rp.run_path("provider.py")',
+        'import runpy as rp\ndef f():\n global rp\n import other as rp\n rp.run_path("provider.py")',
+        'def outer():\n import runpy as rp\n def f():\n  nonlocal rp\n  rp = other\n  rp.run_path("provider.py")',
+        'def outer():\n import runpy as rp\n def f():\n  nonlocal rp\n  import other as rp\n  rp.run_path("provider.py")',
+    ])
+    def test_resolved_calls_do_not_attribute_shadowed_or_ambiguous_imports(source):
+&gt;       assert xprobe.python_call_references(
+            source, names=("runpy.run_path",), resolve_imports=True,
+        ) == []
+
+tests\test_convention_discovery.py:673: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:552: in generic_visit
+    self.visit(value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1413: in visit_GeneratorExp
+    self.comprehension(node, "genexpr", (node.elt,))
+xprobe.py:1396: in comprehension
+    self.enter(node, name, body)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = GeneratorExp(elt=Call(func=Attribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='provider....ators=[comprehension(target=Name(id='rp', ctx=Store(...)), iter=Name(id='values', ctx=Load(...)), ifs=[], is_async=0)])
+name = 'genexpr'
+body = [Name(id='rp', ctx=Store()), Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='provider.py', kind=None)], keywords=[])]
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: genexpr:2
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_calls_keep_default_class_and_comprehension_scopes_separate" time="0.001"><failure message="ValueError: unsupported import-resolution scope: lambda:10">def test_resolved_calls_keep_default_class_and_comprehension_scopes_separate():
+        source = '''from runpy import run_path as load
+    def f(load=load("default.py")):
+        return load("parameter.py")
+    class C:
+        from other import run_path as load
+        load("class.py")
+        values = [load("body.py") for item in load("first_iterable.py")]
+        def method(self): return load("method.py")
+    values = [load("shadowed.py") for load in load("iterable.py")]
+    pair = (lambda: load("lambda.py"), lambda load: load("local.py"))
+    next(load("nested.py") for item in (value for value in values))
+    '''
+&gt;       rows = xprobe.python_call_references(
+            source, names=("runpy.run_path",), argument_patterns=("*.py",), resolve_imports=True,
+        )
+
+tests\test_convention_discovery.py:691: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:552: in generic_visit
+    self.visit(value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1381: in visit_Lambda
+    self.enter(node, "lambda", (node.body,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = Lambda(args=arguments(posonlyargs=[], args=[], vararg=None, kwonlyargs=[], kw_defaults=[], kwarg=None, defaults=[]), body=Call(func=Name(id='load', ctx=Load(...)), args=[Constant(value='lambda.py', kind=None)], keywords=[]))
+name = 'lambda'
+body = (Call(func=Name(id='load', ctx=Load()), args=[Constant(value='lambda.py', kind=None)], keywords=[]),)
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: lambda:10
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas[False-]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: lambda:2">future = '', local = False
+
+    @pytest.mark.parametrize("future", ["", "from __future__ import annotations\n"])
+    @pytest.mark.parametrize("local", [False, True])
+    def test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas(future, local):
+        body = ('x: (lambda: rp.run_path("skip.py")) = (lambda rp: rp.run_path("shadowed.py"))\n'
+                'y: (lambda rp: rp.run_path("skip.py")) = (lambda: rp.run_path("included.py"))\n')
+        if local:
+            body = 'def f():\n' + ''.join('    ' + line for line in body.splitlines(keepends=True))
+&gt;       rows = xprobe.python_call_references(
+            future + 'import runpy as rp\n' + body,
+            names="runpy.run_path", argument_patterns=("*.py",), resolve_imports=True,
+        )
+
+tests\test_convention_discovery.py:721: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1419: in visit_AnnAssign
+    self.visit(node.value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1381: in visit_Lambda
+    self.enter(node, "lambda", (node.body,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = Lambda(args=arguments(posonlyargs=[], args=[arg(arg='rp', annotation=None, type_comment=None)], vararg=None, kwonlyarg...ribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='shadowed.py', kind=None)], keywords=[]))
+name = 'lambda'
+body = (Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='shadowed.py', kind=None)], keywords=[]),)
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: lambda:2
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas[False-from __future__ import annotations\n]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: lambda:3">future = 'from __future__ import annotations\n', local = False
+
+    @pytest.mark.parametrize("future", ["", "from __future__ import annotations\n"])
+    @pytest.mark.parametrize("local", [False, True])
+    def test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas(future, local):
+        body = ('x: (lambda: rp.run_path("skip.py")) = (lambda rp: rp.run_path("shadowed.py"))\n'
+                'y: (lambda rp: rp.run_path("skip.py")) = (lambda: rp.run_path("included.py"))\n')
+        if local:
+            body = 'def f():\n' + ''.join('    ' + line for line in body.splitlines(keepends=True))
+&gt;       rows = xprobe.python_call_references(
+            future + 'import runpy as rp\n' + body,
+            names="runpy.run_path", argument_patterns=("*.py",), resolve_imports=True,
+        )
+
+tests\test_convention_discovery.py:721: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1419: in visit_AnnAssign
+    self.visit(node.value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1381: in visit_Lambda
+    self.enter(node, "lambda", (node.body,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = Lambda(args=arguments(posonlyargs=[], args=[arg(arg='rp', annotation=None, type_comment=None)], vararg=None, kwonlyarg...ribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='shadowed.py', kind=None)], keywords=[]))
+name = 'lambda'
+body = (Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='shadowed.py', kind=None)], keywords=[]),)
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: lambda:3
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas[True-]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: lambda:3">future = '', local = True
+
+    @pytest.mark.parametrize("future", ["", "from __future__ import annotations\n"])
+    @pytest.mark.parametrize("local", [False, True])
+    def test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas(future, local):
+        body = ('x: (lambda: rp.run_path("skip.py")) = (lambda rp: rp.run_path("shadowed.py"))\n'
+                'y: (lambda rp: rp.run_path("skip.py")) = (lambda: rp.run_path("included.py"))\n')
+        if local:
+            body = 'def f():\n' + ''.join('    ' + line for line in body.splitlines(keepends=True))
+&gt;       rows = xprobe.python_call_references(
+            future + 'import runpy as rp\n' + body,
+            names="runpy.run_path", argument_patterns=("*.py",), resolve_imports=True,
+        )
+
+tests\test_convention_discovery.py:721: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1365: in visit_FunctionDef
+    self.enter(node, node.name, node.body)
+xprobe.py:1323: in enter
+    self.visit(part)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1419: in visit_AnnAssign
+    self.visit(node.value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1381: in visit_Lambda
+    self.enter(node, "lambda", (node.body,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = Lambda(args=arguments(posonlyargs=[], args=[arg(arg='rp', annotation=None, type_comment=None)], vararg=None, kwonlyarg...ribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='shadowed.py', kind=None)], keywords=[]))
+name = 'lambda'
+body = (Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='shadowed.py', kind=None)], keywords=[]),)
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: lambda:3
+
+xprobe.py:1318: ValueError</failure></testcase><testcase classname="tests.test_convention_discovery" name="test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas[True-from __future__ import annotations\n]" time="0.001"><failure message="ValueError: unsupported import-resolution scope: lambda:4">future = 'from __future__ import annotations\n', local = True
+
+    @pytest.mark.parametrize("future", ["", "from __future__ import annotations\n"])
+    @pytest.mark.parametrize("local", [False, True])
+    def test_resolved_call_scope_mapping_consumes_eager_annotation_lambdas(future, local):
+        body = ('x: (lambda: rp.run_path("skip.py")) = (lambda rp: rp.run_path("shadowed.py"))\n'
+                'y: (lambda rp: rp.run_path("skip.py")) = (lambda: rp.run_path("included.py"))\n')
+        if local:
+            body = 'def f():\n' + ''.join('    ' + line for line in body.splitlines(keepends=True))
+&gt;       rows = xprobe.python_call_references(
+            future + 'import runpy as rp\n' + body,
+            names="runpy.run_path", argument_patterns=("*.py",), resolve_imports=True,
+        )
+
+tests\test_convention_discovery.py:721: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+xprobe.py:1474: in python_call_references
+    resolved = _python_import_calls(source, tree) if resolve_imports else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xprobe.py:1424: in _python_import_calls
+    Visitor().visit(tree)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:550: in generic_visit
+    self.visit(item)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1365: in visit_FunctionDef
+    self.enter(node, node.name, node.body)
+xprobe.py:1323: in enter
+    self.visit(part)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1419: in visit_AnnAssign
+    self.visit(node.value)
+C:\hostedtoolcache\windows\Python\3.15.2\x64\Lib\ast.py:542: in visit
+    return visitor(node)
+           ^^^^^^^^^^^^^
+xprobe.py:1381: in visit_Lambda
+    self.enter(node, "lambda", (node.body,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;xprobe._python_import_calls.&lt;locals&gt;.Visitor object at 0x&lt;addr&gt;&gt;
+node = Lambda(args=arguments(posonlyargs=[], args=[arg(arg='rp', annotation=None, type_comment=None)], vararg=None, kwonlyarg...ribute(value=Name(...), attr='run_path', ctx=Load(...)), args=[Constant(value='shadowed.py', kind=None)], keywords=[]))
+name = 'lambda'
+body = (Call(func=Attribute(value=Name(id='rp', ctx=Load(...)), attr='run_path', ctx=Load()), args=[Constant(value='shadowed.py', kind=None)], keywords=[]),)
+kind = 'function'
+
+    def enter(self, node, name, body, kind="function"):
+        candidates = [child for child in self.scope.get_children()
+                      if child not in parents and child.get_name() == name
+                      and child.get_lineno() == node.lineno and child.get_type() == kind]
+        if not candidates:
+&gt;           raise ValueError(f"unsupported import-resolution scope: {name}:{node.lineno}")
+E           ValueError: unsupported import-resolution scope: lambda:4
+
+xprobe.py:1318: ValueError</failure></testcase></testsuite></testsuites>

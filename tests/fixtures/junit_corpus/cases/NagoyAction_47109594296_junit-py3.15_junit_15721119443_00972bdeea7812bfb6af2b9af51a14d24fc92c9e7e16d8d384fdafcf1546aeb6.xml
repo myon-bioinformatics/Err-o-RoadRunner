@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="475" time="44.076" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_linkcheck" name="test_repository_links_are_all_valid" time="0.079"><failure message="AssertionError: assert [{'file': 'cy...broken', ...}] == []&#10;  &#10;  Left contains one more item: {'file': 'cycles/c001-chunichi/research/R29-league-laboratory.md', 'target': '../../../sakanalytics/npb/league_laboratory.py', 'kind': 'relative', 'status': 'broken', ...}&#10;  &#10;  Full diff:&#10;  - []&#10;  + [&#10;  +     {&#10;  +         'file': 'cycles/c001-chunichi/research/R29-league-laboratory.md',&#10;  +         'target': '../../../sakanalytics/npb/league_laboratory.py',&#10;  +         'kind': 'relative',&#10;  +         'status': 'broken',&#10;  +         'path': 'sakanalytics/npb/league_laboratory.py',&#10;  +         'reason': 'git に登録されたファイルがない',&#10;  +     },&#10;  + ]">def test_repository_links_are_all_valid():
+        root = Path(subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel"], cwd=HERE, text=True,
+        ).strip())
+        broken = [r for r in lc.check_local(root, lc.tracked_files(root)) if r["status"] == "broken"]
+&gt;       assert broken == []
+E       AssertionError: assert [{'file': 'cy...broken', ...}] == []
+E         
+E         Left contains one more item: {'file': 'cycles/c001-chunichi/research/R29-league-laboratory.md', 'target': '../../../sakanalytics/npb/league_laboratory.py', 'kind': 'relative', 'status': 'broken', ...}
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     {
+E         +         'file': 'cycles/c001-chunichi/research/R29-league-laboratory.md',
+E         +         'target': '../../../sakanalytics/npb/league_laboratory.py',
+E         +         'kind': 'relative',
+E         +         'status': 'broken',
+E         +         'path': 'sakanalytics/npb/league_laboratory.py',
+E         +         'reason': 'git に登録されたファイルがない',
+E         +     },
+E         + ]
+
+nagoyaction/tests/test_linkcheck.py:253: AssertionError</failure></testcase></testsuite></testsuites>

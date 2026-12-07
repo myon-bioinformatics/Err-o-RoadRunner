@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="1053" time="49.798" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_expected_json_archive.ExpectedJsonArchiveTests" name="test_regenerate_comparison_preserves_bytes_and_mermaid" time="0.001"><failure message="AttributeError: module 'topontology_ci_checks' has no attribute '_compare_files'">self = &lt;test_expected_json_archive.ExpectedJsonArchiveTests testMethod=test_regenerate_comparison_preserves_bytes_and_mermaid&gt;
+
+    def test_regenerate_comparison_preserves_bytes_and_mermaid(self):
+        ci_checks = cli_args.load_vendored("topontology_ci_checks", ROOT / "scripts/ci_checks.py")
+&gt;       compare_files = ci_checks._compare_files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'topontology_ci_checks' has no attribute '_compare_files'
+
+tests/test_expected_json_archive.py:207: AttributeError</failure></testcase><testcase classname="tests.test_expected_json_archive.ExpectedJsonArchiveTests" name="test_same_named_modules_do_not_redirect_consumers" time="0.068"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/builds-v0/.tmpWArMST/bin/python', '-S', '-c', '\nimport importlib, sys\nfrom pathlib import Path\nfrom types import ModuleType\nfrom topolib import load_cli_args\n\nroot = Path.cwd()\npackage = ModuleType(&quot;scripts&quot;)\npackage.__path__ = []\nsys.modules[&quot;scripts&quot;] = package\ndecoys = {}\nfor name in (&quot;scripts.expected_json&quot;, &quot;scripts.ci_checks&quot;):\n    decoy = ModuleType(name)\n    decoy.__file__ = str(root / &quot;elsewhere&quot; / (name.rsplit(&quot;.&quot;, 1)[1] + &quot;.py&quot;))\n    decoys[name] = sys.modules[name] = decoy\n    setattr(package, name.rsplit(&quot;.&quot;, 1)[1], decoy)\n\nloader = load_cli_args()\nci_checks = loader.load_vendored(&quot;topontology_ci_checks&quot;, root / &quot;scripts/ci_checks.py&quot;)\nreader = sys.modules[&quot;topontology_expected_json&quot;]\nassert Path(reader.__file__).resolve() == root / &quot;scripts/expected_json.py&quot;\nassert ci_checks.expected_json is reader\noriginal = root / &quot;tests/expected/summary.json&quot;\nci_checks._compare_files(original, original)\nsys.path.insert(0, str(root / &quot;tests&quot;))\nfor name in (&quot;test_topontology&quot;, &quot;test_anomalies&quot;, &quot;test_deps&quot;, &quot;test_excluded&quot;, &quot;test_impact&quot;, &quot;test_series&quot;):\n    consumer = importlib.import_module(name)\n    assert consumer.read_expected_json is reader.read_expected_json\n    assert consumer.read_expected_json(&quot;summary.json&quot;).encode(&quot;utf-8&quot;) == original.read_bytes()\nassert all(sys.modules[name] is decoy for name, decoy in decoys.items())\n') returned non-zero exit status 1.">self = &lt;test_expected_json_archive.ExpectedJsonArchiveTests testMethod=test_same_named_modules_do_not_redirect_consumers&gt;
+
+        def test_same_named_modules_do_not_redirect_consumers(self):
+            code = '''
+    import importlib, sys
+    from pathlib import Path
+    from types import ModuleType
+    from topolib import load_cli_args
+    
+    root = Path.cwd()
+    package = ModuleType("scripts")
+    package.__path__ = []
+    sys.modules["scripts"] = package
+    decoys = {}
+    for name in ("scripts.expected_json", "scripts.ci_checks"):
+        decoy = ModuleType(name)
+        decoy.__file__ = str(root / "elsewhere" / (name.rsplit(".", 1)[1] + ".py"))
+        decoys[name] = sys.modules[name] = decoy
+        setattr(package, name.rsplit(".", 1)[1], decoy)
+    
+    loader = load_cli_args()
+    ci_checks = loader.load_vendored("topontology_ci_checks", root / "scripts/ci_checks.py")
+    reader = sys.modules["topontology_expected_json"]
+    assert Path(reader.__file__).resolve() == root / "scripts/expected_json.py"
+    assert ci_checks.expected_json is reader
+    original = root / "tests/expected/summary.json"
+    ci_checks._compare_files(original, original)
+    sys.path.insert(0, str(root / "tests"))
+    for name in ("test_topontology", "test_anomalies", "test_deps", "test_excluded", "test_impact", "test_series"):
+        consumer = importlib.import_module(name)
+        assert consumer.read_expected_json is reader.read_expected_json
+        assert consumer.read_expected_json("summary.json").encode("utf-8") == original.read_bytes()
+    assert all(sys.modules[name] is decoy for name, decoy in decoys.items())
+    '''
+&gt;           result = cli_args.run_command_bytes(cli_args.Command([sys.executable, "-S", "-c", code]), cwd=ROOT)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_expected_json_archive.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+vendor/cli_args.py:669: in run_command_bytes
+    _require_command_exit(result, timeout, stdout, stderr, allowed_codes)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/builds-v0/.tmpWArMST/bin/python', '-S', '-c', '\nimport im...\'topontology_ci_checks\' has no attribute \'_compare_files\'\n', executed=True, timed_out=False, output_limited=False)
+timeout = None, stdout = b''
+stderr = b'Traceback (most recent call last):\n  File "&lt;string&gt;", line 24, in &lt;module&gt;\n    ci_checks._compare_files(original, ...\n    ^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: module \'topontology_ci_checks\' has no attribute \'_compare_files\'\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/builds-v0/.tmpWArMST/bin/python', '-S', '-c', '\nimport importlib, sys\nfrom pathlib import Path\nfrom types import ModuleType\nfrom topolib import load_cli_args\n\nroot = Path.cwd()\npackage = ModuleType("scripts")\npackage.__path__ = []\nsys.modules["scripts"] = package\ndecoys = {}\nfor name in ("scripts.expected_json", "scripts.ci_checks"):\n    decoy = ModuleType(name)\n    decoy.__file__ = str(root / "elsewhere" / (name.rsplit(".", 1)[1] + ".py"))\n    decoys[name] = sys.modules[name] = decoy\n    setattr(package, name.rsplit(".", 1)[1], decoy)\n\nloader = load_cli_args()\nci_checks = loader.load_vendored("topontology_ci_checks", root / "scripts/ci_checks.py")\nreader = sys.modules["topontology_expected_json"]\nassert Path(reader.__file__).resolve() == root / "scripts/expected_json.py"\nassert ci_checks.expected_json is reader\noriginal = root / "tests/expected/summary.json"\nci_checks._compare_files(original, original)\nsys.path.insert(0, str(root / "tests"))\nfor name in ("test_topontology", "test_anomalies", "test_deps", "test_excluded", "test_impact", "test_series"):\n    consumer = importlib.import_module(name)\n    assert consumer.read_expected_json is reader.read_expected_json\n    assert consumer.read_expected_json("summary.json").encode("utf-8") == original.read_bytes()\nassert all(sys.modules[name] is decoy for name, decoy in decoys.items())\n') returned non-zero exit status 1.
+
+vendor/cli_args.py:644: CalledProcessError</failure></testcase></testsuite></testsuites>
