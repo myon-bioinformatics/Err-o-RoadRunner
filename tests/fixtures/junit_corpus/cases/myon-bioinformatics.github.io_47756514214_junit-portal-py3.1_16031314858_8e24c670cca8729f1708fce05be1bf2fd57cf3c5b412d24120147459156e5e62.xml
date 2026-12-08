@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="717" time="32.380" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_home_screen_every_local_link_and_asset_resolves" time="2.006"><failure message="AssertionError: ('tools/index.html', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MDAiIG...seT0iTWVpcnlvLCDjg6HjgqTjg6rjgqosIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMyYTNmNWYiPuWPgueFpzwvdGV4dD48L3N2Zz4K')&#10;assert 'data' == 'https'&#10;  &#10;  - https&#10;  + data">def test_home_screen_every_local_link_and_asset_resolves():
+        for name in ("index.html", PAGES.SHELL_PAGE):
+            page = parse_page(SITE / name)
+            for ref in page.refs:
+                url = urlparse(ref)
+                if url.scheme:                                            # 🌐 other sites
+&gt;                   assert url.scheme == "https", (name, ref)
+E                   AssertionError: ('tools/index.html', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MDAiIG...seT0iTWVpcnlvLCDjg6HjgqTjg6rjgqosIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMyYTNmNWYiPuWPgueFpzwvdGV4dD48L3N2Zz4K')
+E                   assert 'data' == 'https'
+E                     
+E                     - https
+E                     + data
+
+tests/test_site.py:1495: AssertionError</failure></testcase></testsuite></testsuites>

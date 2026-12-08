@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="2942" time="127.244" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_nano_inventory.NanoInventoryTests" name="test_delivery_matrix_covers_every_screened_repository_once" time="0.001"><failure message="AssertionError: Element counts were not equal:&#10;First has 1, Second has 0:  'MAKIMONO'&#10;First has 0, Second has 1:  'mcp-toolcall-lab'">self = &lt;test_nano_inventory.NanoInventoryTests testMethod=test_delivery_matrix_covers_every_screened_repository_once&gt;
+
+    def test_delivery_matrix_covers_every_screened_repository_once(self):
+        guide = (ROOT / "docs/nano-environments.md").read_text()
+        table = guide.split("| Repository |", 1)[1].split("### Coverage", 1)[0]
+        rows = [line.split("|")[1:-1] for line in table.splitlines()
+                if line.startswith("| ")]
+        self.assertTrue(all(len(row) == 4 for row in rows))
+        self.assertTrue(all(row[3].strip() for row in rows))
+        names = [row[0].strip() for row in rows]
+        expected = [entry["repository"].split("/", 1)[1]
+                    for entry in self.snapshot["repositories"]]
+&gt;       self.assertCountEqual(names, expected)
+E       AssertionError: Element counts were not equal:
+E       First has 1, Second has 0:  'MAKIMONO'
+E       First has 0, Second has 1:  'mcp-toolcall-lab'
+
+tests/test_nano_inventory.py:71: AssertionError</failure></testcase></testsuite></testsuites>

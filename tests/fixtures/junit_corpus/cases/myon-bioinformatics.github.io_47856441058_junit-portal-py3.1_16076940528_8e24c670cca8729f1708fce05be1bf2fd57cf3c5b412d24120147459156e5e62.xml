@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="23" tests="713" time="108.266" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_chat_mcp_server_speaks_json_rpc_with_the_labs_tools" time="0.004"><failure message="assert (False)">mcp_session = None
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @needs_lab
+    def test_chat_mcp_server_speaks_json_rpc_with_the_labs_tools(mcp_session, monkeypatch):
+        """🔌 The page's MCP server answers JSON-RPC 2.0 as the lab's /mcp does: initialize, the initialized notification (no reply),
+        ping, tools/list (the lab's FastMCP Wikipedia catalog, its PokéAPI reader, this chat's find · show · onto) and tools/call — an
+        unknown tool or arguments against the inputSchema are -32602 errors, a tool that fails is a result with isError."""
+        lab = CHAT._lab(_lab_fetch)
+&gt;       assert lab and CHAT.mcp_inprocess.__name__ == 'mcp_inprocess'
+E       assert (False)
+
+tests/test_site.py:2047: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_chat_mcp_wraps_keyless_apis_into_markdown_and_records" time="0.005"><failure message="TypeError: 'bool' object is not subscriptable">mcp_session = None
+
+    @needs_lab
+    def test_chat_mcp_wraps_keyless_apis_into_markdown_and_records(mcp_session):
+        """🌐 The lab's keyless readers (adapters/keyless.py) are tools of the page's MCP server; the page fetches what they ask for:
+        🔗 oEmbed (the provider from oembed.com's registry by the shape of the URL), 🕸️ Wikidata (search, and an item with what it is an instance and a subclass of, labelled by a second
+        request), 🧬 UniProt, 🐙 GitHub — each a Markdown table to read and its record as structuredContent; a bad argument stops
+        before any request, and the lab's BROWSER_BLOCKED providers are not listed."""
+        asked = []
+    
+        def fetch(url):
+            if url.startswith('lab/'):
+                return _lab_fetch(url)
+            asked.append(url)
+            return json.dumps(next(answer for piece, answer in OPEN_API_ANSWERS.items() if piece in url))
+        call = lambda name, args, part='result': CHAT.mcp_rpc({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}},
+                                                             CHAT_INDEX, fetch)[part]
+        CHAT._STATE['lab'] or CHAT._lab(fetch)
+&gt;       CHAT._STATE['lab']['keyless']._REGISTRY.clear()                            # 📇 the registry is read once per page
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'bool' object is not subscriptable
+
+tests/test_site.py:2133: TypeError</failure></testcase><testcase classname="tests.test_site" name="test_chat_mcp_command_lists_calls_and_logs" time="0.009"><failure message="AssertionError: assert ('| `fetch_pokemon` | pokeapi | name |' in '## 🔌 ページの中の MCP サーバー（tools/list）\n\n| 道具 | ⚖️ Jev | 必須 | 説明 |\n| --- | --- | --- | --- |\n| `find` | github | — | リポジ...加ツールを読めない（このビルドは記録していないか、オフライン）\n\n🗣️ `/mcp ditto のポケモン`・`/mcp 道具 値`（key=値 も、JSON も）で tools/call、`/mcp log` で記録（JSONL）')">mcp_session = None
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @needs_lab
+    def test_chat_mcp_command_lists_calls_and_logs(mcp_session, monkeypatch):
+        """🔌 /mcp is a client of that server: tools/list with ⚖️ Jev's family of each tool, one tools/call (✅, ⚠️ isError, ❌ an
+        error), and /mcp log — the requests by method, the outcomes, Jev's decisions and the last rows of the JSONL trace."""
+        say = lambda text: CHAT.respond(text, index=CHAT_INDEX, fetch=_lab_fetch)
+        assert '🧾 まだ記録がない' in say('/mcp log')
+        listed = say('/mcp')
+&gt;       assert '| `fetch_pokemon` | pokeapi | name |' in listed and '| `find` | github | — |' in listed and '| `onto` | — | word |' in listed
+E       AssertionError: assert ('| `fetch_pokemon` | pokeapi | name |' in '## 🔌 ページの中の MCP サーバー（tools/list）\n\n| 道具 | ⚖️ Jev | 必須 | 説明 |\n| --- | --- | --- | --- |\n| `find` | github | — | リポジ...加ツールを読めない（このビルドは記録していないか、オフライン）\n\n🗣️ `/mcp ditto のポケモン`・`/mcp 道具 値`（key=値 も、JSON も）で tools/call、`/mcp log` で記録（JSONL）')
+
+tests/test_site.py:2174: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_chat_mcp_takes_words_without_json_or_quotes" time="0.008"><failure message="KeyError: 'fetch_wikipedia_article'">mcp_session = None
+
+    @needs_lab
+    def test_chat_mcp_takes_words_without_json_or_quotes(mcp_session):
+        """🗣️ /mcp without JSON: a tool's name and its values (key=値, an enum's value, the rest for the required arguments; quotes
+        optional, 「」 too; numbers by the schema; Japanese sets lang), or a sentence — the tool it names, or ⚖️ Jev offers, or the one
+        whose shaped argument (a pattern) a word fits, its free argument what is left once the naming words and particles go. The
+        reply says which and shows the JSON-RPC it sent; /ask's route stays."""
+        say = lambda text: CHAT.respond(text, index=CHAT_INDEX, fetch=_lab_fetch)
+        tools = CHAT.server_tools(_lab_fetch)
+        loose = lambda name, raw: CHAT.mcp_inprocess.loose_arguments(tools[name]['inputSchema'], raw)
+&gt;       assert loose('fetch_wikipedia_article', 'New York lang=en') == {'title': 'New York', 'lang': 'en'}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:2210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'fetch_wikipedia_article', raw = 'New York lang=en'
+
+&gt;   loose = lambda name, raw: CHAT.mcp_inprocess.loose_arguments(tools[name]['inputSchema'], raw)
+                                                                 ^^^^^^^^^^^
+E   KeyError: 'fetch_wikipedia_article'
+
+tests/test_site.py:2209: KeyError</failure></testcase><testcase classname="tests.test_site" name="test_chat_ask_offers_what_jev_picks_and_calls_through_mcp" time="0.012"><failure message="AssertionError: assert ['find', 'show', 'onto'] == ['fetch_pokemon']&#10;  &#10;  At index 0 diff: 'find' != 'fetch_pokemon'&#10;  Left contains 2 more items, first extra item: 'show'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;  -     'fetch_pokemon',&#10;  +     'find',&#10;  +     'show',&#10;  +     'onto',&#10;    ]">mcp_session = None
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @needs_lab
+    def test_chat_ask_offers_what_jev_picks_and_calls_through_mcp(mcp_session, monkeypatch):
+        """⚖️ /ask asks the lab's Jev router which tools to offer — one family's when it is confident (wikipedia, pokeapi, github →
+        find · show), none for a confident no-tool, every tool on a low confidence — and offers them from tools/list. A call runs as
+        tools/call only when offered, within ASK_CALLS, with JSON arguments the server's schema check passes; ⚖️ and the 🔧 trail
+        stand above the answer and every decision joins the trace."""
+        offered = lambda question: (CHAT.ask_messages(question, CHAT_INDEX, _lab_fetch),
+                                    [t['function']['name'] for t in json.loads(CHAT.ask_tools(CHAT_INDEX, _lab_fetch))])[1]
+&gt;       assert offered('/ask ditto の種族値は？') == ['fetch_pokemon']
+E       AssertionError: assert ['find', 'show', 'onto'] == ['fetch_pokemon']
+E         
+E         At index 0 diff: 'find' != 'fetch_pokemon'
+E         Left contains 2 more items, first extra item: 'show'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     'fetch_pokemon',
+E         +     'find',
+E         +     'show',
+E         +     'onto',
+E           ]
+
+tests/test_site.py:2252: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_chat_optional_nli_judge_shares_the_mcp_tool_contract" time="0.007"><failure message="AssertionError: assert None == {}&#10; +  where None = &lt;function loads at 0x&lt;addr&gt;&gt;('null')&#10; +    where &lt;function loads at 0x&lt;addr&gt;&gt; = json.loads&#10; +    and   'null' = &lt;function ask_nli_hypotheses at 0x&lt;addr&gt;&gt;('/ask ポケモンのタイプ', _lab_fetch)&#10; +      where &lt;function ask_nli_hypotheses at 0x&lt;addr&gt;&gt; = CHAT.ask_nli_hypotheses">mcp_session = None
+
+    @needs_lab
+    def test_chat_optional_nli_judge_shares_the_mcp_tool_contract(mcp_session):
+&gt;       assert json.loads(CHAT.ask_nli_hypotheses('/ask ポケモンのタイプ', _lab_fetch)) == {}
+E       AssertionError: assert None == {}
+E        +  where None = &lt;function loads at 0x&lt;addr&gt;&gt;('null')
+E        +    where &lt;function loads at 0x&lt;addr&gt;&gt; = json.loads
+E        +    and   'null' = &lt;function ask_nli_hypotheses at 0x&lt;addr&gt;&gt;('/ask ポケモンのタイプ', _lab_fetch)
+E        +      where &lt;function ask_nli_hypotheses at 0x&lt;addr&gt;&gt; = CHAT.ask_nli_hypotheses
+
+tests/test_site.py:2288: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="491" time="20.364" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_no_sibling_imports" name="test_no_sibling_subproject_imports" time="0.694"><failure message="AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/graph_browser_fixture.py', 'import:btk'), ('tests/graph_browser_fixture.py', 'import:btklib'), ('tests/graph_browser_fixture.py', 'import:playwright')]&#10;assert not {('tests/graph_browser_fixture.py', 'import:btk'), ('tests/graph_browser_fixture.py', 'import:btklib'), ('tests/graph_browser_fixture.py', 'import:playwright')}">def test_no_sibling_subproject_imports():
+        unexpected = find_uses() - KNOWN_EXCEPTIONS
+&gt;       assert not unexpected, f"Aoi の兄弟サブプロジェクトか scripts/ を使っている: {sorted(unexpected)}"
+E       AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/graph_browser_fixture.py', 'import:btk'), ('tests/graph_browser_fixture.py', 'import:btklib'), ('tests/graph_browser_fixture.py', 'import:playwright')]
+E       assert not {('tests/graph_browser_fixture.py', 'import:btk'), ('tests/graph_browser_fixture.py', 'import:btklib'), ('tests/graph_browser_fixture.py', 'import:playwright')}
+
+tests/test_no_sibling_imports.py:89: AssertionError</failure></testcase></testsuite></testsuites>

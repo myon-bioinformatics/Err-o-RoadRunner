@@ -622,6 +622,9 @@ def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkey
     assert all(e["artifact"] == name and e["source_file"] == source_path for e in entries)
     assert len({e["id"] for e in entries}) == len({p.rel_path for p in pending}) == len(expected)
     assert all(str(e["artifact_id"]) in e["id"] and str(e["artifact_id"]) in e["xml"] for e in entries)
+    source_key = hashlib.sha256(source_path.encode("utf-8")).hexdigest()
+    assert all(e["id"].endswith(f"_{e['artifact_id']}_{source_key}") for e in entries)
+    assert len({e["sha256"] for e in entries}) == len(expected)
     if previous:
         assert "artifact_id" not in previous[0]
         assert tuple(previous[0][key] for key in ("id", "xml", "golden")) == old_id_path

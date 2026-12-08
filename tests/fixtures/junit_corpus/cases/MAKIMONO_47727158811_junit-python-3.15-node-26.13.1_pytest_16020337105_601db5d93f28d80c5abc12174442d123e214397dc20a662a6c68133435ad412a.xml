@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="9" tests="3113" time="154.413" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_ci_verifies_vendor_lock_without_auto_update_jobs" time="0.007"><failure message="assert False&#10; +  where False = any(&lt;generator object test_ci_verifies_vendor_lock_without_auto_update_jobs.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">def test_ci_verifies_vendor_lock_without_auto_update_jobs():
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+        assert "workflow_dispatch" not in ci["on"]
+        text = WORKFLOW.read_text(encoding="utf-8")
+        assert "vendor_sync.py promote" not in text
+        assert "vendor_sync.py update" not in text
+        assert "sync_vendor_provenance" not in text
+        assert "resolve-vendor" not in text
+        assert "test-locked" not in text
+    
+        vendor_job = ci["jobs"]["vendor-locked"]
+        test_job = ci["jobs"]["test"]
+        assert vendor_job["permissions"] == test_job["permissions"] == {"contents": "read"}
+        assert "continue-on-error" not in vendor_job
+        assert test_job["needs"] == ["changes", "vendor-locked"]
+    
+        # Classify the two acquisitions by their purpose and exact checkout path.
+        checkouts = [
+            step["with"]
+            for job in (vendor_job, test_job)
+            for step in job["steps"]
+            if step.get("with", {}).get("repository") == fleet.PARENT
+        ]
+        assert [(row["path"], row["ref"]) for row in checkouts] == [
+            (".vendor-sync-tools", VENDOR_SYNC_PIN), (".js-adopt-provider", JS_ADOPT_PIN),
+        ]
+        assert checkouts[1]["sparse-checkout"].splitlines() == [
+            "js_adopt.py", "repo_cli.py", "vendor/cli_args.py",
+        ]
+        assert checkouts[1]["persist-credentials"] == "false"
+    
+        vendor_commands = [step.get("run", "") for step in vendor_job["steps"]]
+        assert not any("vendor_sync.py check" in command for command in vendor_commands)
+        assert [command for command in vendor_commands if "vendor_sync.py recreate" in command] == [
+            "python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json"
+        ]
+        assert not any("vendor_sync.py" in step.get("run", "") for step in test_job["steps"])
+&gt;       assert any(
+            step.get("run") == "uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml"
+            for step in test_job["steps"]
+        )
+E       assert False
+E        +  where False = any(&lt;generator object test_ci_verifies_vendor_lock_without_auto_update_jobs.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/test_fleet.py:139: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_main_ci_reuses_the_chat_contract_without_a_separate_runner" time="0.000"><failure message="AssertionError: assert 'run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml' in '    timeout-minutes: 30\n    permissions:\n      contents: read\n    needs: [changes, vendor-locked]\n    if: needs.c...ode-version }}\n          path: reports/pytest.xml\n          if-no-files-found: error\n          retention-days: 14\n'">def test_main_ci_reuses_the_chat_contract_without_a_separate_runner() -&gt; None:
+        workflows = ROOT / ".github/workflows"
+        workflow = (workflows / "ci.yml").read_text(encoding="utf-8")
+        test = workflow.split("\n  test:\n", 1)[1].split("\n  actionlint:\n", 1)[0]
+        assert test.count("uses: denoland/setup-deno@") == 1
+&gt;       assert "run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml" in test
+E       AssertionError: assert 'run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml' in '    timeout-minutes: 30\n    permissions:\n      contents: read\n    needs: [changes, vendor-locked]\n    if: needs.c...ode-version }}\n          path: reports/pytest.xml\n          if-no-files-found: error\n          retention-days: 14\n'
+
+tests/test_fleet.py:199: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_python_junit_workflow_keeps_failed_producer_visible" time="0.001"><failure message="AssertionError: assert 'run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml' in '    timeout-minutes: 30\n    permissions:\n      contents: read\n    needs: [changes, vendor-locked]\n    if: needs.c...informatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main\n    with:\n      enforce-rfp: true\n\n'">def test_python_junit_workflow_keeps_failed_producer_visible():
+        workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        producer = workflow.split("  test:\n", 1)[1].split("  failure-identity:\n", 1)[0]
+        collector = workflow.split("  failure-identity:\n", 1)[1].split("  follow-main:", 1)[0]
+        assert "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2" in producer
+        assert "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0" in producer
+        assert "node-version: ${{ matrix.node-version }}" in producer
+&gt;       assert "run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml" in producer
+E       AssertionError: assert 'run: uv run --locked --extra test pytest -q --junitxml=reports/pytest.xml' in '    timeout-minutes: 30\n    permissions:\n      contents: read\n    needs: [changes, vendor-locked]\n    if: needs.c...informatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main\n    with:\n      enforce-rfp: true\n\n'
+
+tests/test_tooling.py:409: AssertionError</failure></testcase></testsuite></testsuites>
