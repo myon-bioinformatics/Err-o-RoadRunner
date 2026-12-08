@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="23" tests="722" time="61.225" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_repo_operations" name="test_real_fleet_timing_provider_and_existing_view" time="0.026"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/fleet_records.py'">providers = (&lt;module '_portfolio_operations_nagoyaction' from '&lt;runner-work&gt;&lt;runner-work&gt;/.test-deps/flow/DRAgoWing/dragowing.py'&gt;)
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_real_fleet_timing_provide0')
+
+    def test_real_fleet_timing_provider_and_existing_view(providers, tmp_path):
+        nagoya, yaml, onto, drawing = providers
+&gt;       timing = op.provider(ROOT, "myon-bioinformatics", "fleet_records.py")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_repo_operations.py:319: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/repo_operations.py:57: in provider
+    if path.read_bytes() != git("show", "HEAD:" + filename):
+       ^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:976: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/fleet_records.py')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/fleet_records.py'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase><testcase classname="tests.test_repo_operations" name="test_timing_receipt_wrong_attempt_and_download_cap_are_not_success" time="0.027"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/fleet_records.py'">providers = (&lt;module '_portfolio_operations_nagoyaction' from '&lt;runner-work&gt;&lt;runner-work&gt;/.test-deps/flow/DRAgoWing/dragowing.py'&gt;)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_timing_receipt_wrong_attempt_and_download_cap_are_not_success(providers, monkeypatch):
+        nagoya, yaml, onto, _ = providers
+&gt;       timing = op.provider(ROOT, "myon-bioinformatics", "fleet_records.py")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_repo_operations.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/repo_operations.py:57: in provider
+    if path.read_bytes() != git("show", "HEAD:" + filename):
+       ^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:976: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/fleet_records.py')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/fleet_records.py'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase></testsuite></testsuites>

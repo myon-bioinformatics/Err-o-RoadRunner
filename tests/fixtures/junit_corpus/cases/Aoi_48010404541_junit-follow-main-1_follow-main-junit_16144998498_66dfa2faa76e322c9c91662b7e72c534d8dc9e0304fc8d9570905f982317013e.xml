@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="104" tests="18273" time="279.121" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="sakanalytics.tests.test_league_laboratory" name="test_saved_evidence_replays_and_contains_passes_and_nonpasses" time="0.010"><failure message="AssertionError: assert 'eee7c0909d37...e3b6dde85df72' == 'b8ee5d311c09...94720f0b23672'&#10;  &#10;  - b8ee5d311c09cd0b6bbf1933cdac0646284b1a4a8330785671a94720f0b23672&#10;  + eee7c0909d3719cc7740a6336bc89b6b9ac16fe6875f981e17ae3b6dde85df72">cfg = {'schema': 'aoi-league-laboratory/1', 'years': [2013, 2014, 2015, 2016, 2017, 2018, ...], 'train_through': 2022, 'discovery_seed': 0, ...}
+props = [{'id': 'P2', 'statement': 'ピタゴラス期待勝率でリーグ3位以内なら、実際も3位以内である', 'strength': 'usually', 'if': [{'col': 'rank_pythag', 'op'...tement': '得点がリーグ5位以下なら、下位半分（Bクラス）である', 'strength': 'usually', 'if': [{'col': 'rank_rf', 'op': '&gt;=', 'value': 5}], ...}]
+
+    def test_saved_evidence_replays_and_contains_passes_and_nonpasses(cfg, props):
+        report = json.loads((OUT / 'results.json').read_text())
+        assert report['settings'] == cfg
+        assert report['reference_definitions'] == props
+        assert report['reference_definitions_sha256'] == lab.digest(props)
+        assert report['inputs']['propositions_sha256'] == lab.file_sha(CYCLE / 'propositions.toml')
+        assert report['inputs']['settings_sha256'] == lab.file_sha(CYCLE / 'league-laboratory.toml')
+        verify_source_sha(OUT, 'results.json', 'inputs.analysis_sha256', report['inputs']['analysis_sha256'],
+                             aoi_copy('sakalib/league_laboratory.py'))
+&gt;       assert report['inputs']['generator_sha256'] == lab.file_sha(aoi_copy('sakalib/synthetic_league.py'))
+E       AssertionError: assert 'eee7c0909d37...e3b6dde85df72' == 'b8ee5d311c09...94720f0b23672'
+E         
+E         - b8ee5d311c09cd0b6bbf1933cdac0646284b1a4a8330785671a94720f0b23672
+E         + eee7c0909d3719cc7740a6336bc89b6b9ac16fe6875f981e17ae3b6dde85df72
+
+sakanalytics/tests/test_league_laboratory.py:289: AssertionError</failure></testcase><testcase classname="sakanalytics.tests.test_proposition_seed_audit" name="test_replay_seed_registry_from_all_2240_plans" time="4.787"><failure message="AssertionError: assert 'eee7c0909d37...e3b6dde85df72' == 'b8ee5d311c09...94720f0b23672'&#10;  &#10;  - b8ee5d311c09cd0b6bbf1933cdac0646284b1a4a8330785671a94720f0b23672&#10;  + eee7c0909d3719cc7740a6336bc89b6b9ac16fe6875f981e17ae3b6dde85df72">def test_replay_seed_registry_from_all_2240_plans():
+        actual=audit.build(CYCLE,OUT/'skill-seed-plans.jsonl.gz')
+        saved=json.loads((OUT/'seed-evaluation.json').read_text())
+        # 生成元のハッシュは Aoi の source-divergence.json だけが説明する。ローカルな上書きはしない。
+        source = aoi_copy('sakalib/proposition_seed_audit.py')
+        replay_source = Path(__file__).resolve().parents[1] / 'sakalib/proposition_seed_audit.py'
+        _recorded_source_sha(OUT, 'seed-evaluation.json', 'analysis_sha256', saved['analysis_sha256'], source)
+        assert actual['analysis_sha256'] == hashlib.sha256(replay_source.read_bytes()).hexdigest()
+        # The saved run used Aoi's generator. The replay uses the SakAnalytics checkout.
+        archived_generator = aoi_copy('sakalib/synthetic_league.py')
+        replay_generator = Path(__file__).resolve().parents[1] / 'sakalib/synthetic_league.py'
+&gt;       assert saved['generator_sha256'] == hashlib.sha256(archived_generator.read_bytes()).hexdigest()
+E       AssertionError: assert 'eee7c0909d37...e3b6dde85df72' == 'b8ee5d311c09...94720f0b23672'
+E         
+E         - b8ee5d311c09cd0b6bbf1933cdac0646284b1a4a8330785671a94720f0b23672
+E         + eee7c0909d3719cc7740a6336bc89b6b9ac16fe6875f981e17ae3b6dde85df72
+
+sakanalytics/tests/test_proposition_seed_audit.py:96: AssertionError</failure></testcase></testsuite></testsuites>
