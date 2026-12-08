@@ -486,7 +486,7 @@ def case_graph_from_corpus(corpus, *, case_id=None, repository=None):
             saved_triage.add(case)
         declared_sha = row.get("sha256")
         actual_sha = _sha256(xml) if has_xml else None
-        matches = has_xml and (not declared_sha or declared_sha == actual_sha)
+        matches = has_xml and declared_sha == actual_sha
         junit = node(case + ":junit", "JUnitEvidence", "JUnit XML", available=bool(matches),
                      path=row["xml"], sha256=actual_sha, expected_sha256=declared_sha,
                      status="available" if matches else ("digest-mismatch" if has_xml else "missing"))

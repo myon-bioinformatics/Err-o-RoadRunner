@@ -669,24 +669,9 @@ def _existing_keys(entries: list[dict]) -> tuple[set[tuple], set[str]]:
     hashes: set[str] = set()
     for e in entries:
         repository = e.get("repo")
-        canonical = REPOSITORY_ALIASES.get(repository, repository)
-        digest = e.get("sha256")
-        if not digest:
-            path = None
-            if e.get("xml"):
-                path = CORPUS / e["xml"]
-            elif e.get("data"):
-                path = RESULTS_CORPUS / e["data"]
-            if path is not None and path.is_file():
-                digest = hashlib.sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
-        if digest:
-            hashes.add(digest)
+        hashes.add(e["sha256"])  # every corpus row records the SHA-256 of its stored content
         if _valid_artifact_id(e.get("artifact_id")):
-            keys.add((canonical, e.get("run_id"), e["artifact_id"], e.get("source_file", "*")))
-        elif not digest:
-            # Legacy identity without readable contents: retain its original
-            # name/path fallback, never assign it a guessed artifact ID.
-            keys.add((canonical, e.get("run_id"), e.get("artifact"), e.get("source_file", "*")))
+            keys.add((REPOSITORY_ALIASES.get(repository, repository), e.get("run_id"), e["artifact_id"], e.get("source_file", "*")))
     return keys, hashes
 
 
@@ -716,9 +701,6 @@ def harvest(
             run_checked = checked
             evidence_seen = False
             listed = list_artifacts(repo, run_id, failures)
-            ids_by_name: dict[str, set[int]] = {}
-            for art in listed:
-                ids_by_name.setdefault(art["name"], set()).add(art["id"])
             for art in listed:
                 if count >= entries_limit_per_repo:
                     break
@@ -759,13 +741,6 @@ def harvest(
                         prefix = (REPOSITORY_ALIASES.get(repository, repository), run_id)
                         key = (*prefix, artifact_id, rel_src)
                         if key in seen_keys or (*prefix, artifact_id, "*") in seen_keys:
-                            continue
-                        # An old manifest has no attempt-specific ID. Its name
-                        # still deduplicates a unique artifact, but must not
-                        # mask another artifact with that name after a rerun.
-                        if len(ids_by_name[name]) == 1 and (
-                            (*prefix, name, rel_src) in seen_keys or (*prefix, name, "*") in seen_keys
-                        ):
                             continue
                         made = _harvest_file(repo, run, name, path, rel_src, failures, artifact_id=artifact_id)
                         if made is None:
@@ -1010,7 +985,7 @@ def redact_corpus(corpus_only: bool = False) -> int:
     manifest_changed = False
     for entry in entries:
         digest = changed_hashes.get(entry.get("xml"))
-        if digest is not None and "sha256" in entry:
+        if digest is not None:
             entry["sha256"] = digest
             manifest_changed = True
     if manifest_changed:

@@ -33,9 +33,8 @@ JUNIT_ENTRIES = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exi
 )
 def test_junit_corpus_golden(entry: dict) -> None:
     xml_path = CORPUS / entry["xml"]
-    if entry.get("sha256"):
-        with xml_path.open("rb") as stream:
-            assert hashlib.file_digest(stream, "sha256").hexdigest() == entry["sha256"]
+    with xml_path.open("rb") as stream:
+        assert hashlib.file_digest(stream, "sha256").hexdigest() == entry["sha256"]
     golden_path = CORPUS / entry["golden"]
     expected = normalize_report(golden_path.read_text(encoding="utf-8"))
     actual = normalize_report(triage_cli("--junit", xml_path))
@@ -85,7 +84,7 @@ def test_junit_evidence_identity_and_unavailable_records() -> None:
     by_id = {entry["id"]: entry for entry in JUNIT_ENTRIES}
     assert ledger["reason"] == "legacy-id-collision-no-matching-xml"
     assert ledger["records"]
-    available_sources = {_source_evidence(entry) for entry in JUNIT_ENTRIES if entry.get("sha256")}
+    available_sources = {_source_evidence(entry) for entry in JUNIT_ENTRIES if "source_file" in entry}
     seen = set()
     for record in ledger["records"]:
         original = record["original_manifest_row"]

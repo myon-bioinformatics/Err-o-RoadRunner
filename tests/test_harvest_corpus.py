@@ -367,7 +367,7 @@ def test_duplicate_corpus_still_checks_artifact(monkeypatch):
     monkeypatch.setattr(mod, "list_failed_runs", lambda *args: [{"databaseId": 1}])
     monkeypatch.setattr(mod, "list_artifacts", lambda *args: [{"name": "junit", "id": 1, "expired": True}])
     coverage = {}
-    mod.harvest(existing=[{"repo": mod.ORG + "/good", "run_id": 1, "artifact": "junit"}], coverage=coverage)
+    mod.harvest(existing=[{"repo": mod.ORG + "/good", "run_id": 1, "artifact": "junit", "sha256": "0" * 64}], coverage=coverage)
     assert coverage["good"]["status"] == "unavailable"
 
 
@@ -563,7 +563,7 @@ def test_harvest_resolves_setup_artifact_to_source_job(artifact, expected):
     assert harvest.resolve_job(artifact, jobs) == expected
 
 
-@pytest.mark.parametrize("mode", ["new", "hashed-legacy", "single-newer", "unhashed-legacy", "same-content"])
+@pytest.mark.parametrize("mode", ["new", "hashed-legacy", "single-newer", "same-content"])
 def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkeypatch, mode):
     import io
     import zipfile
@@ -577,7 +577,7 @@ def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkey
     old_case = '<testsuite><testcase name="same"><failure>old failure</failure></testcase></testsuite>'
     new_case = '<testsuite><testcase name="same"><failure>new failure</failure></testcase></testsuite>'
     archives = {old_id: old_case, new_id: old_case if mode == "same-content" else new_case}
-    artifact_ids = [new_id] if mode in {"single-newer", "unhashed-legacy"} else [old_id, new_id]
+    artifact_ids = [new_id] if mode == "single-newer" else [old_id, new_id]
     listed = [{"name": name, "id": aid, "expired": False} for aid in artifact_ids]
     listing_calls = []
     download_ids = []
@@ -599,13 +599,10 @@ def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkey
         return subprocess.CompletedProcess(argv, 0, out.getvalue(), b"")
 
     previous = []
-    if mode in {"hashed-legacy", "single-newer", "unhashed-legacy"}:
+    if mode in {"hashed-legacy", "single-newer"}:
         raw = tmp_path / "raw.xml"
         raw.write_text(old_case)
         legacy, pending = mod._harvest_file(repo, {"databaseId": run_id}, name, raw, source_path, [])
-        if mode == "unhashed-legacy":
-            legacy.pop("sha256")
-            monkeypatch.setattr(mod, "CORPUS", tmp_path / "nonexistent-corpus")
         previous = [legacy]
         old_id_path = (legacy["id"], legacy["xml"], legacy["golden"])
     monkeypatch.setattr(mod, "REPOS", [repo])
@@ -617,7 +614,7 @@ def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkey
     assert len(listing_calls) == 1
     assert download_ids == artifact_ids
     expected = {"new": [old_id, new_id], "hashed-legacy": [new_id], "single-newer": [new_id],
-                "unhashed-legacy": [], "same-content": [old_id]}[mode]
+                "same-content": [old_id]}[mode]
     assert [e["artifact_id"] for e in entries] == expected
     assert all(e["artifact"] == name and e["source_file"] == source_path for e in entries)
     assert len({e["id"] for e in entries}) == len({p.rel_path for p in pending}) == len(expected)
