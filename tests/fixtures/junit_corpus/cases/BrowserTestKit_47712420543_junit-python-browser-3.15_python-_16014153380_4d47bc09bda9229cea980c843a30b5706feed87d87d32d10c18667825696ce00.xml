@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="134" time="249.152" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_svg_text" name="test_browser_observes_declared_svg_rect_background[chromium-False-320]" time="0.208"><failure message="assert '&lt;svg width=&quot;...       &lt;/svg&gt;' == '&lt;svg width=&quot;...       &lt;/svg&gt;'&#10;  &#10;  Skipping 42 identical leading characters in diff, use -v to show&#10;  Skipping 100 identical trailing characters in diff, use -v to show&#10;  -  288 144&quot;&gt;&#10;  -           &lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#f6f8fa&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +  288 144&quot;&gt;&lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#f6f8fa&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +">text_browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/runner/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome&gt; version=159.0.8154.6&gt;
+width = 320, dark = False
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("dark", (False, True))
+    def test_browser_observes_declared_svg_rect_background(text_browser, width, dark):
+        page = text_browser.new_page(viewport={"width": width, "height": 720})
+        ink, ground = ("#f6f8fa", "#101820") if dark else ("#1f2328", "#f6f8fa")
+        # The HTML background intentionally has the opposite color from the SVG paper.
+        page.set_content(f"""&lt;!doctype html&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+          &lt;div style="background:{ink}"&gt;
+            &lt;svg width="288" height="144" viewBox="0 0 288 144"&gt;
+              &lt;rect id="paper" width="288" height="144" fill="{ground}"/&gt;
+              &lt;text id="label" x="12" y="42" font-size="16" fill="{ink}"&gt;申請状態ABC123長い日本語&lt;/text&gt;
+            &lt;/svg&gt;
+          &lt;/div&gt;""")
+        svg = page.locator("svg")
+        original = svg.evaluate("e =&gt; e.outerHTML")
+        paper = page.locator("#paper")
+        label = page.locator("#label")
+    
+        def read(selector="#paper"):
+            return observe_svg_text(label, background_selector=selector, background_kind="svg_rect",
+                                    minimum_css_px=12, minimum_contrast=4.5)
+    
+        try:
+            baseline = read()
+            assert baseline["status"] == "pass", baseline
+            item = baseline["items"][0]
+            assert item["label"] == "申請状態ABC123長い日本語"
+            assert item["font_css_px"] == pytest.approx(16)
+            assert item["contrast_ratio"] &gt;= 4.5
+            assert item["background"] != item["fill"]
+            faults = [
+                (paper, "fill", ink, "fail", "contrast_ratio"),
+                (paper, "fill-opacity", ".5", "unsupported", "background_rect_nonopaque"),
+                (paper, "width", "4", "unsupported", "background_rect_not_containing_text"),
+                (paper, "rx", "4", "unsupported", "background_rect_rounded"),
+                (paper, "transform", "rotate(10)", "unsupported", "background_rect_non_axis_aligned"),
+                (paper, "stroke", "red", "unsupported", "background_rect_stroke"),
+                (label, "font-size", "2", "fail", "font_css_px"),
+                (label, "fill", ground, "fail", "contrast_ratio"),
+            ]
+            for target, name, value, status, reason in faults:
+                previous = target.get_attribute(name)
+                target.evaluate("(e, a) =&gt; e.setAttribute(a[0], a[1])", [name, value])
+                try:
+                    measured = read()
+                    observed = measured["items"][0]
+                    assert measured["status"] == status, (name, value, measured)
+                    assert reason in observed["failed"] + observed["unsupported"], measured
+                finally:
+                    target.evaluate("(e, a) =&gt; a[1] === null ? e.removeAttribute(a[0]) : e.setAttribute(a[0], a[1])",
+                                    [name, previous])
+                assert svg.evaluate("e =&gt; e.outerHTML") == original
+                assert read()["status"] == "pass"
+            paper.evaluate("e =&gt; e.parentElement.append(e)")
+            try:
+                measured = read()
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_before_text" in measured["items"][0]["unsupported"]
+            finally:
+                paper.evaluate("e =&gt; e.parentElement.prepend(e)")
+            paper.evaluate("e =&gt; {const copy = e.cloneNode(); copy.id = 'other'; e.after(copy)}")
+            try:
+                measured = read("rect")
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_unique_direct_child" in measured["items"][0]["unsupported"]
+            finally:
+                page.locator("#other").evaluate("e =&gt; e.remove()")
+            assert read("#missing")["status"] == "unsupported"
+            assert read()["status"] == "pass"
+&gt;           assert svg.evaluate("e =&gt; e.outerHTML") == original
+E           assert '&lt;svg width="...       &lt;/svg&gt;' == '&lt;svg width="...       &lt;/svg&gt;'
+E             
+E             Skipping 42 identical leading characters in diff, use -v to show
+E             Skipping 100 identical trailing characters in diff, use -v to show
+E             -  288 144"&gt;
+E             -           &lt;rect id="paper" width="288" height="144" fill="#f6f8fa"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +  288 144"&gt;&lt;rect id="paper" width="288" height="144" fill="#f6f8fa"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +
+
+tests/python/test_svg_text.py:337: AssertionError</failure></testcase><testcase classname="tests.python.test_svg_text" name="test_browser_observes_declared_svg_rect_background[chromium-False-1280]" time="0.203"><failure message="assert '&lt;svg width=&quot;...       &lt;/svg&gt;' == '&lt;svg width=&quot;...       &lt;/svg&gt;'&#10;  &#10;  Skipping 42 identical leading characters in diff, use -v to show&#10;  Skipping 100 identical trailing characters in diff, use -v to show&#10;  -  288 144&quot;&gt;&#10;  -           &lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#f6f8fa&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +  288 144&quot;&gt;&lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#f6f8fa&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +">text_browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/runner/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome&gt; version=159.0.8154.6&gt;
+width = 1280, dark = False
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("dark", (False, True))
+    def test_browser_observes_declared_svg_rect_background(text_browser, width, dark):
+        page = text_browser.new_page(viewport={"width": width, "height": 720})
+        ink, ground = ("#f6f8fa", "#101820") if dark else ("#1f2328", "#f6f8fa")
+        # The HTML background intentionally has the opposite color from the SVG paper.
+        page.set_content(f"""&lt;!doctype html&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+          &lt;div style="background:{ink}"&gt;
+            &lt;svg width="288" height="144" viewBox="0 0 288 144"&gt;
+              &lt;rect id="paper" width="288" height="144" fill="{ground}"/&gt;
+              &lt;text id="label" x="12" y="42" font-size="16" fill="{ink}"&gt;申請状態ABC123長い日本語&lt;/text&gt;
+            &lt;/svg&gt;
+          &lt;/div&gt;""")
+        svg = page.locator("svg")
+        original = svg.evaluate("e =&gt; e.outerHTML")
+        paper = page.locator("#paper")
+        label = page.locator("#label")
+    
+        def read(selector="#paper"):
+            return observe_svg_text(label, background_selector=selector, background_kind="svg_rect",
+                                    minimum_css_px=12, minimum_contrast=4.5)
+    
+        try:
+            baseline = read()
+            assert baseline["status"] == "pass", baseline
+            item = baseline["items"][0]
+            assert item["label"] == "申請状態ABC123長い日本語"
+            assert item["font_css_px"] == pytest.approx(16)
+            assert item["contrast_ratio"] &gt;= 4.5
+            assert item["background"] != item["fill"]
+            faults = [
+                (paper, "fill", ink, "fail", "contrast_ratio"),
+                (paper, "fill-opacity", ".5", "unsupported", "background_rect_nonopaque"),
+                (paper, "width", "4", "unsupported", "background_rect_not_containing_text"),
+                (paper, "rx", "4", "unsupported", "background_rect_rounded"),
+                (paper, "transform", "rotate(10)", "unsupported", "background_rect_non_axis_aligned"),
+                (paper, "stroke", "red", "unsupported", "background_rect_stroke"),
+                (label, "font-size", "2", "fail", "font_css_px"),
+                (label, "fill", ground, "fail", "contrast_ratio"),
+            ]
+            for target, name, value, status, reason in faults:
+                previous = target.get_attribute(name)
+                target.evaluate("(e, a) =&gt; e.setAttribute(a[0], a[1])", [name, value])
+                try:
+                    measured = read()
+                    observed = measured["items"][0]
+                    assert measured["status"] == status, (name, value, measured)
+                    assert reason in observed["failed"] + observed["unsupported"], measured
+                finally:
+                    target.evaluate("(e, a) =&gt; a[1] === null ? e.removeAttribute(a[0]) : e.setAttribute(a[0], a[1])",
+                                    [name, previous])
+                assert svg.evaluate("e =&gt; e.outerHTML") == original
+                assert read()["status"] == "pass"
+            paper.evaluate("e =&gt; e.parentElement.append(e)")
+            try:
+                measured = read()
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_before_text" in measured["items"][0]["unsupported"]
+            finally:
+                paper.evaluate("e =&gt; e.parentElement.prepend(e)")
+            paper.evaluate("e =&gt; {const copy = e.cloneNode(); copy.id = 'other'; e.after(copy)}")
+            try:
+                measured = read("rect")
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_unique_direct_child" in measured["items"][0]["unsupported"]
+            finally:
+                page.locator("#other").evaluate("e =&gt; e.remove()")
+            assert read("#missing")["status"] == "unsupported"
+            assert read()["status"] == "pass"
+&gt;           assert svg.evaluate("e =&gt; e.outerHTML") == original
+E           assert '&lt;svg width="...       &lt;/svg&gt;' == '&lt;svg width="...       &lt;/svg&gt;'
+E             
+E             Skipping 42 identical leading characters in diff, use -v to show
+E             Skipping 100 identical trailing characters in diff, use -v to show
+E             -  288 144"&gt;
+E             -           &lt;rect id="paper" width="288" height="144" fill="#f6f8fa"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +  288 144"&gt;&lt;rect id="paper" width="288" height="144" fill="#f6f8fa"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +
+
+tests/python/test_svg_text.py:337: AssertionError</failure></testcase><testcase classname="tests.python.test_svg_text" name="test_browser_observes_declared_svg_rect_background[chromium-True-320]" time="0.203"><failure message="assert '&lt;svg width=&quot;...       &lt;/svg&gt;' == '&lt;svg width=&quot;...       &lt;/svg&gt;'&#10;  &#10;  Skipping 42 identical leading characters in diff, use -v to show&#10;  Skipping 100 identical trailing characters in diff, use -v to show&#10;  -  288 144&quot;&gt;&#10;  -           &lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#101820&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +  288 144&quot;&gt;&lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#101820&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +">text_browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/runner/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome&gt; version=159.0.8154.6&gt;
+width = 320, dark = True
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("dark", (False, True))
+    def test_browser_observes_declared_svg_rect_background(text_browser, width, dark):
+        page = text_browser.new_page(viewport={"width": width, "height": 720})
+        ink, ground = ("#f6f8fa", "#101820") if dark else ("#1f2328", "#f6f8fa")
+        # The HTML background intentionally has the opposite color from the SVG paper.
+        page.set_content(f"""&lt;!doctype html&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+          &lt;div style="background:{ink}"&gt;
+            &lt;svg width="288" height="144" viewBox="0 0 288 144"&gt;
+              &lt;rect id="paper" width="288" height="144" fill="{ground}"/&gt;
+              &lt;text id="label" x="12" y="42" font-size="16" fill="{ink}"&gt;申請状態ABC123長い日本語&lt;/text&gt;
+            &lt;/svg&gt;
+          &lt;/div&gt;""")
+        svg = page.locator("svg")
+        original = svg.evaluate("e =&gt; e.outerHTML")
+        paper = page.locator("#paper")
+        label = page.locator("#label")
+    
+        def read(selector="#paper"):
+            return observe_svg_text(label, background_selector=selector, background_kind="svg_rect",
+                                    minimum_css_px=12, minimum_contrast=4.5)
+    
+        try:
+            baseline = read()
+            assert baseline["status"] == "pass", baseline
+            item = baseline["items"][0]
+            assert item["label"] == "申請状態ABC123長い日本語"
+            assert item["font_css_px"] == pytest.approx(16)
+            assert item["contrast_ratio"] &gt;= 4.5
+            assert item["background"] != item["fill"]
+            faults = [
+                (paper, "fill", ink, "fail", "contrast_ratio"),
+                (paper, "fill-opacity", ".5", "unsupported", "background_rect_nonopaque"),
+                (paper, "width", "4", "unsupported", "background_rect_not_containing_text"),
+                (paper, "rx", "4", "unsupported", "background_rect_rounded"),
+                (paper, "transform", "rotate(10)", "unsupported", "background_rect_non_axis_aligned"),
+                (paper, "stroke", "red", "unsupported", "background_rect_stroke"),
+                (label, "font-size", "2", "fail", "font_css_px"),
+                (label, "fill", ground, "fail", "contrast_ratio"),
+            ]
+            for target, name, value, status, reason in faults:
+                previous = target.get_attribute(name)
+                target.evaluate("(e, a) =&gt; e.setAttribute(a[0], a[1])", [name, value])
+                try:
+                    measured = read()
+                    observed = measured["items"][0]
+                    assert measured["status"] == status, (name, value, measured)
+                    assert reason in observed["failed"] + observed["unsupported"], measured
+                finally:
+                    target.evaluate("(e, a) =&gt; a[1] === null ? e.removeAttribute(a[0]) : e.setAttribute(a[0], a[1])",
+                                    [name, previous])
+                assert svg.evaluate("e =&gt; e.outerHTML") == original
+                assert read()["status"] == "pass"
+            paper.evaluate("e =&gt; e.parentElement.append(e)")
+            try:
+                measured = read()
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_before_text" in measured["items"][0]["unsupported"]
+            finally:
+                paper.evaluate("e =&gt; e.parentElement.prepend(e)")
+            paper.evaluate("e =&gt; {const copy = e.cloneNode(); copy.id = 'other'; e.after(copy)}")
+            try:
+                measured = read("rect")
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_unique_direct_child" in measured["items"][0]["unsupported"]
+            finally:
+                page.locator("#other").evaluate("e =&gt; e.remove()")
+            assert read("#missing")["status"] == "unsupported"
+            assert read()["status"] == "pass"
+&gt;           assert svg.evaluate("e =&gt; e.outerHTML") == original
+E           assert '&lt;svg width="...       &lt;/svg&gt;' == '&lt;svg width="...       &lt;/svg&gt;'
+E             
+E             Skipping 42 identical leading characters in diff, use -v to show
+E             Skipping 100 identical trailing characters in diff, use -v to show
+E             -  288 144"&gt;
+E             -           &lt;rect id="paper" width="288" height="144" fill="#101820"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +  288 144"&gt;&lt;rect id="paper" width="288" height="144" fill="#101820"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +
+
+tests/python/test_svg_text.py:337: AssertionError</failure></testcase><testcase classname="tests.python.test_svg_text" name="test_browser_observes_declared_svg_rect_background[chromium-True-1280]" time="0.236"><failure message="assert '&lt;svg width=&quot;...       &lt;/svg&gt;' == '&lt;svg width=&quot;...       &lt;/svg&gt;'&#10;  &#10;  Skipping 42 identical leading characters in diff, use -v to show&#10;  Skipping 100 identical trailing characters in diff, use -v to show&#10;  -  288 144&quot;&gt;&#10;  -           &lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#101820&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +  288 144&quot;&gt;&lt;rect id=&quot;paper&quot; width=&quot;288&quot; height=&quot;144&quot; fill=&quot;#101820&quot;&gt;&lt;/rect&gt;&#10;  ?  ^^^^^^^^^&#10;  +">text_browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/runner/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome&gt; version=159.0.8154.6&gt;
+width = 1280, dark = True
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("dark", (False, True))
+    def test_browser_observes_declared_svg_rect_background(text_browser, width, dark):
+        page = text_browser.new_page(viewport={"width": width, "height": 720})
+        ink, ground = ("#f6f8fa", "#101820") if dark else ("#1f2328", "#f6f8fa")
+        # The HTML background intentionally has the opposite color from the SVG paper.
+        page.set_content(f"""&lt;!doctype html&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+          &lt;div style="background:{ink}"&gt;
+            &lt;svg width="288" height="144" viewBox="0 0 288 144"&gt;
+              &lt;rect id="paper" width="288" height="144" fill="{ground}"/&gt;
+              &lt;text id="label" x="12" y="42" font-size="16" fill="{ink}"&gt;申請状態ABC123長い日本語&lt;/text&gt;
+            &lt;/svg&gt;
+          &lt;/div&gt;""")
+        svg = page.locator("svg")
+        original = svg.evaluate("e =&gt; e.outerHTML")
+        paper = page.locator("#paper")
+        label = page.locator("#label")
+    
+        def read(selector="#paper"):
+            return observe_svg_text(label, background_selector=selector, background_kind="svg_rect",
+                                    minimum_css_px=12, minimum_contrast=4.5)
+    
+        try:
+            baseline = read()
+            assert baseline["status"] == "pass", baseline
+            item = baseline["items"][0]
+            assert item["label"] == "申請状態ABC123長い日本語"
+            assert item["font_css_px"] == pytest.approx(16)
+            assert item["contrast_ratio"] &gt;= 4.5
+            assert item["background"] != item["fill"]
+            faults = [
+                (paper, "fill", ink, "fail", "contrast_ratio"),
+                (paper, "fill-opacity", ".5", "unsupported", "background_rect_nonopaque"),
+                (paper, "width", "4", "unsupported", "background_rect_not_containing_text"),
+                (paper, "rx", "4", "unsupported", "background_rect_rounded"),
+                (paper, "transform", "rotate(10)", "unsupported", "background_rect_non_axis_aligned"),
+                (paper, "stroke", "red", "unsupported", "background_rect_stroke"),
+                (label, "font-size", "2", "fail", "font_css_px"),
+                (label, "fill", ground, "fail", "contrast_ratio"),
+            ]
+            for target, name, value, status, reason in faults:
+                previous = target.get_attribute(name)
+                target.evaluate("(e, a) =&gt; e.setAttribute(a[0], a[1])", [name, value])
+                try:
+                    measured = read()
+                    observed = measured["items"][0]
+                    assert measured["status"] == status, (name, value, measured)
+                    assert reason in observed["failed"] + observed["unsupported"], measured
+                finally:
+                    target.evaluate("(e, a) =&gt; a[1] === null ? e.removeAttribute(a[0]) : e.setAttribute(a[0], a[1])",
+                                    [name, previous])
+                assert svg.evaluate("e =&gt; e.outerHTML") == original
+                assert read()["status"] == "pass"
+            paper.evaluate("e =&gt; e.parentElement.append(e)")
+            try:
+                measured = read()
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_before_text" in measured["items"][0]["unsupported"]
+            finally:
+                paper.evaluate("e =&gt; e.parentElement.prepend(e)")
+            paper.evaluate("e =&gt; {const copy = e.cloneNode(); copy.id = 'other'; e.after(copy)}")
+            try:
+                measured = read("rect")
+                assert measured["status"] == "unsupported", measured
+                assert "background_rect_not_unique_direct_child" in measured["items"][0]["unsupported"]
+            finally:
+                page.locator("#other").evaluate("e =&gt; e.remove()")
+            assert read("#missing")["status"] == "unsupported"
+            assert read()["status"] == "pass"
+&gt;           assert svg.evaluate("e =&gt; e.outerHTML") == original
+E           assert '&lt;svg width="...       &lt;/svg&gt;' == '&lt;svg width="...       &lt;/svg&gt;'
+E             
+E             Skipping 42 identical leading characters in diff, use -v to show
+E             Skipping 100 identical trailing characters in diff, use -v to show
+E             -  288 144"&gt;
+E             -           &lt;rect id="paper" width="288" height="144" fill="#101820"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +  288 144"&gt;&lt;rect id="paper" width="288" height="144" fill="#101820"&gt;&lt;/rect&gt;
+E             ?  ^^^^^^^^^
+E             +
+
+tests/python/test_svg_text.py:337: AssertionError</failure></testcase></testsuite></testsuites>

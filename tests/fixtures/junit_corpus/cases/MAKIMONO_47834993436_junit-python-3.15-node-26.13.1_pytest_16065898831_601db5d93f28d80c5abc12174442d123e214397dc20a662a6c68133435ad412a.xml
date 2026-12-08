@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="9" tests="3166" time="206.535" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules" time="3.231"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0/adopt', 'add', 'plotly/plotly.js', 'bea2af3a45cc1b8753120b00f7f719f03e6ae528', 'dist/plotly.min.js', '--name', 'plotly', '--as', 'plotly.min.js', '--dest', 'assets/plotly', '--license', 'MIT') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0')
+
+    def test_real_browser_modules(tmp_path):
+        """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        tool = Path(tool).resolve()
+        def run(*argv, cwd=ROOT):
+            return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+                                   timeout=180, check=True, max_output_bytes=4_000_000).stdout
+        run("npm", "ci", "--prefix", BUILDER, "--ignore-scripts")
+        adopt = tmp_path / "adopt"
+        adopt.mkdir()
+        prepare = runpy.run_path(str(BUILDER / "build.py"))["prepare_adopted"]
+        for name in ("exceljs", "plotly"):
+&gt;           prepare(name, adopt, tool)
+
+tests/test_browser_modules.py:256: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:147: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:632: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; error: unrecognized arguments: --as plotly.min.js\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = ''
+stderr = 'usage: js_adopt.py [-h] [--lock LOCK] [--root ROOT]\n                   {add,add-npm,check,tag,oneliners} ...\njs_adopt.py: error: unrecognized arguments: --as plotly.min.js\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0/adopt', 'add', 'plotly/plotly.js', 'bea2af3a45cc1b8753120b00f7f719f03e6ae528', 'dist/plotly.min.js', '--name', 'plotly', '--as', 'plotly.min.js', '--dest', 'assets/plotly', '--license', 'MIT') returned non-zero exit status 2.
+
+vendor/cli_args.py:644: CalledProcessError</failure></testcase></testsuite></testsuites>

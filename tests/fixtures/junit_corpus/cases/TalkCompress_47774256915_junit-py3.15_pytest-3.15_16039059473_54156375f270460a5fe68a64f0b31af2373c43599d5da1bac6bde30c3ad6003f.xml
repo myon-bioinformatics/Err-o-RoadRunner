@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="10822" time="214.166" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ci_python_matrix" name="test_ci_python_version_check_uses_module_entry" time="0.001"><failure message="NameError: name 'checks' is not defined">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_ci_python_version_check_u0')
+
+    def test_ci_python_version_check_uses_module_entry(monkeypatch, tmp_path):
+        from scripts import ci_checks
+        from types import SimpleNamespace
+    
+        calls = []
+    
+        def observe(command, **kwargs):
+            calls.append((command.argv, kwargs))
+            return SimpleNamespace(returncode=0)
+    
+        monkeypatch.setattr(ci_checks, "ROOT", tmp_path)
+        monkeypatch.setattr(ci_checks, "run_command", observe)
+        # The first command is the nested runtime-version guard, not a second
+        # independent loader or a path derived from the CI script's location.
+        assert ci_checks.cmd_run_tests(
+            run_all="true", selected_suites="[]", junitxml=tmp_path / "test.xml",
+            uv_python="3.15",
+        ) == 0
+&gt;       assert calls[0][0] == checks.uv_python_command(
+                              ^^^^^^
+            "3.15", "-m", "scripts.ci_checks", "check-python", "--uv-python", "3.15", locked=True,
+        ).argv
+E       NameError: name 'checks' is not defined
+
+tests/test_ci_python_matrix.py:145: NameError</failure></testcase></testsuite></testsuites>

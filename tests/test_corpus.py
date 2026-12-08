@@ -67,6 +67,19 @@ def test_junit_evidence_identity_and_unavailable_records() -> None:
     for key in ("xml", "golden"):
         assert len({entry[key] for entry in JUNIT_ENTRIES}) == len(ids)
 
+    # The suffix identifies the archive member path, not its contents.
+    artifact_members = set()
+    for entry in JUNIT_ENTRIES:
+        if "artifact_id" not in entry:
+            continue
+        member = (entry["repo"], entry["run_id"], entry["artifact_id"], entry["source_file"])
+        assert member not in artifact_members
+        artifact_members.add(member)
+        source_key = hashlib.sha256(entry["source_file"].encode("utf-8")).hexdigest()
+        assert entry["id"].endswith(f"_{entry['artifact_id']}_{source_key}")
+        assert entry["xml"] == f"cases/{entry['id']}.xml"
+        assert entry["golden"] == f"golden/{entry['id']}.out"
+
     ledger = json.loads((CORPUS / "unavailable-evidence.json").read_text(encoding="utf-8"))
     assert ledger["schema"] == "junit-corpus-unavailable-evidence/1"
     by_id = {entry["id"]: entry for entry in JUNIT_ENTRIES}

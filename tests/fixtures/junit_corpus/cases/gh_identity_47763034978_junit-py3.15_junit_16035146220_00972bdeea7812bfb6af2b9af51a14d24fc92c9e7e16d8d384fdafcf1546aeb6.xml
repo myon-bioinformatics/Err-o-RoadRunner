@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1550" time="67.464" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_vendor_ci_uses_only_automatic_main_resolution" time="0.001"><failure message="assert ('&quot;repo-identity&quot;' in '&quot;&quot;&quot;Declarative CI entry points for gh_identity vendor resolution, smoke checks, and selective pytest.&quot;&quot;&quot;\n\nfrom __fu..._suites=args.selected_suites)\n    raise SystemExit(2)\n\n\nif __name__ == &quot;__main__&quot;:\n    raise SystemExit(main())\n')">def test_parent_vendor_ci_uses_only_automatic_main_resolution():
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        triggers = workflow.split("\nconcurrency:", 1)[0]
+        for event in ("push", "pull_request", "schedule"):
+            assert re.search(r"(?m)^  " + event + r":", triggers)
+        assert "workflow_dispatch:" not in triggers
+        job = job_text(".github/workflows/ci.yml", "vendor-locked")
+        assert 'python -S gh_identity.py repo-identity myon-bioinformatics/myon-bioinformatics --expected-id 638801160 --expected-branch main --head-only --transport urllib --github-output "$GITHUB_OUTPUT"' in job
+        assert "python -S -m scripts.ci_checks verify-vendor" in job
+        assert 'ref: ${{ steps.parent.outputs.sha }}' in job
+        ci_checks = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
+&gt;       assert '"repo-identity"' in ci_checks and '"--expected-id"' in ci_checks
+E       assert ('"repo-identity"' in '"""Declarative CI entry points for gh_identity vendor resolution, smoke checks, and selective pytest."""\n\nfrom __fu..._suites=args.selected_suites)\n    raise SystemExit(2)\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n')
+
+tests/test_fleet.py:111: AssertionError</failure></testcase></testsuite></testsuites>

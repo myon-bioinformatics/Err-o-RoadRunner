@@ -1,0 +1,979 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="19" skipped="5" tests="54642" time="30.929" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.NodeEntry" name="test_concept_definitions_through_node_are_the_python_answer" time="0.276"><failure message="AssertionError: 1 != 0 : ontautology: _judge() takes 1 positional argument but 3 were given">self = &lt;test_fleet.NodeEntry testMethod=test_concept_definitions_through_node_are_the_python_answer&gt;
+
+    def test_concept_definitions_through_node_are_the_python_answer(self):
+        corpus = str(ROOT / "examples/concepts-20261115.json")
+        for tool, args in (("ontautology.py", ("define", corpus, "ギター")), ("tools/tautology.py", ("rules", corpus))):
+            with self.subTest(tool=tool):
+                via_node, via_python = fleet.node_parity(ROOT, tool, "PYTHON", *args)
+&gt;               self.assertEqual(via_python[0], 0, via_python[2])
+E               AssertionError: 1 != 0 : ontautology: _judge() takes 1 positional argument but 3 were given
+
+tests/test_fleet.py:104: AssertionError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_a_definition_and_its_rewrite_judge_the_same" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_a_definition_and_its_rewrite_judge_the_same&gt;
+
+    def test_a_definition_and_its_rewrite_judge_the_same(self):
+        corpus = concepts()
+        for seed in corpus["seeds"]:
+&gt;           rule = tautology.rules(corpus, seed)["definition"]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:598: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_a_nor_of_the_seen_neighbours_is_only_the_fallback" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_a_nor_of_the_seen_neighbours_is_only_the_fallback&gt;
+
+    def test_a_nor_of_the_seen_neighbours_is_only_the_fallback(self):
+        # With コーヒー hidden, "a drink that is not カクテル" is shorter and reversible on what is left, but it knows only
+        # カクテル: the unseen コーヒー is not カクテル either. What エナジードリンク has comes first.
+        corpus = {"seeds": ["エナジードリンク"], "similar": [["エナジードリンク", "コーヒー"], ["エナジードリンク", "カクテル"]],
+                  "concepts": {"エナジードリンク": ["飲料", "カフェイン含有", "炭酸", "甘味料"], "コーヒー": ["飲料", "カフェイン含有", "苦味"],
+                               "カクテル": ["飲料", "アルコール含有"]}}
+&gt;       found = tautology.rules(tautology._without(corpus, "コーヒー"), "エナジードリンク")["candidates"]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:413: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'seeds': ['エナジードリンク'], 'similar': [['エナジードリンク', 'カクテル']], 'concepts': {'エナジードリンク': ['飲料', 'カフェイン含有', '炭酸', '甘味料'], 'カクテル': ['飲料', 'アルコール含有']}}
+concept = 'エナジードリンク'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_command_line_rules_judge_and_equivalent" time="0.054"><failure message="AssertionError: 1 != 0 : b'ontautology: _judge() takes 1 positional argument but 3 were given\n'">self = &lt;test_tools.JudgeTests testMethod=test_command_line_rules_judge_and_equivalent&gt;
+
+    def test_command_line_rules_judge_and_equivalent(self):
+        from test_ontautology import run_cli
+        script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts-20261115.json")
+        found = run_cli(script, "rules", corpus_path)
+&gt;       self.assertEqual(found.returncode, 0, found.stderr)
+E       AssertionError: 1 != 0 : b'ontautology: _judge() takes 1 positional argument but 3 were given\n'
+
+tests/test_tools.py:356: AssertionError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_counts_add_up_and_fn_refutes_the_converse" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_counts_add_up_and_fn_refutes_the_converse&gt;
+
+    def test_counts_add_up_and_fn_refutes_the_converse(self):
+        corpus = concepts()
+        rule = ["AND", "弦楽器", "6弦標準", "存在しない要素"]
+&gt;       found = tautology.judge(corpus, "ギター", rule)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:484: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ギター', rule = ['AND', '弦楽器', '6弦標準', '存在しない要素']
+
+    def judge(corpus, concept, rule):
+        """Run ``rule`` as the judge of "x is ``concept``" over every concept of the corpus.
+    
+        fp: the rule says yes, it is another concept — a counterexample to the proposition (rule → concept) and
+            its contrapositive (not concept → not rule).
+        fn: it is the concept, the rule says no — a counterexample to the converse (concept → rule) and the
+            inverse (not rule → not concept).
+        to_model: concepts whose elements were not observed; the rule cannot decide them, a judgment model may.
+        verdict: reversible (no fn, no fp, nothing left undecided) · refuted (a counterexample) · undecided.
+        """
+&gt;       return _judge(ot._element_sets(ot._normalize_corpus(corpus)[0]), concept, rule)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:57: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_every_seed_has_a_reversible_definition_and_the_genus_alone_lets_the_neighbour_in" time="0.002"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_every_seed_has_a_reversible_definition_and_the_genus_alone_lets_the_neighbour_in&gt;
+
+    def test_every_seed_has_a_reversible_definition_and_the_genus_alone_lets_the_neighbour_in(self):
+        corpus = concepts()
+        for seed in corpus["seeds"]:
+&gt;           found = tautology.rules(corpus, seed)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:315: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_holdout_on_the_example_names_the_closest_unseen_neighbour" time="0.006"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_holdout_on_the_example_names_the_closest_unseen_neighbour&gt;
+
+    def test_holdout_on_the_example_names_the_closest_unseen_neighbour(self):
+        corpus = concepts()
+&gt;       found = tautology.holdout(corpus)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:441: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/tautology.py:159: in holdout
+    elements, definition = set(info["elements"]), rules(corpus, name)["definition"]
+                                                  ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_holdout_passes_when_the_hidden_one_is_still_excluded" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_holdout_passes_when_the_hidden_one_is_still_excluded&gt;
+
+    def test_holdout_passes_when_the_hidden_one_is_still_excluded(self):
+        corpus = {"seeds": ["ギター"], "similar": [["ギター", "ベース"], ["ギター", "ウクレレ"]],
+                  "concepts": {"ギター": ["楽器", "撥弦", "6弦標準"], "ベース": ["楽器", "撥弦", "4弦標準"],
+                               "ウクレレ": ["楽器", "撥弦", "4弦標準", "小型"]}}
+&gt;       self.assertEqual(tautology.holdout(corpus)["summary"]["unseen"], {"tested": 2, "fp": 0, "rate": 0.0})
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:434: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/tautology.py:159: in holdout
+    elements, definition = set(info["elements"]), rules(corpus, name)["definition"]
+                                                  ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'seeds': ['ギター'], 'similar': [['ギター', 'ベース'], ['ギター', 'ウクレレ']], 'concepts': {'ギター': ['楽器', '撥弦', '6弦標準'], 'ベース': ['楽器', '撥弦', '4弦標準'], 'ウクレレ': ['楽器', '撥弦', '4弦標準', '小型']}}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_holdout_shows_the_one_similar_trap" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_holdout_shows_the_one_similar_trap&gt;
+
+    def test_holdout_shows_the_one_similar_trap(self):
+        # With one similar concept, hiding it leaves only the far ピアノ to tell ギター from: a short key (撥弦)
+        # is enough there, and the hidden ベース has it too, so the rebuilt definition lets ベース in.
+        corpus = {"seeds": ["ギター"], "similar": [["ギター", "ベース"]],
+                  "concepts": {"ギター": ["楽器", "撥弦", "6弦標準"], "ベース": ["楽器", "撥弦", "4弦標準", "低音主体"],
+                               "ピアノ": ["楽器", "打弦", "鍵盤"]}}
+&gt;       found = tautology.holdout(corpus)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:426: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/tautology.py:159: in holdout
+    elements, definition = set(info["elements"]), rules(corpus, name)["definition"]
+                                                  ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'seeds': ['ギター'], 'similar': [['ギター', 'ベース']], 'concepts': {'ギター': ['楽器', '撥弦', '6弦標準'], 'ベース': ['楽器', '撥弦', '4弦標準', '低音主体'], 'ピアノ': ['楽器', '打弦', '鍵盤']}}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_one_key_shared_with_an_unseen_twin_is_not_enough" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_one_key_shared_with_an_unseen_twin_is_not_enough&gt;
+
+    def test_one_key_shared_with_an_unseen_twin_is_not_enough(self):
+        # 配管工 is only マリオ's and ルイージ's. With マリオ hidden it looks like a key of ルイージ; any one key would let
+        # マリオ in, all but one of the three keeps him out.
+        corpus = {"seeds": ["ルイージ"], "similar": [["ルイージ", "マリオ"], ["ルイージ", "ワリオ"]],
+                  "concepts": {"ルイージ": ["人間", "配管工", "緑色", "弟"], "マリオ": ["人間", "配管工", "赤色", "兄"],
+                               "ワリオ": ["人間", "黄色"]}}
+&gt;       rule = tautology.rules(tautology._without(corpus, "マリオ"), "ルイージ")["definition"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:402: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'seeds': ['ルイージ'], 'similar': [['ルイージ', 'ワリオ']], 'concepts': {'ルイージ': ['人間', '配管工', '緑色', '弟'], 'ワリオ': ['人間', '黄色']}}
+concept = 'ルイージ'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_one_more_concept_can_refute_a_reversible_definition" time="0.002"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_one_more_concept_can_refute_a_reversible_definition&gt;
+
+    def test_one_more_concept_can_refute_a_reversible_definition(self):
+        corpus = concepts()
+&gt;       rule = tautology.rules(corpus, "ギター")["definition"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:498: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_only_the_shortest_keys_are_used" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_only_the_shortest_keys_are_used&gt;
+
+    def test_only_the_shortest_keys_are_used(self):
+        # With ウクレレ hidden, 中高音主体 ∧ 撥弦 also tells ギター from the rest; used as a key it would let ウクレレ in.
+        corpus = {"similar": [["ギター", "ベース"], ["ギター", "ウクレレ"]],
+                  "concepts": {"ギター": ["楽器", "撥弦", "中高音主体", "6弦標準"], "ベース": ["楽器", "撥弦", "低音主体", "4弦標準"],
+                               "ウクレレ": ["楽器", "撥弦", "中高音主体", "4弦標準"], "ピアノ": ["楽器", "打弦", "中高音主体"]}}
+        masked = tautology._without(corpus, "ウクレレ")
+        keys = ot.define_concepts(masked, ["ギター"])["concepts"]["ギター"]["differentia"]["minimal_keys"]
+        self.assertEqual(keys, [["6弦標準"], ["中高音主体", "撥弦"]])
+&gt;       rule = tautology.rules(masked, "ギター")["definition"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:467: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'similar': [['ギター', 'ベース']], 'concepts': {'ギター': ['楽器', '撥弦', '中高音主体', '6弦標準'], 'ベース': ['楽器', '撥弦', '低音主体', '4弦標準'], 'ピアノ': ['楽器', '打弦', '中高音主体']}}
+concept = 'ギター'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_rules_share_one_validated_observation_across_candidate_judgments" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_rules_share_one_validated_observation_across_candidate_judgments&gt;
+
+    def test_rules_share_one_validated_observation_across_candidate_judgments(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+    
+        corpus = {"concepts": {"b": ["common", "b"], "a": ["common", "a", "a"], "empty": [], "unseen": None},
+                  "similar": [["a", "b"]]}
+        before = deepcopy(corpus)
+        with patch.object(ot, "_normalize_corpus", wraps=ot._normalize_corpus) as normalize, \
+                patch.object(ot, "_element_sets", wraps=ot._element_sets) as prepare:
+&gt;           report = tautology.rules(corpus, "a")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:334: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'concepts': {'b': ['common', 'b'], 'a': ['common', 'a', 'a'], 'empty': [], 'unseen': None}, 'similar': [['a', 'b']]}
+concept = 'a'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_the_definition_is_built_from_what_the_concept_has" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_the_definition_is_built_from_what_the_concept_has&gt;
+
+    def test_the_definition_is_built_from_what_the_concept_has(self):
+        corpus = concepts()
+        # five clues, any four; 配管工 is no key (マリオ has it too), and the name side (series, name origin) is not used
+        clues = ["初登場年:1983", "帽子のマーク:L", "弟", "緑色", "誕生:マリオの2Pカラー"]
+        four = [["AND", *(clue for j, clue in enumerate(clues) if j != left)] for left in reversed(range(len(clues)))]
+&gt;       self.assertEqual(tautology.rules(corpus, "ルイージ")["definition"],
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                         ["AND", "オーバーオール", "ゲームキャラクター", "人間", "任天堂", "帽子", ["OR", *four]])
+
+tests/test_tools.py:374: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ルイージ'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_the_values_of_one_attribute_are_one_clue" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_the_values_of_one_attribute_are_one_clue&gt;
+
+    def test_the_values_of_one_attribute_are_one_clue(self):
+        # 別名 is one question in guess, so it is one clue here: either alias will do, and two aliases do not count twice
+        corpus = {"seeds": ["鮭"], "similar": [["鮭", "サクラマス"], ["鮭", "スチールヘッド"]],
+                  "concepts": {"鮭": ["魚", "別名:アキアジ", "別名:トキシラズ", "料理:ちゃんちゃん焼き"], "サクラマス": ["魚", "桜色"],
+                               "スチールヘッド": ["魚", "虹色"]}}
+&gt;       rule = tautology.rules(corpus, "鮭")["definition"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:391: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'seeds': ['鮭'], 'similar': [['鮭', 'サクラマス'], ['鮭', 'スチールヘッド']], 'concepts': {'鮭': ['魚', '別名:アキアジ', '別名:トキシラズ', '料理:ちゃんちゃん焼き'], 'サクラマス': ['魚', '桜色'], 'スチールヘッド': ['魚', '虹色']}}
+concept = '鮭'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.JudgeTests" name="test_unobserved_concepts_go_to_the_judgment_model" time="0.001"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.JudgeTests testMethod=test_unobserved_concepts_go_to_the_judgment_model&gt;
+
+    def test_unobserved_concepts_go_to_the_judgment_model(self):
+        corpus = concepts()
+        corpus["similar"].append({"left": "ギター", "right": "マンドリン", "basis": "hypothesis"})
+&gt;       found = tautology.judge(corpus, "ギター", ["AND", "6弦標準"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:492: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ギター', rule = ['AND', '6弦標準']
+
+    def judge(corpus, concept, rule):
+        """Run ``rule`` as the judge of "x is ``concept``" over every concept of the corpus.
+    
+        fp: the rule says yes, it is another concept — a counterexample to the proposition (rule → concept) and
+            its contrapositive (not concept → not rule).
+        fn: it is the concept, the rule says no — a counterexample to the converse (concept → rule) and the
+            inverse (not rule → not concept).
+        to_model: concepts whose elements were not observed; the rule cannot decide them, a judgment model may.
+        verdict: reversible (no fn, no fp, nothing left undecided) · refuted (a counterexample) · undecided.
+        """
+&gt;       return _judge(ot._element_sets(ot._normalize_corpus(corpus)[0]), concept, rule)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:57: TypeError</failure></testcase><testcase classname="tests.test_tools.WobbleTests" name="test_names_change_neither_definitions_nor_the_guessing_game" time="0.150"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.WobbleTests testMethod=test_names_change_neither_definitions_nor_the_guessing_game&gt;
+
+    def test_names_change_neither_definitions_nor_the_guessing_game(self):
+        # asking for a name is calling the answer: the thing side alone defines and is asked about
+        corpus = concepts()
+        without = {k: v for k, v in corpus.items() if k != "names"}
+        for seed in ("鮭", "ルイージ"):
+            with self.subTest(seed=seed):
+&gt;               self.assertEqual(tautology.rules(corpus, seed), tautology.rules(without, seed))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:843: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = '鮭'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.WobbleTests testMethod=test_names_change_neither_definitions_nor_the_guessing_game&gt;
+
+    def test_names_change_neither_definitions_nor_the_guessing_game(self):
+        # asking for a name is calling the answer: the thing side alone defines and is asked about
+        corpus = concepts()
+        without = {k: v for k, v in corpus.items() if k != "names"}
+        for seed in ("鮭", "ルイージ"):
+            with self.subTest(seed=seed):
+&gt;               self.assertEqual(tautology.rules(corpus, seed), tautology.rules(without, seed))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:843: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'ルイージ'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase><testcase classname="tests.test_tools.CasesTests" name="test_judgments_change_no_definition_and_no_candidate" time="0.013"><failure message="TypeError: _judge() takes 1 positional argument but 3 were given">self = &lt;test_tools.CasesTests testMethod=test_judgments_change_no_definition_and_no_candidate&gt;
+
+    def test_judgments_change_no_definition_and_no_candidate(self):
+        corpus = concepts()
+        unjudged = {**corpus, "judgments": []}
+        candidate = lambda c: {cid: row["candidate"] for cid, row in tautology.cases(c)["cases"].items()}
+        self.assertEqual(candidate(corpus), candidate(unjudged))
+        self.assertEqual(set(tautology.cases(unjudged)["summary"]) - {"roles"}, set(tautology.cases(corpus)["summary"]) - {"roles"})
+        bare = {k: v for k, v in corpus.items() if k not in ("cases", "judgments")}
+        self.assertEqual(ot.define_concepts(corpus), ot.define_concepts(bare))
+&gt;       self.assertEqual(tautology.rules(corpus, "エスカレーション")["definition"], tautology.rules(bare, "エスカレーション")["definition"])
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tools.py:911: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+corpus = {'schema': 'ontautology-concepts/1', 'note': 'Phase 2 similarity pairs, with the phase 3 words (スパイダーマン・AIエージェント・インシデン...maybe': {'ギター': ['金属弦'], 'ベース': ['エレキ', '有名なリフ:Seven Nation Army'], 'エナジードリンク': ['缶入り'], 'iPad': ['モバイル通信'], ...}, ...}
+concept = 'エスカレーション'
+
+    def rules(corpus, concept):
+        """Candidate rules for ``concept`` from set operations, each judged; reversible first, then accuracy, then
+        what the concept has before what it lacks, then fewer features, then the order below.
+    
+        genus                   AND of the common part with the similar concepts (the control: it also lets them in)
+        genus-most-differentia  genus AND all but one of the shortest distinguishing keys (one may be missing);
+                                the values of one attribute are one clue (any of them)
+        genus-nor-neighbours    genus AND NOR(what only the similar concepts have) — knows only the neighbours it saw
+        genus-nand-neighbours   genus AND NAND(what only the similar concepts have) — weaker: not all of it
+        all-elements            AND of every observed element
+        What the concept has comes before what it lacks (the -neighbours shapes): an unseen neighbour lacks the seen
+        neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
+        ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
+        """
+        normalized = ot._normalize_corpus(corpus)
+        observed = ot._element_sets(normalized[0])
+        info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
+        if info is None or info["elements"] is None:
+            return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
+        genus = info["definition"]["genus"]
+        neighbours = sorted({el for side in info["differentia"]["vs_similar"].values() for el in side["only_similar"]})
+        # Only the shortest keys: a longer key is a combination of features others share, and it lets unseen neighbours in.
+        shortest = min((len(key) for key in info["differentia"]["minimal_keys"] if key), default=0)
+        keys = [key for key in info["differentia"]["minimal_keys"] if key and len(key) == shortest]
+        # One attribute is one clue, as it is one question in guess: 別名:アキアジ or 別名:トキシラズ counts once.
+        clues = {}
+        for key in keys:
+            clues.setdefault(key[0].split(":", 1)[0] if len(key) == 1 and ":" in key[0] else tuple(key), []).append(key)
+        clues = [key[0] if len(key) == 1 else ["AND", *key] for key, *more in clues.values() if not more] + \
+                [["OR", *(key[0] for key in group)] for group in clues.values() if len(group) &gt; 1]
+        # All but one: a masked observation may take one clue away, but one clue an unseen neighbour shares is not enough.
+        flat = lambda group: [*sorted({el for clue in group if not isinstance(clue, list) or clue[0] == "AND" for el in ([clue] if isinstance(clue, str) else clue[1:])}),
+                              *(clue for clue in group if isinstance(clue, list) and clue[0] == "OR")]
+        most = ["OR", *(["AND", *flat(group)] for group in itertools.combinations(clues, max(1, len(clues) - 1)))]
+        shapes = [("genus", ["AND", *genus], genus),
+                  ("genus-most-differentia", ["AND", *genus, most], keys),
+                  ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
+                  ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
+                  ("all-elements", ["AND", *info["elements"]], True)]
+&gt;       found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _judge() takes 1 positional argument but 3 were given
+
+tools/tautology.py:123: TypeError</failure></testcase></testsuite></testsuites>

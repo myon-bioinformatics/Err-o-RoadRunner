@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="9" tests="3165" time="176.864" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_budget" name="test_paired_comparison_main_reads_the_baseline_and_writes_a_report" time="0.005"><failure message="SystemExit: baseline 7732b3aa604b3ade348b5d13f3bdc986669d4cb1 must contain exactly one src/&lt;package&gt;/budget_compression.py, found []">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_paired_comparison_main_re0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    def test_paired_comparison_main_reads_the_baseline_and_writes_a_report(tmp_path, monkeypatch, capsys):
+        monkeypatch.chdir(ROOT)
+        monkeypatch.setattr(compare.new, '_post', lambda *_: {'choices': [{'finish_reason': 'stop', 'message': {'content': 'x'}}]})
+        monkeypatch.setattr(compare.new, 'count_payload_tokens', lambda base, text: 1)
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        output = tmp_path / 'report.json'
+&gt;       compare.main(['--base-url', 'http://offline.test/', '--baseline', head, '--output', str(output)])
+
+tests/test_budget.py:834: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/compare_budget_overhead.py:65: in main
+    code = baseline_module_source(args.baseline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+commit = '7732b3aa604b3ade348b5d13f3bdc986669d4cb1'
+
+    def baseline_module_source(commit):
+        """Read budget_compression.py from ``commit`` wherever its package directory was then named.
+    
+        A baseline may predate a package rename, so the path is found in the commit's tree
+        instead of being built from the current package name.
+        """
+        names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--', 'src'], text=True).splitlines()
+        found = [name for name in names if name.count('/') == 2 and name.endswith('/budget_compression.py')]
+        if len(found) != 1:
+&gt;           raise SystemExit(f'baseline {commit} must contain exactly one src/&lt;package&gt;/budget_compression.py, found {found}')
+E           SystemExit: baseline 7732b3aa604b3ade348b5d13f3bdc986669d4cb1 must contain exactly one src/&lt;package&gt;/budget_compression.py, found []
+
+scripts/compare_budget_overhead.py:54: SystemExit</failure></testcase><testcase classname="tests.test_engine_adapter" name="test_standalone_list_without_site_packages[jev_shim]" time="0.012"><failure message="AssertionError: &lt;runner-work&gt;/.venv/bin/python: Error while finding module specification for 'makimono.jev_shim' (ModuleNotFoundError: __path__ attribute not found on 'makimono' while trying to find 'makimono.jev_shim')&#10;  &#10;assert 1 == 0&#10; +  where 1 = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'makimono.jev_shim', 'replay',...found on 'makimono' while trying to find 'makimono.jev_shim')\n&quot;, executed=True, timed_out=False, output_limited=False).returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_standalone_list_without_s0')
+module = 'jev_shim'
+
+    @pytest.mark.parametrize('module', ['jev_shim', 'prompt_experiment'])
+    def test_standalone_list_without_site_packages(tmp_path, module):
+        (tmp_path / 'sample.json').write_text('not JSON')
+        env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
+        result = run_command(Command([sys.executable, '-S', '-m', 'makimono.' + module, 'replay',
+                                 '--fixtures', str(tmp_path), '--case', 'sample', '--list']),
+                                env=env)
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: &lt;runner-work&gt;/.venv/bin/python: Error while finding module specification for 'makimono.jev_shim' (ModuleNotFoundError: __path__ attribute not found on 'makimono' while trying to find 'makimono.jev_shim')
+E         
+E       assert 1 == 0
+E        +  where 1 = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'makimono.jev_shim', 'replay',...found on 'makimono' while trying to find 'makimono.jev_shim')\n", executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_engine_adapter.py:509: AssertionError</failure></testcase><testcase classname="tests.test_engine_adapter" name="test_standalone_list_without_site_packages[prompt_experiment]" time="0.011"><failure message="AssertionError: &lt;runner-work&gt;/.venv/bin/python: Error while finding module specification for 'makimono.prompt_experiment' (ModuleNotFoundError: __path__ attribute not found on 'makimono' while trying to find 'makimono.prompt_experiment')&#10;  &#10;assert 1 == 0&#10; +  where 1 = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'makimono.prompt_experiment', ...'makimono' while trying to find 'makimono.prompt_experiment')\n&quot;, executed=True, timed_out=False, output_limited=False).returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_standalone_list_without_s1')
+module = 'prompt_experiment'
+
+    @pytest.mark.parametrize('module', ['jev_shim', 'prompt_experiment'])
+    def test_standalone_list_without_site_packages(tmp_path, module):
+        (tmp_path / 'sample.json').write_text('not JSON')
+        env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
+        result = run_command(Command([sys.executable, '-S', '-m', 'makimono.' + module, 'replay',
+                                 '--fixtures', str(tmp_path), '--case', 'sample', '--list']),
+                                env=env)
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: &lt;runner-work&gt;/.venv/bin/python: Error while finding module specification for 'makimono.prompt_experiment' (ModuleNotFoundError: __path__ attribute not found on 'makimono' while trying to find 'makimono.prompt_experiment')
+E         
+E       assert 1 == 0
+E        +  where 1 = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'makimono.prompt_experiment', ...'makimono' while trying to find 'makimono.prompt_experiment')\n", executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_engine_adapter.py:509: AssertionError</failure></testcase><testcase classname="tests.test_pages_wiki" name="test_generated_catalog_matches_live_fastmcp_wikipedia_specs" time="0.013"><failure message="assert {'repository'...ult': True}}]} == {'repository'...ult': True}}]}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Differing items:&#10;  {'source': 'makimono.server.create_mcp list_tools'} != {'source': 'makimonolib.server.create_mcp list_tools'}&#10;  &#10;  Full diff:&#10;    {&#10;        'repository': 'https://github.com/myon-bioinformatics/MAKIMONO',&#10;  -     'source': 'makimonolib.server.create_mcp list_tools',&#10;  ?                        ---&#10;  +     'source': 'makimono.server.create_mcp list_tools',&#10;        'tools': [&#10;            {&#10;                'name': 'fetch_wikipedia_article',&#10;                'description': 'Fetch a real Wikipedia article as a MediaWiki plaintext extract '&#10;                '(not HTML). Returns canonical_title, extract, and headings from '&#10;                'that same fetch. In-process TTL/LRU cache reuses the extract when '&#10;                'only the heading changes.',&#10;                'inputSchema': {&#10;                    'additionalProperties': False,&#10;                    'properties': {&#10;                        'title': {&#10;                            'type': 'string',&#10;                        },&#10;                        'lang': {&#10;                            'default': 'en',&#10;                            'type': 'string',&#10;                        },&#10;                    },&#10;                    'required': [&#10;                        'title',&#10;                    ],&#10;                    'type': 'object',&#10;                },&#10;                'outputSchema': {&#10;                    'additionalProperties': True,&#10;                    'type': 'object',&#10;                },&#10;            },&#10;            {&#10;                'name': 'fetch_wikipedia_section',&#10;                'description': &quot;Fetch a real Wikipedia article's sections over HTTP (the one &quot;&#10;                'family here that is not a mock). Omit `heading` to list section '&#10;                &quot;titles (a pulldown); pass one to get that section's body. &quot;&#10;                'Unmatched heading is an empty result, not an error. Same article '&#10;                'is cached in-process so heading switches do not refetch.',&#10;                'inputSchema': {&#10;                    'additionalProperties': False,&#10;                    'properties': {&#10;                        'title': {&#10;                            'type': 'string',&#10;                        },&#10;                        'heading': {&#10;                            'default': '',&#10;                            'type': 'string',&#10;                        },&#10;                    },&#10;                    'required': [&#10;                        'title',&#10;                    ],&#10;                    'type': 'object',&#10;                },&#10;                'outputSchema': {&#10;                    'properties': {&#10;                        'result': {&#10;                            'items': {&#10;                                'additionalProperties': {&#10;                                    'type': 'string',&#10;                                },&#10;                                'type': 'object',&#10;                            },&#10;                            'type': 'array',&#10;                        },&#10;                    },&#10;                    'required': [&#10;                        'result',&#10;                    ],&#10;                    'type': 'object',&#10;                    'x-fastmcp-wrap-result': True,&#10;                },&#10;            },&#10;        ],&#10;    }">@WIKIPEDIA_MCP_DENO_MARK
+    def test_generated_catalog_matches_live_fastmcp_wikipedia_specs() -&gt; None:
+        recorded = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        live = catalog_document(asyncio.run(load_wikipedia_specs()))
+&gt;       assert recorded == live
+E       assert {'repository'...ult': True}}]} == {'repository'...ult': True}}]}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'source': 'makimono.server.create_mcp list_tools'} != {'source': 'makimonolib.server.create_mcp list_tools'}
+E         
+E         Full diff:
+E           {
+E               'repository': 'https://github.com/myon-bioinformatics/MAKIMONO',
+E         -     'source': 'makimonolib.server.create_mcp list_tools',
+E         ?                        ---
+E         +     'source': 'makimono.server.create_mcp list_tools',
+E               'tools': [
+E                   {
+E                       'name': 'fetch_wikipedia_article',
+E                       'description': 'Fetch a real Wikipedia article as a MediaWiki plaintext extract '
+E                       '(not HTML). Returns canonical_title, extract, and headings from '
+E                       'that same fetch. In-process TTL/LRU cache reuses the extract when '
+E                       'only the heading changes.',
+E                       'inputSchema': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'title': {
+E                                   'type': 'string',
+E                               },
+E                               'lang': {
+E                                   'default': 'en',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'title',
+E                           ],
+E                           'type': 'object',
+E                       },
+E                       'outputSchema': {
+E                           'additionalProperties': True,
+E                           'type': 'object',
+E                       },
+E                   },
+E                   {
+E                       'name': 'fetch_wikipedia_section',
+E                       'description': "Fetch a real Wikipedia article's sections over HTTP (the one "
+E                       'family here that is not a mock). Omit `heading` to list section '
+E                       "titles (a pulldown); pass one to get that section's body. "
+E                       'Unmatched heading is an empty result, not an error. Same article '
+E                       'is cached in-process so heading switches do not refetch.',
+E                       'inputSchema': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'title': {
+E                                   'type': 'string',
+E                               },
+E                               'heading': {
+E                                   'default': '',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'title',
+E                           ],
+E                           'type': 'object',
+E                       },
+E                       'outputSchema': {
+E                           'properties': {
+E                               'result': {
+E                                   'items': {
+E                                       'additionalProperties': {
+E                                           'type': 'string',
+E                                       },
+E                                       'type': 'object',
+E                                   },
+E                                   'type': 'array',
+E                               },
+E                           },
+E                           'required': [
+E                               'result',
+E                           ],
+E                           'type': 'object',
+E                           'x-fastmcp-wrap-result': True,
+E                       },
+E                   },
+E               ],
+E           }
+
+tests/test_pages_wiki.py:629: AssertionError</failure></testcase><testcase classname="tests.test_stub_pages" name="test_installed_layout_includes_the_locked_markdown_provider" time="0.007"><failure message="AssertionError: assert 'makimonolib/cli_args.py' == 'makimono/cli_args.py'&#10;  &#10;  - makimono/cli_args.py&#10;  + makimonolib/cli_args.py&#10;  ?         +++">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_installed_layout_includes0')
+
+    def test_installed_layout_includes_the_locked_markdown_provider(tmp_path) -&gt; None:
+        import shutil
+        import tomllib
+    
+        config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        includes = config["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
+        package = tmp_path / "makimono"
+        shutil.copytree(ROOT / "makimonolib", package, ignore=shutil.ignore_patterns("__pycache__"))
+        for rel in ("vendor/cli_args.py", "vendor/markdown.py", "vendor/markdown-LICENSE", "vendor.lock.json"):
+            expected = "makimono/cli_args.py" if rel == "vendor/cli_args.py" else "makimono/" + rel
+&gt;           assert includes[rel] == expected
+E           AssertionError: assert 'makimonolib/cli_args.py' == 'makimono/cli_args.py'
+E             
+E             - makimono/cli_args.py
+E             + makimonolib/cli_args.py
+E             ?         +++
+
+tests/test_stub_pages.py:72: AssertionError</failure></testcase><testcase classname="tests.test_stub_pages" name="test_collect_revision_reads_package_version_when_present" time="0.001"><failure message="AssertionError: assert None == '9.9.9'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_collect_revision_reads_package_version_when_present(monkeypatch) -&gt; None:
+        _stub_identity(monkeypatch, available=False)
+        monkeypatch.setattr("makimonolib.__version__", "9.9.9", raising=False)
+        meta = collect_revision({})
+&gt;       assert meta["version"] == "9.9.9"
+E       AssertionError: assert None == '9.9.9'
+
+tests/test_stub_pages.py:846: AssertionError</failure></testcase></testsuite></testsuites>

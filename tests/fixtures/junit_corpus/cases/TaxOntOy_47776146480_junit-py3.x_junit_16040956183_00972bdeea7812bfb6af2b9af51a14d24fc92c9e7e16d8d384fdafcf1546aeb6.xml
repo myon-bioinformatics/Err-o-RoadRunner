@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="167" time="13.243" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.CanonicalCommandTests" name="test_report_graph_ignores_unrelated_loaded_ontautology" time="0.002"><failure message="AttributeError: module 'taxontoy_report_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' has no attribute 'read_concept_corpora'">self = &lt;test_fleet.CanonicalCommandTests testMethod=test_report_graph_ignores_unrelated_loaded_ontautology&gt;
+
+    def test_report_graph_ignores_unrelated_loaded_ontautology(self):
+        import json
+        import sys
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+    
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text(
+                '[tool.taxontoy.reports]\notl_commit = "' + "e" * 40 + '"\n',
+                encoding="utf-8")
+            otl = root / "otl"
+            (otl / "examples").mkdir(parents=True)
+            (otl / "examples/concepts-20261115.json").write_text("{}", encoding="utf-8")
+            (otl / "ontautology.py").write_text(
+                "def concept_edges(corpus):\n    return {'nodes': [{'id': 'pinned'}], 'edges': []}\n",
+                encoding="utf-8")
+            decoy = SimpleNamespace(concept_edges=lambda _: self.fail("loaded unrelated OnTautoLogy"))
+            name = "taxontoy_report_" + "e" * 40
+            self.assertNotIn(name, sys.modules)
+            before = list(sys.path)
+            try:
+                with patch.dict(sys.modules, {"ontautology": decoy}), patch.object(
+                    cli_args, "run_command_bytes", return_value=SimpleNamespace(stdout=b'{"nodes":[],"edges":[]}'),
+                ):
+&gt;                   ci_checks.build_graphs(root, otl, root / "build")
+
+tests/test_fleet.py:286: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/tmpn6n_npr8')
+otl_dir = PosixPath('/tmp/tmpn6n_npr8/otl')
+build_dir = PosixPath('/tmp/tmpn6n_npr8/build')
+
+    def build_graphs(root: Path, otl_dir: Path, build_dir: Path) -&gt; None:
+        """Build canonical audit, concepts, and cases graphs from OnTautoLogy into build_dir."""
+        build_dir.mkdir(parents=True, exist_ok=True)
+        audit = cli_args.run_command_bytes(cli_args.Command([sys.executable, "-S", str(otl_dir / "tautolib/gh_audit.py"), "audit",
+                      str(otl_dir / "examples/audit-20261114.json")]), cwd=root, allowed_codes=(0, 2))
+        _write_canonical_graph(json.loads(audit.stdout), build_dir / "audit.json")
+    
+        report = cli_args.load_vendored("taxontoy_report_" + _report_commit(root),
+                                        otl_dir / "ontautology.py")
+        ledger = otl_dir / "examples/concepts.jsonl"
+        corpus_id = "concepts-20261115"
+&gt;       corpus = report.read_concept_corpora(ledger)[corpus_id]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'taxontoy_report_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' has no attribute 'read_concept_corpora'
+
+scripts/ci_checks.py:110: AttributeError</failure></testcase></testsuite></testsuites>
