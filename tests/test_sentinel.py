@@ -478,9 +478,9 @@ def test_stop_and_go_signal_matrix() -> None:
 
 
 @pytest.mark.sentinel
-def test_sentinel_marker_runs_under_python_3_11_plus() -> None:
-    """Guardrail: sentinel tests are not skipped on supported CPython (incl. CI 3.11)."""
-    assert sys.version_info >= (3, 11)
+def test_sentinel_marker_runs_on_the_supported_python() -> None:
+    """Guardrail: sentinel tests are not skipped on supported CPython (requires-python >=3.12)."""
+    assert sys.version_info >= (3, 12)
 
 
 # ──── sentinel_formats ────────────────────────────────────────────
