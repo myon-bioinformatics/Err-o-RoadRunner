@@ -9,7 +9,7 @@
 ``from-checkout`` reads the adoption snapshot, harvest source list, and JUnit corpus
 goldens already in this repository. It does not call GitHub. Mermaid and HTML use
 the pinned ONTO modules in ``errlib``. Classification uses ``errlib.triage.report_richness``.
-Python 3.9+ standard library only.
+Python 3.12+ standard library only.
 """
 
 from __future__ import annotations
