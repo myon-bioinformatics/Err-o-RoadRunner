@@ -72,7 +72,7 @@ jobs:
       - name: Verify and recreate locked vendor snapshot
         id: verify_vendor
         shell: bash
-        run: python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json
+        run: python -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json
 
       - name: Record setup JUnit
         if: ${{ !cancelled() }}
