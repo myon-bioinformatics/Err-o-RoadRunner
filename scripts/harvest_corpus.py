@@ -1187,8 +1187,22 @@ def publish_corpus_pr(summary: Path, notice_path: Path) -> int:
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     subprocess.run(["git", "commit", "-m", f"失敗コーパスを自動収集 ({today})", "--", "tests/fixtures"], cwd=ROOT, check=True)
     # Preserve a previous harvest until its commit is integrated into main.
-    # A non-fast-forward update must fail before editing the PR or notice.
-    subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], cwd=ROOT, check=True)
+    # On rejection, retain this validated commit without changing the rolling PR.
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    published = subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], cwd=ROOT)
+    if published.returncode:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        recovery = f"refs/tags/corpus-recovery/{commit}"
+        retained = subprocess.run(["git", "push", "origin", f"{commit}:{recovery}"], cwd=ROOT)
+        if retained.returncode:
+            message = f"Harvest publication and recovery push failed; commit {commit} is not confirmed retained."
+        else:
+            message = f"Harvest publication failed; validated commit retained at {recovery}."
+        print(message, file=sys.stderr)
+        if step_summary:
+            with open(step_summary, "a", encoding="utf-8") as fh:
+                fh.write(message + "\n")
+        return published.returncode
     title = f"失敗コーパスの定期収集 {today}"
     notice_title = "失敗コーパスの定期収集: PR を開いてください"
     note = subprocess.check_output(
@@ -1201,7 +1215,6 @@ def publish_corpus_pr(summary: Path, notice_path: Path) -> int:
          "--jq", ".[0].number // empty"],
         cwd=ROOT, text=True,
     ).strip()
-    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if existing:
         subprocess.run(["gh", "pr", "edit", existing, "--title", title, "--body-file", str(summary)],
                        cwd=ROOT, check=True)
