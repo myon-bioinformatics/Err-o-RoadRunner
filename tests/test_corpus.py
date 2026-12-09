@@ -112,11 +112,10 @@ def test_manifest_ids_unique() -> None:
     assert len(ids) == len(set(ids))
 
 
-@pytest.mark.junit_corpus
-@pytest.mark.parametrize("entry", ENTRIES, ids=lambda e: e["id"])
-def test_results_corpus_entry(entry: dict) -> None:
-    path = RESULTS_CORPUS / entry["data"]
-    text = path.read_text(encoding="utf-8")
+def _validate_results_corpus_entry(path: Path, entry: dict) -> None:
+    payload = path.read_bytes()
+    assert hashlib.sha256(payload).hexdigest() == entry.get("sha256"), f"sha256 mismatch: {path}"
+    text = payload.decode("utf-8")
     assert entry["repo"].startswith("myon-bioinformatics/")
     assert entry["format"]
     if path.suffix == ".jsonl":
@@ -125,6 +124,39 @@ def test_results_corpus_entry(entry: dict) -> None:
     else:
         assert json.loads(text)
     assert find_corpus_leaks(text) == []
+
+
+@pytest.mark.junit_corpus
+@pytest.mark.parametrize("entry", ENTRIES, ids=lambda e: e["id"])
+def test_results_corpus_entry(entry: dict) -> None:
+    _validate_results_corpus_entry(RESULTS_CORPUS / entry["data"], entry)
+
+
+@pytest.mark.junit_corpus
+@pytest.mark.parametrize("suffix,payload,records", [
+    (".json", b'{"status":"failed"}\n', 1),
+    (".jsonl", b'{"status":"failed"}\n{"status":"error"}\n', 2),
+])
+@pytest.mark.parametrize("mutation", ["unchanged", "missing-sha256", "changed-sha256", "changed-bytes"])
+def test_results_corpus_content_integrity(tmp_path: Path, suffix: str, payload: bytes, records: int,
+                                          mutation: str) -> None:
+    path = tmp_path / f"result{suffix}"
+    entry = {"repo": "myon-bioinformatics/example", "format": suffix[1:],
+             "records": records, "sha256": hashlib.sha256(payload).hexdigest()}
+    if mutation == "missing-sha256":
+        del entry["sha256"]
+    elif mutation == "changed-sha256":
+        entry["sha256"] = "0" * 64
+    elif mutation == "changed-bytes":
+        # A syntactically valid, semantically identical JSON value is still
+        # different evidence when the original bytes have changed.
+        payload = payload.replace(b'":"', b'": "')
+    path.write_bytes(payload)
+    if mutation == "unchanged":
+        _validate_results_corpus_entry(path, entry)
+    else:
+        with pytest.raises(AssertionError, match="sha256 mismatch"):
+            _validate_results_corpus_entry(path, entry)
 
 
 # ──── fixture_redaction_scan ──────────────────────────────────────
