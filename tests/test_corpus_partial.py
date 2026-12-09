@@ -283,7 +283,7 @@ def test_recapture_writes_committed_runtime_lines(tmp_path: Path, monkeypatch: p
         if committed is not None:
             (corpus / "golden" / f"{name}.out").write_text(committed, encoding="utf-8")
         entries.append({"xml": f"cases/{name}.xml", "golden": f"golden/{name}.out"})
-    write_rows_atomic(corpus / "manifest.jsonl", entries)
+    write_rows_atomic(corpus.parent / "corpus.jsonl", entries)
     monkeypatch.setattr(capture_goldens, "FIXTURES", tmp_path)
     capture_goldens.capture_junit_corpus()
     old = (corpus / "golden" / "old.out").read_text(encoding="utf-8").splitlines()

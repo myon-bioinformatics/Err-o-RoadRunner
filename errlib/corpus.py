@@ -21,6 +21,17 @@ def read_rows(path: Path | str) -> list[dict]:
     return rows
 
 
+def read_corpus_rows(path: Path | str, *, kind: str | None = None) -> list[dict]:
+    """Read the single corpus ledger; optionally project XML or other result rows."""
+    if kind not in (None, "xml", "data"):
+        raise ValueError("unknown corpus row kind")
+    rows = read_rows(path)
+    for row in rows:
+        if ("xml" in row) == ("data" in row):
+            raise ValueError("corpus record must identify exactly one payload: xml or data")
+    return rows if kind is None else [row for row in rows if kind in row]
+
+
 def write_rows_atomic(path: Path | str, rows: Iterable[dict], *, sort_keys: bool = False) -> None:
     """Write one complete object per line, replacing the target only on success."""
     path = Path(path)

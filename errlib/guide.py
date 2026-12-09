@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 from errlib import knowledgegraph
-from errlib.corpus import read_rows
+from errlib.corpus import read_corpus_rows
 
 SCHEMA = "error-guide/1"
 
@@ -315,9 +315,9 @@ def _raised(message: str) -> str:
 
 def cases(corpus: Path | str, guide: Mapping | None = None, *, siblings: Iterable[str] = (), examples: int = 3) -> dict:
     """🧾 The corpus's cases by kind: how many, in which repositories, and the first ``examples`` (newest first) with the
-    failing line and the run. ``corpus`` is a junit_corpus folder (its manifest.jsonl and the JUnit files it names)."""
+    failing line and the run. ``corpus`` is a junit_corpus folder (the sibling corpus.jsonl ledger and the JUnit files it names)."""
     root = Path(corpus)
-    rows = read_rows(root / "manifest.jsonl")
+    rows = read_corpus_rows(root.parent / "corpus.jsonl", kind="xml")
     guide = guide or {"kinds": _rows(KINDS)}
     out: dict[str, dict] = {}
     for row in sorted(rows, key=lambda r: (r.get("date") or "", r["id"]), reverse=True):
@@ -440,7 +440,7 @@ def run_guide(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(prog="erroroadrunner guide", description="What to do about a failure, from the error guide.")
     building = bool(argv and argv[0] == "build")
     make = argparse.ArgumentParser(prog="erroroadrunner guide build", description="Build the guide JSON.")
-    make.add_argument("--corpus", type=Path, required=True, help="a junit_corpus folder (manifest.jsonl and its JUnit files), "
+    make.add_argument("--corpus", type=Path, required=True, help="a junit_corpus folder (the sibling corpus.jsonl ledger and JUnit files), "
                       "such as tests/fixtures/junit_corpus")
     make.add_argument("--sibling", action="append", default=[], help="a repository whose modules are another repository's (repeat)")
     make.add_argument("--out", type=Path, required=True)
@@ -451,7 +451,7 @@ def run_guide(argv: Sequence[str]) -> int:
     query.add_argument("--json", action="store_true", help="the hits as JSON")
     args = make.parse_args(list(argv[1:])) if building else query.parse_args(list(argv))
     if building:
-        rows = read_rows(args.corpus / "manifest.jsonl")
+        rows = read_corpus_rows(args.corpus.parent / "corpus.jsonl", kind="xml")
         siblings = {row["repo"].split("/")[-1] for row in rows} | set(args.sibling)   # 🔗 every repository the corpus has seen
         guide = build(args.corpus, siblings=siblings)
         args.out.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

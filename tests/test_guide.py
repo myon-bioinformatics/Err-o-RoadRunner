@@ -17,15 +17,17 @@ CORPUS = ROOT / "tests/fixtures/junit_corpus"
 
 def _corpus(tmp_path: Path, failures: dict[str, tuple[str, str]]) -> Path:
     """A junit_corpus folder: id → (repository, failing text), one JUnit file each."""
+    corpus = tmp_path / "junit_corpus"
+    corpus.mkdir(parents=True)
     rows = []
     for i, (case, (repo, text)) in enumerate(failures.items()):
-        (tmp_path / f"{case}.xml").write_text(
+        (corpus / f"{case}.xml").write_text(
             f'<testsuites><testsuite><testcase name="t"><error message="x">{text}</error></testcase></testsuite></testsuites>',
             encoding="utf-8")
         rows.append({"id": case, "repo": f"myon-bioinformatics/{repo}", "run_id": 100 + i, "date": f"2026-11-{10 + i}T00:00:00Z",
                      "xml": f"{case}.xml", "golden": ""})
-    write_rows_atomic(tmp_path / "manifest.jsonl", rows)
-    return tmp_path
+    write_rows_atomic(tmp_path / "corpus.jsonl", rows)
+    return corpus
 
 
 @pytest.fixture(scope="module")

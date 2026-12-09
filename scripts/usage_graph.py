@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from errlib import knowledgegraph, ontology
-from errlib.corpus import read_rows, write_rows_atomic
+from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.triage import report_richness
 from scripts.harvest_corpus import harvest_sources
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
@@ -157,7 +157,7 @@ def _select_manifest_row(corpus, rows):
 def _corpus_rows(corpus):
     """Resolve each manifest ID to its surviving row, retaining collision accounting."""
     corpus = Path(corpus)
-    manifest = read_rows(corpus / "manifest.jsonl")
+    manifest = read_corpus_rows(corpus.parent / "corpus.jsonl", kind="xml")
     groups = {}
     order = []
     for entry in manifest:
@@ -183,7 +183,7 @@ def _corpus_rows(corpus):
 
 
 def events_from_corpus(corpus):
-    """Read manifest.jsonl and each golden. Returns ``(events, stats)``."""
+    """Read the JUnit projection of corpus.jsonl and each golden. Returns ``(events, stats)``."""
     corpus = Path(corpus)
     rows, stats = _corpus_rows(corpus)
     events = []
@@ -233,7 +233,7 @@ def _adoption_uses(adoption):
     return uses
 
 
-def footprint_from_parts(adoption, harvest_sources, events, classification_rows=None, manifest_stats=None):
+def footprint_from_parts(adoption, harvest_sources, events, manifest_stats=None):
     """Build errorr-footprint/v1. Raises ValueError on a malformed adoption file."""
     if adoption.get("schema") != ADOPTION_SCHEMA:
         raise ValueError("adoption schema must be %s" % ADOPTION_SCHEMA)
@@ -311,7 +311,6 @@ def footprint_from_parts(adoption, harvest_sources, events, classification_rows=
         "vendor_entries_sourcing_errorr": int((adoption.get("vendor_consumers") or {}).get("entries_sourcing_errorr") or 0),
         "vendor_evidence": (adoption.get("vendor_consumers") or {}).get("evidence") or "",
         "workflow_invocations_outside_errorr": list((adoption.get("workflow_scan") or {}).get("invocations_outside_errorr") or []),
-        "classification_file_rows": classification_rows,
         "manifest_rows": (manifest_stats or {}).get("manifest_rows", len(events)),
         "duplicate_manifest_rows": (manifest_stats or {}).get("duplicate_manifest_rows", 0),
         "colliding_manifest_rows": (manifest_stats or {}).get("colliding_manifest_rows", 0),
@@ -665,7 +664,6 @@ def markdown_view(doc, diagram):
         "| well_handled | %s |" % totals["well_handled"],
         "| partial | %s |" % totals["partial"],
         "| unknown | %s |" % totals["unknown"],
-        "| classification.json rows | %s |" % doc.get("classification_file_rows"),
         "",
         "Exception types named on `FOUND: junit pytest exception type` or the first Dart error line:",
         "",
@@ -712,11 +710,7 @@ def from_checkout(adoption_path, corpus, harvest_path, footprint_path, events_pa
     unavailable_path = Path(corpus) / "unavailable-evidence.json"
     if unavailable_path.is_file():
         manifest_stats["unavailable_evidence_rows"] = len(load_json(unavailable_path)["records"])
-    classification_path = Path(corpus) / "classification.json"
-    classification_rows = None
-    if classification_path.is_file():
-        classification_rows = len(load_json(classification_path))
-    doc = footprint_from_parts(adoption, harvest, events, classification_rows, manifest_stats)
+    doc = footprint_from_parts(adoption, harvest, events, manifest_stats)
     problems = check_footprint(doc, events)
     if problems:
         raise ValueError("footprint check failed: " + ", ".join(problems))

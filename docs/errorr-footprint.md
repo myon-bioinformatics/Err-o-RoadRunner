@@ -49,7 +49,7 @@ Aggregates the events with the adoption snapshot (`docs/usage/adoption.json`):
 - `renames[]` — older corpus names that now point at another public repository
 - `vendor_entries_sourcing_errorr` — count of `vendor-consumers.json` entries whose source repository is ErrORR
 - `workflow_invocations_outside_errorr` — workflow calls found outside this repository (empty in the 2026-11-24 snapshot)
-- `classification_file_rows` — length of `classification.json` when it is present, which can lag the goldens
+- Classification is derived from the saved goldens and `triage-events.jsonl`, not a separately maintained classification file.
 
 `uses[].kind` is a single token such as `documented`, `catalog`, `harvest-step`, or `workflow`.
 It is an observation label, not proof that a step ran on a given day.

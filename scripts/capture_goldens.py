@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from errlib.corpus import read_rows
+from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import redact_xml_document
 from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, mask_repo, triage_cli as _triage_cli
 
@@ -481,7 +481,7 @@ def render_readme_section() -> str:
 def capture_junit_corpus(missing_only: bool = False) -> None:
     """``junit-corpus``: triage output of every corpus case as its golden (``--missing-only``: new ones)."""
     CORPUS = FIXTURES / "junit_corpus"
-    entries = read_rows(CORPUS / "manifest.jsonl")
+    entries = read_corpus_rows(FIXTURES / "corpus.jsonl", kind="xml")
     for entry in entries:
         xml = CORPUS / entry["xml"]
         golden = CORPUS / entry["golden"]

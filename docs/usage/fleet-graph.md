@@ -130,7 +130,6 @@ flowchart TD
 | well_handled | 1004 |
 | partial | 5 |
 | unknown | 0 |
-| classification.json rows | 628 |
 
 Exception types named on `FOUND: junit pytest exception type` or the first Dart error line:
 

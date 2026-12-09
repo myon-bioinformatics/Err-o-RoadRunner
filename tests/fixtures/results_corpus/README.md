@@ -5,4 +5,4 @@ alongside the JUnit corpus and redacted the same way (`junit_redact.redact_text`
 
 Formats: `pytest-events-jsonl` (xprobe pytest plugin), `failures-json` (xprobe `failures.json`), `flutter-machine-jsonl`,
 `playwright-json`, generic `status-json` / `status-jsonl` (records whose `outcome`/`status`/`result` is a failure).
-Only failing records are kept. Provenance is in `manifest.jsonl`. Validated by `tests/test_corpus.py`.
+Only failing records are kept. Provenance is in `../corpus.jsonl`. Validated by `tests/test_corpus.py`.

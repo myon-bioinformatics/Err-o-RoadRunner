@@ -13,7 +13,7 @@ from unittest import mock
 
 import pytest
 
-from errlib.corpus import read_rows, write_rows_atomic
+from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.junit_redact import find_corpus_leaks
 from scripts import harvest_corpus as harvest
 
@@ -41,9 +41,9 @@ def _seed_manifest(path: Path) -> None:
 @pytest.mark.gap
 def test_harvest_main_exits_nonzero_and_leaves_manifest_unchanged(tmp_path: Path) -> None:
     mod = _load_harvest_module()
-    manifest = tmp_path / "manifest.jsonl"
+    manifest = tmp_path / "corpus.jsonl"
     _seed_manifest(manifest)
-    mod.CORPUS = tmp_path
+    mod.CORPUS = tmp_path / "junit_corpus"
     mod.MANIFEST = manifest
     failure = mod.HarvestFailure(
         repo="gh_identity",
@@ -61,9 +61,9 @@ def test_harvest_main_exits_nonzero_and_leaves_manifest_unchanged(tmp_path: Path
 @pytest.mark.gap
 def test_harvest_main_does_not_write_manifest_on_failure_before_success(tmp_path: Path) -> None:
     mod = _load_harvest_module()
-    manifest = tmp_path / "manifest.jsonl"
+    manifest = tmp_path / "corpus.jsonl"
     _seed_manifest(manifest)
-    mod.CORPUS = tmp_path
+    mod.CORPUS = tmp_path / "junit_corpus"
     mod.MANIFEST = manifest
     pending = [mod.PendingCorpusWrite(rel_path=Path("cases/new.xml"), content="<x/>")]
     failure = mod.HarvestFailure(
@@ -75,16 +75,16 @@ def test_harvest_main_does_not_write_manifest_on_failure_before_success(tmp_path
     )
     with mock.patch.object(mod, "harvest", return_value=([{"id": "new"}], [failure], pending)):
         assert mod.main(["harvest"]) == 1
-    assert not (tmp_path / "cases" / "new.xml").exists()
+    assert not (tmp_path / "junit_corpus" / "cases" / "new.xml").exists()
     assert read_rows(manifest)[0]["id"] == "keep-me"
 
 
 @pytest.mark.gap
 def test_harvest_main_writes_on_full_success(tmp_path: Path) -> None:
     mod = _load_harvest_module()
-    manifest = tmp_path / "manifest.jsonl"
+    manifest = tmp_path / "corpus.jsonl"
     _seed_manifest(manifest)
-    mod.CORPUS = tmp_path
+    mod.CORPUS = tmp_path / "junit_corpus"
     mod.MANIFEST = manifest
     pending = [mod.PendingCorpusWrite(rel_path=Path("cases/new.xml"), content="<testsuites/>")]
     entries = [{"id": "new", "xml": "cases/new.xml",
@@ -95,7 +95,7 @@ def test_harvest_main_writes_on_full_success(tmp_path: Path) -> None:
 
     with mock.patch.object(mod, "harvest", side_effect=successful_harvest):
         assert mod.main(["harvest"]) == 0
-    assert (tmp_path / "cases" / "new.xml").read_text(encoding="utf-8") == "<testsuites/>"
+    assert (tmp_path / "junit_corpus" / "cases" / "new.xml").read_text(encoding="utf-8") == "<testsuites/>"
     # Harvest is incremental: existing entries are kept and new ones appended.
     assert read_rows(manifest) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}, *entries]
 
@@ -284,10 +284,8 @@ def test_pytest_events_jsonl_and_playwright_json() -> None:
 def test_collection_coverage_end_to_end(tmp_path, monkeypatch, scenario, expected_code, expected_status):
     mod = _load_harvest_module()
     monkeypatch.setattr(mod, "REPOS", ["good", "bad"])
-    monkeypatch.setattr(mod, "CORPUS", tmp_path / "junit")
-    monkeypatch.setattr(mod, "MANIFEST", tmp_path / "junit" / "manifest.jsonl")
-    monkeypatch.setattr(mod, "RESULTS_CORPUS", tmp_path / "results")
-    monkeypatch.setattr(mod, "RESULTS_MANIFEST", tmp_path / "results" / "manifest.jsonl")
+    monkeypatch.setattr(mod, "CORPUS", tmp_path / "junit_corpus")
+    monkeypatch.setattr(mod, "MANIFEST", tmp_path / "corpus.jsonl")
 
     def runs(repo, failures):
         if scenario == "all_failed" or (scenario == "partial" and repo == "bad"):
@@ -507,14 +505,14 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
         (corpus / entry["xml"]).write_text(raw)
         (corpus / entry["golden"]).write_text("stale /home/runner/work/markdown...\n")
         entry["sha256"] = hashlib.sha256(raw.encode()).hexdigest()
-    write_rows_atomic(corpus / "manifest.jsonl", entries)
+    write_rows_atomic(corpus.parent / "corpus.jsonl", entries)
     outside = sandbox / "tests/fixtures/unrelated.xml"
     outside.write_text('<testsuite name="untouched"/>')
     redacted = _run_step(sandbox, "Redact corpus (Silver)")
     assert redacted.returncode == 0, redacted.stdout + redacted.stderr
     prepared = _run_step(sandbox, "Prepare corpus goldens")
     assert prepared.returncode == 0, prepared.stdout + prepared.stderr
-    prepared_entries = read_rows(corpus / "manifest.jsonl")
+    prepared_entries = read_rows(corpus.parent / "corpus.jsonl")
     for entry in prepared_entries:
         xml = corpus / entry["xml"]
         with xml.open("rb") as stream:
@@ -549,7 +547,7 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
 @pytest.mark.parametrize("raw", ["<broken", '<testsuite hostname="private"/>'])
 def test_prepare_fails_closed_on_invalid_xml_or_remaining_leak(sandbox: Path, raw: str) -> None:
     corpus = sandbox / "tests/fixtures/junit_corpus"
-    write_rows_atomic(corpus / "manifest.jsonl", [])
+    write_rows_atomic(corpus.parent / "corpus.jsonl", [])
     (corpus / "cases/bad.xml").write_text(raw)
     if "hostname" in raw:
         # Simulate a redactor regression: the independent scanner must still reject it.
@@ -890,3 +888,37 @@ def test_corpus_jsonl_roundtrip_and_failed_write_preserves_previous_bytes(tmp_pa
     write_rows_atomic(path, [])
     assert path.read_bytes() == b""
     assert read_rows(path) == []
+
+
+
+def test_mixed_corpus_has_one_ledger_and_preflights_all_formats(tmp_path):
+    path = tmp_path / "corpus.jsonl"
+    old = {"id": "old", "xml": "cases/old.xml", "sha256": "0" * 64}
+    write_rows_atomic(path, [old])
+    first = '<testsuite/>'
+    second = '{"status":"failed"}\n'
+    xml = {"id": "same", "xml": "cases/new.xml", "sha256": hashlib.sha256(first.encode()).hexdigest()}
+    data = {"id": "same", "data": "cases/new.jsonl", "sha256": hashlib.sha256(second.encode()).hexdigest()}
+    pending = [harvest.PendingCorpusWrite(Path(xml["xml"]), first),
+               harvest.PendingCorpusWrite(Path(data["data"]), second)]
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="sha256"):
+        harvest.apply_harvest_success(path, [old, xml, {**data, "sha256": "f" * 64}], pending)
+    assert path.read_bytes() == before
+    assert not (tmp_path / "junit_corpus").exists()
+    assert not (tmp_path / "results_corpus").exists()
+    harvest.apply_harvest_success(path, [old, xml, data], pending)
+    assert read_corpus_rows(path) == [old, xml, data]
+    assert read_corpus_rows(path, kind="xml") == [old, xml]
+    assert read_corpus_rows(path, kind="data") == [data]
+    assert (tmp_path / "junit_corpus" / xml["xml"]).read_text() == first
+    assert (tmp_path / "results_corpus" / data["data"]).read_text() == second
+    assert sorted(tmp_path.rglob("*.jsonl")) == sorted([path, tmp_path / "results_corpus" / data["data"]])
+
+
+@pytest.mark.parametrize("row", [{"id": "neither"}, {"xml": "a", "data": "b"}])
+def test_mixed_corpus_rejects_ambiguous_records(tmp_path, row):
+    path = tmp_path / "corpus.jsonl"
+    write_rows_atomic(path, [row])
+    with pytest.raises(ValueError, match="exactly one payload"):
+        read_corpus_rows(path)

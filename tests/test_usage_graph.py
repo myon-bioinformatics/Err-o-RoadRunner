@@ -11,7 +11,7 @@ import pytest
 
 from scripts import harvest_corpus
 from errlib import knowledgegraph, ontology
-from errlib.corpus import read_rows, write_rows_atomic
+from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.triage import report_richness
 
 
@@ -54,7 +54,7 @@ def _corpus(tmp: Path) -> Path:
         "xml": "cases/demo.xml",
         "golden": "golden/demo.out",
     }]
-    write_rows_atomic(corpus / "manifest.jsonl", manifest)
+    write_rows_atomic(corpus.parent / "corpus.jsonl", manifest)
     return corpus
 
 
@@ -179,8 +179,8 @@ def test_domain_range_violation_is_reported():
 
 def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_file(tmp_path: Path):
     corpus = _corpus(tmp_path)
-    manifest = read_rows(corpus / "manifest.jsonl")
-    write_rows_atomic(corpus / "manifest.jsonl", manifest + manifest)
+    manifest = read_rows(corpus.parent / "corpus.jsonl")
+    write_rows_atomic(corpus.parent / "corpus.jsonl", manifest + manifest)
     events, stats = usage_graph.events_from_corpus(corpus)
     assert stats == {"manifest_rows": 2, "duplicate_manifest_rows": 1, "colliding_manifest_rows": 0}
     assert len(events) == 1
@@ -194,20 +194,20 @@ def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_fil
     other = json.loads(json.dumps(manifest[0]))
     other["sha256"] = "0" * 64
     other["source_file"] = "controlled-failure/junit.xml"
-    write_rows_atomic(corpus / "manifest.jsonl", [other, kept])
+    write_rows_atomic(corpus.parent / "corpus.jsonl", [other, kept])
     events, stats = usage_graph.events_from_corpus(corpus)
     assert stats["colliding_manifest_rows"] == 1
     assert events[0]["sha256"] == digest
     assert events[0]["colliding_sources"] == [{"source_file": "controlled-failure/junit.xml", "sha256": "0" * 64}]
     other["xml"] = "cases/other.xml"
-    write_rows_atomic(corpus / "manifest.jsonl", [kept, other])
+    write_rows_atomic(corpus.parent / "corpus.jsonl", [kept, other])
     with pytest.raises(ValueError, match="more than one file"):
         usage_graph.events_from_corpus(corpus)
 
 
 def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
     events, stats = usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
-    manifest = read_rows(ROOT / "tests" / "fixtures" / "junit_corpus" / "manifest.jsonl")
+    manifest = read_corpus_rows(ROOT / "tests" / "fixtures" / "corpus.jsonl", kind="xml")
     assert stats["manifest_rows"] == len(manifest)
     assert stats["duplicate_manifest_rows"] + stats["colliding_manifest_rows"] == len(manifest) - len(events)
     assert len({event["case_id"] for event in events}) == len(events)
@@ -221,7 +221,6 @@ def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
         usage_graph.load_json(adoption),
         harvest_corpus.harvest_sources(),
         events,
-        len(json.loads((ROOT / "tests" / "fixtures" / "junit_corpus" / "classification.json").read_text(encoding="utf-8"))),
         stats,
     )
     assert usage_graph.check_footprint(doc, events) == []
@@ -260,9 +259,9 @@ def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
     corpus = _corpus(tmp_path)
     (corpus / "cases").mkdir()
     (corpus / "cases/demo.xml").write_text("<testsuite/>", encoding="utf-8")
-    manifest = read_rows(corpus / "manifest.jsonl")
+    manifest = read_rows(corpus.parent / "corpus.jsonl")
     manifest.append(dict(manifest[0], id="demo_2"))
-    write_rows_atomic(corpus / "manifest.jsonl", manifest)
+    write_rows_atomic(corpus.parent / "corpus.jsonl", manifest)
     graph = usage_graph.case_graph_from_corpus(corpus)
     assert ontology.violations(graph, usage_graph.CASE_VOCABULARY) == []
     assert len([n for n in graph["nodes"] if n["type"] == "CIRun"]) == 1
@@ -277,7 +276,7 @@ def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
 
 def test_case_graph_distinguishes_missing_file_and_historical_collision(tmp_path):
     corpus = _corpus(tmp_path)
-    row = read_rows(corpus / "manifest.jsonl")[0]
+    row = read_rows(corpus.parent / "corpus.jsonl")[0]
     (corpus / "unavailable-evidence.json").write_text(json.dumps({"records": [
         {"original_manifest_row": dict(row, sha256="lost"), "surviving_sha256": "current"}
     ]}))
