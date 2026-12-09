@@ -230,13 +230,13 @@ PARTIAL_MUTATIONS: list[Mutation] = [
     ),
     Mutation(
         "richness_key_drop_playwright_error",
-        ROOT / "errlib" / "triage.py",
+        ROOT / "errlib" / "error_input.py",
         '    "junit playwright error",\n',
         "",
     ),
     Mutation(
         "richness_key_drop_import_mismatch",
-        ROOT / "errlib" / "triage.py",
+        ROOT / "errlib" / "error_input.py",
         '    "junit collection import mismatch",\n',
         "",
     ),
