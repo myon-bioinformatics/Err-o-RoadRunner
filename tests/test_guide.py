@@ -8,6 +8,7 @@ import pytest
 
 from errlib import guide as G
 from errlib import knowledgegraph
+from errlib.corpus import write_rows_atomic
 from erroroadrunner import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ def _corpus(tmp_path: Path, failures: dict[str, tuple[str, str]]) -> Path:
             encoding="utf-8")
         rows.append({"id": case, "repo": f"myon-bioinformatics/{repo}", "run_id": 100 + i, "date": f"2026-11-{10 + i}T00:00:00Z",
                      "xml": f"{case}.xml", "golden": ""})
-    (tmp_path / "manifest.json").write_text(json.dumps(rows), encoding="utf-8")
+    write_rows_atomic(tmp_path / "manifest.jsonl", rows)
     return tmp_path
 
 

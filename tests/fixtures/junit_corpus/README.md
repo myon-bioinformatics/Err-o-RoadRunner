@@ -2,10 +2,10 @@
 
 Real failing testcases harvested from `myon-bioinformatics/*` GitHub Actions runs.
 
-- **Size:** 329 XML files (101 legacy + 227 harvested 2026-10-15 from 14 public repos); originally **101** XML files embedding **286** failing `<failure>` / `<error>` testcases (plus `flutter_navigation_basic_38139681545_flutter.xml` for an extra golden, not in `manifest.json`).
+- **Size:** 329 XML files (101 legacy + 227 harvested 2026-10-15 from 14 public repos); originally **101** XML files embedding **286** failing `<failure>` / `<error>` testcases (plus `flutter_navigation_basic_38139681545_flutter.xml` for an extra golden, not in `manifest.jsonl`).
 - **Source:** the reviewed repository allowlist in `scripts/harvest_corpus.py`; failed runs (Copilot review and `Dependabot Updates` runs skipped; only runs last updated within the 14-day raw-result retention window, see `docs/harvest-coverage.md`) and artifacts whose name contains `junit` / `failure-identity` / `test-report` / `test-results` / `playwright-report` / `pytest-events` / `results`, downloaded via `gh api .../artifacts/{id}/zip` + safe extraction. JSON/JSONL results go to `../results_corpus/`.
 - **Incremental:** `python3 scripts/harvest_corpus.py harvest --allow-partial --per-repo 25`, then `scripts/harvest_corpus.py redact --corpus-only`, then `scripts/harvest_corpus.py jobs`, then `scripts/capture_goldens.py junit-corpus` (refresh all goldens after redaction). Scheduled version: `.github/workflows/harvest-corpus.yml`.
-- **Provenance:** `manifest.json` (`repo`, `run_id`, `artifact`, `job`, `date`). Run `python3 scripts/harvest_corpus.py jobs` after harvest to set `job` to workflow job names.
+- **Provenance:** `manifest.jsonl` (`repo`, `run_id`, `artifact`, `job`, `date`). Run `python3 scripts/harvest_corpus.py jobs` after harvest to set `job` to workflow job names.
 - **Regenerate:** `python3 scripts/harvest_corpus.py harvest`, re-redact the corpus, patch jobs, then `python3 scripts/capture_goldens.py junit-corpus`.
 
 `mcp-toolcall-lab` used to yield 0 entries for two reasons: its failed-run list was dominated by Copilot review runs (no artifacts), and `gh run download` rejected its `junit-python-3.11` artifact with "would result in path traversal" even though the zip only contains `pytest.xml`. Both are fixed (Copilot runs skipped; zip API + safe extraction); it now has 9 entries.

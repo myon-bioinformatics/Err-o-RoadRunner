@@ -13,6 +13,7 @@ from unittest import mock
 
 import pytest
 
+from errlib.corpus import read_rows, write_rows_atomic
 from errlib.junit_redact import find_corpus_leaks
 from scripts import harvest_corpus as harvest
 
@@ -34,13 +35,13 @@ def _load_harvest_module() -> object:
 
 
 def _seed_manifest(path: Path) -> None:
-    path.write_text(json.dumps([{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}]) + "\n", encoding="utf-8")
+    write_rows_atomic(path, [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}])
 
 
 @pytest.mark.gap
 def test_harvest_main_exits_nonzero_and_leaves_manifest_unchanged(tmp_path: Path) -> None:
     mod = _load_harvest_module()
-    manifest = tmp_path / "manifest.json"
+    manifest = tmp_path / "manifest.jsonl"
     _seed_manifest(manifest)
     mod.CORPUS = tmp_path
     mod.MANIFEST = manifest
@@ -54,13 +55,13 @@ def test_harvest_main_exits_nonzero_and_leaves_manifest_unchanged(tmp_path: Path
     with mock.patch.object(mod, "harvest", return_value=([], [failure], [])):
         code = mod.main(["harvest"])
     assert code == 1
-    assert json.loads(manifest.read_text(encoding="utf-8")) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}]
+    assert read_rows(manifest) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}]
 
 
 @pytest.mark.gap
 def test_harvest_main_does_not_write_manifest_on_failure_before_success(tmp_path: Path) -> None:
     mod = _load_harvest_module()
-    manifest = tmp_path / "manifest.json"
+    manifest = tmp_path / "manifest.jsonl"
     _seed_manifest(manifest)
     mod.CORPUS = tmp_path
     mod.MANIFEST = manifest
@@ -75,13 +76,13 @@ def test_harvest_main_does_not_write_manifest_on_failure_before_success(tmp_path
     with mock.patch.object(mod, "harvest", return_value=([{"id": "new"}], [failure], pending)):
         assert mod.main(["harvest"]) == 1
     assert not (tmp_path / "cases" / "new.xml").exists()
-    assert json.loads(manifest.read_text(encoding="utf-8"))[0]["id"] == "keep-me"
+    assert read_rows(manifest)[0]["id"] == "keep-me"
 
 
 @pytest.mark.gap
 def test_harvest_main_writes_on_full_success(tmp_path: Path) -> None:
     mod = _load_harvest_module()
-    manifest = tmp_path / "manifest.json"
+    manifest = tmp_path / "manifest.jsonl"
     _seed_manifest(manifest)
     mod.CORPUS = tmp_path
     mod.MANIFEST = manifest
@@ -96,7 +97,7 @@ def test_harvest_main_writes_on_full_success(tmp_path: Path) -> None:
         assert mod.main(["harvest"]) == 0
     assert (tmp_path / "cases" / "new.xml").read_text(encoding="utf-8") == "<testsuites/>"
     # Harvest is incremental: existing entries are kept and new ones appended.
-    assert json.loads(manifest.read_text(encoding="utf-8")) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}, *entries]
+    assert read_rows(manifest) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}, *entries]
 
 
 @pytest.mark.parametrize("digest_fields", [{}, {"sha256": None}, {"sha256": ""},
@@ -284,9 +285,9 @@ def test_collection_coverage_end_to_end(tmp_path, monkeypatch, scenario, expecte
     mod = _load_harvest_module()
     monkeypatch.setattr(mod, "REPOS", ["good", "bad"])
     monkeypatch.setattr(mod, "CORPUS", tmp_path / "junit")
-    monkeypatch.setattr(mod, "MANIFEST", tmp_path / "junit" / "manifest.json")
+    monkeypatch.setattr(mod, "MANIFEST", tmp_path / "junit" / "manifest.jsonl")
     monkeypatch.setattr(mod, "RESULTS_CORPUS", tmp_path / "results")
-    monkeypatch.setattr(mod, "RESULTS_MANIFEST", tmp_path / "results" / "manifest.json")
+    monkeypatch.setattr(mod, "RESULTS_MANIFEST", tmp_path / "results" / "manifest.jsonl")
 
     def runs(repo, failures):
         if scenario == "all_failed" or (scenario == "partial" and repo == "bad"):
@@ -463,7 +464,7 @@ def _step_script(name: str) -> str:
 @pytest.fixture
 def sandbox(tmp_path: Path) -> Path:
     for name in ("erroroadrunner.py", "errlib/__init__.py", "errlib/triage.py", "errlib/sentinel.py",
-                 "errlib/junit_redact.py", "errlib/error_input.py",
+                 "errlib/junit_redact.py", "errlib/error_input.py", "errlib/corpus.py",
                  "errlib/project_version.py", "pyproject.toml",
                  "scripts/harvest_corpus.py", "scripts/capture_goldens.py",
                  "scripts/cli_support.py", "tests/support.py", "tests/test_corpus.py", "vendor/cli_args.py"):
@@ -506,14 +507,14 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
         (corpus / entry["xml"]).write_text(raw)
         (corpus / entry["golden"]).write_text("stale /home/runner/work/markdown...\n")
         entry["sha256"] = hashlib.sha256(raw.encode()).hexdigest()
-    (corpus / "manifest.json").write_text(json.dumps(entries))
+    write_rows_atomic(corpus / "manifest.jsonl", entries)
     outside = sandbox / "tests/fixtures/unrelated.xml"
     outside.write_text('<testsuite name="untouched"/>')
     redacted = _run_step(sandbox, "Redact corpus (Silver)")
     assert redacted.returncode == 0, redacted.stdout + redacted.stderr
     prepared = _run_step(sandbox, "Prepare corpus goldens")
     assert prepared.returncode == 0, prepared.stdout + prepared.stderr
-    prepared_entries = json.loads((corpus / "manifest.json").read_text())
+    prepared_entries = read_rows(corpus / "manifest.jsonl")
     for entry in prepared_entries:
         xml = corpus / entry["xml"]
         with xml.open("rb") as stream:
@@ -548,7 +549,7 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
 @pytest.mark.parametrize("raw", ["<broken", '<testsuite hostname="private"/>'])
 def test_prepare_fails_closed_on_invalid_xml_or_remaining_leak(sandbox: Path, raw: str) -> None:
     corpus = sandbox / "tests/fixtures/junit_corpus"
-    (corpus / "manifest.json").write_text("[]")
+    write_rows_atomic(corpus / "manifest.jsonl", [])
     (corpus / "cases/bad.xml").write_text(raw)
     if "hostname" in raw:
         # Simulate a redactor regression: the independent scanner must still reject it.
@@ -864,3 +865,28 @@ def test_publish_preserves_previous_harvest_and_unrelated_index(tmp_path, monkey
         assert git(work, "show", "HEAD:README.md") == "base"
         assert git(work, "diff", "--cached", "--name-only") == "README.md"
 
+
+
+
+@pytest.mark.parametrize("raw", ["[]\n", "null\n", "{\n", "{}\n\n", "1\n"])
+def test_corpus_jsonl_rejects_nonrecord_or_broken_line(tmp_path, raw):
+    path = tmp_path / "manifest.jsonl"
+    path.write_text(raw, encoding="utf-8")
+    with pytest.raises(ValueError, match="JSONL record"):
+        read_rows(path)
+
+
+def test_corpus_jsonl_roundtrip_and_failed_write_preserves_previous_bytes(tmp_path):
+    path = tmp_path / "manifest.jsonl"
+    rows = [{"id": "日本語", "message": "one\ntwo"}, {"id": "日本語", "missing": None}]
+    write_rows_atomic(path, rows)
+    before = path.read_bytes()
+    assert read_rows(path) == rows
+    assert len(before.splitlines()) == len(rows)
+    with pytest.raises(ValueError, match="JSONL record"):
+        write_rows_atomic(path, [rows[0], None])
+    assert path.read_bytes() == before
+    assert not path.with_suffix(".jsonl.tmp").exists()
+    write_rows_atomic(path, [])
+    assert path.read_bytes() == b""
+    assert read_rows(path) == []

@@ -27,6 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from errlib import knowledgegraph, ontology
+from errlib.corpus import read_rows, write_rows_atomic
 from errlib.triage import report_richness
 from scripts.harvest_corpus import harvest_sources
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
@@ -156,9 +157,7 @@ def _select_manifest_row(corpus, rows):
 def _corpus_rows(corpus):
     """Resolve each manifest ID to its surviving row, retaining collision accounting."""
     corpus = Path(corpus)
-    manifest = load_json(corpus / "manifest.json")
-    if not isinstance(manifest, list):
-        raise ValueError("manifest.json must be a list")
+    manifest = read_rows(corpus / "manifest.jsonl")
     groups = {}
     order = []
     for entry in manifest:
@@ -184,7 +183,7 @@ def _corpus_rows(corpus):
 
 
 def events_from_corpus(corpus):
-    """Read manifest.json and each golden. Returns ``(events, stats)``."""
+    """Read manifest.jsonl and each golden. Returns ``(events, stats)``."""
     corpus = Path(corpus)
     rows, stats = _corpus_rows(corpus)
     events = []
@@ -609,20 +608,6 @@ def _dump(path, payload):
     Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def write_events(path, events):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps(event, ensure_ascii=False, sort_keys=True) for event in events]
-    Path(path).write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
-
-
-def read_events(path):
-    events = []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            events.append(json.loads(line))
-    return events
-
-
 def check_footprint(doc, events=None):
     """Return a list of problems. Empty means the footprint matches its graph vocabulary."""
     problems = []
@@ -736,7 +721,7 @@ def from_checkout(adoption_path, corpus, harvest_path, footprint_path, events_pa
     if problems:
         raise ValueError("footprint check failed: " + ", ".join(problems))
     _dump(footprint_path, doc)
-    write_events(events_path, events)
+    write_rows_atomic(events_path, events, sort_keys=True)
     if view_path is None:
         return doc
     graph = graph_from_footprint(doc)
@@ -811,7 +796,7 @@ def main(argv=None):
         doc = _load_footprint(args.footprint)
         drawn = graph_from_footprint(doc)
         if args.command == "check":
-            events = read_events(args.events) if args.events else None
+            events = read_rows(args.events) if args.events else None
             problems = check_footprint(doc, events)
             if problems:
                 print("\n".join(problems), file=sys.stderr)

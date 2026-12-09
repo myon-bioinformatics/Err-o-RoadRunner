@@ -11,6 +11,7 @@ import pytest
 
 from scripts import harvest_corpus
 from errlib import knowledgegraph, ontology
+from errlib.corpus import read_rows, write_rows_atomic
 from errlib.triage import report_richness
 
 
@@ -53,7 +54,7 @@ def _corpus(tmp: Path) -> Path:
         "xml": "cases/demo.xml",
         "golden": "golden/demo.out",
     }]
-    (corpus / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    write_rows_atomic(corpus / "manifest.jsonl", manifest)
     return corpus
 
 
@@ -178,8 +179,8 @@ def test_domain_range_violation_is_reported():
 
 def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_file(tmp_path: Path):
     corpus = _corpus(tmp_path)
-    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
-    (corpus / "manifest.json").write_text(json.dumps(manifest + manifest), encoding="utf-8")
+    manifest = read_rows(corpus / "manifest.jsonl")
+    write_rows_atomic(corpus / "manifest.jsonl", manifest + manifest)
     events, stats = usage_graph.events_from_corpus(corpus)
     assert stats == {"manifest_rows": 2, "duplicate_manifest_rows": 1, "colliding_manifest_rows": 0}
     assert len(events) == 1
@@ -193,20 +194,20 @@ def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_fil
     other = json.loads(json.dumps(manifest[0]))
     other["sha256"] = "0" * 64
     other["source_file"] = "controlled-failure/junit.xml"
-    (corpus / "manifest.json").write_text(json.dumps([other, kept]), encoding="utf-8")
+    write_rows_atomic(corpus / "manifest.jsonl", [other, kept])
     events, stats = usage_graph.events_from_corpus(corpus)
     assert stats["colliding_manifest_rows"] == 1
     assert events[0]["sha256"] == digest
     assert events[0]["colliding_sources"] == [{"source_file": "controlled-failure/junit.xml", "sha256": "0" * 64}]
     other["xml"] = "cases/other.xml"
-    (corpus / "manifest.json").write_text(json.dumps([kept, other]), encoding="utf-8")
+    write_rows_atomic(corpus / "manifest.jsonl", [kept, other])
     with pytest.raises(ValueError, match="more than one file"):
         usage_graph.events_from_corpus(corpus)
 
 
 def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
     events, stats = usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
-    manifest = json.loads((ROOT / "tests" / "fixtures" / "junit_corpus" / "manifest.json").read_text(encoding="utf-8"))
+    manifest = read_rows(ROOT / "tests" / "fixtures" / "junit_corpus" / "manifest.jsonl")
     assert stats["manifest_rows"] == len(manifest)
     assert stats["duplicate_manifest_rows"] + stats["colliding_manifest_rows"] == len(manifest) - len(events)
     assert len({event["case_id"] for event in events}) == len(events)
@@ -259,9 +260,9 @@ def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
     corpus = _corpus(tmp_path)
     (corpus / "cases").mkdir()
     (corpus / "cases/demo.xml").write_text("<testsuite/>", encoding="utf-8")
-    manifest = json.loads((corpus / "manifest.json").read_text())
+    manifest = read_rows(corpus / "manifest.jsonl")
     manifest.append(dict(manifest[0], id="demo_2"))
-    (corpus / "manifest.json").write_text(json.dumps(manifest))
+    write_rows_atomic(corpus / "manifest.jsonl", manifest)
     graph = usage_graph.case_graph_from_corpus(corpus)
     assert ontology.violations(graph, usage_graph.CASE_VOCABULARY) == []
     assert len([n for n in graph["nodes"] if n["type"] == "CIRun"]) == 1
@@ -276,7 +277,7 @@ def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
 
 def test_case_graph_distinguishes_missing_file_and_historical_collision(tmp_path):
     corpus = _corpus(tmp_path)
-    row = json.loads((corpus / "manifest.json").read_text())[0]
+    row = read_rows(corpus / "manifest.jsonl")[0]
     (corpus / "unavailable-evidence.json").write_text(json.dumps({"records": [
         {"original_manifest_row": dict(row, sha256="lost"), "surviving_sha256": "current"}
     ]}))
@@ -318,7 +319,7 @@ def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name():
     old = "myon-bioinformatics/search_seq_including_spaces"
     canonical = "myon-bioinformatics/SciSeqInfSuites"
     usage = ROOT / "docs" / "usage"
-    events = [e for e in usage_graph.read_events(usage / "triage-events.jsonl") if e["repository"] == old]
+    events = [e for e in read_rows(usage / "triage-events.jsonl") if e["repository"] == old]
     assert len(events) == 2
     before = [e.copy() for e in events]
     doc = usage_graph.footprint_from_parts(
@@ -348,7 +349,7 @@ def test_makimono_rename_keeps_historical_cases_under_the_new_name():
     old = "myon-bioinformatics/mcp-toolcall-lab"
     canonical = "myon-bioinformatics/MAKIMONO"
     usage = ROOT / "docs" / "usage"
-    events = [e for e in usage_graph.read_events(usage / "triage-events.jsonl") if e["repository"] == old]
+    events = [e for e in read_rows(usage / "triage-events.jsonl") if e["repository"] == old]
     assert events
     doc = usage_graph.footprint_from_parts(
         usage_graph.load_json(usage / "adoption.json"),

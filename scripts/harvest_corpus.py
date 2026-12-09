@@ -32,15 +32,16 @@ from collections import Counter; from dataclasses import dataclass; from datetim
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 CORPUS = FIXTURES / "junit_corpus"
-MANIFEST = CORPUS / "manifest.json"
+MANIFEST = CORPUS / "manifest.jsonl"
 
 sys.path.insert(0, str(ROOT))
 
+from errlib.corpus import read_rows, write_rows_atomic
 from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text, redact_xml_document
 from errlib.triage import report_richness
 
 RESULTS_CORPUS = FIXTURES / "results_corpus"
-RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.json"
+RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.jsonl"
 
 # Explicit collection policy, not a general fleet inventory or a live API result.
 # CaChereCyCle previously had no workflow; retain archived flutter_navigation_basic
@@ -661,7 +662,7 @@ def _slug(text: str) -> str:
 def _load_manifest(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    return read_rows(path)
 
 
 def _manifest_sha256(entry: dict) -> str:
@@ -896,13 +897,6 @@ def _harvest_file(
     return entry, PendingCorpusWrite(rel_path=rel, content=content)
 
 
-def write_manifest_atomic(manifest_path: Path, entries: list[dict]) -> None:
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = manifest_path.with_suffix(manifest_path.suffix + ".tmp")
-    tmp.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(manifest_path)
-
-
 def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[dict], pending: list[PendingCorpusWrite]) -> None:
     # A stale candidate must not replace any previously recorded evidence.
     previous = _load_manifest(manifest_path)
@@ -934,7 +928,7 @@ def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[d
         out_path.parent.mkdir(parents=True, exist_ok=True)
         with out_path.open("xb") as stream:
             stream.write(item.content.encode("utf-8"))
-    write_manifest_atomic(manifest_path, entries)
+    write_rows_atomic(manifest_path, entries)
 
 
 def _split(entries: list[dict], pending: list[PendingCorpusWrite]) -> tuple[list[dict], list[PendingCorpusWrite], list[dict], list[PendingCorpusWrite]]:
@@ -994,7 +988,7 @@ def redact_corpus(corpus_only: bool = False) -> int:
     """``redact``: re-apply JUnit redaction to checked-in fixture XML; 1 when a leak remains."""
     scope = CORPUS if corpus_only else FIXTURES
     paths = sorted(scope.rglob("*.xml"))
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else []
+    entries = read_rows(MANIFEST) if MANIFEST.exists() else []
     changed_hashes = {}
     updated = 0
     errors = 0
@@ -1022,7 +1016,7 @@ def redact_corpus(corpus_only: bool = False) -> int:
             entry["sha256"] = digest
             manifest_changed = True
     if manifest_changed:
-        MANIFEST.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
+        write_rows_atomic(MANIFEST, entries)
     print(f"Re-redacted {updated}/{len(paths)} XML files under {scope.relative_to(ROOT)}")
     if leaks_after:
         for rel, labels in leaks_after[:20]:
@@ -1119,14 +1113,14 @@ def resolve_job(artifact: str, jobs: list[dict]) -> str | None:
 
 def patch_manifest_jobs() -> None:
     """``jobs``: set each manifest ``job`` by matching its artifact name to the run's job names."""
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    entries = read_rows(MANIFEST)
     cache: dict[tuple[str, int], list[dict]] = {}
     for entry in entries:
         key = (entry["repo"], int(entry["run_id"]))
         if key not in cache:
             cache[key] = run_jobs(entry["repo"], key[1])
         entry["job"] = resolve_job(entry["artifact"], cache[key])
-    MANIFEST.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
+    write_rows_atomic(MANIFEST, entries)
     resolved = sum(1 for e in entries if e.get("job"))
     print(f"Patched {len(entries)} entries ({resolved} resolved, {len(entries) - resolved} null)")
 
@@ -1137,7 +1131,7 @@ def classify_corpus() -> dict:
     """``classify``: write ``classification.json`` and return counts per bucket."""
     from tests.support import triage_cli
 
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    entries = read_rows(MANIFEST)
     rows = []
     counts = Counter()
     for entry in entries:

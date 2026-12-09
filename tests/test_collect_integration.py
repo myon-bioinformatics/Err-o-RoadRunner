@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from errlib import squad
+from errlib.corpus import read_rows, write_rows_atomic
 from errlib.squad import observe_pipeline_receipts, project_pipeline_run
 from erroroadrunner import run_squad
 
@@ -512,7 +513,7 @@ def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
 
     cli, _, _ = providers
     compare = runpy.run_path(str(cli.parent.parent / "PythDRagoras/pythlib/conditions.py"))["compare_conditions"]
-    manifest = tmp_path / "manifest.json"
+    manifest = tmp_path / "manifest.jsonl"
     old_payload = tmp_path / "cases/old.xml"
     old_payload.parent.mkdir()
     old_payload.write_bytes(b"<old/>")
@@ -522,7 +523,7 @@ def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
     new = {"id": "new", "xml": "cases/new.xml", "repo": "example/repo",
            "run_id": 3, "artifact_id": 4, "source_file": "new.xml",
            "sha256": hashlib.sha256(b"<new/>").hexdigest()}
-    manifest.write_text(json.dumps([original], indent=2) + "\n", encoding="utf-8")
+    write_rows_atomic(manifest, [original])
     candidate = [dict(original), dict(new)]
     relative = Path(new["xml"])
     if mutation == "missing_sha":
@@ -555,7 +556,7 @@ def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
 
     expected_success = mutation == "append"
     expected = [original, new] if expected_success else [original]
-    observed = json.loads(manifest.read_text(encoding="utf-8"))
+    observed = read_rows(manifest)
     row_text = lambda rows: [json.dumps(row, sort_keys=True) for row in rows]
     new_payload = tmp_path / new["xml"]
     facts = {
