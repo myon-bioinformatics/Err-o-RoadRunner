@@ -1195,7 +1195,19 @@ def publish_corpus_pr(summary: Path, notice_path: Path) -> int:
         recovery = f"refs/tags/corpus-recovery/{commit}"
         retained = subprocess.run(["git", "push", "origin", f"{commit}:{recovery}"], cwd=ROOT)
         if retained.returncode:
-            message = f"Harvest publication and recovery push failed; commit {commit} is not confirmed retained."
+            # Export only the validated fixture commit relative to its existing base.
+            # Never package the working directory, raw downloads or Git configuration.
+            bundle = notice_path.resolve().with_name("harvest-recovery.bundle")
+            temporary = bundle.with_suffix(".tmp")
+            subprocess.run(["git", "bundle", "create", str(temporary),
+                            f"HEAD^..refs/heads/{branch}"], cwd=ROOT, check=True)
+            subprocess.run(["git", "bundle", "verify", str(temporary)], cwd=ROOT, check=True)
+            temporary.replace(bundle)
+            if output := os.environ.get("GITHUB_OUTPUT"):
+                with open(output, "a", encoding="utf-8") as fh:
+                    fh.write("recovery_bundle=true\n")
+            message = (f"Harvest publication and recovery push failed; commit {commit} is not confirmed retained remotely. "
+                       f"Verified recovery bundle prepared at {bundle}; artifact upload required.")
         else:
             message = f"Harvest publication failed; validated commit retained at {recovery}."
         print(message, file=sys.stderr)
