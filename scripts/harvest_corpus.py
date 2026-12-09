@@ -910,17 +910,30 @@ def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[d
         raise ValueError("harvest must preserve every existing manifest row")
     for entry in entries:
         _manifest_sha256(entry)
-    new_paths = [entry.get("xml", entry.get("data")) for entry in entries[len(previous):]]
+    added = entries[len(previous):]
+    by_path = {entry.get("xml", entry.get("data")): entry for entry in added}
     pending_paths = [item.rel_path.as_posix() for item in pending]
-    if (len(new_paths) != len(set(new_paths)) or len(pending_paths) != len(new_paths)
-            or set(pending_paths) != set(new_paths)):
+    previous_paths = {entry.get("xml", entry.get("data")) for entry in previous}
+    if (len(by_path) != len(added) or len(pending_paths) != len(added)
+            or set(pending_paths) != by_path.keys()):
         raise ValueError("harvest payloads must match newly appended manifest rows")
-    if any((corpus_dir / item.rel_path).exists() for item in pending):
-        raise ValueError("harvest cannot overwrite an existing corpus payload")
+    if previous_paths.intersection(by_path):
+        raise ValueError("harvest cannot reuse an existing manifest path")
+    for item in pending:
+        out_path = corpus_dir / item.rel_path
+        if item.rel_path.is_absolute() or ".." in item.rel_path.parts:
+            raise ValueError("harvest payload path must stay inside the corpus")
+        if out_path.exists() or out_path.is_symlink():
+            raise ValueError("harvest cannot overwrite an existing corpus payload")
+        if hashlib.sha256(item.content.encode("utf-8")).hexdigest() != by_path[item.rel_path.as_posix()]["sha256"]:
+            raise ValueError("harvest payload sha256 does not match manifest")
+    # Validate the whole batch before writing any payload; exclusive creation
+    # also prevents an overwrite if a path appears after the preflight.
     for item in pending:
         out_path = corpus_dir / item.rel_path
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(item.content, encoding="utf-8")
+        with out_path.open("xb") as stream:
+            stream.write(item.content.encode("utf-8"))
     write_manifest_atomic(manifest_path, entries)
 
 

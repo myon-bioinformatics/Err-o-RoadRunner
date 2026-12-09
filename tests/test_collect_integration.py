@@ -505,7 +505,7 @@ def test_real_role_report_rejects_wrong_identity(tmp_path, role_reports, identit
 @pytest.mark.sentinel
 @pytest.mark.parametrize("mutation", [
     "append", "missing_sha", "missing_source", "changed_sha", "missing_row",
-    "new_missing_sha", "overwrite_payload",
+    "new_missing_sha", "overwrite_payload", "wrong_payload_sha", "second_wrong_payload_sha",
 ])
 def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
     from scripts.harvest_corpus import PendingCorpusWrite, apply_harvest_success
@@ -539,11 +539,17 @@ def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
         relative = Path(original["xml"])
         candidate[1]["xml"] = relative.as_posix()
 
+    pending = [PendingCorpusWrite(rel_path=relative, content="<new/>")]
+    if mutation == "wrong_payload_sha":
+        candidate[1]["sha256"] = original["sha256"]
+    elif mutation == "second_wrong_payload_sha":
+        candidate.append({**new, "id": "second", "xml": "cases/second.xml"})
+        pending.append(PendingCorpusWrite(rel_path=Path("cases/second.xml"), content="<wrong/>"))
+
     before = manifest.read_bytes()
     accepted = True
     try:
-        apply_harvest_success(tmp_path, manifest, candidate,
-                              [PendingCorpusWrite(rel_path=relative, content="<new/>")])
+        apply_harvest_success(tmp_path, manifest, candidate, pending)
     except ValueError:
         accepted = False
 
@@ -557,6 +563,7 @@ def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
         "manifest_rows": row_text(observed),
         "existing_payload_sha256": hashlib.sha256(old_payload.read_bytes()).hexdigest(),
         "new_payload_exists": new_payload.is_file(),
+        "payload_paths": [path.relative_to(tmp_path).as_posix() for path in old_payload.parent.iterdir()],
         "manifest_unchanged": manifest.read_bytes() == before,
     }
     rules = {
@@ -566,6 +573,8 @@ def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
         "old_payload_preserved": {"col": "existing_payload_sha256", "op": "==",
                                   "value": original["sha256"]},
         "new_payload_written": {"col": "new_payload_exists", "op": "==", "value": expected_success},
+        "exact_payload_inventory": {"col": "payload_paths", "op": "set_equals",
+                                    "value": [row["xml"] for row in expected]},
         "no_partial_manifest_write": {"col": "manifest_unchanged", "op": "==",
                                       "value": not expected_success},
     }
