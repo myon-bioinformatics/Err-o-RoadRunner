@@ -7,13 +7,12 @@ rule and requires the ``mutation_guard`` tests here to fail.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from scripts import capture_goldens
-from tests.support import FIXTURES, ROOT, RUNTIME_LINE_PREFIXES
+from scripts import capture_goldens, usage_graph
+from tests.support import FIXTURES, RUNTIME_LINE_PREFIXES
 from errlib.corpus import write_rows_atomic
 from errlib.triage import Report, parse_junit_xml, report_richness
 
@@ -235,10 +234,8 @@ def test_new_key_counts_toward_well_handled(key: str) -> None:
 
 
 def test_checkout_events_carry_new_found_keys() -> None:
-    events = {}
-    for line in (ROOT / "docs" / "usage" / "triage-events.jsonl").read_text(encoding="utf-8").splitlines():
-        row = json.loads(line)
-        events[row["case_id"]] = row
+    rows, _ = usage_graph.events_from_corpus(CORPUS)
+    events = {row["case_id"]: row for row in rows}
     assert "junit playwright error" in events[PLAYWRIGHT[0]]["found_keys"]
     assert "junit collection import mismatch" in events[IMPORT_MISMATCH[0]]["found_keys"]
     assert all(events[i]["classification"] == "well_handled" for i in FIXED)

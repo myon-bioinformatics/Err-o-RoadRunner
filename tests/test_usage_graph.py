@@ -98,6 +98,14 @@ def test_fixture_footprint_graph_and_cli(tmp_path: Path):
     footprint = tmp_path / "footprint.json"
     events_path = tmp_path / "events.jsonl"
     doc = usage_graph.from_checkout(adoption, corpus, harvest, footprint, events_path, None)
+    before = set(tmp_path.rglob("*"))
+    current = run_cli(
+        SCRIPT, "from-checkout", "--adoption", str(adoption), "--corpus", str(corpus),
+        "--harvest-sources", str(harvest), python_options=("-S",), cwd=tmp_path,
+    )
+    assert current.returncode == 0, current.stderr
+    assert json.loads(current.stdout) == doc
+    assert set(tmp_path.rglob("*")) == before
     assert doc["duplicate_manifest_rows"] == 0
     assert doc["manifest_rows"] == 1
     assert doc["totals"] == {
@@ -205,8 +213,13 @@ def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_fil
         usage_graph.events_from_corpus(corpus)
 
 
-def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
-    events, stats = usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
+@pytest.fixture(scope="module")
+def checkout_events():
+    return usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
+
+
+def test_checkout_events_match_canonical_richness_and_onto_vocabulary(checkout_events):
+    events, stats = checkout_events
     manifest = read_corpus_rows(ROOT / "tests" / "fixtures" / "corpus.jsonl", kind="xml")
     assert stats["manifest_rows"] == len(manifest)
     assert stats["duplicate_manifest_rows"] + stats["colliding_manifest_rows"] == len(manifest) - len(events)
@@ -232,27 +245,14 @@ def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
         and edge.get("basis") in {"workflow", "harvest-step"}
     ]
     assert outside == []
-
-
-def test_committed_snapshot_matches_the_checker():
-    footprint = ROOT / "docs" / "usage" / "fleet-footprint.json"
-    events = ROOT / "docs" / "usage" / "triage-events.jsonl"
-    if not footprint.is_file() or not events.is_file():
-        pytest.skip("snapshot is produced by from-checkout")
-    checked = run_cli(
-        SCRIPT, "check", str(footprint), "--events", str(events),
-        python_options=("-S",), cwd=ROOT,
-    )
-    assert checked.returncode == 0, checked.stderr
-
-
-def test_committed_snapshot_harvest_sources_match_the_source_list():
-    """The checker validates vocabulary only, so compare ``harvest_source`` with the list itself."""
-    footprint = json.loads((ROOT / "docs" / "usage" / "fleet-footprint.json").read_text(encoding="utf-8"))
     sources = harvest_corpus.harvest_sources()
     expected = {"%s/%s" % (sources["org"], name) for name in sources["repos"]}
-    flagged = {row["repository"] for row in footprint["repositories"] if row["harvest_source"]}
+    flagged = {row["repository"] for row in doc["repositories"] if row["harvest_source"]}
     assert flagged == expected
+    usage = ROOT / "docs" / "usage"
+    assert not any((usage / name).exists() for name in (
+        "fleet-footprint.json", "triage-events.jsonl", "fleet-graph.md",
+    ))
 
 
 def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
@@ -314,11 +314,11 @@ def test_case_markdown_requires_pinned_source(monkeypatch):
     assert "SHA-256: `abc`" in output
 
 
-def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name():
+def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name(checkout_events):
     old = "myon-bioinformatics/search_seq_including_spaces"
     canonical = "myon-bioinformatics/SciSeqInfSuites"
     usage = ROOT / "docs" / "usage"
-    events = [e for e in read_rows(usage / "triage-events.jsonl") if e["repository"] == old]
+    events = [e for e in checkout_events[0] if e["repository"] == old]
     assert len(events) == 2
     before = [e.copy() for e in events]
     doc = usage_graph.footprint_from_parts(
@@ -344,11 +344,11 @@ def test_renamed_harvest_source_retains_exact_historical_artifact_key():
     assert original["repo"] == old
 
 
-def test_makimono_rename_keeps_historical_cases_under_the_new_name():
+def test_makimono_rename_keeps_historical_cases_under_the_new_name(checkout_events):
     old = "myon-bioinformatics/mcp-toolcall-lab"
     canonical = "myon-bioinformatics/MAKIMONO"
     usage = ROOT / "docs" / "usage"
-    events = [e for e in read_rows(usage / "triage-events.jsonl") if e["repository"] == old]
+    events = [e for e in checkout_events[0] if e["repository"] == old]
     assert events
     doc = usage_graph.footprint_from_parts(
         usage_graph.load_json(usage / "adoption.json"),

@@ -1,10 +1,11 @@
 """Shape a public ErrORR footprint into an ONTO graph, JSONL events, and a Mermaid view.
 
   python3 -S scripts/usage_graph.py from-checkout
-  python3 -S scripts/usage_graph.py check docs/usage/fleet-footprint.json --events docs/usage/triage-events.jsonl
-  python3 -S scripts/usage_graph.py graph docs/usage/fleet-footprint.json
-  python3 -S scripts/usage_graph.py mermaid docs/usage/fleet-footprint.json
-  python3 -S scripts/usage_graph.py html docs/usage/fleet-footprint.json -o fleet.html
+  python3 -S scripts/usage_graph.py from-checkout --out /tmp/fleet.json --events /tmp/triage.jsonl --view /tmp/fleet.md
+  python3 -S scripts/usage_graph.py check /tmp/fleet.json --events /tmp/triage.jsonl
+  python3 -S scripts/usage_graph.py graph /tmp/fleet.json
+  python3 -S scripts/usage_graph.py mermaid /tmp/fleet.json
+  python3 -S scripts/usage_graph.py html /tmp/fleet.json -o /tmp/fleet.html
 
 ``from-checkout`` reads the adoption snapshot, harvest source list, and JUnit corpus
 goldens already in this repository. It does not call GitHub. Mermaid and HTML use
@@ -703,7 +704,7 @@ def markdown_view(doc, diagram):
     return "\n".join(lines)
 
 
-def from_checkout(adoption_path, corpus, harvest_path, footprint_path, events_path, view_path=None):
+def from_checkout(adoption_path, corpus, harvest_path=None, footprint_path=None, events_path=None, view_path=None):
     adoption = load_json(adoption_path)
     harvest = harvest_sources() if harvest_path is None else load_json(harvest_path)
     events, manifest_stats = events_from_corpus(corpus)
@@ -714,8 +715,10 @@ def from_checkout(adoption_path, corpus, harvest_path, footprint_path, events_pa
     problems = check_footprint(doc, events)
     if problems:
         raise ValueError("footprint check failed: " + ", ".join(problems))
-    _dump(footprint_path, doc)
-    write_rows_atomic(events_path, events, sort_keys=True)
+    if footprint_path is not None:
+        _dump(footprint_path, doc)
+    if events_path is not None:
+        write_rows_atomic(events_path, events, sort_keys=True)
     if view_path is None:
         return doc
     graph = graph_from_footprint(doc)
@@ -736,15 +739,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    build = sub.add_parser("from-checkout", help="write the footprint JSON, JSONL events, and optional Mermaid view")
+    build = sub.add_parser("from-checkout", help="derive the current footprint; export only explicitly requested files")
     build.add_argument("--adoption", type=Path, default=ROOT / "docs" / "usage" / "adoption.json")
     build.add_argument("--corpus", type=Path, default=ROOT / "tests" / "fixtures" / "junit_corpus")
     build.add_argument("--harvest-sources", type=Path,
                        help="optional external JSON source list; defaults to the canonical harvest policy")
-    build.add_argument("--out", type=Path, default=ROOT / "docs" / "usage" / "fleet-footprint.json")
-    build.add_argument("--events", type=Path, default=ROOT / "docs" / "usage" / "triage-events.jsonl")
-    build.add_argument("--view", type=Path, default=ROOT / "docs" / "usage" / "fleet-graph.md")
-    build.add_argument("--skip-view", action="store_true", help="omit the Mermaid view")
+    build.add_argument("--out", type=Path, help="export footprint JSON")
+    build.add_argument("--events", type=Path, help="export derived events as JSONL")
+    build.add_argument("--view", type=Path, help="export Markdown with Mermaid diagram")
 
     check = sub.add_parser("check", help="validate a footprint and the graph vocabulary")
     check.add_argument("footprint", type=Path)
@@ -782,10 +784,11 @@ def main(argv=None):
                 print(case_markdown(detail_graph, args.revision), end="")
             return 0
         if args.command == "from-checkout":
-            from_checkout(
-                args.adoption, args.corpus, args.harvest_sources, args.out, args.events,
-                None if args.skip_view else args.view,
+            doc = from_checkout(
+                args.adoption, args.corpus, args.harvest_sources, args.out, args.events, args.view,
             )
+            if not any((args.out, args.events, args.view)):
+                print(json.dumps(doc, indent=2, ensure_ascii=False, sort_keys=True))
             return 0
         doc = _load_footprint(args.footprint)
         drawn = graph_from_footprint(doc)

@@ -5,14 +5,21 @@ on `run` escalation or an explicit `squad` investigation. Neither is a fleet
 record: no workflow uploads the sentinel JSON, and the JUnit goldens are text. This schema is the small
 stable shape those observations need before ONTO can draw them.
 
-The files under `docs/usage/` are a snapshot. Refresh them from a checkout:
+The corpus ledger, goldens and adoption evidence are the sources. Derive the
+footprint from the current checkout without creating a file:
 
 ```bash
 python3 -S scripts/usage_graph.py from-checkout
 ```
 
+To export for another tool, specify only the outputs needed:
+
+```bash
+python3 -S scripts/usage_graph.py from-checkout --out /tmp/fleet.json --events /tmp/triage.jsonl --view /tmp/fleet.md
+```
+
 The pinned ONTO modules in `errlib/` supply both vocabulary validation and Mermaid
-rendering. No external checkout is needed. Pass `--skip-view` only to omit the view.
+rendering. No external checkout is needed. Generated summaries are not committed.
 
 ## `errorr-triage-event/v1` (JSONL)
 
@@ -49,7 +56,7 @@ Aggregates the events with the adoption snapshot (`docs/usage/adoption.json`):
 - `renames[]` — older corpus names that now point at another public repository
 - `vendor_entries_sourcing_errorr` — count of `vendor-consumers.json` entries whose source repository is ErrORR
 - `workflow_invocations_outside_errorr` — workflow calls found outside this repository (empty in the 2026-11-24 snapshot)
-- Classification is derived from the saved goldens and `triage-events.jsonl`, not a separately maintained classification file.
+- Classification and events are derived from the saved goldens, not stored as separate snapshots.
 
 `uses[].kind` is a single token such as `documented`, `catalog`, `harvest-step`, or `workflow`.
 It is an observation label, not proof that a step ran on a given day.

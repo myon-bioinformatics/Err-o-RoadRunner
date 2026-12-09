@@ -61,7 +61,7 @@ This complementary supplied panel shows the challenges, roles and intended outco
 
 ## Fleet footprint
 
-Which public repositories actually call ErrORR, and what the harvested JUnit goldens say after triage, is summarized in [`docs/usage/fleet-graph.md`](docs/usage/fleet-graph.md). The record shape is [`docs/errorr-footprint.md`](docs/errorr-footprint.md). Regenerate the snapshot with `python3 -S scripts/usage_graph.py from-checkout` (using the pinned ONTO modules). It is a point-in-time view, not a live counter.
+The current checkout's corpus and the recorded adoption evidence are the sources for fleet statistics. Run `python3 -S scripts/usage_graph.py from-checkout` to print the derived footprint, or add `--out`, `--events`, or `--view` with explicit output paths to export JSON, JSONL, or Markdown. The record shape is [`docs/errorr-footprint.md`](docs/errorr-footprint.md). Derived snapshots are not committed; adoption evidence is point-in-time and is not a live usage counter.
 
 For **case-level provenance** from the current checkout (no API or CCCC copy), use:
 ```bash
