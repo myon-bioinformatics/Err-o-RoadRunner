@@ -1185,8 +1185,10 @@ def publish_corpus_pr(summary: Path, notice_path: Path) -> int:
     subprocess.run(["git", "add", "tests/fixtures"], cwd=ROOT, check=True)
     from datetime import datetime, timezone
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    subprocess.run(["git", "commit", "-m", f"失敗コーパスを自動収集 ({today})"], cwd=ROOT, check=True)
-    subprocess.run(["git", "push", "--force", "origin", f"HEAD:{branch}"], cwd=ROOT, check=True)
+    subprocess.run(["git", "commit", "-m", f"失敗コーパスを自動収集 ({today})", "--", "tests/fixtures"], cwd=ROOT, check=True)
+    # Preserve a previous harvest until its commit is integrated into main.
+    # A non-fast-forward update must fail before editing the PR or notice.
+    subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], cwd=ROOT, check=True)
     title = f"失敗コーパスの定期収集 {today}"
     notice_title = "失敗コーパスの定期収集: PR を開いてください"
     note = subprocess.check_output(
