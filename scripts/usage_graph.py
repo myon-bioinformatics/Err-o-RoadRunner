@@ -1,10 +1,11 @@
 """Shape a public ErrORR footprint into an ONTO graph, JSONL events, and a Mermaid view.
 
   python3 -S scripts/usage_graph.py from-checkout
-  python3 -S scripts/usage_graph.py check docs/usage/fleet-footprint.json --events docs/usage/triage-events.jsonl
-  python3 -S scripts/usage_graph.py graph docs/usage/fleet-footprint.json
-  python3 -S scripts/usage_graph.py mermaid docs/usage/fleet-footprint.json
-  python3 -S scripts/usage_graph.py html docs/usage/fleet-footprint.json -o fleet.html
+  python3 -S scripts/usage_graph.py from-checkout --out /tmp/fleet.json --events /tmp/triage.jsonl --view /tmp/fleet.md
+  python3 -S scripts/usage_graph.py check /tmp/fleet.json --events /tmp/triage.jsonl
+  python3 -S scripts/usage_graph.py graph /tmp/fleet.json
+  python3 -S scripts/usage_graph.py mermaid /tmp/fleet.json
+  python3 -S scripts/usage_graph.py html /tmp/fleet.json -o /tmp/fleet.html
 
 ``from-checkout`` reads the adoption snapshot, harvest source list, and JUnit corpus
 goldens already in this repository. It does not call GitHub. Mermaid and HTML use
@@ -27,6 +28,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from errlib import knowledgegraph, ontology
+from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.error_input import report_richness
 from scripts.harvest_corpus import harvest_sources
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
@@ -156,9 +158,7 @@ def _select_manifest_row(corpus, rows):
 def _corpus_rows(corpus):
     """Resolve each manifest ID to its surviving row, retaining collision accounting."""
     corpus = Path(corpus)
-    manifest = load_json(corpus / "manifest.json")
-    if not isinstance(manifest, list):
-        raise ValueError("manifest.json must be a list")
+    manifest = read_corpus_rows(corpus.parent / "corpus.jsonl", kind="xml")
     groups = {}
     order = []
     for entry in manifest:
@@ -184,7 +184,7 @@ def _corpus_rows(corpus):
 
 
 def events_from_corpus(corpus):
-    """Read manifest.json and each golden. Returns ``(events, stats)``."""
+    """Read the JUnit projection of corpus.jsonl and each golden. Returns ``(events, stats)``."""
     corpus = Path(corpus)
     rows, stats = _corpus_rows(corpus)
     events = []
@@ -234,7 +234,7 @@ def _adoption_uses(adoption):
     return uses
 
 
-def footprint_from_parts(adoption, harvest_sources, events, classification_rows=None, manifest_stats=None):
+def footprint_from_parts(adoption, harvest_sources, events, manifest_stats=None):
     """Build errorr-footprint/v1. Raises ValueError on a malformed adoption file."""
     if adoption.get("schema") != ADOPTION_SCHEMA:
         raise ValueError("adoption schema must be %s" % ADOPTION_SCHEMA)
@@ -312,7 +312,6 @@ def footprint_from_parts(adoption, harvest_sources, events, classification_rows=
         "vendor_entries_sourcing_errorr": int((adoption.get("vendor_consumers") or {}).get("entries_sourcing_errorr") or 0),
         "vendor_evidence": (adoption.get("vendor_consumers") or {}).get("evidence") or "",
         "workflow_invocations_outside_errorr": list((adoption.get("workflow_scan") or {}).get("invocations_outside_errorr") or []),
-        "classification_file_rows": classification_rows,
         "manifest_rows": (manifest_stats or {}).get("manifest_rows", len(events)),
         "duplicate_manifest_rows": (manifest_stats or {}).get("duplicate_manifest_rows", 0),
         "colliding_manifest_rows": (manifest_stats or {}).get("colliding_manifest_rows", 0),
@@ -609,20 +608,6 @@ def _dump(path, payload):
     Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def write_events(path, events):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps(event, ensure_ascii=False, sort_keys=True) for event in events]
-    Path(path).write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
-
-
-def read_events(path):
-    events = []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            events.append(json.loads(line))
-    return events
-
-
 def check_footprint(doc, events=None):
     """Return a list of problems. Empty means the footprint matches its graph vocabulary."""
     problems = []
@@ -680,7 +665,6 @@ def markdown_view(doc, diagram):
         "| well_handled | %s |" % totals["well_handled"],
         "| partial | %s |" % totals["partial"],
         "| unknown | %s |" % totals["unknown"],
-        "| classification.json rows | %s |" % doc.get("classification_file_rows"),
         "",
         "Exception types named on `FOUND: junit pytest exception type` or the first Dart error line:",
         "",
@@ -720,23 +704,21 @@ def markdown_view(doc, diagram):
     return "\n".join(lines)
 
 
-def from_checkout(adoption_path, corpus, harvest_path, footprint_path, events_path, view_path=None):
+def from_checkout(adoption_path, corpus, harvest_path=None, footprint_path=None, events_path=None, view_path=None):
     adoption = load_json(adoption_path)
     harvest = harvest_sources() if harvest_path is None else load_json(harvest_path)
     events, manifest_stats = events_from_corpus(corpus)
     unavailable_path = Path(corpus) / "unavailable-evidence.json"
     if unavailable_path.is_file():
         manifest_stats["unavailable_evidence_rows"] = len(load_json(unavailable_path)["records"])
-    classification_path = Path(corpus) / "classification.json"
-    classification_rows = None
-    if classification_path.is_file():
-        classification_rows = len(load_json(classification_path))
-    doc = footprint_from_parts(adoption, harvest, events, classification_rows, manifest_stats)
+    doc = footprint_from_parts(adoption, harvest, events, manifest_stats)
     problems = check_footprint(doc, events)
     if problems:
         raise ValueError("footprint check failed: " + ", ".join(problems))
-    _dump(footprint_path, doc)
-    write_events(events_path, events)
+    if footprint_path is not None:
+        _dump(footprint_path, doc)
+    if events_path is not None:
+        write_rows_atomic(events_path, events, sort_keys=True)
     if view_path is None:
         return doc
     graph = graph_from_footprint(doc)
@@ -757,15 +739,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    build = sub.add_parser("from-checkout", help="write the footprint JSON, JSONL events, and optional Mermaid view")
+    build = sub.add_parser("from-checkout", help="derive the current footprint; export only explicitly requested files")
     build.add_argument("--adoption", type=Path, default=ROOT / "docs" / "usage" / "adoption.json")
     build.add_argument("--corpus", type=Path, default=ROOT / "tests" / "fixtures" / "junit_corpus")
     build.add_argument("--harvest-sources", type=Path,
                        help="optional external JSON source list; defaults to the canonical harvest policy")
-    build.add_argument("--out", type=Path, default=ROOT / "docs" / "usage" / "fleet-footprint.json")
-    build.add_argument("--events", type=Path, default=ROOT / "docs" / "usage" / "triage-events.jsonl")
-    build.add_argument("--view", type=Path, default=ROOT / "docs" / "usage" / "fleet-graph.md")
-    build.add_argument("--skip-view", action="store_true", help="omit the Mermaid view")
+    build.add_argument("--out", type=Path, help="export footprint JSON")
+    build.add_argument("--events", type=Path, help="export derived events as JSONL")
+    build.add_argument("--view", type=Path, help="export Markdown with Mermaid diagram")
 
     check = sub.add_parser("check", help="validate a footprint and the graph vocabulary")
     check.add_argument("footprint", type=Path)
@@ -803,15 +784,16 @@ def main(argv=None):
                 print(case_markdown(detail_graph, args.revision), end="")
             return 0
         if args.command == "from-checkout":
-            from_checkout(
-                args.adoption, args.corpus, args.harvest_sources, args.out, args.events,
-                None if args.skip_view else args.view,
+            doc = from_checkout(
+                args.adoption, args.corpus, args.harvest_sources, args.out, args.events, args.view,
             )
+            if not any((args.out, args.events, args.view)):
+                print(json.dumps(doc, indent=2, ensure_ascii=False, sort_keys=True))
             return 0
         doc = _load_footprint(args.footprint)
         drawn = graph_from_footprint(doc)
         if args.command == "check":
-            events = read_events(args.events) if args.events else None
+            events = read_rows(args.events) if args.events else None
             problems = check_footprint(doc, events)
             if problems:
                 print("\n".join(problems), file=sys.stderr)

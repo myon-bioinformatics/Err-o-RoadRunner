@@ -93,10 +93,8 @@ def test_receipt_only_history_is_complete_and_reported(tmp_path, monkeypatch):
         "fresh": [{"databaseId": 2, "workflowName": "CI", "updatedAt": _stamp(now - timedelta(days=1))}],
     }
     monkeypatch.setattr(harvest, "REPOS", list(by_repo))
-    for attr, sub in (("CORPUS", "junit"), ("RESULTS_CORPUS", "results")):
-        monkeypatch.setattr(harvest, attr, tmp_path / sub)
-    monkeypatch.setattr(harvest, "MANIFEST", tmp_path / "junit" / "manifest.json")
-    monkeypatch.setattr(harvest, "RESULTS_MANIFEST", tmp_path / "results" / "manifest.json")
+    monkeypatch.setattr(harvest, "CORPUS", tmp_path / "junit_corpus")
+    monkeypatch.setattr(harvest, "MANIFEST", tmp_path / "corpus.jsonl")
     monkeypatch.setattr(harvest, "_list_failed_runs_raw", lambda repo, failures, limit: by_repo[repo])
 
     def artifacts(repo, run_id, failures):

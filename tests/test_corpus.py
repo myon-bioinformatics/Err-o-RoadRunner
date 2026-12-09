@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import find_corpus_leaks
 from tests.support import FIXTURES, normalize_report, triage_cli
 
@@ -21,8 +22,9 @@ from tests.support import FIXTURES, normalize_report, triage_cli
 # ──── junit_corpus_golden ─────────────────────────────────────────
 
 CORPUS = FIXTURES / "junit_corpus"
-MANIFEST = CORPUS / "manifest.json"
-JUNIT_ENTRIES = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else []
+MANIFEST = FIXTURES / "corpus.jsonl"
+CORPUS_ENTRIES = read_corpus_rows(MANIFEST)
+JUNIT_ENTRIES = [entry for entry in CORPUS_ENTRIES if "xml" in entry]
 
 
 @pytest.mark.junit_corpus
@@ -103,8 +105,7 @@ def test_junit_evidence_identity_and_unavailable_records() -> None:
 # ──── results_corpus ──────────────────────────────────────────────
 
 RESULTS_CORPUS = FIXTURES / "results_corpus"
-RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.json"
-ENTRIES = json.loads(RESULTS_MANIFEST.read_text(encoding="utf-8")) if RESULTS_MANIFEST.exists() else []
+ENTRIES = [entry for entry in CORPUS_ENTRIES if "data" in entry]
 
 
 def test_manifest_ids_unique() -> None:

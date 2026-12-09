@@ -17,6 +17,7 @@ MODULES = {
     # embedded implementation separate so importing the tool cannot recurse.
     '_erroroadrunner_entry': 'erroroadrunner.py',
     'errlib': 'errlib/__init__.py',
+    'errlib.corpus': 'errlib/corpus.py',
     'errlib.error_input': 'errlib/error_input.py',
     'errlib.junit_redact': 'errlib/junit_redact.py',
     'errlib.project_version': 'errlib/project_version.py',

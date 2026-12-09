@@ -7,13 +7,13 @@ rule and requires the ``mutation_guard`` tests here to fail.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from scripts import capture_goldens
-from tests.support import FIXTURES, ROOT, RUNTIME_LINE_PREFIXES
+from scripts import capture_goldens, usage_graph
+from tests.support import FIXTURES, RUNTIME_LINE_PREFIXES
+from errlib.corpus import write_rows_atomic
 from errlib.error_input import report_richness
 from errlib.triage import Report, parse_junit_xml
 
@@ -239,10 +239,8 @@ def test_new_key_counts_toward_well_handled(key: str) -> None:
 
 
 def test_checkout_events_carry_new_found_keys() -> None:
-    events = {}
-    for line in (ROOT / "docs" / "usage" / "triage-events.jsonl").read_text(encoding="utf-8").splitlines():
-        row = json.loads(line)
-        events[row["case_id"]] = row
+    rows, _ = usage_graph.events_from_corpus(CORPUS)
+    events = {row["case_id"]: row for row in rows}
     assert "junit playwright error" in events[PLAYWRIGHT[0]]["found_keys"]
     assert "junit collection import mismatch" in events[IMPORT_MISMATCH[0]]["found_keys"]
     assert all(events[i]["classification"] == "well_handled" for i in FIXED)
@@ -287,7 +285,7 @@ def test_recapture_writes_committed_runtime_lines(tmp_path: Path, monkeypatch: p
         if committed is not None:
             (corpus / "golden" / f"{name}.out").write_text(committed, encoding="utf-8")
         entries.append({"xml": f"cases/{name}.xml", "golden": f"golden/{name}.out"})
-    (corpus / "manifest.json").write_text(json.dumps(entries), encoding="utf-8")
+    write_rows_atomic(corpus.parent / "corpus.jsonl", entries)
     monkeypatch.setattr(capture_goldens, "FIXTURES", tmp_path)
     capture_goldens.capture_junit_corpus()
     old = (corpus / "golden" / "old.out").read_text(encoding="utf-8").splitlines()

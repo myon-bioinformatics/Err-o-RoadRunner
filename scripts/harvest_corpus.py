@@ -4,7 +4,6 @@
   python scripts/harvest_corpus.py harvest [--allow-partial] [--per-repo N] [--report F] [--summary F]
   python scripts/harvest_corpus.py redact [--corpus-only]   # re-apply shared redaction to fixture XML
   python scripts/harvest_corpus.py jobs                     # manifest ``job`` from workflow job names
-  python scripts/harvest_corpus.py classify                 # triage report richness per corpus case
 
 ``harvest`` keeps only failures (redacted) of failed-run test results (JUnit XML, JSON, JSONL).
 
@@ -27,20 +26,17 @@ identical redacted content are skipped, and new entries are appended.
 from __future__ import annotations
 
 import argparse, hashlib, io, json, os, re, subprocess, sys, tempfile, xml.etree.ElementTree as ET, zipfile
-from collections import Counter; from dataclasses import dataclass; from datetime import datetime, timedelta, timezone; from pathlib import Path
+from dataclasses import dataclass; from datetime import datetime, timedelta, timezone; from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 CORPUS = FIXTURES / "junit_corpus"
-MANIFEST = CORPUS / "manifest.json"
+MANIFEST = FIXTURES / "corpus.jsonl"
 
 sys.path.insert(0, str(ROOT))
 
+from errlib.corpus import read_corpus_rows, write_rows_atomic
 from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text, redact_xml_document
-from errlib.error_input import report_richness
-
-RESULTS_CORPUS = FIXTURES / "results_corpus"
-RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.json"
 
 # Explicit collection policy, not a general fleet inventory or a live API result.
 # CaChereCyCle previously had no workflow; retain archived flutter_navigation_basic
@@ -661,7 +657,7 @@ def _slug(text: str) -> str:
 def _load_manifest(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    return read_corpus_rows(path)
 
 
 def _manifest_sha256(entry: dict) -> str:
@@ -896,19 +892,14 @@ def _harvest_file(
     return entry, PendingCorpusWrite(rel_path=rel, content=content)
 
 
-def write_manifest_atomic(manifest_path: Path, entries: list[dict]) -> None:
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = manifest_path.with_suffix(manifest_path.suffix + ".tmp")
-    tmp.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(manifest_path)
-
-
-def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[dict], pending: list[PendingCorpusWrite]) -> None:
+def apply_harvest_success(manifest_path: Path, entries: list[dict], pending: list[PendingCorpusWrite]) -> None:
     # A stale candidate must not replace any previously recorded evidence.
     previous = _load_manifest(manifest_path)
     if entries[:len(previous)] != previous:
         raise ValueError("harvest must preserve every existing manifest row")
     for entry in entries:
+        if ("xml" in entry) == ("data" in entry):
+            raise ValueError("corpus record must identify exactly one payload: xml or data")
         _manifest_sha256(entry)
     added = entries[len(previous):]
     by_path = {entry.get("xml", entry.get("data")): entry for entry in added}
@@ -919,40 +910,32 @@ def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[d
         raise ValueError("harvest payloads must match newly appended manifest rows")
     if previous_paths.intersection(by_path):
         raise ValueError("harvest cannot reuse an existing manifest path")
+    writes = []
     for item in pending:
-        out_path = corpus_dir / item.rel_path
         if item.rel_path.is_absolute() or ".." in item.rel_path.parts:
             raise ValueError("harvest payload path must stay inside the corpus")
+        entry = by_path[item.rel_path.as_posix()]
+        directory = "junit_corpus" if "xml" in entry else "results_corpus"
+        out_path = manifest_path.parent / directory / item.rel_path
         if out_path.exists() or out_path.is_symlink():
             raise ValueError("harvest cannot overwrite an existing corpus payload")
-        if hashlib.sha256(item.content.encode("utf-8")).hexdigest() != by_path[item.rel_path.as_posix()]["sha256"]:
+        if hashlib.sha256(item.content.encode("utf-8")).hexdigest() != entry["sha256"]:
             raise ValueError("harvest payload sha256 does not match manifest")
-    # Validate the whole batch before writing any payload; exclusive creation
-    # also prevents an overwrite if a path appears after the preflight.
-    for item in pending:
-        out_path = corpus_dir / item.rel_path
+        writes.append((out_path, item))
+    # Validate both formats together before writing any payload.
+    for out_path, item in writes:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         with out_path.open("xb") as stream:
             stream.write(item.content.encode("utf-8"))
-    write_manifest_atomic(manifest_path, entries)
-
-
-def _split(entries: list[dict], pending: list[PendingCorpusWrite]) -> tuple[list[dict], list[PendingCorpusWrite], list[dict], list[PendingCorpusWrite]]:
-    xml_e = [e for e in entries if "data" not in e]
-    json_e = [e for e in entries if "data" in e]
-    json_paths = {e["data"] for e in json_e}
-    json_p = [p for p in pending if p.rel_path.as_posix() in json_paths]
-    xml_p = [p for p in pending if p.rel_path.as_posix() not in json_paths]
-    return xml_e, xml_p, json_e, json_p
+    write_rows_atomic(manifest_path, entries)
 
 
 def run_harvest(args: argparse.Namespace) -> int:
-    """``harvest``: append new failing results to both manifests (nothing is written when blocked)."""
-    existing_xml = _load_manifest(MANIFEST)
-    existing_json = _load_manifest(RESULTS_MANIFEST)
+    """``harvest``: append new failing results to the single corpus ledger (nothing is written when blocked)."""
+    existing = _load_manifest(MANIFEST)
     coverage: dict = {}
     OUTSIDE_WINDOW.clear()
-    entries, failures, pending = harvest(entries_limit_per_repo=args.per_repo, existing=existing_xml + existing_json, coverage=coverage)
+    entries, failures, pending = harvest(entries_limit_per_repo=args.per_repo, existing=existing, coverage=coverage)
     for repo, item in coverage.items():
         item["older_failed_runs"] = OUTSIDE_WINDOW.get(repo, 0)
     usable = any(item["status"] in ("complete", "partial") for item in coverage.values())
@@ -978,13 +961,9 @@ def run_harvest(args: argparse.Namespace) -> int:
         print(json.dumps(report, indent=2), file=sys.stderr)
     if blocked:
         return 1
-    xml_e, xml_p, json_e, json_p = _split(entries, pending)
-    CORPUS.mkdir(parents=True, exist_ok=True)
-    apply_harvest_success(CORPUS, MANIFEST, existing_xml + xml_e, xml_p)
-    if json_e:
-        RESULTS_CORPUS.mkdir(parents=True, exist_ok=True)
-        apply_harvest_success(RESULTS_CORPUS, RESULTS_MANIFEST, existing_json + json_e, json_p)
-    print(f"Wrote {len(xml_e)} new JUnit and {len(json_e)} new JSON/JSONL corpus entries")
+    apply_harvest_success(MANIFEST, existing + entries, pending)
+    xml_count = sum("xml" in entry for entry in entries)
+    print(f"Wrote {xml_count} new JUnit and {len(entries) - xml_count} new JSON/JSONL corpus entries")
     return 0
 
 
@@ -994,7 +973,7 @@ def redact_corpus(corpus_only: bool = False) -> int:
     """``redact``: re-apply JUnit redaction to checked-in fixture XML; 1 when a leak remains."""
     scope = CORPUS if corpus_only else FIXTURES
     paths = sorted(scope.rglob("*.xml"))
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else []
+    entries = _load_manifest(MANIFEST)
     changed_hashes = {}
     updated = 0
     errors = 0
@@ -1022,7 +1001,7 @@ def redact_corpus(corpus_only: bool = False) -> int:
             entry["sha256"] = digest
             manifest_changed = True
     if manifest_changed:
-        MANIFEST.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
+        write_rows_atomic(MANIFEST, entries)
     print(f"Re-redacted {updated}/{len(paths)} XML files under {scope.relative_to(ROOT)}")
     if leaks_after:
         for rel, labels in leaks_after[:20]:
@@ -1119,37 +1098,18 @@ def resolve_job(artifact: str, jobs: list[dict]) -> str | None:
 
 def patch_manifest_jobs() -> None:
     """``jobs``: set each manifest ``job`` by matching its artifact name to the run's job names."""
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    entries = read_corpus_rows(MANIFEST)
+    junit_entries = [entry for entry in entries if "xml" in entry]
     cache: dict[tuple[str, int], list[dict]] = {}
-    for entry in entries:
+    for entry in junit_entries:
         key = (entry["repo"], int(entry["run_id"]))
         if key not in cache:
             cache[key] = run_jobs(entry["repo"], key[1])
         entry["job"] = resolve_job(entry["artifact"], cache[key])
-    MANIFEST.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
-    resolved = sum(1 for e in entries if e.get("job"))
-    print(f"Patched {len(entries)} entries ({resolved} resolved, {len(entries) - resolved} null)")
+    write_rows_atomic(MANIFEST, entries)
+    resolved = sum(1 for e in junit_entries if e.get("job"))
+    print(f"Patched {len(junit_entries)} entries ({resolved} resolved, {len(junit_entries) - resolved} null)")
 
-
-# ──── classify ────
-
-def classify_corpus() -> dict:
-    """``classify``: write ``classification.json`` and return counts per bucket."""
-    from tests.support import triage_cli
-
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    rows = []
-    counts = Counter()
-    for entry in entries:
-        xml = CORPUS / entry["xml"]
-        lines = triage_cli("--junit", xml, check=False).splitlines()
-        bucket = report_richness(lines)["classification"]
-        counts[bucket] += 1
-        rows.append({**entry, "classification": bucket})
-    out = CORPUS / "classification.json"
-    out.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(dict(counts), indent=2))
-    return dict(counts)
 
 
 def publish_coverage_summary(summary_path: Path, step_summary_env: str = "GITHUB_STEP_SUMMARY") -> int:
@@ -1274,7 +1234,7 @@ def prepare_goldens() -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="command", required=True)
-    cmd = sub.add_parser("harvest", help="collect failing results of failed runs (redacted) into the corpus manifests")
+    cmd = sub.add_parser("harvest", help="collect failing results of failed runs (redacted) into the corpus ledger")
     cmd.add_argument("--allow-partial", action="store_true", help="write what succeeded even if some runs/artifacts failed (for scheduled harvests)")
     cmd.add_argument("--per-repo", type=int, default=5, help="max new corpus files per repository per harvest")
     cmd.add_argument("--report", type=Path, help="write a JSON summary (counts, failures) here")
@@ -1289,7 +1249,6 @@ def main(argv: list[str] | None = None) -> int:
     pr_cmd = sub.add_parser("publish-pr", help="commit newly harvested fixtures and open or refresh the harvest PR")
     pr_cmd.add_argument("--summary", type=Path, required=True, help="generated Markdown coverage summary file")
     pr_cmd.add_argument("--notice", type=Path, required=True, help="fallback issue notice Markdown file")
-    sub.add_parser("classify", help="classify corpus cases by triage report richness")
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "harvest":
         return run_harvest(args)
@@ -1303,8 +1262,6 @@ def main(argv: list[str] | None = None) -> int:
         return publish_coverage_summary(args.summary)
     elif args.command == "publish-pr":
         return publish_corpus_pr(args.summary, args.notice)
-    else:
-        classify_corpus()
     return 0
 
 

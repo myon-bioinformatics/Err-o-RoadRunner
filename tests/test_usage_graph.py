@@ -11,6 +11,7 @@ import pytest
 
 from scripts import harvest_corpus
 from errlib import knowledgegraph, ontology
+from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.error_input import report_richness
 
 
@@ -53,7 +54,7 @@ def _corpus(tmp: Path) -> Path:
         "xml": "cases/demo.xml",
         "golden": "golden/demo.out",
     }]
-    (corpus / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    write_rows_atomic(corpus.parent / "corpus.jsonl", manifest)
     return corpus
 
 
@@ -97,6 +98,14 @@ def test_fixture_footprint_graph_and_cli(tmp_path: Path):
     footprint = tmp_path / "footprint.json"
     events_path = tmp_path / "events.jsonl"
     doc = usage_graph.from_checkout(adoption, corpus, harvest, footprint, events_path, None)
+    before = set(tmp_path.rglob("*"))
+    current = run_cli(
+        SCRIPT, "from-checkout", "--adoption", str(adoption), "--corpus", str(corpus),
+        "--harvest-sources", str(harvest), python_options=("-S",), cwd=tmp_path,
+    )
+    assert current.returncode == 0, current.stderr
+    assert json.loads(current.stdout) == doc
+    assert set(tmp_path.rglob("*")) == before
     assert doc["duplicate_manifest_rows"] == 0
     assert doc["manifest_rows"] == 1
     assert doc["totals"] == {
@@ -178,8 +187,8 @@ def test_domain_range_violation_is_reported():
 
 def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_file(tmp_path: Path):
     corpus = _corpus(tmp_path)
-    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
-    (corpus / "manifest.json").write_text(json.dumps(manifest + manifest), encoding="utf-8")
+    manifest = read_rows(corpus.parent / "corpus.jsonl")
+    write_rows_atomic(corpus.parent / "corpus.jsonl", manifest + manifest)
     events, stats = usage_graph.events_from_corpus(corpus)
     assert stats == {"manifest_rows": 2, "duplicate_manifest_rows": 1, "colliding_manifest_rows": 0}
     assert len(events) == 1
@@ -193,20 +202,25 @@ def test_exact_duplicate_manifest_rows_collapse_and_hash_collisions_keep_the_fil
     other = json.loads(json.dumps(manifest[0]))
     other["sha256"] = "0" * 64
     other["source_file"] = "controlled-failure/junit.xml"
-    (corpus / "manifest.json").write_text(json.dumps([other, kept]), encoding="utf-8")
+    write_rows_atomic(corpus.parent / "corpus.jsonl", [other, kept])
     events, stats = usage_graph.events_from_corpus(corpus)
     assert stats["colliding_manifest_rows"] == 1
     assert events[0]["sha256"] == digest
     assert events[0]["colliding_sources"] == [{"source_file": "controlled-failure/junit.xml", "sha256": "0" * 64}]
     other["xml"] = "cases/other.xml"
-    (corpus / "manifest.json").write_text(json.dumps([kept, other]), encoding="utf-8")
+    write_rows_atomic(corpus.parent / "corpus.jsonl", [kept, other])
     with pytest.raises(ValueError, match="more than one file"):
         usage_graph.events_from_corpus(corpus)
 
 
-def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
-    events, stats = usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
-    manifest = json.loads((ROOT / "tests" / "fixtures" / "junit_corpus" / "manifest.json").read_text(encoding="utf-8"))
+@pytest.fixture(scope="module")
+def checkout_events():
+    return usage_graph.events_from_corpus(ROOT / "tests" / "fixtures" / "junit_corpus")
+
+
+def test_checkout_events_match_canonical_richness_and_onto_vocabulary(checkout_events):
+    events, stats = checkout_events
+    manifest = read_corpus_rows(ROOT / "tests" / "fixtures" / "corpus.jsonl", kind="xml")
     assert stats["manifest_rows"] == len(manifest)
     assert stats["duplicate_manifest_rows"] + stats["colliding_manifest_rows"] == len(manifest) - len(events)
     assert len({event["case_id"] for event in events}) == len(events)
@@ -220,7 +234,6 @@ def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
         usage_graph.load_json(adoption),
         harvest_corpus.harvest_sources(),
         events,
-        len(json.loads((ROOT / "tests" / "fixtures" / "junit_corpus" / "classification.json").read_text(encoding="utf-8"))),
         stats,
     )
     assert usage_graph.check_footprint(doc, events) == []
@@ -232,36 +245,23 @@ def test_checkout_events_match_canonical_richness_and_onto_vocabulary():
         and edge.get("basis") in {"workflow", "harvest-step"}
     ]
     assert outside == []
-
-
-def test_committed_snapshot_matches_the_checker():
-    footprint = ROOT / "docs" / "usage" / "fleet-footprint.json"
-    events = ROOT / "docs" / "usage" / "triage-events.jsonl"
-    if not footprint.is_file() or not events.is_file():
-        pytest.skip("snapshot is produced by from-checkout")
-    checked = run_cli(
-        SCRIPT, "check", str(footprint), "--events", str(events),
-        python_options=("-S",), cwd=ROOT,
-    )
-    assert checked.returncode == 0, checked.stderr
-
-
-def test_committed_snapshot_harvest_sources_match_the_source_list():
-    """The checker validates vocabulary only, so compare ``harvest_source`` with the list itself."""
-    footprint = json.loads((ROOT / "docs" / "usage" / "fleet-footprint.json").read_text(encoding="utf-8"))
     sources = harvest_corpus.harvest_sources()
     expected = {"%s/%s" % (sources["org"], name) for name in sources["repos"]}
-    flagged = {row["repository"] for row in footprint["repositories"] if row["harvest_source"]}
+    flagged = {row["repository"] for row in doc["repositories"] if row["harvest_source"]}
     assert flagged == expected
+    usage = ROOT / "docs" / "usage"
+    assert not any((usage / name).exists() for name in (
+        "fleet-footprint.json", "triage-events.jsonl", "fleet-graph.md",
+    ))
 
 
 def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
     corpus = _corpus(tmp_path)
     (corpus / "cases").mkdir()
     (corpus / "cases/demo.xml").write_text("<testsuite/>", encoding="utf-8")
-    manifest = json.loads((corpus / "manifest.json").read_text())
+    manifest = read_rows(corpus.parent / "corpus.jsonl")
     manifest.append(dict(manifest[0], id="demo_2"))
-    (corpus / "manifest.json").write_text(json.dumps(manifest))
+    write_rows_atomic(corpus.parent / "corpus.jsonl", manifest)
     graph = usage_graph.case_graph_from_corpus(corpus)
     assert ontology.violations(graph, usage_graph.CASE_VOCABULARY) == []
     assert len([n for n in graph["nodes"] if n["type"] == "CIRun"]) == 1
@@ -276,7 +276,7 @@ def test_case_graph_links_saved_evidence_from_cli_and_shares_ci_run(tmp_path):
 
 def test_case_graph_distinguishes_missing_file_and_historical_collision(tmp_path):
     corpus = _corpus(tmp_path)
-    row = json.loads((corpus / "manifest.json").read_text())[0]
+    row = read_rows(corpus.parent / "corpus.jsonl")[0]
     (corpus / "unavailable-evidence.json").write_text(json.dumps({"records": [
         {"original_manifest_row": dict(row, sha256="lost"), "surviving_sha256": "current"}
     ]}))
@@ -314,11 +314,11 @@ def test_case_markdown_requires_pinned_source(monkeypatch):
     assert "SHA-256: `abc`" in output
 
 
-def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name():
+def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name(checkout_events):
     old = "myon-bioinformatics/search_seq_including_spaces"
     canonical = "myon-bioinformatics/SciSeqInfSuites"
     usage = ROOT / "docs" / "usage"
-    events = [e for e in usage_graph.read_events(usage / "triage-events.jsonl") if e["repository"] == old]
+    events = [e for e in checkout_events[0] if e["repository"] == old]
     assert len(events) == 2
     before = [e.copy() for e in events]
     doc = usage_graph.footprint_from_parts(
@@ -344,11 +344,11 @@ def test_renamed_harvest_source_retains_exact_historical_artifact_key():
     assert original["repo"] == old
 
 
-def test_makimono_rename_keeps_historical_cases_under_the_new_name():
+def test_makimono_rename_keeps_historical_cases_under_the_new_name(checkout_events):
     old = "myon-bioinformatics/mcp-toolcall-lab"
     canonical = "myon-bioinformatics/MAKIMONO"
     usage = ROOT / "docs" / "usage"
-    events = [e for e in usage_graph.read_events(usage / "triage-events.jsonl") if e["repository"] == old]
+    events = [e for e in checkout_events[0] if e["repository"] == old]
     assert events
     doc = usage_graph.footprint_from_parts(
         usage_graph.load_json(usage / "adoption.json"),
