@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="1" skipped="0" tests="846" time="2.130" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.VendorLock" name="test_fleet_check_is_the_accepted_parent_commit" time="0.001"><failure message="AssertionError: Items in the first set but not the second:&#10;'vendor/xprobe-LICENSE'&#10;'vendor/branch_trace.py'">self = &lt;test_fleet.VendorLock testMethod=test_fleet_check_is_the_accepted_parent_commit&gt;
+
+    def test_fleet_check_is_the_accepted_parent_commit(self):
+        sources = {
+            "vendor/fleet_check.py": (fleet.PARENT, "fleet_check.py"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+        }
+&gt;       self.assertEqual(set(fleet.check_lock(ROOT, sources=sources)), set(sources))
+E       AssertionError: Items in the first set but not the second:
+E       'vendor/xprobe-LICENSE'
+E       'vendor/branch_trace.py'
+
+../ONTO/ONTO/tests/test_fleet.py:18: AssertionError</failure></testcase><testcase classname="tests.test_onto_path.ConsumerResolverMutationTests" name="test_swapped_explicit_and_env_is_killed" time="0.015"><error message="failed on teardown with &quot;AssertionError: incomplete canonical resolver coverage: {&quot;schema&quot;: &quot;onto-resolver-coverage/1&quot;, &quot;source&quot;: &quot;ontolib/onto_path.py&quot;, &quot;sha256&quot;: &quot;c975589484726901ddae6d2bd613464e010040aea385d8980bb00eb60cc3bc0f&quot;, &quot;git_blob_sha&quot;: &quot;1b6e99310fc92c69f20950b1505886dbc90a5832&quot;, &quot;python&quot;: &quot;3.15.2&quot;, &quot;profiles&quot;: [{&quot;onto_dirname&quot;: &quot;.&quot;, &quot;roots&quot;: [&quot;ONTO&quot;, &quot;TaxOntOy&quot;]}, {&quot;onto_dirname&quot;: &quot;ONTO&quot;, &quot;roots&quot;: [&quot;ONTO&quot;]}, {&quot;onto_dirname&quot;: &quot;ONTO&quot;, &quot;roots&quot;: [&quot;ONTO&quot;, &quot;TaxOntOy&quot;, &quot;OnTautoLogy&quot;]}], &quot;statements&quot;: {&quot;total&quot;: 190, &quot;executed&quot;: 190, &quot;missing&quot;: []}, &quot;branches&quot;: {&quot;total&quot;: 88, &quot;executed&quot;: 86, &quot;missing&quot;: [[&quot;200:import_roots&quot;, 20, 100], [&quot;65:_spec&quot;, 46, 134]]}}&quot;">def tearDownModule():
+        global _TRACE
+        if _TRACE is None:
+            return
+        trace, _TRACE = _TRACE, None
+        trace.stop()
+        source = _SOURCE.read_bytes()
+        code = compile(source, str(_SOURCE), "exec")
+        expected_lines = _TRACE_TOOLS["executable_lines"](code)
+        expected_arcs = _TRACE_TOOLS["static_arcs"](code)
+        lines = set().union(*trace.lines.values())
+        arcs = set().union(*trace.arcs.values())
+        missing_lines = sorted(expected_lines - lines)
+        missing_arcs = sorted(expected_arcs - arcs)
+        profiles = sorted(set(_PROFILES.values()))
+        report = {
+            "schema": "onto-resolver-coverage/1",
+            "source": "ontolib/onto_path.py",
+            "sha256": hashlib.sha256(source).hexdigest(),
+            "git_blob_sha": hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest(),
+            "python": ".".join(map(str, sys.version_info[:3])),
+            "profiles": [{"onto_dirname": dirname, "roots": list(names)} for dirname, names in profiles],
+            "statements": {"total": len(expected_lines), "executed": len(expected_lines &amp; lines), "missing": missing_lines},
+            "branches": {"total": len(expected_arcs), "executed": len(expected_arcs &amp; arcs), "missing": missing_arcs},
+        }
+        output = Path(os.environ["ONTO_RESOLVER_COVERAGE"])
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        required = {(".", ("ONTO", "TaxOntOy")), ("ONTO", ("ONTO",)), ("ONTO", ("ONTO", "TaxOntOy", "OnTautoLogy"))}
+        if not required.issubset(profiles) or not expected_lines or not expected_arcs or missing_lines or missing_arcs:
+&gt;           raise AssertionError("incomplete canonical resolver coverage: " + json.dumps(report))
+E           AssertionError: incomplete canonical resolver coverage: {"schema": "onto-resolver-coverage/1", "source": "ontolib/onto_path.py", "sha256": "c975589484726901ddae6d2bd613464e010040aea385d8980bb00eb60cc3bc0f", "git_blob_sha": "1b6e99310fc92c69f20950b1505886dbc90a5832", "python": "3.15.2", "profiles": [{"onto_dirname": ".", "roots": ["ONTO", "TaxOntOy"]}, {"onto_dirname": "ONTO", "roots": ["ONTO"]}, {"onto_dirname": "ONTO", "roots": ["ONTO", "TaxOntOy", "OnTautoLogy"]}], "statements": {"total": 190, "executed": 190, "missing": []}, "branches": {"total": 88, "executed": 86, "missing": [["200:import_roots", 20, 100], ["65:_spec", 46, 134]]}}
+
+../ONTO/ONTO/tests/test_onto_path.py:82: AssertionError</error></testcase></testsuite></testsuites>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="722" time="68.135" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_scripts_are_python" time="0.004"><failure message="AssertionError: Lists differ: ['_site/tools/html-import/extract.mjs', '_s[654 chars]mjs'] != ['tools/vendor/ironmate/music_plan.mjs']&#10;&#10;First differing element 0:&#10;'_site/tools/html-import/extract.mjs'&#10;'tools/vendor/ironmate/music_plan.mjs'&#10;&#10;First list contains 16 additional elements.&#10;First extra element 1:&#10;'_site/tools/listen/audition.mjs'&#10;&#10;Diff is 890 characters long. Set self.maxDiff to None to see it.">self = &lt;test_fleet.ScriptsDescribeThemselves testMethod=test_scripts_are_python&gt;
+
+    def test_scripts_are_python(self):
+        # 🐍 HTML / CSS / JS are built from Python: the repository keeps no .js / .mjs / .cjs of its own (a page's script is a
+        # Python string written out when the site is staged, as publish_composition.audition_js is)
+        import subprocess
+        listed = subprocess.run(['git', 'ls-files', '--cached', '--', '*.js', '*.mjs', '*.cjs'], cwd=ROOT, capture_output=True, text=True)
+        if listed.returncode:
+            self.skipTest('needs the git checkout')
+        # Only the exact vendor-locked Ironmate module is exempt; no Portfolio-authored JS.
+        rows = fleet.check_lock(ROOT)
+        self.assertIn('tools/vendor/ironmate/music_plan.mjs', rows)
+&gt;       self.assertEqual(listed.stdout.split(), ['tools/vendor/ironmate/music_plan.mjs'])
+E       AssertionError: Lists differ: ['_site/tools/html-import/extract.mjs', '_s[654 chars]mjs'] != ['tools/vendor/ironmate/music_plan.mjs']
+E       
+E       First differing element 0:
+E       '_site/tools/html-import/extract.mjs'
+E       'tools/vendor/ironmate/music_plan.mjs'
+E       
+E       First list contains 16 additional elements.
+E       First extra element 1:
+E       '_site/tools/listen/audition.mjs'
+E       
+E       Diff is 890 characters long. Set self.maxDiff to None to see it.
+
+tests/test_fleet.py:134: AssertionError</failure></testcase></testsuite></testsuites>

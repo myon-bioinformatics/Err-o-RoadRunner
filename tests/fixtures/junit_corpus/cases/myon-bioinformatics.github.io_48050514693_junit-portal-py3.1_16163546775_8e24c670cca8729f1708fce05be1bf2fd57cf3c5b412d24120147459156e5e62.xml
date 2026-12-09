@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="737" time="100.789" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_browser_lane_installs_locked_python_playwright" time="0.001"><failure message="assert ('npm ci' not in '    timeout...days: 14\n\n'&#10;  &#10;  'npm ci' is contained here:&#10;         run: npm ci --prefix .test-deps/makimono/tools/build/browser-modules --ignore-scripts&#10;  ?           ++++++&#10;          - name: Build the flow renderer through MAKIMONO&#10;            if: needs.static.outputs.flow == 'true'&#10;            run: python -S .test-deps/makimono/tools/build/browser-modules/build.py plotly _site/tools/vendor --adopt-tool .test-deps/js-adopt/tools/js_adopt.py&#10;[+36 more lines; full report in element text]">def test_browser_lane_installs_locked_python_playwright():
+        browser = fleet.workflow_job(ROOT, 'browser')
+        install = 'uv sync --locked --only-group browser'
+        assert install in browser
+        assert browser.index(install) &lt; browser.index('python -m pytest tests/test_front_page.py')
+&gt;       assert 'npm ci' not in browser and 'npx ' not in browser            # the front page lane needs no Node
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert ('npm ci' not in '    timeout...days: 14\n\n'
+E         
+E         'npm ci' is contained here:
+E                run: npm ci --prefix .test-deps/makimono/tools/build/browser-modules --ignore-scripts
+E         ?           ++++++
+E                 - name: Build the flow renderer through MAKIMONO
+E                   if: needs.static.outputs.flow == 'true'
+E                   run: python -S .test-deps/makimono/tools/build/browser-modules/build.py plotly _site/tools/vendor --adopt-tool .test-deps/js-adopt/tools/js_adopt.py
+E                 # 🌊 Pyodide (jsDelivr) runs flow_lab.py beside FFSS's engine and DRAgoWing; writes test-results/flow/flow-lab-&lt;UTC&gt;.gif.
+E                 # 🎚 With ONTO's registered ε: its knob keeps the range (the browser refuses above it, Python the open end).
+E                 - name: Check the flow lab in Chromium
+E                   if: needs.static.outputs.flow == 'true'
+E                   run: python -m pytest tests/test_flow_lab.py -q
+E                 - name: Checkout current Ironmate Office inputs
+E                   if: needs.static.outputs.studio == 'true'
+E                   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+E                   with:
+E                     repository: myon-bioinformatics/Ironmate
+E                     ref: main
+E                     path: .test-deps/ironmate-studio
+E                     persist-credentials: false
+E                 - name: Check routed Image and Slide Studio file operations in Chromium
+E                   if: needs.static.outputs.studio == 'true'
+E                   run: python -m pytest tests/studio_routes_browser.py -q
+E                 # 🌍 scripts/world.py: Node 26 runs the world.js harnesses the Python tests hold; the browser contract walks every world.
+E                 - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+E                   if: needs.static.outputs.world == 'true'
+E                   with:
+E                     node-version: "26"
+E                 - name: Check the world with Node 26
+E                   if: needs.static.outputs.world == 'true'
+E                   run: python -m pytest tests/test_world.py -q
+E                 - name: Check the world in Chromium
+E                   if: needs.static.outputs.world == 'true'
+E                   run: python tests/world_browser.py -v
+E                 - name: Preserve screenshots and generated evidence
+E                   if: ${{ !cancelled() }}
+E                   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+E                   with:
+E                     name: portfolio-browser-evidence
+E                     path: test-results/
+E                     if-no-files-found: ${{ needs.static.outputs.full == 'true' &amp;&amp; 'error' || 'ignore' }}
+E                     retention-days: 14
+E           )
+
+tests/test_fleet.py:98: AssertionError</failure></testcase></testsuite></testsuites>

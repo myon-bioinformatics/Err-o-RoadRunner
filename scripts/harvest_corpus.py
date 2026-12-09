@@ -664,12 +664,19 @@ def _load_manifest(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _manifest_sha256(entry: dict) -> str:
+    digest = entry.get("sha256")
+    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        raise ValueError(f"missing or invalid sha256 for corpus entry {entry.get('id')!r}")
+    return digest
+
+
 def _existing_keys(entries: list[dict]) -> tuple[set[tuple], set[str]]:
     keys: set[tuple] = set()
     hashes: set[str] = set()
     for e in entries:
         repository = e.get("repo")
-        hashes.add(e["sha256"])  # every corpus row records the SHA-256 of its stored content
+        hashes.add(_manifest_sha256(e))
         if _valid_artifact_id(e.get("artifact_id")):
             keys.add((REPOSITORY_ALIASES.get(repository, repository), e.get("run_id"), e["artifact_id"], e.get("source_file", "*")))
     return keys, hashes
@@ -897,10 +904,36 @@ def write_manifest_atomic(manifest_path: Path, entries: list[dict]) -> None:
 
 
 def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[dict], pending: list[PendingCorpusWrite]) -> None:
+    # A stale candidate must not replace any previously recorded evidence.
+    previous = _load_manifest(manifest_path)
+    if entries[:len(previous)] != previous:
+        raise ValueError("harvest must preserve every existing manifest row")
+    for entry in entries:
+        _manifest_sha256(entry)
+    added = entries[len(previous):]
+    by_path = {entry.get("xml", entry.get("data")): entry for entry in added}
+    pending_paths = [item.rel_path.as_posix() for item in pending]
+    previous_paths = {entry.get("xml", entry.get("data")) for entry in previous}
+    if (len(by_path) != len(added) or len(pending_paths) != len(added)
+            or set(pending_paths) != by_path.keys()):
+        raise ValueError("harvest payloads must match newly appended manifest rows")
+    if previous_paths.intersection(by_path):
+        raise ValueError("harvest cannot reuse an existing manifest path")
+    for item in pending:
+        out_path = corpus_dir / item.rel_path
+        if item.rel_path.is_absolute() or ".." in item.rel_path.parts:
+            raise ValueError("harvest payload path must stay inside the corpus")
+        if out_path.exists() or out_path.is_symlink():
+            raise ValueError("harvest cannot overwrite an existing corpus payload")
+        if hashlib.sha256(item.content.encode("utf-8")).hexdigest() != by_path[item.rel_path.as_posix()]["sha256"]:
+            raise ValueError("harvest payload sha256 does not match manifest")
+    # Validate the whole batch before writing any payload; exclusive creation
+    # also prevents an overwrite if a path appears after the preflight.
     for item in pending:
         out_path = corpus_dir / item.rel_path
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(item.content, encoding="utf-8")
+        with out_path.open("xb") as stream:
+            stream.write(item.content.encode("utf-8"))
     write_manifest_atomic(manifest_path, entries)
 
 
