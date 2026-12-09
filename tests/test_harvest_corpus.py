@@ -762,3 +762,85 @@ def test_publish_corpus_pr_observes_all_fixture_change_kinds(status, tmp_path, m
     mutate.assert_called_once_with(
         ["git", "config", "user.name", "github-actions[bot]"], cwd=tmp_path, check=True,
     )
+
+@pytest.mark.parametrize("integrated,recovery_allowed", [(True, True), (False, True), (False, False)])
+def test_publish_preserves_previous_harvest_and_unrelated_index(tmp_path, monkeypatch, integrated, recovery_allowed):
+    remote = tmp_path / "remote.git"
+    work = tmp_path / "work"
+    work.mkdir()
+
+    def git(path, *args):
+        return subprocess.check_output(["git", "-C", str(path), *args], text=True).strip()
+
+    git(tmp_path, "init", "-q", "--bare", str(remote))
+    git(work, "init", "-q", "-b", "main")
+    git(work, "config", "user.name", "Corpus test")
+    git(work, "config", "user.email", "corpus@example.invalid")
+    git(work, "remote", "add", "origin", str(remote))
+    fixtures = work / "tests/fixtures"
+    fixtures.mkdir(parents=True)
+    (fixtures / "base.xml").write_text("<base/>", encoding="utf-8")
+    unrelated = work / "README.md"
+    unrelated.write_text("base", encoding="utf-8")
+    git(work, "add", ".")
+    git(work, "commit", "-qm", "seed")
+    git(work, "switch", "-c", "previous")
+    (fixtures / "previous.xml").write_text("<previous/>", encoding="utf-8")
+    git(work, "add", "tests/fixtures")
+    git(work, "commit", "-qm", "previous harvest")
+    previous = git(work, "rev-parse", "HEAD")
+    ref = "refs/heads/corpus/harvest"
+    git(work, "push", "origin", f"HEAD:{ref}")
+    git(work, "switch", "main")
+    if integrated:
+        git(work, "merge", "--ff-only", "previous")
+    (fixtures / "new.xml").write_text("<new/>", encoding="utf-8")
+    unrelated.write_text("not corpus evidence", encoding="utf-8")
+    git(work, "add", "README.md")
+    monkeypatch.setattr(harvest, "ROOT", work)
+    step_summary = tmp_path / "step-summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step_summary))
+    real_output, real_run = subprocess.check_output, subprocess.run
+    gh_calls = []
+
+    def output(argv, **kwargs):
+        if argv[0] == "gh":
+            gh_calls.append(argv)
+            return "1\n" if argv[1:3] == ["pr", "list"] else ""
+        return real_output(argv, **kwargs)
+
+    def run(argv, **kwargs):
+        if argv[0] == "gh":
+            gh_calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0)
+        if not recovery_allowed and argv[:3] == ["git", "push", "origin"] and ":refs/tags/corpus-recovery/" in argv[-1]:
+            return subprocess.CompletedProcess(argv, 1)
+        return real_run(argv, **kwargs)
+
+    with mock.patch.object(harvest.subprocess, "check_output", side_effect=output), \
+         mock.patch.object(harvest.subprocess, "run", side_effect=run):
+        if integrated:
+            assert harvest.publish_corpus_pr(tmp_path / "summary.md", tmp_path / "notice.md") == 0
+            assert git(remote, "rev-parse", ref) == git(work, "rev-parse", "HEAD")
+            assert git(remote, "show", f"{ref}:tests/fixtures/new.xml") == "<new/>"
+            assert gh_calls
+            assert not git(remote, "tag", "--list", "corpus-recovery/*")
+        else:
+            assert harvest.publish_corpus_pr(tmp_path / "summary.md", tmp_path / "notice.md") != 0
+            assert git(remote, "rev-parse", ref) == previous
+            assert not gh_calls
+            commit = git(work, "rev-parse", "HEAD")
+            tag = f"corpus-recovery/{commit}"
+            if recovery_allowed:
+                assert git(remote, "tag", "--list", "corpus-recovery/*") == tag
+                assert git(remote, "rev-parse", f"refs/tags/{tag}") == commit
+                assert git(remote, "show", f"refs/tags/{tag}:tests/fixtures/new.xml") == "<new/>"
+                assert f"validated commit retained at refs/tags/{tag}" in step_summary.read_text()
+            else:
+                assert not git(remote, "tag", "--list", "corpus-recovery/*")
+                assert f"commit {commit} is not confirmed retained" in step_summary.read_text()
+        assert git(remote, "show", f"{ref}:tests/fixtures/previous.xml") == "<previous/>"
+        assert git(work, "show", "HEAD:tests/fixtures/new.xml") == "<new/>"
+        assert git(work, "show", "HEAD:README.md") == "base"
+        assert git(work, "diff", "--cached", "--name-only") == "README.md"
+
