@@ -9,7 +9,7 @@
 
 ``from-checkout`` reads the adoption snapshot, harvest source list, and JUnit corpus
 goldens already in this repository. It does not call GitHub. Mermaid and HTML use
-the pinned ONTO modules in ``errlib``. Classification uses ``errlib.triage.report_richness``.
+the pinned ONTO modules in ``errlib``. Classification uses ``errlib.error_input.report_richness``.
 Python 3.12+ standard library only.
 """
 
@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
 
 from errlib import knowledgegraph, ontology
 from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
-from errlib.triage import report_richness
+from errlib.error_input import report_richness
 from scripts.harvest_corpus import harvest_sources
 FOOTPRINT_SCHEMA = "errorr-footprint/v1"
 EVENT_SCHEMA = "errorr-triage-event/v1"
