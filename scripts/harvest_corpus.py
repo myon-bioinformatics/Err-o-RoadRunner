@@ -37,7 +37,7 @@ MANIFEST = CORPUS / "manifest.json"
 sys.path.insert(0, str(ROOT))
 
 from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text, redact_xml_document
-from errlib.triage import report_richness
+from errlib.error_input import report_richness
 
 RESULTS_CORPUS = FIXTURES / "results_corpus"
 RESULTS_MANIFEST = RESULTS_CORPUS / "manifest.json"

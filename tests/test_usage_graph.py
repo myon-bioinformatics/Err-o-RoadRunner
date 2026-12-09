@@ -11,7 +11,7 @@ import pytest
 
 from scripts import harvest_corpus
 from errlib import knowledgegraph, ontology
-from errlib.triage import report_richness
+from errlib.error_input import report_richness
 
 
 from tests.support import load_vendored

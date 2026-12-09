@@ -14,7 +14,8 @@ import pytest
 
 from scripts import capture_goldens
 from tests.support import FIXTURES, ROOT, RUNTIME_LINE_PREFIXES
-from errlib.triage import Report, parse_junit_xml, report_richness
+from errlib.error_input import report_richness
+from errlib.triage import Report, parse_junit_xml
 
 pytestmark = pytest.mark.mutation_guard
 
@@ -220,6 +221,10 @@ def test_new_key_counts_toward_well_handled(key: str) -> None:
     marker = "FOUND: junit failures (s): 1"
     base = "FOUND: junit testcase classname (first) (s): c"
     extra = f"FOUND: {key} (s): v"
+    assert report_richness(iter([extra, base, extra, marker])) == {
+        "classification": "well_handled",
+        "found_keys": ["junit testcase classname (first)", key],
+    }
     assert report_richness([marker, base, extra, extra]) == {
         "classification": "well_handled",
         "found_keys": ["junit testcase classname (first)", key],
