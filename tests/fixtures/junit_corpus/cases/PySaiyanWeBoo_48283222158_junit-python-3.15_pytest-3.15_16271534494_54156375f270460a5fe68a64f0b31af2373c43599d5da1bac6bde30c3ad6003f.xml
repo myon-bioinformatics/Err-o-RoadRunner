@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="11" tests="6982" time="137.113" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_browser_fixture_server_uses_verified_shared_checkout" time="0.043"><failure message="AssertionError: assert 2 == 1&#10; +  where 2 = len({'1af2a9bb099f07c71e02d6865feb8d7a40283198', '47d79dce8b922f9c660b210434869e658ccf80f4'})">def test_browser_fixture_server_uses_verified_shared_checkout():
+        """Static HTTP fixtures use the same pinned BTK source in all existing lanes."""
+        pins = set()
+        for filename, job, command in (
+            ("ui-smoke.yml", "screenshot", "scripts/ci_checks.py capture-ui"),
+            ("platform-matrix.yml", "lane", "scripts/ci_checks.py platform-probe"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/pages_browser.py"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/pylab_bfcache.py"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/pylab_retention.py"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/hosted_modules_browser.py"),
+            ("successor-studios.yml", "successor", "tests/integration/flutter_browser.py"),
+        ):
+            lane = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text(encoding="utf-8"))["jobs"][job]
+            steps = lane["steps"]
+            checkout, = [step for step in steps if step.get("with", {}).get("repository") == "myon-bioinformatics/BrowserTestKit"]
+            run, = [step for step in steps if command in step.get("run", "")]
+            assert steps.index(checkout) &lt; steps.index(run)
+            ref = checkout["with"]["ref"]
+            assert re.fullmatch(r"[0-9a-f]{40}", ref)
+            pins.add(ref)
+            env = {**lane.get("env", {}), **run.get("env", {})}
+            assert env["PYTHONPATH"] == "${{ github.workspace }}/" + checkout["with"]["path"]
+            assert checkout["with"]["persist-credentials"] is False
+&gt;       assert len(pins) == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = len({'1af2a9bb099f07c71e02d6865feb8d7a40283198', '47d79dce8b922f9c660b210434869e658ccf80f4'})
+
+tests/test_tooling.py:131: AssertionError</failure></testcase></testsuite></testsuites>

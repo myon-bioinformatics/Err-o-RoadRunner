@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="505" time="13.665" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_lock_matches_vendored_copy" time="0.003"><failure message="AssertionError: assert {'vendor/cli_...rgs.py'), ...} == {'vendor/flee...rgs.py'), ...}&#10;  &#10;  Omitting 9 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'AGENTS.md': ('myon-bioinformatics/myon-bioinformatics',&#10;                 'templates/AGENTS.md')}&#10;  &#10;  Full diff:&#10;    {&#10;  +     'vendor/cli_args/LICENSE': (&#10;  +         'myon-bioinformatics/cli_args',&#10;  +         'LICENSE',&#10;  +     ),&#10;  +     'vendor/gh_identity/LICENSE': (&#10;  +         'myon-bioinformatics/gh_identity',&#10;  +         'LICENSE',&#10;  +     ),&#10;  +     'vendor/pythdragoras/LICENSE': (&#10;  +         'myon-bioinformatics/PythDRagoras',&#10;  +         'LICENSE',&#10;  +     ),&#10;  +     'vendor/cli_args/cli_args.py': (&#10;  +         'myon-bioinformatics/cli_args',&#10;  +         'cli_args.py',&#10;  +     ),&#10;        'vendor/fleet_check.py': (&#10;            'myon-bioinformatics/myon-bioinformatics',&#10;            'tools/fleet_check.py',&#10;  +     ),&#10;  +     'vendor/gh_identity/gh_identity.py': (&#10;  +         'myon-bioinformatics/gh_identity',&#10;  +         'gh_identity.py',&#10;  +     ),&#10;  +     'vendor/markdown/markdown.py': (&#10;  +         'myon-bioinformatics/markdown',&#10;  +         'markdown.py',&#10;  +     ),&#10;  +     'vendor/pythdragoras/pythlib/finite_partition.py': (&#10;  +         'myon-bioinformatics/PythDRagoras',&#10;  +         'pythlib/finite_partition.py',&#10;        ),&#10;        'vendor/tools/stdlib_min/plotly_min.py': (&#10;            'myon-bioinformatics/myon-bioinformatics',&#10;            'tools/stdlib_min/plotly_min.py',&#10;        ),&#10;  +     'AGENTS.md': (&#10;  -     'vendor/markdown/markdown.py': (&#10;  -         'myon-bioinformatics/markdown',&#10;  -         'markdown.py',&#10;  -     ),&#10;  -     'vendor/cli_args/cli_args.py': (&#10;  -         'myon-bioinformatics/cli_args',&#10;  -         'cli_args.py',&#10;  -     ),&#10;  -     'vendor/cli_args/LICENSE': (&#10;  -         'myon-bioinformatics/cli_args',&#10;  -         'LICENSE',&#10;  -     ),&#10;  -     'vendor/gh_identity/gh_identity.py': (&#10;  -         'myon-bioinformatics/gh_identity',&#10;  -         'gh_identity.py',&#10;  -     ),&#10;  -     'vendor/gh_identity/LICENSE': (&#10;  -         'myon-bioinformatics/gh_identity',&#10;  -         'LICENSE',&#10;  -     ),&#10;  -     'vendor/pythdragoras/pythlib/finite_partition.py': (&#10;  -         'myon-bioinformatics/PythDRagoras',&#10;  ?                              ^ ^^^^^^&#10;  +         'myon-bioinformatics/myon-bioinformatics',&#10;  ?                              ^ ^^^^^^^^^  + +++&#10;  +         'templates/AGENTS.md',&#10;  -         'pythlib/finite_partition.py',&#10;  -     ),&#10;  -     'vendor/pythdragoras/LICENSE': (&#10;  -         'myon-bioinformatics/PythDRagoras',&#10;  -         'LICENSE',&#10;        ),&#10;    }">def test_vendor_lock_matches_vendored_copy():
+        rows = fleet.check_lock(ROOT)
+&gt;       assert {where: (row["repository"], row["source"]) for where, row in rows.items()} == SOURCES
+E       AssertionError: assert {'vendor/cli_...rgs.py'), ...} == {'vendor/flee...rgs.py'), ...}
+E         
+E         Omitting 9 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'AGENTS.md': ('myon-bioinformatics/myon-bioinformatics',
+E                        'templates/AGENTS.md')}
+E         
+E         Full diff:
+E           {
+E         +     'vendor/cli_args/LICENSE': (
+E         +         'myon-bioinformatics/cli_args',
+E         +         'LICENSE',
+E         +     ),
+E         +     'vendor/gh_identity/LICENSE': (
+E         +         'myon-bioinformatics/gh_identity',
+E         +         'LICENSE',
+E         +     ),
+E         +     'vendor/pythdragoras/LICENSE': (
+E         +         'myon-bioinformatics/PythDRagoras',
+E         +         'LICENSE',
+E         +     ),
+E         +     'vendor/cli_args/cli_args.py': (
+E         +         'myon-bioinformatics/cli_args',
+E         +         'cli_args.py',
+E         +     ),
+E               'vendor/fleet_check.py': (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E                   'tools/fleet_check.py',
+E         +     ),
+E         +     'vendor/gh_identity/gh_identity.py': (
+E         +         'myon-bioinformatics/gh_identity',
+E         +         'gh_identity.py',
+E         +     ),
+E         +     'vendor/markdown/markdown.py': (
+E         +         'myon-bioinformatics/markdown',
+E         +         'markdown.py',
+E         +     ),
+E         +     'vendor/pythdragoras/pythlib/finite_partition.py': (
+E         +         'myon-bioinformatics/PythDRagoras',
+E         +         'pythlib/finite_partition.py',
+E               ),
+E               'vendor/tools/stdlib_min/plotly_min.py': (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E                   'tools/stdlib_min/plotly_min.py',
+E               ),
+E         +     'AGENTS.md': (
+E         -     'vendor/markdown/markdown.py': (
+E         -         'myon-bioinformatics/markdown',
+E         -         'markdown.py',
+E         -     ),
+E         -     'vendor/cli_args/cli_args.py': (
+E         -         'myon-bioinformatics/cli_args',
+E         -         'cli_args.py',
+E         -     ),
+E         -     'vendor/cli_args/LICENSE': (
+E         -         'myon-bioinformatics/cli_args',
+E         -         'LICENSE',
+E         -     ),
+E         -     'vendor/gh_identity/gh_identity.py': (
+E         -         'myon-bioinformatics/gh_identity',
+E         -         'gh_identity.py',
+E         -     ),
+E         -     'vendor/gh_identity/LICENSE': (
+E         -         'myon-bioinformatics/gh_identity',
+E         -         'LICENSE',
+E         -     ),
+E         -     'vendor/pythdragoras/pythlib/finite_partition.py': (
+E         -         'myon-bioinformatics/PythDRagoras',
+E         ?                              ^ ^^^^^^
+E         +         'myon-bioinformatics/myon-bioinformatics',
+E         ?                              ^ ^^^^^^^^^  + +++
+E         +         'templates/AGENTS.md',
+E         -         'pythlib/finite_partition.py',
+E         -     ),
+E         -     'vendor/pythdragoras/LICENSE': (
+E         -         'myon-bioinformatics/PythDRagoras',
+E         -         'LICENSE',
+E               ),
+E           }
+
+tests/test_fleet.py:42: AssertionError</failure></testcase></testsuite></testsuites>

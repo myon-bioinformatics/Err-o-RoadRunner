@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="3035" time="150.886" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_fleet_plan" name="test_strict_mode_detects_missing_without_mutation" time="0.231"><failure message="json.decoder.JSONDecodeError: Extra data: line 2 column 1 (char 38)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_strict_mode_detects_missi0')
+
+    def test_strict_mode_detects_missing_without_mutation(tmp_path):
+        cat, reg = fixtures()
+        cat["tools"][0]["consumers"] = {
+            "owner/other": {"enrollment": "enrolled", "reason": "reviewed_consumer_use"}}
+        catalog = tmp_path / "catalog.json"
+        registry = tmp_path / "registry.jsonl"
+        catalog.write_text(json.dumps(cat), encoding="utf-8")
+        registry.write_text(consumers.dumps_jsonl(reg), encoding="utf-8")
+        root = Path(__file__).resolve().parents[1]
+        args = [root / "tools/vendor_fleet_plan.py", "--catalog", catalog, "--registry", registry,
+                "--consumer", "owner/other", "--fail-on-missing"]
+        result = run_cli(*args, python_options=("-S",), cwd=tmp_path)
+        assert result.returncode == 1
+        assert result.json()["counts"]["needs_registration"] == 1
+        assert run_cli(*args[:-1], python_options=("-S",), cwd=tmp_path).returncode == 0
+        assert json.loads(catalog.read_text(encoding="utf-8")) == cat
+&gt;       assert json.loads(registry.read_text(encoding="utf-8")) == reg
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_fleet_plan.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/json/__init__.py:371: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;json.decoder.JSONDecoder object at 0x&lt;addr&gt;&gt;
+s = '{"schema":"vendor-consumers-jsonl/1"}\n{"entry":{"destination":"vendor/tool.py","repository":"owner/tool","source":"t...\n{"kind":"consumer","lock":"vendor.lock.json","placements":["b3abcc9a2493a22c6e0b016f"],"repository":"owner/other"}\n'
+_w = &lt;built-in method match of re.Pattern object at 0x&lt;addr&gt;&gt;
+
+    def decode(self, s, _w=WHITESPACE.match):
+        """Return the Python representation of ``s`` (a ``str`` instance
+        containing a JSON document).
+    
+        """
+        obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+        end = _w(s, end).end()
+        if end != len(s):
+&gt;           raise JSONDecodeError("Extra data", s, end)
+E           json.decoder.JSONDecodeError: Extra data: line 2 column 1 (char 38)
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/json/decoder.py:361: JSONDecodeError</failure></testcase></testsuite></testsuites>

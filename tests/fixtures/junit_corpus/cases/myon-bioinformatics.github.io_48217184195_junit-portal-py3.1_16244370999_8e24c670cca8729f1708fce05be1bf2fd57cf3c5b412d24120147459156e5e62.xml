@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="24" tests="740" time="69.604" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_flow_lab" name="test_wave_vendor_rejects_tampered_bytes[vendor/ssislib/wave.py]" time="0.001"><failure message="ValueError: invalid wave provider pin: wave_lab.py">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_wave_vendor_rejects_tampe0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+changed = 'vendor/ssislib/wave.py'
+
+    @pytest.mark.parametrize('changed', ('vendor/ssislib/wave.py', 'tools/vendor/lab/wave_lab.py'))
+    def test_wave_vendor_rejects_tampered_bytes(tmp_path, monkeypatch, changed):
+        monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+        import project_pages as pages
+        lock = ROOT / "vendor.lock.json"
+        (tmp_path / "vendor.lock.json").write_bytes(lock.read_bytes())
+        for rel in [*(Path('vendor/ssislib') / name for name in ('__init__.py', 'wave.py', 'result_summary.py')),
+                    Path('tools/vendor/lab/wave_lab.py')]:
+            path = tmp_path / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / rel).read_bytes())
+&gt;       pages._locked_wave_sources(tmp_path)
+
+tests/test_flow_lab.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_wave_vendor_rejects_tampe0')
+
+    def _locked_wave_sources(root: Path = ROOT):
+        """Read the existing SSIS sampler and the shared wave tool from their retained locks."""
+        manifest = json.loads((root / 'vendor.lock.json').read_text(encoding='utf-8'))
+        if manifest['schema'] != 'vendor-lock/1':
+            raise ValueError('invalid wave vendor lock')
+        sources, commits = {}, {}
+        files = [('ssis', name, 'myon-bioinformatics/SciSeqInfSuites', name, 'vendor/' + name)
+                 for name in ('ssislib/__init__.py', 'ssislib/wave.py', 'ssislib/result_summary.py')]
+        files.append(('tools', 'wave_lab.py', 'myon-bioinformatics/MAKIMONO',
+                      'src/makimono/wave_lab.py', 'tools/vendor/lab/wave_lab.py'))
+        for provider, name, repository, source, destination in files:
+            rows = [r for r in manifest['files'] if r['destination'] == destination]
+            if len(rows) != 1:
+                raise ValueError('missing or ambiguous wave vendor entry: ' + name)
+            row = rows[0]
+            commit = row['commit']
+            # The update target may follow main; the retained commit and hashes identify these bytes.
+            if (row['repository'] != repository
+                    or row['source'] != source or row['ref'] not in ('main', commit)
+                    or not re.fullmatch(r'[0-9a-f]{40}', commit)):
+&gt;               raise ValueError('invalid wave provider pin: ' + name)
+E               ValueError: invalid wave provider pin: wave_lab.py
+
+scripts/project_pages.py:942: ValueError</failure></testcase><testcase classname="tests.test_flow_lab" name="test_wave_vendor_rejects_tampered_bytes[tools/vendor/lab/wave_lab.py]" time="0.001"><failure message="ValueError: invalid wave provider pin: wave_lab.py">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_wave_vendor_rejects_tampe1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+changed = 'tools/vendor/lab/wave_lab.py'
+
+    @pytest.mark.parametrize('changed', ('vendor/ssislib/wave.py', 'tools/vendor/lab/wave_lab.py'))
+    def test_wave_vendor_rejects_tampered_bytes(tmp_path, monkeypatch, changed):
+        monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+        import project_pages as pages
+        lock = ROOT / "vendor.lock.json"
+        (tmp_path / "vendor.lock.json").write_bytes(lock.read_bytes())
+        for rel in [*(Path('vendor/ssislib') / name for name in ('__init__.py', 'wave.py', 'result_summary.py')),
+                    Path('tools/vendor/lab/wave_lab.py')]:
+            path = tmp_path / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / rel).read_bytes())
+&gt;       pages._locked_wave_sources(tmp_path)
+
+tests/test_flow_lab.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_wave_vendor_rejects_tampe1')
+
+    def _locked_wave_sources(root: Path = ROOT):
+        """Read the existing SSIS sampler and the shared wave tool from their retained locks."""
+        manifest = json.loads((root / 'vendor.lock.json').read_text(encoding='utf-8'))
+        if manifest['schema'] != 'vendor-lock/1':
+            raise ValueError('invalid wave vendor lock')
+        sources, commits = {}, {}
+        files = [('ssis', name, 'myon-bioinformatics/SciSeqInfSuites', name, 'vendor/' + name)
+                 for name in ('ssislib/__init__.py', 'ssislib/wave.py', 'ssislib/result_summary.py')]
+        files.append(('tools', 'wave_lab.py', 'myon-bioinformatics/MAKIMONO',
+                      'src/makimono/wave_lab.py', 'tools/vendor/lab/wave_lab.py'))
+        for provider, name, repository, source, destination in files:
+            rows = [r for r in manifest['files'] if r['destination'] == destination]
+            if len(rows) != 1:
+                raise ValueError('missing or ambiguous wave vendor entry: ' + name)
+            row = rows[0]
+            commit = row['commit']
+            # The update target may follow main; the retained commit and hashes identify these bytes.
+            if (row['repository'] != repository
+                    or row['source'] != source or row['ref'] not in ('main', commit)
+                    or not re.fullmatch(r'[0-9a-f]{40}', commit)):
+&gt;               raise ValueError('invalid wave provider pin: ' + name)
+E               ValueError: invalid wave provider pin: wave_lab.py
+
+scripts/project_pages.py:942: ValueError</failure></testcase><testcase classname="tests.test_flow_lab" name="test_wave_lab_uses_exact_provider_bundle" time="0.001"><failure message="ValueError: invalid wave provider pin: wave_lab.py">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_wave_lab_uses_exact_provi0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_wave_lab_uses_exact_provider_bundle(tmp_path, monkeypatch):
+        monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+        import project_pages as pages
+&gt;       sources, commits = pages.wave_python_sources(DEPS[1])
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_flow_lab.py:287: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/project_pages.py:956: in wave_python_sources
+    sources, commits = _locked_wave_sources(root)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+
+    def _locked_wave_sources(root: Path = ROOT):
+        """Read the existing SSIS sampler and the shared wave tool from their retained locks."""
+        manifest = json.loads((root / 'vendor.lock.json').read_text(encoding='utf-8'))
+        if manifest['schema'] != 'vendor-lock/1':
+            raise ValueError('invalid wave vendor lock')
+        sources, commits = {}, {}
+        files = [('ssis', name, 'myon-bioinformatics/SciSeqInfSuites', name, 'vendor/' + name)
+                 for name in ('ssislib/__init__.py', 'ssislib/wave.py', 'ssislib/result_summary.py')]
+        files.append(('tools', 'wave_lab.py', 'myon-bioinformatics/MAKIMONO',
+                      'src/makimono/wave_lab.py', 'tools/vendor/lab/wave_lab.py'))
+        for provider, name, repository, source, destination in files:
+            rows = [r for r in manifest['files'] if r['destination'] == destination]
+            if len(rows) != 1:
+                raise ValueError('missing or ambiguous wave vendor entry: ' + name)
+            row = rows[0]
+            commit = row['commit']
+            # The update target may follow main; the retained commit and hashes identify these bytes.
+            if (row['repository'] != repository
+                    or row['source'] != source or row['ref'] not in ('main', commit)
+                    or not re.fullmatch(r'[0-9a-f]{40}', commit)):
+&gt;               raise ValueError('invalid wave provider pin: ' + name)
+E               ValueError: invalid wave provider pin: wave_lab.py
+
+scripts/project_pages.py:942: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_chat_mcp_takes_words_without_json_or_quotes" time="0.001"><failure message="ModuleNotFoundError: No module named 'makimonolib'. Did you mean: 'makimono'?">mcp_session = None
+
+    @needs_lab
+    def test_chat_mcp_takes_words_without_json_or_quotes(mcp_session):
+        """🗣️ /mcp without JSON: a tool's name and its values (key=値, an enum's value, the rest for the required arguments; quotes
+        optional, 「」 too; numbers by the schema; Japanese sets lang), or a sentence — the tool it names, or ⚖️ Jev offers, or the one
+        whose shaped argument (a pattern) a word fits, its free argument what is left once the naming words and particles go. The
+        reply says which and shows the JSON-RPC it sent; /ask's route stays."""
+        say = lambda text: CHAT.respond(text, index=CHAT_INDEX, fetch=_lab_fetch)
+        tools = CHAT.server_tools(_lab_fetch)
+        loose = lambda name, raw: CHAT.mcp_inprocess.loose_arguments(tools[name]['inputSchema'], raw)
+        assert loose('fetch_wikipedia_article', 'New York lang=en') == {'title': 'New York', 'lang': 'en'}
+        assert loose('fetch_wikipedia_section', '「東京タワー」 heading＝歴史') == {'title': '東京タワー', 'heading': '歴史'}
+        assert loose('search_uniprot', 'hemoglobin size=3') == {'query': 'hemoglobin', 'size': 3}
+        assert loose('find', 'onto') == {'kind': 'onto'} and loose('find', 'otl json repo=Aoi') == {'repo': 'Aoi', 'words': ['otl', 'json']}
+        CHAT._STATE['route'] = {'offered': ['find']}
+&gt;       assert {sentence: CHAT._shared_session(fetch=_lab_fetch).from_words(sentence) for sentence in WORDS} == WORDS
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:2394: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/vendor/lab/mcp_inprocess.py:259: in from_words
+    tools, route = self.tools(), self.decide(sentence)
+                                 ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;mcp_inprocess.Session object at 0x&lt;addr&gt;&gt;
+question = 'ditto のポケモン', nli_scores = None, trace = True
+
+    def decide(self, question: str, *, nli_scores: Mapping[str, float] | None = None, trace: bool = True) -&gt; dict:
+        """⚖️ Which of the server's tools a question is offered: one family's when the backend is confident, none when it is
+        confident no tool is needed, else every tool. A tool whose ``cues`` the question names joins them, and alone stands in
+        for none or every tool (the backend has no family for it). The decision joins the trace; ``offered`` and ``cued`` are in it."""
+        tools, text = list(self.tools()), question.casefold()
+        cued = [name for name, words in self.cues.items() if name in tools and any(word in text for word in words)]
+        if self.backend is None:
+            row = {'needs_tool': None, 'tool_family': None, 'fallback_reason': 'no_backend', 'offered': cued or tools}
+        else:
+&gt;           from makimonolib.jev_router import decide_route
+E           ModuleNotFoundError: No module named 'makimonolib'. Did you mean: 'makimono'?
+
+tools/vendor/lab/mcp_inprocess.py:196: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_site" name="test_chat_ask_offers_what_jev_picks_and_calls_through_mcp" time="0.001"><failure message="ModuleNotFoundError: No module named 'makimonolib'. Did you mean: 'makimono'?">mcp_session = None
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @needs_lab
+    def test_chat_ask_offers_what_jev_picks_and_calls_through_mcp(mcp_session, monkeypatch):
+        """⚖️ /ask asks the lab's Jev router which tools to offer — one family's when it is confident (wikipedia, pokeapi, github →
+        find · show), none for a confident no-tool, every tool on a low confidence — and offers them from tools/list. A call runs as
+        tools/call only when offered, within ASK_CALLS, with JSON arguments the server's schema check passes; ⚖️ and the 🔧 trail
+        stand above the answer and every decision joins the trace."""
+        offered = lambda question: (CHAT.ask_messages(question, CHAT_INDEX, _lab_fetch),
+                                    [t['function']['name'] for t in json.loads(CHAT.ask_tools(CHAT_INDEX, _lab_fetch))])[1]
+&gt;       assert offered('/ask ditto の種族値は？') == ['fetch_pokemon']
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:2431: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_site.py:2429: in &lt;lambda&gt;
+    offered = lambda question: (CHAT.ask_messages(question, CHAT_INDEX, _lab_fetch),
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/chat.py:1022: in ask_messages
+    route = ask_route(question, fetch, nli_scores=scores, trace=trace)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/chat.py:1050: in ask_route
+    row = session.decide(question, nli_scores=nli_scores if session.backend is not None else None, trace=trace)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;mcp_inprocess.Session object at 0x&lt;addr&gt;&gt;
+question = 'ditto の種族値は？', nli_scores = None, trace = True
+
+    def decide(self, question: str, *, nli_scores: Mapping[str, float] | None = None, trace: bool = True) -&gt; dict:
+        """⚖️ Which of the server's tools a question is offered: one family's when the backend is confident, none when it is
+        confident no tool is needed, else every tool. A tool whose ``cues`` the question names joins them, and alone stands in
+        for none or every tool (the backend has no family for it). The decision joins the trace; ``offered`` and ``cued`` are in it."""
+        tools, text = list(self.tools()), question.casefold()
+        cued = [name for name, words in self.cues.items() if name in tools and any(word in text for word in words)]
+        if self.backend is None:
+            row = {'needs_tool': None, 'tool_family': None, 'fallback_reason': 'no_backend', 'offered': cued or tools}
+        else:
+&gt;           from makimonolib.jev_router import decide_route
+E           ModuleNotFoundError: No module named 'makimonolib'. Did you mean: 'makimono'?
+
+tools/vendor/lab/mcp_inprocess.py:196: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_site" name="test_chat_optional_nli_judge_shares_the_mcp_tool_contract" time="0.001"><failure message="ModuleNotFoundError: No module named 'makimonolib'. Did you mean: 'makimono'?">mcp_session = None
+
+    @needs_lab
+    def test_chat_optional_nli_judge_shares_the_mcp_tool_contract(mcp_session):
+&gt;       assert json.loads(CHAT.ask_nli_hypotheses('/ask ポケモンのタイプ', _lab_fetch)) == {}
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:2467: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/chat.py:1010: in ask_nli_hypotheses
+    return json.dumps(_shared_session(fetch=fetch).nli_hypotheses(_ask_question(text)), ensure_ascii=False)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;mcp_inprocess.Session object at 0x&lt;addr&gt;&gt;, question = 'ポケモンのタイプ'
+
+    def nli_hypotheses(self, question: str) -&gt; dict[str, str]:
+        """Pairs for an optional NLI model in the host, after a keyword miss."""
+&gt;       from makimonolib.jev_router import NLI_HYPOTHESES, nli_hypotheses
+E       ModuleNotFoundError: No module named 'makimonolib'. Did you mean: 'makimono'?
+
+tools/vendor/lab/mcp_inprocess.py:211: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

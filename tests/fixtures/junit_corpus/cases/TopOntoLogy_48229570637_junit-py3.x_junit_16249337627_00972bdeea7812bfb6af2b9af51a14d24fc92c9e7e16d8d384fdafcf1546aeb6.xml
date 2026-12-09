@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1056" time="47.760" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.VendorLock" name="test_fleet_check_is_the_accepted_parent_commit" time="0.002"><failure message="AssertionError: unlisted rows from a listed repository: ['AGENTS.md']">self = &lt;test_fleet.VendorLock testMethod=test_fleet_check_is_the_accepted_parent_commit&gt;
+
+    def test_fleet_check_is_the_accepted_parent_commit(self):
+&gt;       fleet.check_lock(ROOT, sources={
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/cacherecycle.py": ("myon-bioinformatics/CaChereCyCle", "cacherecycle.py"),
+            "vendor/CCCC-LICENSE": ("myon-bioinformatics/CaChereCyCle", "LICENSE"),
+            "tests/xprobe.py": ("myon-bioinformatics/xprobe", "xprobe.py"),
+            "tests/xprobe-LICENSE": ("myon-bioinformatics/xprobe", "LICENSE"),
+            "topolib/onto_path.py": ("myon-bioinformatics/ONTO", "ontolib/onto_path.py"),
+            "topolib/ONTO-LICENSE": ("myon-bioinformatics/ONTO", "LICENSE"),
+            "formal/lean-toolchain": (fleet.PARENT, "tests/fixtures/lean/lean-toolchain"),
+        })
+
+tests/test_fleet.py:15: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+lock = 'vendor.lock.json', commits = None
+sources = {'vendor/fleet_check.py': ('myon-bioinformatics/myon-bioinformatics', 'tools/fleet_check.py'), 'vendor/cli_args.py': (...ormatics/cli_args', 'LICENSE'), 'vendor/cacherecycle.py': ('myon-bioinformatics/CaChereCyCle', 'cacherecycle.py'), ...}
+
+    def check_lock(root, lock="vendor.lock.json", commits=None, sources=None) -&gt; dict:
+        """Verify every vendor-lock/1 row against its placed bytes; return rows by destination.
+    
+        Each row needs a full-SHA ``ref`` equal to ``commit`` (🔁 or, for the owner's own repositories,
+        ``ref: "main"`` with the full-SHA ``commit`` last placed) and bytes matching ``blob_sha`` and ``sha256``. ``commits`` maps chosen destinations to the
+        accepted upstream commit they must stay on. ``sources`` maps destinations
+        to their ``(repository, source)``; a repository named there has no other
+        locked row, so listing every row pins the whole lock's provenance.
+        """
+        root = Path(root)
+        data = json.loads((root / lock).read_text(encoding="utf-8"))
+        assert data.get("schema") == "vendor-lock/1", lock
+        rows = {}
+        for row in data["files"]:
+            where = row["destination"]
+            own = row.get("repository", "").split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+            assert re.fullmatch(r"[0-9a-f]{40}", row["commit"]) and (
+                row["ref"] == row["commit"] or (own and row["ref"] == "main")), where
+            body = (root / where).read_bytes()
+            blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+            assert (blob, hashlib.sha256(body).hexdigest()) == (row["blob_sha"], row["sha256"]), where
+            rows[where] = row
+        for where, commit in (commits or {}).items():
+            assert rows[where]["commit"] == commit, where
+        for where, origin in (sources or {}).items():
+            assert where in rows and (rows[where]["repository"], rows[where]["source"]) == tuple(origin), where
+        named = {origin[0] for origin in (sources or {}).values()}
+        extra = sorted(where for where, row in rows.items() if row.get("repository") in named and where not in sources)
+&gt;       assert not extra, f"unlisted rows from a listed repository: {extra}"
+               ^^^^^^^^^
+E       AssertionError: unlisted rows from a listed repository: ['AGENTS.md']
+
+vendor/fleet_check.py:271: AssertionError</failure></testcase></testsuite></testsuites>
