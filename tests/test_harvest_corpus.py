@@ -34,7 +34,7 @@ def _load_harvest_module() -> object:
 
 
 def _seed_manifest(path: Path) -> None:
-    path.write_text(json.dumps([{"id": "keep-me", "xml": "cases/keep.xml"}]) + "\n", encoding="utf-8")
+    path.write_text(json.dumps([{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}]) + "\n", encoding="utf-8")
 
 
 @pytest.mark.gap
@@ -54,7 +54,7 @@ def test_harvest_main_exits_nonzero_and_leaves_manifest_unchanged(tmp_path: Path
     with mock.patch.object(mod, "harvest", return_value=([], [failure], [])):
         code = mod.main(["harvest"])
     assert code == 1
-    assert json.loads(manifest.read_text(encoding="utf-8")) == [{"id": "keep-me", "xml": "cases/keep.xml"}]
+    assert json.loads(manifest.read_text(encoding="utf-8")) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}]
 
 
 @pytest.mark.gap
@@ -86,7 +86,8 @@ def test_harvest_main_writes_on_full_success(tmp_path: Path) -> None:
     mod.CORPUS = tmp_path
     mod.MANIFEST = manifest
     pending = [mod.PendingCorpusWrite(rel_path=Path("cases/new.xml"), content="<testsuites/>")]
-    entries = [{"id": "new", "xml": "cases/new.xml"}]
+    entries = [{"id": "new", "xml": "cases/new.xml",
+                "sha256": hashlib.sha256(b"<testsuites/>").hexdigest()}]
     def successful_harvest(**kwargs):
         kwargs["coverage"]["gh_identity"] = {"status": "complete", "checked_files": 1}
         return entries, [], pending
@@ -95,7 +96,18 @@ def test_harvest_main_writes_on_full_success(tmp_path: Path) -> None:
         assert mod.main(["harvest"]) == 0
     assert (tmp_path / "cases" / "new.xml").read_text(encoding="utf-8") == "<testsuites/>"
     # Harvest is incremental: existing entries are kept and new ones appended.
-    assert json.loads(manifest.read_text(encoding="utf-8")) == [{"id": "keep-me", "xml": "cases/keep.xml"}, *entries]
+    assert json.loads(manifest.read_text(encoding="utf-8")) == [{"id": "keep-me", "xml": "cases/keep.xml", "sha256": "0" * 64}, *entries]
+
+
+@pytest.mark.parametrize("digest_fields", [{}, {"sha256": None}, {"sha256": ""},
+                                           {"sha256": "f" * 63}, {"sha256": "g" * 64}])
+def test_harvest_rejects_missing_or_invalid_sha_before_collection(digest_fields, monkeypatch):
+    def unexpected_collection(*args, **kwargs):
+        pytest.fail("collection must not start with invalid manifest evidence")
+
+    monkeypatch.setattr(harvest, "list_failed_runs", unexpected_collection)
+    with pytest.raises(ValueError, match="sha256"):
+        harvest.harvest(existing=[{"id": "existing", **digest_fields}])
 
 
 @pytest.mark.gap

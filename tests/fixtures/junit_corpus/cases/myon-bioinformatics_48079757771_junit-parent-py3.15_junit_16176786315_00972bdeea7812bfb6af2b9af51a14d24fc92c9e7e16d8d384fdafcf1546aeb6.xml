@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="2861" time="127.483" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_registry_sync" name="test_heartbeat_sources_have_only_reviewed_consumer_enrollments" time="0.003"><failure message="assert False&#10; +  where False = all(&lt;generator object test_heartbeat_sources_have_only_reviewed_consumer_enrollments.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">def test_heartbeat_sources_have_only_reviewed_consumer_enrollments():
+        registry, catalog = load("vendor-consumers.json"), load("vendor-catalog.json")
+        parent = "myon-bioinformatics/myon-bioinformatics"
+        keys = {("QueRyu", "queryu.py"), ("OnTautoLogy", "ontautology.py"),
+                ("PythDRagoras", "pythlib/conditions.py")}
+        rows = vendor_fleet_plan.plan(catalog, registry)["rows"]
+        selected = [row for row in rows if (row["tool_repository"].split("/")[-1], row["source"]) in keys]
+        parent_rows = [row for row in selected if row["consumer"] == parent]
+        assert len(parent_rows) == len(keys)
+        assert all(row["action"] == "registered" for row in parent_rows)
+        nagoya = "myon-bioinformatics/NagoyAction"
+        ssis = "myon-bioinformatics/SciSeqInfSuites"
+        explicit = [row for row in selected if (row["consumer"], row["tool_repository"]) in {
+            (nagoya, "myon-bioinformatics/QueRyu"), (ssis, "myon-bioinformatics/PythDRagoras")}]
+        assert len(explicit) == 2 and all(row["action"] == "registered" for row in explicit)
+&gt;       assert all(row["action"] == "skipped"
+                   for row in selected if row["consumer"] != parent and row not in explicit)
+E       assert False
+E        +  where False = all(&lt;generator object test_heartbeat_sources_have_only_reviewed_consumer_enrollments.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/test_vendor_registry_sync.py:156: AssertionError</failure></testcase></testsuite></testsuites>

@@ -664,12 +664,19 @@ def _load_manifest(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _manifest_sha256(entry: dict) -> str:
+    digest = entry.get("sha256")
+    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        raise ValueError(f"missing or invalid sha256 for corpus entry {entry.get('id')!r}")
+    return digest
+
+
 def _existing_keys(entries: list[dict]) -> tuple[set[tuple], set[str]]:
     keys: set[tuple] = set()
     hashes: set[str] = set()
     for e in entries:
         repository = e.get("repo")
-        hashes.add(e["sha256"])  # every corpus row records the SHA-256 of its stored content
+        hashes.add(_manifest_sha256(e))
         if _valid_artifact_id(e.get("artifact_id")):
             keys.add((REPOSITORY_ALIASES.get(repository, repository), e.get("run_id"), e["artifact_id"], e.get("source_file", "*")))
     return keys, hashes
@@ -897,6 +904,19 @@ def write_manifest_atomic(manifest_path: Path, entries: list[dict]) -> None:
 
 
 def apply_harvest_success(corpus_dir: Path, manifest_path: Path, entries: list[dict], pending: list[PendingCorpusWrite]) -> None:
+    # A stale candidate must not replace any previously recorded evidence.
+    previous = _load_manifest(manifest_path)
+    if entries[:len(previous)] != previous:
+        raise ValueError("harvest must preserve every existing manifest row")
+    for entry in entries:
+        _manifest_sha256(entry)
+    new_paths = [entry.get("xml", entry.get("data")) for entry in entries[len(previous):]]
+    pending_paths = [item.rel_path.as_posix() for item in pending]
+    if (len(new_paths) != len(set(new_paths)) or len(pending_paths) != len(new_paths)
+            or set(pending_paths) != set(new_paths)):
+        raise ValueError("harvest payloads must match newly appended manifest rows")
+    if any((corpus_dir / item.rel_path).exists() for item in pending):
+        raise ValueError("harvest cannot overwrite an existing corpus payload")
     for item in pending:
         out_path = corpus_dir / item.rel_path
         out_path.parent.mkdir(parents=True, exist_ok=True)

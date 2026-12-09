@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="104" tests="18442" time="367.428" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_recovered_inputs" name="test_provenance_rejects_consistent_rebaseline" time="0.001"><failure message="TypeError: object supporting the buffer API required">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_provenance_rejects_consis0')
+
+    def test_provenance_rejects_consistent_rebaseline(tmp_path):
+        source = tmp_path / 'source.py'
+        source.write_bytes(b'changed CLI')
+        current = hashlib.sha256(source.read_bytes()).hexdigest()
+        # Both the recorded hash and current file agree, but history says otherwise.
+        with pytest.raises(ValueError, match='pinned history'):
+&gt;           verify_source(tmp_path, 'source.py', current, [], b'original CLI')
+
+tests/test_recovered_inputs.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_provenance_rejects_consis0')
+recorded = 'source.py'
+rows = 'de95f251b842ff055cc812527de1082728d4c96ee9c3b5c342666370833b70e1'
+historical = [], observed = b'original CLI'
+
+    def verify_source(path, recorded, rows, historical, observed):
+        """Verify original bytes and an explicitly selected reviewed source."""
+&gt;       if hashlib.sha256(historical).hexdigest() != recorded:
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: object supporting the buffer API required
+
+scripts/research_inputs.py:267: TypeError</failure></testcase><testcase classname="tests.test_recovered_inputs" name="test_provenance_requires_both_historical_and_current_bytes" time="0.001"><failure message="TypeError: object supporting the buffer API required">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_provenance_requires_both_0')
+
+    def test_provenance_requires_both_historical_and_current_bytes(tmp_path):
+        old, current = b'original CLI', b'changed CLI'
+        (tmp_path / 'source.py').write_bytes(current)
+        recorded = hashlib.sha256(old).hexdigest()
+        row = dict(path='source.py', evidence_sha256=recorded,
+                   current_sha256=hashlib.sha256(current).hexdigest(),
+                   artifacts_regenerated=False, inputs_regenerated=False, reason='CLI-only change')
+&gt;       verify_source(tmp_path, 'source.py', recorded, [row], old)
+
+tests/test_recovered_inputs.py:270: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_provenance_requires_both_0')
+recorded = 'source.py'
+rows = '3a49e9045c0a1248e876107a56758d126c382c1c36792348b703da43e0e5cfad'
+historical = [{'path': 'source.py', 'evidence_sha256': '3a49e9045c0a1248e876107a56758d126c382c1c36792348b703da43e0e5cfad', 'current_sha256': 'de95f251b842ff055cc812527de1082728d4c96ee9c3b5c342666370833b70e1', 'artifacts_regenerated': False, ...}]
+observed = b'original CLI'
+
+    def verify_source(path, recorded, rows, historical, observed):
+        """Verify original bytes and an explicitly selected reviewed source."""
+&gt;       if hashlib.sha256(historical).hexdigest() != recorded:
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: object supporting the buffer API required
+
+scripts/research_inputs.py:267: TypeError</failure></testcase><testcase classname="tests.test_recovered_inputs" name="test_provenance_relocation_checks_bytes_at_new_path" time="0.001"><failure message="TypeError: verify_source() takes 5 positional arguments but 6 were given">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_provenance_relocation_che0')
+
+    def test_provenance_relocation_checks_bytes_at_new_path(tmp_path):
+        old = b'original CLI'
+        recorded = hashlib.sha256(old).hexdigest()
+        (tmp_path / 'core').mkdir()
+        (tmp_path / 'core/source.py').write_bytes(old)
+        record = {'source_relocations': {'source.py': 'core/source.py'}}
+        moved = relocations(tmp_path, record, {'source.py'})
+&gt;       verify_source(tmp_path, 'source.py', recorded, [], old, moved['source.py'])
+E       TypeError: verify_source() takes 5 positional arguments but 6 were given
+
+tests/test_recovered_inputs.py:287: TypeError</failure></testcase><testcase classname="tests.test_survey_third_party" name="test_committed_inventory_matches_the_tree" time="6.919"><failure message="AssertionError: &lt;runner-work&gt;/docs/evidence/third-party-survey.json is stale. Re-run with --json &lt;runner-work&gt;/docs/evidence/third-party-survey.json&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'surv...ome/runner/work/Aoi/Aoi/docs/evidence/third-party-survey.json\n', executed=True, timed_out=False, output_limited=False).returncode">def test_committed_inventory_matches_the_tree():
+        proc = run_cli(
+            SURVEY, "survey", "--check", str(ROOT / "docs" / "evidence" / "third-party-survey.json"),
+            cwd=ROOT,
+        )
+&gt;       assert proc.returncode == 0, proc.stderr
+E       AssertionError: &lt;runner-work&gt;/docs/evidence/third-party-survey.json is stale. Re-run with --json &lt;runner-work&gt;/docs/evidence/third-party-survey.json
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '&lt;runner-work&gt;/scripts/stdlib_min.py', 'surv...ome/runner/work/Aoi/Aoi/docs/evidence/third-party-survey.json\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_survey_third_party.py:402: AssertionError</failure></testcase></testsuite></testsuites>

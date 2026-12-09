@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="9" tests="3171" time="241.129" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules" time="39.648"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0')
+
+    def test_real_browser_modules(tmp_path):
+        """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        tool = Path(tool).resolve()
+        def run(*argv, cwd=ROOT):
+            return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+                                   timeout=180, check=True, max_output_bytes=4_000_000).stdout
+        run("npm", "ci", "--prefix", BUILDER, "--ignore-scripts")
+        adopt = tmp_path / "adopt"
+        prepare = runpy.run_path(str(BUILDER / "build.py"))["prepare_adopted"]
+        for name in ("exceljs", "plotly"):
+            prepare(name, adopt, tool)
+        # Rebuild twice from the same installed/verified inputs, without downloading again.
+        output = ROOT / "test-results/browser-modules"
+        repeat = tmp_path / "repeat"
+        for out in (output, repeat):
+            for name in ("tone", "exceljs", "plotly"):
+                extra = ("--adopt-root", adopt, "--adopt-tool", tool) if name != "tone" else ()
+                run(sys.executable, "-S", BUILDER / "build.py", name, out, *extra)
+        for name in ("tone-studio.min.js", "tone-studio.LICENSE.txt", "tone-studio.build.json",
+                     "exceljs.mjs", "exceljs.LICENSE.txt", "exceljs.build.json",
+                     "plotly.min.mjs", "plotly.LICENSE.txt", "plotly.build.json"):
+            assert (output / name).read_bytes() == (repeat / name).read_bytes(), name
+        for stem, filename, field in [
+            ("tone-studio", "tone-studio.min.js", "subset"), ("exceljs", "exceljs.mjs", "bundle"),
+            ("plotly", "plotly.min.mjs", "bundle"),
+        ]:
+            receipt = json.loads((output / (stem + ".build.json")).read_text())
+            data = (output / filename).read_bytes()
+            assert receipt[field]["bytes"] == len(data)
+            assert receipt[field]["sha256"] == hashlib.sha256(data).hexdigest()
+            print(stem, json.dumps(receipt[field]))
+        # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
+        # Check Japanese text, numeric values, a formula, formatting and a merge.
+        source = entry_module({"sheet": "./exceljs.mjs", "__proto__": "./exceljs.mjs",
+                               "unused": "./not-requested.mjs"}, """
+    import assert from 'node:assert/strict';
+    const sheetModule = await load('sheet');
+    const {Workbook, default: ExcelJS} = sheetModule;
+    assert.equal(await load('__proto__'), sheetModule);
+    for (const name of ['constructor', 'missing', null, ['sheet']]) {
+        await assert.rejects(load(name), TypeError);
+    }
+    assert.equal(Workbook, ExcelJS.Workbook);
+    const book = new Workbook();
+    const sheet = book.addWorksheet(input.sheet);
+    sheet.addRow(input.row);
+    sheet.getCell('B1').numFmt = '0.00';
+    sheet.mergeCells('D1:E1');
+    const buffer = await book.xlsx.writeBuffer();
+    const restored = new Workbook();
+    await restored.xlsx.load(buffer);
+    const result = restored.getWorksheet('売上');
+    assert.equal(result.getCell('A1').value, '日本語');
+    assert.equal(result.getCell('B1').value, 42);
+    assert.equal(result.getCell('B1').numFmt, '0.00');
+    assert.equal(result.getCell('C1').value.formula, 'B1*2');
+    assert.equal(result.getCell('C1').value.result, 84);
+    assert.equal(result.getCell('E1').isMerged, true);
+    """, data={"sheet": "売上", "row": ["日本語", 42, {"formula": "B1*2", "result": 84}]})
+        entry = output / "exceljs-roundtrip.mjs"
+        entry.write_text(source, encoding="utf-8")
+        run("node", str(entry), cwd=output)
+        entry.unlink()
+        # The actual Plotly distribution requires a DOM. Do not pretend a Node
+        # import or a fake window validates rendering. Existing optional Playwright
+        # is enabled for this one CI lane; no browser runtime is imported by Python.
+&gt;       check_plotly_browser(output)
+
+tests/test_browser_modules.py:314: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:378: in check_plotly_browser
+    evidence = observe_module(output, ("plotly.min.mjs", "exceljs.mjs"), source,
+tests/test_browser_modules.py:427: in observe_module
+    page.wait_for_function("window.receipt !== undefined", timeout=30_000)
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:21268: in wait_for_function
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/page.py:1609: in wait_for_function
+    return await self._main_frame.wait_for_function(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:1209: in wait_for_function
+    result = await self._channel.waitForFunction(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase></testsuite></testsuites>

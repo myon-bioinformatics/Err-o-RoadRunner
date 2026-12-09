@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="787" time="32.128" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_proposition_seed_audit" name="test_replay_seed_registry_from_all_2240_plans" time="4.205"><failure message="AssertionError: sakanalytics/.test-deps/aoi/pythdragoras/pythlib/propositions.py: SHA-256 drift in seed-evaluation.json predicate_code_sha256; review provenance, never auto-rebaseline">def test_replay_seed_registry_from_all_2240_plans():
+        actual=audit.build(CYCLE,OUT/'skill-seed-plans.jsonl.gz')
+        saved=json.loads((OUT/'seed-evaluation.json').read_text())
+        # 生成元のハッシュは Aoi の source-divergence.json だけが説明する。ローカルな上書きはしない。
+        source = Path(audit.__file__)
+        _recorded_source_sha(OUT, 'seed-evaluation.json', 'analysis_sha256', saved['analysis_sha256'], source)
+        assert actual['analysis_sha256'] == hashlib.sha256(source.read_bytes()).hexdigest()
+        # 🔒 Aoi allows no generator divergence: the replay's generator (this checkout) must be the frozen one
+        assert actual['generator_sha256'] == saved['generator_sha256']
+        predicate = Path(audit.pr.__file__).resolve()
+        assert actual['predicate_code_sha256'] == hashlib.sha256(predicate.read_bytes()).hexdigest()
+        # A changed predicate source requires a matching Aoi provenance record even
+        # when replay produces identical results. Do not waive this check on PRs.
+&gt;       verify_source_sha(OUT, 'seed-evaluation.json', 'predicate_code_sha256',
+                          saved['predicate_code_sha256'], predicate)
+
+tests/test_proposition_seed_audit.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+out = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/cycles/c001-chunichi/outputs/exploratory/proposition-evaluation')
+artifact = 'seed-evaluation.json', field = 'predicate_code_sha256'
+recorded = '6a2f9115e7f285d0cea88a0c004366da1d30b42d3fec154d397bec396a819849'
+source = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/pythdragoras/pythlib/propositions.py')
+report_only = False
+
+    def verify_source_sha(out, artifact, field, recorded, source, *, report_only=False):
+        """記録の生成元ハッシュを確かめる。記録は書き換えない（自動で基準を更新しない）。
+    
+        今のファイルが記録と同じなら、それで終わり。違うなら、source-divergence.json に
+        その差（記録時のハッシュ → 今のハッシュ、生成物は作り直していない）が書いてあることを求める。
+        pull_request の CI は SOURCE_HASH_CHECK=report を渡し、不一致を警告にする。
+        """
+        current = hashlib.sha256(source.read_bytes()).hexdigest()
+        path = out / 'source-divergence.json'
+        rows = json.loads(path.read_text(encoding='utf-8'))['source_divergence'] if path.exists() else []
+        rel = aoi_path(source)
+        matching = [r for r in rows if r['path'] == rel and r['field'] == field]
+        problems = []
+        if len(matching) &gt; 1:
+            problems.append(f'{rel}: multiple source-divergence rows for {field}')
+        elif current == recorded:
+            if matching:
+                problems.append(f'{rel}: divergence recorded but the file matches the evidence')
+        elif not matching:
+            problems.append(
+                f'{rel}: SHA-256 drift in {artifact} {field}; review provenance, never auto-rebaseline')
+        else:
+            row = matching[0]
+            if row['evidence_sha256'] != recorded or row['current_sha256'] != current:
+                problems.append(f'{rel}: source-divergence row does not match {artifact} {field}')
+            if row['artifacts_regenerated'] is not False or row['inputs_regenerated'] is not False:
+                problems.append(f'{rel}: source-divergence must keep artifacts_regenerated and inputs_regenerated false')
+            reason = row['reason']
+            if not isinstance(reason, str) or not reason.strip():
+                problems.append(f'{rel}: source-divergence reason is empty')
+        if problems:
+            message = '\n'.join(problems)
+            if not report_only:
+&gt;               raise AssertionError(message)
+E               AssertionError: sakanalytics/.test-deps/aoi/pythdragoras/pythlib/propositions.py: SHA-256 drift in seed-evaluation.json predicate_code_sha256; review provenance, never auto-rebaseline
+
+tests/sakanalytics_test_evidence.py:56: AssertionError</failure></testcase></testsuite></testsuites>

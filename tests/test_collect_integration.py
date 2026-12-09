@@ -501,3 +501,76 @@ def test_real_role_report_rejects_wrong_identity(tmp_path, role_reports, identit
                       "--report-json", str(output)]) == 2
     assert source.read_bytes() == original and output.read_bytes() == before
     assert json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False) == raw
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("mutation", [
+    "append", "missing_sha", "missing_source", "changed_sha", "missing_row",
+    "new_missing_sha", "overwrite_payload",
+])
+def test_harvest_preserves_manifest_evidence(tmp_path, providers, mutation):
+    from scripts.harvest_corpus import PendingCorpusWrite, apply_harvest_success
+
+    cli, _, _ = providers
+    compare = runpy.run_path(str(cli.parent.parent / "PythDRagoras/pythlib/conditions.py"))["compare_conditions"]
+    manifest = tmp_path / "manifest.json"
+    old_payload = tmp_path / "cases/old.xml"
+    old_payload.parent.mkdir()
+    old_payload.write_bytes(b"<old/>")
+    original = {"id": "old", "xml": "cases/old.xml", "repo": "example/repo",
+                "run_id": 1, "artifact_id": 2, "source_file": "old.xml",
+                "sha256": hashlib.sha256(b"<old/>").hexdigest()}
+    new = {"id": "new", "xml": "cases/new.xml", "repo": "example/repo",
+           "run_id": 3, "artifact_id": 4, "source_file": "new.xml",
+           "sha256": hashlib.sha256(b"<new/>").hexdigest()}
+    manifest.write_text(json.dumps([original], indent=2) + "\n", encoding="utf-8")
+    candidate = [dict(original), dict(new)]
+    relative = Path(new["xml"])
+    if mutation == "missing_sha":
+        del candidate[0]["sha256"]
+    elif mutation == "missing_source":
+        del candidate[0]["source_file"]
+    elif mutation == "changed_sha":
+        candidate[0]["sha256"] = new["sha256"]
+    elif mutation == "missing_row":
+        candidate.pop(0)
+    elif mutation == "new_missing_sha":
+        del candidate[1]["sha256"]
+    elif mutation == "overwrite_payload":
+        relative = Path(original["xml"])
+        candidate[1]["xml"] = relative.as_posix()
+
+    before = manifest.read_bytes()
+    accepted = True
+    try:
+        apply_harvest_success(tmp_path, manifest, candidate,
+                              [PendingCorpusWrite(rel_path=relative, content="<new/>")])
+    except ValueError:
+        accepted = False
+
+    expected_success = mutation == "append"
+    expected = [original, new] if expected_success else [original]
+    observed = json.loads(manifest.read_text(encoding="utf-8"))
+    row_text = lambda rows: [json.dumps(row, sort_keys=True) for row in rows]
+    new_payload = tmp_path / new["xml"]
+    facts = {
+        "accepted": accepted,
+        "manifest_rows": row_text(observed),
+        "existing_payload_sha256": hashlib.sha256(old_payload.read_bytes()).hexdigest(),
+        "new_payload_exists": new_payload.is_file(),
+        "manifest_unchanged": manifest.read_bytes() == before,
+    }
+    rules = {
+        "acceptance": {"col": "accepted", "op": "==", "value": expected_success},
+        "all_fields_and_order": {"col": "manifest_rows", "op": "sequence_equals",
+                                 "value": row_text(expected)},
+        "old_payload_preserved": {"col": "existing_payload_sha256", "op": "==",
+                                  "value": original["sha256"]},
+        "new_payload_written": {"col": "new_payload_exists", "op": "==", "value": expected_success},
+        "no_partial_manifest_write": {"col": "manifest_unchanged", "op": "==",
+                                      "value": not expected_success},
+    }
+    if expected_success:
+        facts["new_payload_sha256"] = hashlib.sha256(new_payload.read_bytes()).hexdigest()
+        rules["new_payload_preserved"] = {"col": "new_payload_sha256", "op": "==", "value": new["sha256"]}
+    assert compare(facts, rules) == dict.fromkeys(rules, True)
+
