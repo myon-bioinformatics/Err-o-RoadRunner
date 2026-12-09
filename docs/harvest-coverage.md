@@ -10,6 +10,27 @@ When the workflow token may not open pull requests, the run still succeeds: it p
 with a link that opens the PR in one tap. Later runs rewrite that issue and close it once
 the PR exists.
 
+If a fast-forward publication is refused, the validated commit is preserved under
+`refs/tags/corpus-recovery/<commit SHA>` without changing the rolling branch or PR.
+If that push also fails, the workflow prepares a verified Git bundle containing only
+the validated fixture commit relative to its parent, and uploads it as the separate
+`harvest-recovery` artifact for 14 days. Raw downloads and the working directory are
+not included. The publication step remains failed even when recovery succeeds.
+A failed artifact upload does not confirm retention.
+
+To inspect a downloaded recovery bundle in a clone that has its prerequisite commit:
+
+```sh
+git bundle verify harvest-recovery.bundle
+git fetch harvest-recovery.bundle refs/heads/corpus/harvest:refs/heads/corpus/recovered
+git show --stat corpus/recovered
+```
+
+Review the recovered evidence against current main, preserving existing manifest rows,
+payloads, and the original commit. Do not force-push or delete the recovery ref before
+successful integration. A bundle requires its original parent and does not by itself
+establish that a merge is safe.
+
 The JSON `repositories` mapping records each requested repository, its status,
 number of failed runs returned, checked result files, and failures with stage,
 run ID, artifact name and reason. `failures` also contains the aggregate list.

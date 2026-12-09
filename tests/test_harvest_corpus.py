@@ -362,6 +362,11 @@ def test_workflow_publishes_coverage_summary(tmp_path, monkeypatch):
     assert '"--body-file", str(summary)' in harvest_script
     assert "if: always() && steps.harvest.outcome" in workflow
     assert 'continue-on-error' not in workflow
+    assert "steps.publish.outcome == 'failure'" in workflow
+    assert "steps.publish.outputs.recovery_bundle == 'true'" in workflow
+    assert "name: harvest-recovery" in workflow
+    assert "path: ${{ runner.temp }}/harvest-recovery.bundle" in workflow
+    assert workflow.index("id: validate") < workflow.index("id: publish") < workflow.index("name: Preserve rejected corpus commit")
     mod = _load_harvest_module()
     summary = tmp_path / "summary.md"
     step_summary = tmp_path / "step-summary.md"
@@ -800,6 +805,9 @@ def test_publish_preserves_previous_harvest_and_unrelated_index(tmp_path, monkey
     monkeypatch.setattr(harvest, "ROOT", work)
     step_summary = tmp_path / "step-summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step_summary))
+    step_output = tmp_path / "step-output.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(step_output))
+    bundle = tmp_path / "harvest-recovery.bundle"
     real_output, real_run = subprocess.check_output, subprocess.run
     gh_calls = []
 
@@ -838,7 +846,19 @@ def test_publish_preserves_previous_harvest_and_unrelated_index(tmp_path, monkey
                 assert f"validated commit retained at refs/tags/{tag}" in step_summary.read_text()
             else:
                 assert not git(remote, "tag", "--list", "corpus-recovery/*")
-                assert f"commit {commit} is not confirmed retained" in step_summary.read_text()
+                assert f"commit {commit} is not confirmed retained remotely" in step_summary.read_text()
+                assert "artifact upload required" in step_summary.read_text()
+                assert step_output.read_text() == "recovery_bundle=true\n"
+                assert bundle.is_file()
+                git(remote, "bundle", "verify", str(bundle))
+                git(remote, "fetch", str(bundle), f"{ref}:refs/heads/recovered")
+                assert git(remote, "rev-parse", "refs/heads/recovered") == commit
+                assert git(remote, "show", "refs/heads/recovered:tests/fixtures/new.xml") == "<new/>"
+                assert git(remote, "show", "refs/heads/recovered:README.md") == "base"
+                assert git(remote, "rev-parse", ref) == previous
+        if integrated or recovery_allowed:
+            assert not bundle.exists()
+            assert not step_output.exists()
         assert git(remote, "show", f"{ref}:tests/fixtures/previous.xml") == "<previous/>"
         assert git(work, "show", "HEAD:tests/fixtures/new.xml") == "<new/>"
         assert git(work, "show", "HEAD:README.md") == "base"
