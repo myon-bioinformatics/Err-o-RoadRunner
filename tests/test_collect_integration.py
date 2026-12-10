@@ -33,7 +33,7 @@ def providers():
                                 "--untracked-files=no"], check=True, capture_output=True,
                                text=True, timeout=10)
         assert not clean.stdout
-    onto = runpy.run_path(str(paths["ONTO"] / "ontolib/typed_graph.py"))
+    onto = runpy.run_path(str(paths["ONTO"] / "ontolib/graph.py"))
     artist = runpy.run_path(str(paths["ascii_artist"] / "ascii_artist.py"))
     return paths["NagoyAction"] / "nagoyaction.py", onto, artist
 
@@ -355,7 +355,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 sys.path.insert(0, str(root / "NagoyAction"))
 from nagoyalib.role_tests import role_test_plan, role_test_report
-onto = runpy.run_path(str(root / "ONTO/ontolib/typed_graph.py"))
+onto = runpy.run_path(str(root / "ONTO/ontolib/graph.py"))
 pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
 saka = runpy.run_path(str(root / "SakAnalytics/sakanalytics.py"))
 source = json.load(sys.stdin)
