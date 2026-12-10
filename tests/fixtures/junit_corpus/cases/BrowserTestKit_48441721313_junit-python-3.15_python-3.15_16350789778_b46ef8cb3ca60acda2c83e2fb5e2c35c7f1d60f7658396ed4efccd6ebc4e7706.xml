@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="4" tests="1425" time="29.312" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_ui_contracts_run" name="test_run_input_errors[argv1-http://127.0.0.1:1/: ]" time="0.001"><failure message="AssertionError: assert (2 == 2 and False)&#10; +  where False = &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt;(('ui_contracts: ' + 'http://127.0.0.1:1/: '))&#10; +    where &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt; = 'ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n'.startswith&#10; +      where 'ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n' = CaptureResult(out='', err='ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n').err&#10; +        where CaptureResult(out='', err='ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n') = readouterr()&#10; +          where readouterr = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;.readouterr">capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+argv = ['run', 'http://127.0.0.1:1/'], message = 'http://127.0.0.1:1/: '
+
+    @pytest.mark.parametrize("argv,message", [
+        (["run", "nope.html"], "nope.html: no such file"),
+        (["run", "http://127.0.0.1:1/"], "http://127.0.0.1:1/: "),
+    ])
+    def test_run_input_errors(capsys, argv, message):
+        code = uc.main(argv)
+&gt;       assert code == 2 and capsys.readouterr().err.startswith("ui_contracts: " + message)
+E       AssertionError: assert (2 == 2 and False)
+E        +  where False = &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt;(('ui_contracts: ' + 'http://127.0.0.1:1/: '))
+E        +    where &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt; = 'ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n'.startswith
+E        +      where 'ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n' = CaptureResult(out='', err='ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n').err
+E        +        where CaptureResult(out='', err='ui_contracts: run needs Playwright (python -m pip install playwright; python -m playwright install chromium)\n') = readouterr()
+E        +          where readouterr = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;.readouterr
+
+tests/python/test_ui_contracts_run.py:54: AssertionError</failure></testcase></testsuite></testsuites>

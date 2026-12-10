@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="7" tests="12018" time="13.165" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_html" name="test_markdown_facts_agree_with_js_renderers[links-markdown-it]" time="0.137"><failure message="AssertionError: AGENTS.md: only markdown.py ['https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/fleet-records.md#30リポジトリの役割と適用条件'] only markdown-it ['https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/fleet-records.md#30%E3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AA%E3%81%AE%E5%BD%B9%E5%89%B2%E3%81%A8%E9%81%A9%E7%94%A8%E6%9D%A1%E4%BB%B6']&#10;assert not [&quot;AGENTS.md: only markdown.py ['https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/fleet-record...3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AA%E3%81%AE%E5%BD%B9%E5%89%B2%E3%81%A8%E9%81%A9%E7%94%A8%E6%9D%A1%E4%BB%B6']&quot;]">readers = ([PosixPath('&lt;runner-work&gt;/AGENTS.md'), PosixPath('&lt;runner-work&gt;/README.md...ync --locked --group dev\nPYTHONPATH=build/shared uv run pytest -q']]}, ...], 'string-width': [3, 6, 4, 6, 1, 6, ...]})
+key = 'links', reader = 'markdown-it'
+
+    @MIRROR_JS_MARK
+    @pytest.mark.parametrize("key,reader", [("headings", "markdown-it"), ("headings", "marked"),
+                                            ("links", "markdown-it"), ("images", "markdown-it"),
+                                            ("images", "marked"), ("code", "markdown-it"), ("code", "marked")])
+    def test_markdown_facts_agree_with_js_renderers(readers, key, reader):
+        files, texts, facts = readers
+        mismatches = []
+        for path, text, theirs in zip(files, texts, facts[reader], strict=True):
+            a, b = normalized(key, ours(text)[key]), normalized(key, theirs[key])
+            if a != b:
+                mismatches.append(f"{path.relative_to(ROOT)}: only markdown.py {list((a - b).elements())[:2]}"
+                                  f" only {reader} {list((b - a).elements())[:2]}")
+&gt;       assert not mismatches, "\n".join(mismatches)
+E       AssertionError: AGENTS.md: only markdown.py ['https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/fleet-records.md#30リポジトリの役割と適用条件'] only markdown-it ['https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/fleet-records.md#30%E3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AA%E3%81%AE%E5%BD%B9%E5%89%B2%E3%81%A8%E9%81%A9%E7%94%A8%E6%9D%A1%E4%BB%B6']
+E       assert not ["AGENTS.md: only markdown.py ['https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/fleet-record...3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AA%E3%81%AE%E5%BD%B9%E5%89%B2%E3%81%A8%E9%81%A9%E7%94%A8%E6%9D%A1%E4%BB%B6']"]
+
+tests/test_html.py:1129: AssertionError</failure></testcase></testsuite></testsuites>

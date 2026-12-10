@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="15" tests="322" time="8.468" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_lock_matches_vendored_copy" time="0.003"><failure message="AssertionError: assert {'vendor/flee...cle.py'), ...} == {'vendor/xpro...rgs.py'), ...}&#10;  &#10;  Omitting 9 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'AGENTS.md': ('myon-bioinformatics/myon-bioinformatics',&#10;                 'templates/AGENTS.md')}&#10;  &#10;  Full diff:&#10;    {&#10;  -     'vendor/xprobe.py': (&#10;  -         'myon-bioinformatics/xprobe',&#10;  -         'xprobe.py',&#10;  -     ),&#10;  -     'vendor/xprobe-LICENSE': (&#10;  -         'myon-bioinformatics/xprobe',&#10;  -         'LICENSE',&#10;  -     ),&#10;        'vendor/fleet_check.py': (&#10;            'myon-bioinformatics/myon-bioinformatics',&#10;            'tools/fleet_check.py',&#10;        ),&#10;        'vendor/cli_args.py': (&#10;            'myon-bioinformatics/cli_args',&#10;            'cli_args.py',&#10;        ),&#10;        'vendor/cli_args-LICENSE': (&#10;            'myon-bioinformatics/cli_args',&#10;            'LICENSE',&#10;        ),&#10;  +     'vendor/cacherecycle.py': (&#10;  +         'myon-bioinformatics/CaChereCyCle',&#10;  +         'cacherecycle.py',&#10;  +     ),&#10;  +     'vendor/CaChereCyCle-LICENSE': (&#10;  +         'myon-bioinformatics/CaChereCyCle',&#10;  +         'LICENSE',&#10;  +     ),&#10;        'vendor/gh_identity.py': (&#10;            'myon-bioinformatics/gh_identity',&#10;            'gh_identity.py',&#10;        ),&#10;        'vendor/gh_identity-LICENSE': (&#10;            'myon-bioinformatics/gh_identity',&#10;            'LICENSE',&#10;        ),&#10;  -     'vendor/cacherecycle.py': (&#10;  ?             ^^^^^ ^^^^^&#10;  +     'vendor/xprobe.py': (&#10;  ?             ^^ ^^&#10;  -         'myon-bioinformatics/CaChereCyCle',&#10;  ?                              ^^^^^ ^^^^^&#10;  +         'myon-bioinformatics/xprobe',&#10;  ?                              ^^ ^^&#10;  -         'cacherecycle.py',&#10;  +         'xprobe.py',&#10;        ),&#10;  -     'vendor/CaChereCyCle-LICENSE': (&#10;  ?             ^^^^^ ^^^^^&#10;  +     'vendor/xprobe-LICENSE': (&#10;  ?             ^^ ^^&#10;  -         'myon-bioinformatics/CaChereCyCle',&#10;  ?                              ^^^^^ ^^^^^&#10;  +         'myon-bioinformatics/xprobe',&#10;  ?                              ^^ ^^&#10;            'LICENSE',&#10;        ),&#10;  +     'AGENTS.md': (&#10;  +         'myon-bioinformatics/myon-bioinformatics',&#10;  +         'templates/AGENTS.md',&#10;  +     ),&#10;    }">def test_vendor_lock_matches_vendored_copy():
+        rows = fleet.check_lock(ROOT)  # 🔁 own sources follow main; commit records the bytes placed
+&gt;       assert {where: (row["repository"], row["source"]) for where, row in rows.items()} == SOURCES
+E       AssertionError: assert {'vendor/flee...cle.py'), ...} == {'vendor/xpro...rgs.py'), ...}
+E         
+E         Omitting 9 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'AGENTS.md': ('myon-bioinformatics/myon-bioinformatics',
+E                        'templates/AGENTS.md')}
+E         
+E         Full diff:
+E           {
+E         -     'vendor/xprobe.py': (
+E         -         'myon-bioinformatics/xprobe',
+E         -         'xprobe.py',
+E         -     ),
+E         -     'vendor/xprobe-LICENSE': (
+E         -         'myon-bioinformatics/xprobe',
+E         -         'LICENSE',
+E         -     ),
+E               'vendor/fleet_check.py': (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E                   'tools/fleet_check.py',
+E               ),
+E               'vendor/cli_args.py': (
+E                   'myon-bioinformatics/cli_args',
+E                   'cli_args.py',
+E               ),
+E               'vendor/cli_args-LICENSE': (
+E                   'myon-bioinformatics/cli_args',
+E                   'LICENSE',
+E               ),
+E         +     'vendor/cacherecycle.py': (
+E         +         'myon-bioinformatics/CaChereCyCle',
+E         +         'cacherecycle.py',
+E         +     ),
+E         +     'vendor/CaChereCyCle-LICENSE': (
+E         +         'myon-bioinformatics/CaChereCyCle',
+E         +         'LICENSE',
+E         +     ),
+E               'vendor/gh_identity.py': (
+E                   'myon-bioinformatics/gh_identity',
+E                   'gh_identity.py',
+E               ),
+E               'vendor/gh_identity-LICENSE': (
+E                   'myon-bioinformatics/gh_identity',
+E                   'LICENSE',
+E               ),
+E         -     'vendor/cacherecycle.py': (
+E         ?             ^^^^^ ^^^^^
+E         +     'vendor/xprobe.py': (
+E         ?             ^^ ^^
+E         -         'myon-bioinformatics/CaChereCyCle',
+E         ?                              ^^^^^ ^^^^^
+E         +         'myon-bioinformatics/xprobe',
+E         ?                              ^^ ^^
+E         -         'cacherecycle.py',
+E         +         'xprobe.py',
+E               ),
+E         -     'vendor/CaChereCyCle-LICENSE': (
+E         ?             ^^^^^ ^^^^^
+E         +     'vendor/xprobe-LICENSE': (
+E         ?             ^^ ^^
+E         -         'myon-bioinformatics/CaChereCyCle',
+E         ?                              ^^^^^ ^^^^^
+E         +         'myon-bioinformatics/xprobe',
+E         ?                              ^^ ^^
+E                   'LICENSE',
+E               ),
+E         +     'AGENTS.md': (
+E         +         'myon-bioinformatics/myon-bioinformatics',
+E         +         'templates/AGENTS.md',
+E         +     ),
+E           }
+
+tests/test_fleet.py:47: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="150" time="276.592" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_ui_contracts_run" name="test_run_fails_on_a_failed_contract_and_takes_options" time="2.429"><failure message="assert (2 == 0)">capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.browser
+    def test_run_fails_on_a_failed_contract_and_takes_options(capsys):
+        code = uc.main(["run", CONTRAST.as_uri(), "--scope", "css:#low", "--contract", "contrast", "--size", "390x844", "--size", "1440x900"])
+        assert code == 1 and capsys.readouterr().out == ("fail contrast css:#low chromium 390x844 (contrast_normal)\n"
+                                                         "fail contrast css:#low chromium 1440x900 (contrast_normal)\n")
+        code = uc.main(["run", str(TAP), "--scope", "css:#small", "--contract", "tap_target", "--size", "390x844", "--min", "24"])
+        assert code == 0 and capsys.readouterr().out == "pass tap_target css:#small chromium 390x844\n"
+        for exclude, want in (("button", 0), (None, 1)):
+            argv = ["run", str(TAP), "--scope", "css:#transparent", "--contract", "tap_target", "--size", "390x844", "--browser", "chromium"]
+            assert uc.main(argv + ["--exclude", exclude] * (exclude is not None)) == want
+            assert capsys.readouterr().out == ("pass" if want == 0 else "fail") + " tap_target css:#transparent chromium 390x844" + (
+                "" if want == 0 else " (tap_target_visible)") + "\n"
+        code = uc.main(["run", str(TAP), "--scope", "css:#shadow", "--contract", "tap_target", "--size", "320x568", "--browser", "firefox"])
+&gt;       assert code == 0 and capsys.readouterr().out == "pass tap_target css:#shadow firefox 320x568 (not checked: shadow_dom)\n"
+E       assert (2 == 0)
+
+tests/python/test_ui_contracts_run.py:219: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="1893" time="38.554" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.FleetTests" name="test_vendor_lock_matches_checked_in_bytes_accepted_commits_and_sources" time="0.020"><failure message="AssertionError: AGENTS.md">self = &lt;test_fleet.FleetTests testMethod=test_vendor_lock_matches_checked_in_bytes_accepted_commits_and_sources&gt;
+
+    def test_vendor_lock_matches_checked_in_bytes_accepted_commits_and_sources(self):
+        # check_lock verifies ref == commit, the placed bytes against blob_sha / sha256, and each row's origin.
+&gt;       rows = fleet.check_lock(ROOT, sources={
+            "vendor/xprobe.py": ("myon-bioinformatics/xprobe", "xprobe.py"),
+            "vendor/xprobe_pytest.py": ("myon-bioinformatics/xprobe", "scripts/xprobe_pytest.py"),
+            "vendor/xprobe-LICENSE": ("myon-bioinformatics/xprobe", "LICENSE"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/AGENTS.md"),
+            "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/sakanalytics.py": ("myon-bioinformatics/SakAnalytics", "sakanalytics.py"),
+            "vendor/sakanalytics-LICENSE": ("myon-bioinformatics/SakAnalytics", "LICENSE"),
+            "vendor/yourself.py": ("myon-bioinformatics/yourself", "yourself.py"),
+            "vendor/yourself-LICENSE": ("myon-bioinformatics/yourself", "LICENSE"),
+            "vendor/pyth_conditions.py": ("myon-bioinformatics/PythDRagoras", "pythlib/conditions.py"),
+            "vendor/pythdragoras.py": ("myon-bioinformatics/PythDRagoras", "pythdragoras.py"),
+            "vendor/pythdragoras-LICENSE": ("myon-bioinformatics/PythDRagoras", "LICENSE"),
+        })
+
+tests\test_fleet.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+root = WindowsPath('D:/a/SciSeqInfSuites/SciSeqInfSuites')
+lock = 'vendor.lock.json', commits = None
+sources = {'vendor/xprobe.py': ('myon-bioinformatics/xprobe', 'xprobe.py'), 'vendor/xprobe_pytest.py': ('myon-bioinformatics/xpr...xprobe', 'LICENSE'), 'vendor/fleet_check.py': ('myon-bioinformatics/myon-bioinformatics', 'tools/fleet_check.py'), ...}
+
+    def check_lock(root, lock="vendor.lock.json", commits=None, sources=None) -&gt; dict:
+        """Verify every vendor-lock/1 row against its placed bytes; return rows by destination.
+    
+        Each row needs a full-SHA ``ref`` equal to ``commit`` (🔁 or, for the owner's own repositories,
+        ``ref: "main"`` with the full-SHA ``commit`` last placed) and bytes matching ``blob_sha`` and ``sha256``. ``commits`` maps chosen destinations to the
+        accepted upstream commit they must stay on. ``sources`` maps destinations
+        to their ``(repository, source)``; a repository named there has no other
+        locked row, so listing every row pins the whole lock's provenance.
+        """
+        root = Path(root)
+        data = json.loads((root / lock).read_text(encoding="utf-8"))
+        assert data.get("schema") == "vendor-lock/1", lock
+        rows = {}
+        for row in data["files"]:
+            where = row["destination"]
+            own = row.get("repository", "").split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+            assert re.fullmatch(r"[0-9a-f]{40}", row["commit"]) and (
+                row["ref"] == row["commit"] or (own and row["ref"] == "main")), where
+            body = (root / where).read_bytes()
+            blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+&gt;           assert (blob, hashlib.sha256(body).hexdigest()) == (row["blob_sha"], row["sha256"]), where
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: AGENTS.md
+
+vendor\fleet_check.py:263: AssertionError</failure></testcase></testsuite></testsuites>

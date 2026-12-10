@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="501" time="14.924" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_no_sibling_imports" name="test_benchmark_exception_is_limited_to_the_local_helper" time="0.002"><failure message="FileExistsError: [Errno 17] File exists: '&lt;pytest-tmp&gt;/pytest-0/test_benchmark_exception_is_li0/353180083666355957/tests'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_benchmark_exception_is_li0')
+
+    def test_benchmark_exception_is_limited_to_the_local_helper(tmp_path):
+        local_test = "tests/test_fleet.py"
+        assert (local_test, "path:scripts/benchmark_overlap.py") in KNOWN_EXCEPTIONS
+        for rel, code in (
+            (local_test, "from scripts import benchmark_overlap"),
+            (local_test, "path = 'scripts/other.py'"),
+            ("tests/other.py", "path = 'scripts/benchmark_overlap.py'"),
+            ("tests/test_overlap_stdlib.py", "from scripts import stdlib_min"),
+            ("tests/test_overlap_stdlib.py", "path = 'scripts/other.py'"),
+            ("tests/other.py", "path = 'scripts/stdlib_min.py'"),
+        ):
+            case = tmp_path / str(abs(hash(code)))
+&gt;           (case / rel).parent.mkdir(parents=True)
+
+tests/test_no_sibling_imports.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_benchmark_exception_is_li0/353180083666355957/tests')
+mode = 511, parents = True, exist_ok = False, parent_mode = None
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False, *, parent_mode=None):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileExistsError: [Errno 17] File exists: '&lt;pytest-tmp&gt;/pytest-0/test_benchmark_exception_is_li0/353180083666355957/tests'
+
+../../_temp/uv-python-dir/cpython-3.15.2-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:1210: FileExistsError</failure></testcase></testsuite></testsuites>

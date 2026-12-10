@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="13969" time="17.365" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="pythdragoras.tests.test_littlebit_holdout_drift" name="test_littlebit_live_generator_and_dependency_changes_are_detected[projection-tolerance]" time="0.001"><failure message="TypeError: test_littlebit_live_generator_and_dependency_changes_are_detected.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'input_sha256'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_littlebit_live_generator_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+change = 'projection-tolerance'
+
+    @pytest.mark.parametrize("change", ["projection-tolerance", "mcc-contract"])
+    def test_littlebit_live_generator_and_dependency_changes_are_detected(tmp_path, monkeypatch, change):
+        pl = pytest.importorskip("polars")
+        import itertools
+        from pythlib import littlebit_holdout as lh
+    
+        # A tiny *freshly fitted* cycle tests mutations of real computation, not
+        # just hand-edits to a stored report. The c001 evidence is never involved.
+        rows = [{"season": year, "team": str(team),
+                 **{f"x{j}": bit for j, bit in enumerate(bits)}, "y": bool(bits[0] or bits[1])}
+                for year in range(2010, 2018)
+                for team, bits in enumerate(itertools.product((0, 1), repeat=3))]
+        frame = pl.DataFrame(rows)
+        spec = {"target": [{"col": "y", "op": "==", "value": True}],
+                "candidate": [{"col": f"x{j}", "op": "==", "value": 1} for j in range(3)],
+                "max_terms": 1, "max_conds": 1}
+        monkeypatch.setattr(lh.la, "load_cycle", lambda cycle: (frame, spec, {}))
+        for name in ("outputs/season.jsonl", "rule_candidates.toml", "analysis.toml"):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("synthetic test input\n", encoding="utf-8")
+    
+        def generate():
+            report = lh.run_cycle(tmp_path, train_through=2015, min_train_years=2)
+            return _example_artifacts(report, lh.render_markdown(report).encode("utf-8"))
+    
+&gt;       expected = generate()
+                   ^^^^^^^^^^
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:306: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pythdragoras/tests/test_littlebit_holdout_drift.py:303: in generate
+    report = lh.run_cycle(tmp_path, train_through=2015, min_train_years=2)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cycle = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_littlebit_live_generator_0')
+train_through = 2015, min_train_years = 2
+
+    def run_cycle(cycle: Path, *, train_through: int = 2022, min_train_years: int = 5) -&gt; dict:
+        hashes = {}
+&gt;       df, spec, meta = la.load_cycle(cycle, input_sha256=hashes)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: test_littlebit_live_generator_and_dependency_changes_are_detected.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'input_sha256'
+
+pythdragoras/pythlib/littlebit_holdout.py:233: TypeError</failure></testcase><testcase classname="pythdragoras.tests.test_littlebit_holdout_drift" name="test_littlebit_live_generator_and_dependency_changes_are_detected[mcc-contract]" time="0.001"><failure message="TypeError: test_littlebit_live_generator_and_dependency_changes_are_detected.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'input_sha256'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_littlebit_live_generator_1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+change = 'mcc-contract'
+
+    @pytest.mark.parametrize("change", ["projection-tolerance", "mcc-contract"])
+    def test_littlebit_live_generator_and_dependency_changes_are_detected(tmp_path, monkeypatch, change):
+        pl = pytest.importorskip("polars")
+        import itertools
+        from pythlib import littlebit_holdout as lh
+    
+        # A tiny *freshly fitted* cycle tests mutations of real computation, not
+        # just hand-edits to a stored report. The c001 evidence is never involved.
+        rows = [{"season": year, "team": str(team),
+                 **{f"x{j}": bit for j, bit in enumerate(bits)}, "y": bool(bits[0] or bits[1])}
+                for year in range(2010, 2018)
+                for team, bits in enumerate(itertools.product((0, 1), repeat=3))]
+        frame = pl.DataFrame(rows)
+        spec = {"target": [{"col": "y", "op": "==", "value": True}],
+                "candidate": [{"col": f"x{j}", "op": "==", "value": 1} for j in range(3)],
+                "max_terms": 1, "max_conds": 1}
+        monkeypatch.setattr(lh.la, "load_cycle", lambda cycle: (frame, spec, {}))
+        for name in ("outputs/season.jsonl", "rule_candidates.toml", "analysis.toml"):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("synthetic test input\n", encoding="utf-8")
+    
+        def generate():
+            report = lh.run_cycle(tmp_path, train_through=2015, min_train_years=2)
+            return _example_artifacts(report, lh.render_markdown(report).encode("utf-8"))
+    
+&gt;       expected = generate()
+                   ^^^^^^^^^^
+
+pythdragoras/tests/test_littlebit_holdout_drift.py:306: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pythdragoras/tests/test_littlebit_holdout_drift.py:303: in generate
+    report = lh.run_cycle(tmp_path, train_through=2015, min_train_years=2)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cycle = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_littlebit_live_generator_1')
+train_through = 2015, min_train_years = 2
+
+    def run_cycle(cycle: Path, *, train_through: int = 2022, min_train_years: int = 5) -&gt; dict:
+        hashes = {}
+&gt;       df, spec, meta = la.load_cycle(cycle, input_sha256=hashes)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: test_littlebit_live_generator_and_dependency_changes_are_detected.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'input_sha256'
+
+pythdragoras/pythlib/littlebit_holdout.py:233: TypeError</failure></testcase></testsuite></testsuites>

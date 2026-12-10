@@ -1,0 +1,2877 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="26" skipped="0" tests="1382" time="2.998" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_graph_reference_methods.CutAndMatchingTests" name="test_bipartite_matching_exhaustive_small_oracle" time="0.000"><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.CutAndMatchingTests testMethod=test_bipartite_matching_exhaustive_small_oracle&gt;
+
+    def test_bipartite_matching_exhaustive_small_oracle(self):
+        left, right = "ab", "xyz"
+        possible = [(a, b) for a in left for b in right]
+        for mask in range(1 &lt;&lt; len(possible)):
+            edges = [e for i, e in enumerate(possible) if mask &amp; (1 &lt;&lt; i)]
+            g = graph(left + right, edges)
+&gt;           result = ga.hopcroft_karp(g, left=list(left))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:349: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure></testcase><testcase classname="tests.test_graph_reference_methods.WeightedAndHamiltonianTests" name="test_weighted_matching_cardinality_then_cost" time="0.904"><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure><failure message="NameError: name 'chosen' is not defined">self = &lt;test_graph_reference_methods.WeightedAndHamiltonianTests testMethod=test_weighted_matching_cardinality_then_cost&gt;
+
+    def test_weighted_matching_cardinality_then_cost(self):
+        from itertools import combinations as subsets
+        rng = random.Random(29)
+        pairs = [(a, b) for a in "abc" for b in "xyz"]
+        for case in range(25):
+            edges = [e for e in pairs if rng.random() &lt; .65]
+            g = graph("abcxyzq", edges)
+            costs = {e: rng.randrange(-5, 8) for e in g.edges}
+            result = ga.weighted_bipartite_matching(g, costs=costs, left=list("abc"))
+            feasible = [(0, 0)]
+            for k in range(1, 4):
+                for chosen in subsets(g.edges, k):
+                    if len({s for s, _, _ in chosen}) == k and len({t for _, _, t in chosen}) == k:
+                        feasible.append((k, sum(costs[e] for e in chosen)))
+            optimum = min(feasible, key=lambda x: (-x[0], x[1]))
+            with self.subTest(case=case):
+                self.assertEqual((result["cardinality"], result["cost"]), optimum)
+&gt;               self.assertEqual(result["cardinality"], ga.hopcroft_karp(g, left=list("abc"))["cardinality"])
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../ONTO/ONTO/tests/test_graph_reference_methods.py:459: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = &lt;onto.Graph object at 0x&lt;addr&gt;&gt;, predicates = None
+left = ['a', 'b', 'c']
+
+    def hopcroft_karp(graph, *, predicates=None, left=None):
+        """Exact maximum-cardinality bipartite matching and minimum vertex cover.
+    
+        Parallel relationships collapse to one candidate pair. If left is
+        supplied, its complement is the right side; reject any same-side edge.
+        Otherwise choose a deterministic bipartition. BFS layers shortest
+        alternating paths, and iterative DFS augments along those layers.
+        The cover is derived by Konig's theorem. This is not weighted assignment.
+        """
+        adj = _adjacency(graph, predicates, "both")
+        left_nodes, right_nodes = _matching_sides(adj, left)
+        lm = dict.fromkeys(left_nodes)
+        rm = dict.fromkeys(right_nodes)
+        while True:
+            dist = {u: 0 for u in left_nodes if lm[u] is None}
+            queue = deque(dist)
+            shortest = math.inf
+            while queue:
+                u = queue.popleft()
+                if dist[u] &gt;= shortest:
+                    continue
+                for v in adj[u]:
+                    mate = rm[v]
+                    if mate is None:
+                        shortest = min(shortest, dist[u] + 1)
+                    elif mate not in dist:
+                        dist[mate] = dist[u] + 1
+                        queue.append(mate)
+            if shortest == math.inf:
+                break
+    
+            def augment(root):
+                stack = [(root, iter(adj[root]))]
+                path = []
+                while stack:
+                    u, neighbors = stack[-1]
+                    v = next(neighbors, None)
+                    if v is None:
+                        dist[u] = math.inf
+                        stack.pop()
+                        if path:
+                            path.pop()
+                        continue
+                    mate = rm[v]
+                    if mate is None and dist[u] + 1 == shortest:
+                        for (a, _), b in zip(stack, path + [v]):
+                            lm[a], rm[b] = b, a
+                        return True
+                    if (mate is not None and dist.get(mate, math.inf) == dist[u] + 1
+                            and dist.get(mate, math.inf) &lt; shortest):
+                        path.append(v)
+                        stack.append((mate, iter(adj[mate])))
+                return False
+    
+            for root in left_nodes:
+                if lm[root] is None and dist.get(root) == 0:
+                    augment(root)
+    
+        reachable_left = {u for u in left_nodes if lm[u] is None}
+        reachable_right = set()
+        queue = deque(u for u in left_nodes if u in reachable_left)
+        while queue:
+            u = queue.popleft()
+            for v in adj[u]:
+                if lm[u] == v or v in reachable_right:
+                    continue
+                reachable_right.add(v)
+                mate = rm[v]
+                if mate is not None and mate not in reachable_left:
+                    reachable_left.add(mate)
+                    queue.append(mate)
+        pairs = [(u, lm[u]) for u in left_nodes if lm[u] is not None]
+        return {
+            "pairs": pairs,
+            "cardinality": len(pairs),
+            "unmatched_left": [u for u in left_nodes if lm[u] is None],
+            "unmatched_right": [v for v in right_nodes if rm[v] is None],
+            "minimum_vertex_cover": [n for n in adj if
+&gt;                                    (n in chosen and n not in reachable_left) or n in reachable_right],
+                                           ^^^^^^
+        }
+E       NameError: name 'chosen' is not defined
+
+consumer/lib/python3.12/site-packages/ontolib/graph_algorithms.py:1929: NameError</failure></testcase></testsuite></testsuites>
