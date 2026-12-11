@@ -903,9 +903,18 @@ def apply_harvest_success(manifest_path: Path, entries: list[dict], pending: lis
     previous = _load_manifest(manifest_path)
     if entries[:len(previous)] != previous:
         raise ValueError("harvest must preserve every existing manifest row")
+    identities = set()
     for entry in entries:
         if ("xml" in entry) == ("data" in entry):
             raise ValueError("corpus record must identify exactly one payload: xml or data")
+        case_id = entry.get("id")
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ValueError("corpus record must have a nonempty id")
+        # ID namespaces follow the payload roots, not the producing repository.
+        identity = ("xml" if "xml" in entry else "data", case_id)
+        if identity in identities:
+            raise ValueError(f"duplicate corpus identity: {identity!r}")
+        identities.add(identity)
         _manifest_sha256(entry)
     added = entries[len(previous):]
     by_path = {entry.get("xml", entry.get("data")): entry for entry in added}

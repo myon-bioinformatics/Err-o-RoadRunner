@@ -979,6 +979,43 @@ def test_mixed_corpus_has_one_ledger_and_preflights_all_formats(tmp_path):
     assert sorted(tmp_path.rglob("*.jsonl")) == sorted([path, tmp_path / "results_corpus" / data["data"]])
 
 
+@pytest.mark.parametrize("kind,suffix,contents", [
+    ("xml", ".xml", ('<testsuite name="first"/>', '<testsuite name="second"/>')),
+    ("data", ".jsonl", ('{"status":"failed"}\n', '{"status":"error"}\n')),
+])
+@pytest.mark.parametrize("against_existing", [False, True])
+def test_harvest_rejects_duplicate_typed_identity_before_writes(tmp_path, kind, suffix,
+                                                               contents, against_existing):
+    path = tmp_path / "corpus.jsonl"
+    rows = [{"id": "same", kind: f"cases/{i}{suffix}",
+             "sha256": hashlib.sha256(content.encode()).hexdigest()}
+            for i, content in enumerate(contents)]
+    pending = [harvest.PendingCorpusWrite(Path(row[kind]), content)
+               for row, content in zip(rows, contents)]
+    previous = rows[:1] if against_existing else []
+    write_rows_atomic(path, previous)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="duplicate corpus identity"):
+        harvest.apply_harvest_success(path, rows, pending[len(previous):])
+    assert path.read_bytes() == before
+    assert not (tmp_path / "junit_corpus").exists()
+    assert not (tmp_path / "results_corpus").exists()
+
+
+@pytest.mark.parametrize("case_id", [None, "", " ", 123])
+def test_harvest_rejects_invalid_identity_before_writes(tmp_path, case_id):
+    path = tmp_path / "corpus.jsonl"
+    write_rows_atomic(path, [])
+    raw = '<testsuite/>'
+    row = {"id": case_id, "xml": "cases/new.xml",
+           "sha256": hashlib.sha256(raw.encode()).hexdigest()}
+    pending = [harvest.PendingCorpusWrite(Path(row["xml"]), raw)]
+    with pytest.raises(ValueError, match="nonempty id"):
+        harvest.apply_harvest_success(path, [row], pending)
+    assert path.read_bytes() == b""
+    assert not (tmp_path / "junit_corpus").exists()
+
+
 @pytest.mark.parametrize("row", [{"id": "neither"}, {"xml": "a", "data": "b"}])
 def test_mixed_corpus_rejects_ambiguous_records(tmp_path, row):
     path = tmp_path / "corpus.jsonl"
