@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="1067" time="47.151" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_onto_relocation.OntoRelocationTests" name="test_cli_rejects_old_layout_dependency" time="0.094"><failure message="AssertionError: 'baseline_failed' != 'pass'&#10;- baseline_failed&#10;+ pass&#10; : {'schema': 'xprobe-deletion/1', 'status': 'baseline_failed', 'files': 19, 'baseline_sha256': None, 'error_type': 'CalledProcessError', 'mutation_plan': {'workspace_root_changed': True, 'relative_paths_changed': 0, 'contents_changed': 0, 'files_removed': 3}, 'candidate_attempted': False, 'candidate_sha256': None, 'deleted_files': ['ONTO/knowledgegraph.py', 'ONTO/ontology.py', 'ONTO/typed_graph.py'], 'deleted_definitions': {}}">self = &lt;test_onto_relocation.OntoRelocationTests testMethod=test_cli_rejects_old_layout_dependency&gt;
+
+    def test_cli_rejects_old_layout_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            for name in ("topontology.py", "topolib/__init__.py", "topolib/onto_path.py",
+                         "topolib/checkout-roots.json", "tests/fixtures/graph.json",
+                         "tests/fixtures/classes.json"):
+                dest = stage / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, dest)
+            for name in ("__init__.py", "knowledgegraph.py", "ontology.py", "graph_algorithms.py"):
+                dest = stage / "ONTO/ontolib" / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REAL_ONTO / "ontolib" / name, dest)
+            copy_otl_graph_sources(stage / "OnTautoLogy")
+            shutil.copyfile(REAL_ONTO / "onto.py", stage / "ONTO/onto.py")
+            legacy = ["ONTO/" + name for name in ("knowledgegraph.py", "ontology.py", "typed_graph.py")]
+            # Legacy files exist only in the test baseline. Never ship them.
+            for name in legacy:
+                original = stage / "ONTO/onto.py" if name.endswith("/typed_graph.py") else stage / "ONTO/ontolib" / Path(name).name
+                shutil.copyfile(original, stage / name)
+            names = sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file())
+            layout = {name: name for name in names}
+    
+            def observe(workspace, placements):
+                # Only OS bootstrap variables are inherited, never tokens, provider
+                # roots or Python search paths. Temporary writes stay in the snapshot.
+                env = cli_args.build_env({
+                    **{key: os.environ[key] for key in ("SystemRoot", "WINDIR")
+                       if key in os.environ},
+                    "TMP": str(workspace), "TEMP": str(workspace), "TMPDIR": str(workspace),
+                }, inherit=False)
+                result = cli_args.run_command_bytes(cli_args.Command([
+                    sys.executable, "-E", "-s", "-S", "-B", "-X", "utf8",
+                    str(placements["topontology.py"]), "tests/fixtures/graph.json",
+                    "demo", "--classification", "tests/fixtures/classes.json", "--format", "canonical",
+                    "--onto-root", str(placements["ONTO/ontolib/__init__.py"].parents[1].relative_to(workspace)),
+                    "--otl-root", str(placements["OnTautoLogy/tautolib/__init__.py"].parents[1].relative_to(workspace))]), cwd=workspace,
+                    env=env, timeout=30, max_output_bytes=1_000_000)
+                self.assertEqual(json.loads(result.stdout)["classes"]["hierarchy"]["independent_cycles"], 1)
+                return result.stdout
+    
+            result = xprobe.relocation_probe(stage, layout, observe=observe, delete_files=legacy)
+&gt;           self.assertEqual(result["status"], "pass", result)
+E           AssertionError: 'baseline_failed' != 'pass'
+E           - baseline_failed
+E           + pass
+E            : {'schema': 'xprobe-deletion/1', 'status': 'baseline_failed', 'files': 19, 'baseline_sha256': None, 'error_type': 'CalledProcessError', 'mutation_plan': {'workspace_root_changed': True, 'relative_paths_changed': 0, 'contents_changed': 0, 'files_removed': 3}, 'candidate_attempted': False, 'candidate_sha256': None, 'deleted_files': ['ONTO/knowledgegraph.py', 'ONTO/ontology.py', 'ONTO/typed_graph.py'], 'deleted_definitions': {}}
+
+tests/test_onto_relocation.py:62: AssertionError</failure></testcase><testcase classname="tests.test_paths.CliResolutionTests" name="test_short_form_infers_the_classification" time="0.093"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/tmp55qw8qrj/app/topontology.py&quot;, line 56, in &lt;module&gt;&#10;    weakly_connected_components, dag_longest_paths) = _boot()&#10;                                                      ~~~~~^^&#10;  File &quot;/tmp/tmp55qw8qrj/app/topontology.py&quot;, line 46, in _boot&#10;    onto_path.bind(Path(__file__), explicit, names=onto_path.import_roots())&#10;    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;/tmp/tmp55qw8qrj/app/topolib/onto_path.py&quot;, line 223, in bind&#10;    verify_origin(root, spec[&quot;modules&quot;], spec[&quot;env&quot;])&#10;    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;/tmp/tmp55qw8qrj/app/topolib/onto_path.py&quot;, line 189, in verify_origin&#10;    module = __import__(name, fromlist=(&quot;__name__&quot;,))&#10;  File &quot;/tmp/tmp55qw8qrj/OnTautoLogy/tautolib/ontautology_graphs.py&quot;, line 29, in &lt;module&gt;&#10;    from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min&#10;ModuleNotFoundError: No module named 'ontautology_shared.pyth_conditions'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?">self = &lt;test_paths.CliResolutionTests testMethod=test_short_form_infers_the_classification&gt;
+
+    def test_short_form_infers_the_classification(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "app"
+            project.mkdir()
+            onto = root / "ONTO"
+            tax = root / "TaxOntOy"
+            onto.mkdir()
+            tax.mkdir()
+            (onto / "ontolib").mkdir()
+            shutil.copy(REAL_ONTO / "ontolib/__init__.py", onto / "ontolib/__init__.py")
+            shutil.copy(REAL_ONTO / MARKER, onto / MARKER)
+            shutil.copy(REAL_ONTO / "onto.py", onto / "onto.py")
+            shutil.copy(REAL_ONTO / "ontolib/graph_algorithms.py", onto / "ontolib/graph_algorithms.py")
+            table = tax / TABLE
+            shutil.copy(REAL_TAX / TABLE, table)
+            otl = root / "OnTautoLogy"
+            copy_otl_graph_sources(otl)
+            shutil.copytree(ROOT / "topolib", project / "topolib", ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copy(ROOT / "topontology.py", project / "topontology.py")
+            graph = ROOT / "tests/fixtures/graph.json"
+            code, out, err = _run_script(
+                project / "topontology.py",
+                [str(graph), "concepts"],
+                {"ONTO_ROOT": None, "TAXONTOY_ROOT": None, "OTL_ROOT": None, "PYTHONPATH": None},
+            )
+&gt;           self.assertEqual(code, 0, err)
+E           AssertionError: 1 != 0 : Traceback (most recent call last):
+E             File "/tmp/tmp55qw8qrj/app/topontology.py", line 56, in &lt;module&gt;
+E               weakly_connected_components, dag_longest_paths) = _boot()
+E                                                                 ~~~~~^^
+E             File "/tmp/tmp55qw8qrj/app/topontology.py", line 46, in _boot
+E               onto_path.bind(Path(__file__), explicit, names=onto_path.import_roots())
+E               ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             File "/tmp/tmp55qw8qrj/app/topolib/onto_path.py", line 223, in bind
+E               verify_origin(root, spec["modules"], spec["env"])
+E               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             File "/tmp/tmp55qw8qrj/app/topolib/onto_path.py", line 189, in verify_origin
+E               module = __import__(name, fromlist=("__name__",))
+E             File "/tmp/tmp55qw8qrj/OnTautoLogy/tautolib/ontautology_graphs.py", line 29, in &lt;module&gt;
+E               from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min
+E           ModuleNotFoundError: No module named 'ontautology_shared.pyth_conditions'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+
+tests/test_paths.py:138: AssertionError</failure></testcase></testsuite></testsuites>

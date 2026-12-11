@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="30" tests="782" time="39.881" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="0.410"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 2584, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 2576, in main&#10;      build(args.output)&#10;      ~~~~~^^^^^^^^^^^^^&#10;[+49 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        import subprocess
+        import sys
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'uv.lock', 'profile.json', 'site.xml', 'services.json', 'projects.json',
+            'api/repos.json', 'docs/weekly-view.md', 'docs/operations.md', 'tools/operations_dashboard.py',  # 🧭 the dashboard's source
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py',
+            'tools/rich_markdown.py', 'docs/rich-markdown.md', 'docs/intro.md', 'docs/intro.ja.md',
+            'scripts/repo_operations.py',
+            'scripts/london-dragon.json', 'scripts/chat.py', 'scripts/publish_composition.py',
+            'tools/vendor/lab/mcp_inprocess.py', 'tools/vendor/lab/LICENSE',                    # the chat's required stdlib provider
+            'vendor/xprobe.py', 'vendor/xprobe-LICENSE',                                      # the chat's canonical search provider
+            'scripts/listen_lab.py', 'vendor/ssislib/__init__.py', 'vendor/ssislib/wave.py', 'vendor/ssislib/result_summary.py', 'vendor/ssislib/signal.py', 'vendor/dragowing/dragowing.py',   # 🎧 the listen card's maker and what it loads
+            'vendor/dragowing/vendor/tools/stdlib_min/plotly_min.py',
+            'vendor/ssislib/structure_tools.py',                        # 📏 the molecule viewer's Python (python.json)
+            'vendor/browser_entry.py',                                                             # ⚛️ the molecule viewer's entry (MAKIMONO)
+            'vendor/queryu.py', 'vendor/ironlib/music_xml.py', 'vendor/ironlib/xml_structure.py',  # 🎵 the composer's row ordering and MusicXML (python.json)
+            'vendor/ironlib/page_ooxml.py', 'vendor/ironlib/xlsx_ooxml.py', 'vendor/ironlib/xlsx_spec.py',   # 💾 Ironmate's page writer (tools/save/python.json)
+            'vendor/ironlib/pptx_mapping.py', 'vendor/ironlib/slide_shell.json',                  # 📝 and its slide writer (tools/rich-markdown/python.json)
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))),
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / relative, directory)
+        if (ROOT / '.test-deps/makimono').is_dir():        # 🎨🧮 the same build-time renderers for both builds, when this checkout has them
+            (root / '.test-deps').mkdir()
+            (root / '.test-deps/makimono').symlink_to(ROOT / '.test-deps/makimono', target_is_directory=True)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-lock', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2584, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2576, in main
+E             build(args.output)
+E             ~~~~~^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2453, in build
+E             _write_site(output, root, generate(root))
+E                                       ~~~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2442, in generate
+E             return {**result, **render_pages(ui, root)}   # 🧰 this site's own parts: built from its source, which git already holds
+E                                 ~~~~~~~~~~~~^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2248, in render_pages
+E             return card_parts(ui)
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2237, in card_parts
+E             made = make(ui, output) if recorded else make(ui)
+E                                                      ~~~~^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 486, in panel
+E             fragment = render_fragment(source, build_time=build_time, drawn=drawn, with_toc=True)
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 470, in render_fragment
+E             return document_html(source, renderers)
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 256, in document_html
+E             shown = md.markdown_to_html(text, heading_ids=True, fence_renderers=fence_renderers, **options)
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/markdown.py", line 5486, in markdown_to_html
+E             return _markdown_to_html_blocks(content, raw_html=raw_html, attr_list=attr_list,
+E                                             fence_renderers=renderers, heading_slugs=heading_slugs)
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/markdown.py", line 5897, in _markdown_to_html_blocks
+E             flush()
+E             ~~~~~^^
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/markdown.py", line 5886, in flush
+E             rendered = render(buf, i - len(buf))
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/markdown.py", line 5877, in render
+E             html = _markdown_to_html_run("\n".join(md_lines), renderers or {}, context).removesuffix("\n")
+E                    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/markdown.py", line 5661, in _markdown_to_html_run
+E             rendered = renderer("\n".join(body))
+E           File "&lt;runner-work&gt;/.venv/lib/python3.15/site-packages/markdown.py", line 5867, in callback
+E             rendered = renderer(body)
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 464, in draw
+E             drawn[key] = render(body)
+E                          ~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 457, in &lt;lambda&gt;
+E             renderers["toon"] = lambda body: _toon_renderer(
+E                                              ~~~~~~~~~~~~~~^
+E                 md, ascii_figure=aa.figure_fence_html, dragowing_figure=provider.figure_fence_html)(body)
+E                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 296, in _toon_renderer
+E             _toon_codec(),
+E             ~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-1/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 270, in _toon_codec
+E             raise FileNotFoundError("pinned TOON provider is missing")
+E         FileNotFoundError: pinned TOON provider is missing
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...missing")\nFileNotFoundError: pinned TOON provider is missing\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:559: AssertionError</failure></testcase></testsuite></testsuites>

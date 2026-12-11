@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="3081" time="148.474" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ci_status.ProviderMainVerificationTests" name="test_all_registered_providers_have_nonempty_ci_policy" time="0.005"><failure message="AssertionError: {'myon-bioinformatics.github.io'} is not false">self = &lt;test_ci_status.ProviderMainVerificationTests testMethod=test_all_registered_providers_have_nonempty_ci_policy&gt;
+
+    def test_all_registered_providers_have_nonempty_ci_policy(self):
+        root = Path(ci.__file__).resolve().parents[1]
+        registry = vendor_consumers.load_registry(root / vendor_consumers.REGISTRY_PATH)
+        providers = {row["repository"].split("/", 1)[1].casefold()
+                     for consumer in registry["consumers"] for row in consumer["entries"]
+                     if row["repository"].split("/", 1)[0].casefold() == ci.OWNER.casefold()}
+        self.assertTrue(providers)
+&gt;       self.assertFalse(providers - set(ci._PROVIDER_MAIN_JOBS))
+E       AssertionError: {'myon-bioinformatics.github.io'} is not false
+
+tests/test_ci_status.py:722: AssertionError</failure></testcase></testsuite></testsuites>

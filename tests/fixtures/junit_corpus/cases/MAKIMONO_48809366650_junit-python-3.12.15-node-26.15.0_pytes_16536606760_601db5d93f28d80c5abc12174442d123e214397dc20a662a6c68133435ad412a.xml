@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="17" tests="3230" time="181.028" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_python_junit_workflow_keeps_failed_producer_visible" time="0.001"><failure message="assert &quot;if: ${{ !cancelled() &amp;&amp; ((github.event_name != 'schedule' &amp;&amp; needs.changes.outputs.product_changed == 'true') || contains(needs.*.result, 'failure')) }}&quot; in '    needs: [changes, vendor-locked, test, python-result-parity, actionlint, follow-main]\n    if: ${{ (!cancelled() &amp;...5.0/pytest.xml&quot;, &quot;junit-python-3.15-node-26.15.0/pytest.xml&quot;]\' }}\n      output-artifact: python-failure-identity\n\n'">def test_python_junit_workflow_keeps_failed_producer_visible():
+        workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        producer = workflow.split("  test:\n", 1)[1].split("  failure-identity:\n", 1)[0]
+        collector = workflow.split("  failure-identity:\n", 1)[1].split("  follow-main:", 1)[0]
+        assert "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2" in producer
+        assert "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0" in producer
+        assert "node-version: ${{ matrix.node-version }}" in producer
+        assert "run: uv run --locked --extra test ${{ matrix.python-version == '3.15' &amp;&amp; '--extra browser-test' || '' }} pytest -q --junitxml=reports/pytest.xml" in producer
+        assert "continue-on-error" not in producer
+        assert "|| true" not in producer
+        assert "if: always()" in producer
+        assert "name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}" in producer
+        assert "path: reports/pytest.xml" in producer
+        assert "if-no-files-found: error" in producer
+        assert "needs: [changes, vendor-locked, test, python-result-parity, actionlint, follow-main]" in collector
+&gt;       assert "if: ${{ !cancelled() &amp;&amp; ((github.event_name != 'schedule' &amp;&amp; needs.changes.outputs.product_changed == 'true') || contains(needs.*.result, 'failure')) }}" in collector
+E       assert "if: ${{ !cancelled() &amp;&amp; ((github.event_name != 'schedule' &amp;&amp; needs.changes.outputs.product_changed == 'true') || contains(needs.*.result, 'failure')) }}" in '    needs: [changes, vendor-locked, test, python-result-parity, actionlint, follow-main]\n    if: ${{ (!cancelled() &amp;...5.0/pytest.xml", "junit-python-3.15-node-26.15.0/pytest.xml"]\' }}\n      output-artifact: python-failure-identity\n\n'
+
+tests/test_tooling.py:417: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_actionlint_and_follow_main_use_canonical_ci" time="0.008"><failure message="assert &quot;${{ (github....-23 * * *' }}&quot; == &quot;github.event...!= 'schedule'&quot;&#10;  &#10;  - github.event_name != 'schedule'&#10;  + ${{ (github.event_name != 'schedule') &amp;&amp; github.event.schedule != '29 0-20,22-23 * * *' }}">def test_actionlint_and_follow_main_use_canonical_ci():
+        from pathlib import Path
+        workflows = Path(__file__).resolve().parents[1] / ".github/workflows"
+        text = (workflows / "ci.yml").read_text(encoding="utf-8")
+        jobs = yaml.safe_load(text)["jobs"]
+&gt;       assert jobs["changes"]["if"] == "github.event_name != 'schedule'"
+E       assert "${{ (github....-23 * * *' }}" == "github.event...!= 'schedule'"
+E         
+E         - github.event_name != 'schedule'
+E         + ${{ (github.event_name != 'schedule') &amp;&amp; github.event.schedule != '29 0-20,22-23 * * *' }}
+
+tests/test_tooling.py:744: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="609" time="45.628" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_native_junit_preserves_stdlib_gate_and_failure_handoff" time="0.001"><failure message="AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [test, actionlint, python-result-parity]\n    if: ${{ (!cancelled()) &amp;&amp; github.event.schedule != \'37 0-20,22-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'[&quot;junit-py3.x/junit.xml&quot;,&quot;junit-py3.x/onto-live.xml&quot;]\'\n      artifact-pattern: &quot;junit-py*&quot;\n      output-artifact: failure-identity\n\n  # Scheduled follow-main uses the existing reusable workflow.\n'">self = &lt;tests.test_fleet.SharedJUnitHandoffTests testMethod=test_native_junit_preserves_stdlib_gate_and_failure_handoff&gt;
+
+    def test_native_junit_preserves_stdlib_gate_and_failure_handoff(self):
+        job = fleet.workflow_job(ROOT, "test")
+        self.assertIn("run: uv run --no-project --python 3.15 python -m unittest discover -v", job)
+        self.assertIn("id: stdlib", job)
+        self.assertIn("if: ${{ !cancelled() &amp;&amp; (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}", job)
+        self.assertIn("uv run --no-project --python 3.15 --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", job)
+        self.assertNotIn("continue-on-error: true", job)
+        upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+        self.assertIn("if: ${{ !cancelled() }}", upload)
+        self.assertIn("name: junit-py3.x", upload)
+        self.assertIn("path: reports/", upload)
+        self.assertIn("if-no-files-found: error", upload)
+        self.assertIn("retention-days: 14", upload)
+        collector = fleet.workflow_job(ROOT, "failure-identity")
+        for expected in ("needs: [test, actionlint, python-result-parity]", "if: ${{ !cancelled() }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+                         "commit-sha: ${{ github.sha }}", "junit-py3.x/junit.xml",
+                         "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [test, actionlint, python-result-parity]\n    if: ${{ (!cancelled()) &amp;&amp; github.event.schedule != \'37 0-20,22-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'["junit-py3.x/junit.xml","junit-py3.x/onto-live.xml"]\'\n      artifact-pattern: "junit-py*"\n      output-artifact: failure-identity\n\n  # Scheduled follow-main uses the existing reusable workflow.\n'
+
+tests/test_fleet.py:72: AssertionError</failure></testcase></testsuite></testsuites>

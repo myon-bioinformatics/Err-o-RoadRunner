@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="7" tests="12116" time="11.371" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_declarations" time="0.001"><failure message="assert &quot;    if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}&quot; in '    needs: [changes, resolve-vendor, test, frontend-mock-pytest-latest, vendor-locked, actionlint, python-result-pari...\'[&quot;junit-py3.15/pytest-3.15.xml&quot;]\'\n      artifact-pattern: &quot;junit-*&quot;\n      output-artifact: &quot;failure-identity&quot;\n\n'">def test_shared_failure_handoff_declarations():
+        # Repository-specific expectations using the existing shared job reader.
+        job = fleet.workflow_job(ROOT, "failure-identity")
+        assert "    needs: [changes, resolve-vendor, test, frontend-mock-pytest-latest, vendor-locked, actionlint, python-result-parity]" in job
+&gt;       assert "    if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in job
+E       assert "    if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in '    needs: [changes, resolve-vendor, test, frontend-mock-pytest-latest, vendor-locked, actionlint, python-result-pari...\'["junit-py3.15/pytest-3.15.xml"]\'\n      artifact-pattern: "junit-*"\n      output-artifact: "failure-identity"\n\n'
+
+tests/test_fleet.py:251: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_ci_verifies_lock_without_promote_or_update" time="0.012"><failure message="AssertionError: assert [{'cron': '27...22-23 * * *'}] == [{'cron': '27 21 * * *'}]&#10;  &#10;  Left contains one more item: {'cron': '27 0-20,22-23 * * *'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'cron': '27 21 * * *',&#10;        },&#10;  +     {&#10;  +         'cron': '27 0-20,22-23 * * *',&#10;  +     },&#10;    ]">def test_ci_verifies_lock_without_promote_or_update():
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+&gt;       assert ci["on"]["schedule"] == [{"cron": "27 21 * * *"}]
+E       AssertionError: assert [{'cron': '27...22-23 * * *'}] == [{'cron': '27 21 * * *'}]
+E         
+E         Left contains one more item: {'cron': '27 0-20,22-23 * * *'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'cron': '27 21 * * *',
+E               },
+E         +     {
+E         +         'cron': '27 0-20,22-23 * * *',
+E         +     },
+E           ]
+
+tests/test_tooling.py:394: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_runtime_floor_runs_on_the_default_runner_without_skipping_behavior" time="0.012"><failure message="assert ('if' not in {'if': &quot;github.event.schedule != '27 0-20,22-23 * * *'&quot;, 'permissions': {'contents': 'read'}, 'uses': 'myon-bioinforma...&quot;]', 'timeout-minutes': 30, 'commands': 'python -S -m unittest discover -s tests -p test_runtime_compatibility.py -v'}})">def test_runtime_floor_runs_on_the_default_runner_without_skipping_behavior():
+        ci = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        job = ci['jobs']['runtime']
+        assert job['uses'].endswith('/reusable-stdlib-runtime.yml@main')
+        assert job['permissions'] == {'contents': 'read'}
+        assert job['with']['python-versions'] == '["3.15"]'
+        assert 'extra-runners' not in job['with']
+        assert job['with']['commands'] == 'python -S -m unittest discover -s tests -p test_runtime_compatibility.py -v'
+&gt;       assert 'if' not in job and 'continue-on-error' not in job
+E       assert ('if' not in {'if': "github.event.schedule != '27 0-20,22-23 * * *'", 'permissions': {'contents': 'read'}, 'uses': 'myon-bioinforma..."]', 'timeout-minutes': 30, 'commands': 'python -S -m unittest discover -s tests -p test_runtime_compatibility.py -v'}})
+
+tests/test_tooling.py:670: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="15" tests="323" time="11.493" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_declarations" time="0.001"><failure message="assert &quot;    if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}&quot; in '    needs: [changes, resolve-vendor, test, actionlint, python-result-parity, follow-main]\n    if: ${{ (!cancelled() ...d.sha || github.sha }}\n\n  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main\n'">def test_shared_failure_handoff_declarations():
+        # Repository-specific expectations using the existing shared job reader.
+        job = fleet.workflow_job(ROOT, "failure-identity")
+        assert "    needs: [changes, resolve-vendor, test, actionlint, python-result-parity, follow-main]" in job
+&gt;       assert "    if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}" in job
+E       assert "    if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}" in '    needs: [changes, resolve-vendor, test, actionlint, python-result-parity, follow-main]\n    if: ${{ (!cancelled() ...d.sha || github.sha }}\n\n  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main\n'
+
+tests/test_fleet.py:170: AssertionError</failure></testcase></testsuite></testsuites>

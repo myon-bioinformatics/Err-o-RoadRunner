@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="54752" time="39.387" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tools.OneWayDependency" name="test_generic_code_never_reads_the_github_audit" time="0.071"><failure message="AssertionError: 'import ontautology as ot' not found in 'from __future__ import annotations\nfrom typing import Any, Dict, Iterable, List, Set, Tuple'">self = &lt;test_tools.OneWayDependency testMethod=test_generic_code_never_reads_the_github_audit&gt;
+
+    def test_generic_code_never_reads_the_github_audit(self):
+        for path in [ROOT / "ontautology.py", *(ROOT / "tools").glob("*.py"),
+                     *(p for p in (ROOT / "tautolib").glob("*.py") if p.name != "gh_audit.py")]:
+            imports = "\n".join(re.findall(r"(?m)^(?:from|import) .*", path.read_text(encoding="utf-8")))
+            with self.subTest(file=path.name):
+                self.assertNotIn("gh_audit", imports)
+                self.assertIsNone(re.search(r"\b(?:from|import) tools\b", imports))
+                if path == ROOT / "tautolib/predicate_logic.py":
+                    self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                elif path == ROOT / "tautolib/ontautology_graphs.py":
+                    # Only explicit pinned provider imports are allowed.
+                    providers = ("from ontautology_shared._onto import knowledgegraph as shared",
+                                 "from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent",
+                                 "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min",
+                                 "from ontautology_shared.xprobe import identifier_collision_groups")
+                    for provider in providers:
+                        self.assertEqual(imports.splitlines().count(provider), 1)
+                        imports = imports.replace(provider, "")
+                    self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                elif path == ROOT / "tautolib/approval.py":
+                    # Approval uses the packaged providers independently of the CLI core.
+                    self.assertNotRegex(imports, r"\b(?:ontautology|tautolib)\b")
+                elif path.name != "__init__.py" and path != ROOT / "ontautology.py":
+&gt;                   self.assertIn("import ontautology as ot", imports)
+E                   AssertionError: 'import ontautology as ot' not found in 'from __future__ import annotations\nfrom typing import Any, Dict, Iterable, List, Set, Tuple'
+
+tests/test_tools.py:107: AssertionError</failure></testcase></testsuite></testsuites>

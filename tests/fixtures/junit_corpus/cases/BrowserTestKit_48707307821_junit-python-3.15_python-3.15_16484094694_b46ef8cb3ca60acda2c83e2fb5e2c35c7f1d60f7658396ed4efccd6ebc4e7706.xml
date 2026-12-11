@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="4" tests="1484" time="28.888" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_tooling" name="test_every_script_runs_as_a_module[btklib.xray_tomography]" time="0.026"><failure message="AssertionError: assert 'usage' in ''&#10; +  where '' = &lt;built-in method lower of str object at 0x151c0e8&gt;()&#10; +    where &lt;built-in method lower of str object at 0x151c0e8&gt; = ''.lower&#10; +      where '' = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'btklib.xray_tomography', '--help'), returncode=0, stdout='', stderr='', executed=True, timed_out=False, output_limited=False).stdout">module = 'btklib.xray_tomography'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_every_script_runs_as_a_mo26')
+
+    @pytest.mark.parametrize("module", sorted(({"btk"} | {"btklib." + path.stem for path in SCRIPTS.glob("*.py")}) - LIBRARY_MODULES))
+    def test_every_script_runs_as_a_module(module: str, tmp_path: Path) -&gt; None:
+        """Each installed command supports `python -m NAME --help`."""
+        env = cli_args.build_env({"PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"})
+        done = cli_args.run_cli(module, "--help", python_options=("-S", "-m"), cwd=tmp_path, env=env, timeout=60)
+        assert done.returncode == 0, done.stderr
+&gt;       assert "usage" in done.stdout.lower()
+E       AssertionError: assert 'usage' in ''
+E        +  where '' = &lt;built-in method lower of str object at 0x151c0e8&gt;()
+E        +    where &lt;built-in method lower of str object at 0x151c0e8&gt; = ''.lower
+E        +      where '' = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '-m', 'btklib.xray_tomography', '--help'), returncode=0, stdout='', stderr='', executed=True, timed_out=False, output_limited=False).stdout
+
+tests/python/test_tooling.py:791: AssertionError</failure></testcase></testsuite></testsuites>

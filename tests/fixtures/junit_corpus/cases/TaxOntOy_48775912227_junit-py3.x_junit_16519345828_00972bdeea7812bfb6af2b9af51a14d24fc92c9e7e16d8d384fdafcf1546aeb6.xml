@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="168" time="21.446" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_taxontoy.ZLineCoverageTests" name="test_executed_excluded_and_unexecuted_partition_the_file" time="0.047"><failure message="AssertionError: taxontoy.py unexecuted statements 1&#10;712:         raise ValueError(str(error)) from None">self = &lt;test_taxontoy.ZLineCoverageTests testMethod=test_executed_excluded_and_unexecuted_partition_the_file&gt;
+
+    def test_executed_excluded_and_unexecuted_partition_the_file(self):
+        child_lines = {str(ROOT / name): set() for name in branchcov.SOURCES}
+        child_arcs = {path: set() for path in child_lines}
+        for report in _COVER_DIR.iterdir():
+            for path, (lines, arcs) in read_trace(report).items():
+                child_lines[path].update(lines)
+                child_arcs[path].update(arcs)
+        for path in child_lines:
+&gt;           self._partition(Path(path), branchcov.trace.lines[path] | child_lines[path],
+                            branchcov.trace.arcs[path] | child_arcs[path])
+
+tests/test_taxontoy.py:4210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_taxontoy.py:4236: in _partition
+    self.fail(f"{label} unexecuted statements {len(unexecuted)}\n{preview}")
+E   AssertionError: taxontoy.py unexecuted statements 1
+E   712:         raise ValueError(str(error)) from None</failure></testcase></testsuite></testsuites>

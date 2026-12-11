@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="110" tests="19006" time="325.749" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_tools" name="test_builds_lowercase_child_entry" time="0.146"><failure message="aoi_vendor_uv_tool_build.UvToolBuildError: nagoyaction.py: non-stdlib imports: nagoyalib (line 636) (function-local optional imports: --allow-import NAME)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_builds_lowercase_child_en0')
+
+    def test_builds_lowercase_child_entry(tmp_path):
+        out = tmp_path / "nagoyaction-tool"
+        # NagoyAction #58 で hub・localci も nagoyaction.py 1 本になった。--module は要らない
+&gt;       result = _load().build([ROOT / "nagoyaction" / "nagoyaction.py"], out)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_vendor_tools.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+vendor/uv_tool_build.py:215: in build
+    checked = [check_entry(path, local, _functions(path.stem), allowed) for path in paths]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('&lt;runner-work&gt;/nagoyaction/nagoyaction.py')
+local_modules = frozenset({'nagoyaction'}), functions = ('main',)
+allow_imports = frozenset()
+
+    def check_entry(path: Path, local_modules: frozenset[str] = frozenset(),
+                    functions: tuple[str, ...] = ("main",), allow_imports: frozenset[str] = frozenset()) -&gt; dict:
+        """Validate one entry file; return the imports it needs.
+    
+        Fails on syntax errors, relative imports, non-stdlib imports (unless they
+        are other bundled entries or ``--module`` files, optional
+        ``try/except ImportError`` imports or names in ``allow_imports``) and
+        missing top-level functions. ``allow_imports`` is only honoured inside
+        functions: module-level imports always run, so they must be stdlib or
+        bundled. ``functions`` may be empty: ``--module`` files do not need
+        ``main`` unless a command points at them.
+        """
+        source = path.read_text(encoding="utf-8")
+        try:
+            tree = ast.parse(source, filename=str(path))
+        except SyntaxError as exc:
+            raise UvToolBuildError(f"{path.name}: syntax error: {exc.msg} (line {exc.lineno})") from None
+        stdlib = _stdlib_names()
+        optional = _optional_import_nodes(tree)
+        imports: set[str] = set()
+        rejected: list[str] = []
+        in_function = {id(n) for f in ast.walk(tree) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
+                       for n in ast.walk(f)}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.level:
+                raise UvToolBuildError(f"{path.name}:{node.lineno}: relative imports are not single-file")
+            if isinstance(node, ast.Import):
+                tops = [alias.name.partition(".")[0] for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                tops = [(node.module or "").partition(".")[0]]
+            else:
+                continue
+            for top in tops:
+                imports.add(top)
+                if top in stdlib or top in local_modules or id(node) in optional:
+                    continue
+                if top in allow_imports and id(node) in in_function:
+                    continue
+                rejected.append(f"{top} (line {node.lineno})")
+        if rejected:
+&gt;           raise UvToolBuildError(f"{path.name}: non-stdlib imports: {', '.join(sorted(set(rejected)))}"
+                                   " (function-local optional imports: --allow-import NAME)")
+E           aoi_vendor_uv_tool_build.UvToolBuildError: nagoyaction.py: non-stdlib imports: nagoyalib (line 636) (function-local optional imports: --allow-import NAME)
+
+vendor/uv_tool_build.py:121: UvToolBuildError</failure></testcase><testcase classname="tests.test_vendor_tools" name="test_cli_runs_without_site" time="0.186"><failure message="AssertionError: uv_tool_build: error: nagoyaction.py: non-stdlib imports: nagoyalib (line 636) (function-local optional imports: --allow-import NAME)&#10;  &#10;assert 1 == 0&#10; +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/vendor/uv_tool_build.py...e 636) (function-local optional imports: --allow-import NAME)\n', executed=True, timed_out=False, output_limited=False).returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_runs_without_site0')
+
+    def test_cli_runs_without_site(tmp_path):
+        run = run_cli(BUILDER, str(ROOT / "nagoyaction" / "nagoyaction.py"),
+                      "--out", str(tmp_path / "o"), "--json", python_options=("-S",))
+&gt;       assert run.returncode == 0, run.stderr
+E       AssertionError: uv_tool_build: error: nagoyaction.py: non-stdlib imports: nagoyalib (line 636) (function-local optional imports: --allow-import NAME)
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/vendor/uv_tool_build.py...e 636) (function-local optional imports: --allow-import NAME)\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_vendor_tools.py:77: AssertionError</failure></testcase></testsuite></testsuites>

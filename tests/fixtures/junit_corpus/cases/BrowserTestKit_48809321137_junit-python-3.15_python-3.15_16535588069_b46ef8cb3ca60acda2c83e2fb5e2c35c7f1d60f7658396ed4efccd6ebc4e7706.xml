@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="4" tests="1478" time="25.533" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_tooling" name="test_failure_evidence_workflow_contract" time="0.020"><failure message="assert &quot;${{ (!cancel...sha != '') }}&quot; == &quot;${{ !cancell...failure')) }}&quot;&#10;  &#10;  - ${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}&#10;  + ${{ (!cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure'))) &amp;&amp; (github.event.schedule != '15 0-20,22-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}&#10;  ?     +                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++">def test_failure_evidence_workflow_contract():
+&gt;       _assert_contract(yaml.safe_load(WORKFLOW.read_text(encoding="utf-8")))
+
+tests/python/test_tooling.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'pull_request': None, 'push': {'branches': ['main']}, 'schedule': [{'cron': '15 21 * * *'}, {'cr... (github.event.schedule != '15 0-20,22-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}", ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["python"]
+        run = _step(producer, "Run Python tests with JUnit")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+        assert run["env"]["FAILURE_EVIDENCE_DIR"] == "test-results/controlled-failure"
+        for name, path in (
+            ("junit-python-3.15", "test-results/junit/python-3.15.xml"),
+            ("junit-controlled-python-3.15", "test-results/controlled-failure/"),
+        ):
+            upload = _upload(producer, name)
+            assert producer["steps"].index(run) &lt; producer["steps"].index(upload)
+            assert upload.get("if") == "always()"
+            assert upload.get("continue-on-error", False) is False
+            assert upload["with"]["path"].strip() == path
+            assert upload["with"]["if-no-files-found"] == "error"
+            assert upload["with"]["retention-days"] == 14
+        collector = workflow["jobs"]["failure-identity"]
+        assert collector["needs"] == [
+            "changes", "python", "node-browserless", "node", "vendor-locked",
+            "python-browser", "python-browser-optional", "python-result-parity", "actionlint",
+            "stdlib", "development-floor", "follow-main",
+        ]
+&gt;       assert collector["if"] == "${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}"
+E       assert "${{ (!cancel...sha != '') }}" == "${{ !cancell...failure')) }}"
+E         
+E         - ${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}
+E         + ${{ (!cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure'))) &amp;&amp; (github.event.schedule != '15 0-20,22-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
+E         ?     +                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+tests/python/test_tooling.py:146: AssertionError</failure></testcase><testcase classname="tests.python.test_tooling" name="test_failure_evidence_contract_rejects_unsafe_mutations" time="0.020"><failure message="assert &quot;${{ (!cancel...sha != '') }}&quot; == &quot;${{ !cancell...failure')) }}&quot;&#10;  &#10;  - ${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}&#10;  + ${{ (!cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure'))) &amp;&amp; (github.event.schedule != '15 0-20,22-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}&#10;  ?     +                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++">def test_failure_evidence_contract_rejects_unsafe_mutations():
+        workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+&gt;       _assert_contract(workflow)  # A broken baseline must not make all mutants pass.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_tooling.py:179: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'pull_request': None, 'push': {'branches': ['main']}, 'schedule': [{'cron': '15 21 * * *'}, {'cr... (github.event.schedule != '15 0-20,22-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}", ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["python"]
+        run = _step(producer, "Run Python tests with JUnit")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+        assert run["env"]["FAILURE_EVIDENCE_DIR"] == "test-results/controlled-failure"
+        for name, path in (
+            ("junit-python-3.15", "test-results/junit/python-3.15.xml"),
+            ("junit-controlled-python-3.15", "test-results/controlled-failure/"),
+        ):
+            upload = _upload(producer, name)
+            assert producer["steps"].index(run) &lt; producer["steps"].index(upload)
+            assert upload.get("if") == "always()"
+            assert upload.get("continue-on-error", False) is False
+            assert upload["with"]["path"].strip() == path
+            assert upload["with"]["if-no-files-found"] == "error"
+            assert upload["with"]["retention-days"] == 14
+        collector = workflow["jobs"]["failure-identity"]
+        assert collector["needs"] == [
+            "changes", "python", "node-browserless", "node", "vendor-locked",
+            "python-browser", "python-browser-optional", "python-result-parity", "actionlint",
+            "stdlib", "development-floor", "follow-main",
+        ]
+&gt;       assert collector["if"] == "${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}"
+E       assert "${{ (!cancel...sha != '') }}" == "${{ !cancell...failure')) }}"
+E         
+E         - ${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}
+E         + ${{ (!cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure'))) &amp;&amp; (github.event.schedule != '15 0-20,22-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
+E         ?     +                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+tests/python/test_tooling.py:146: AssertionError</failure></testcase><testcase classname="tests.python.test_tooling" name="test_public_vendor_ci_verifies_lock_without_repository_writes" time="0.020"><failure message="AssertionError: assert [{'cron': '15...22-23 * * *'}] == [{'cron': '15 21 * * *'}]&#10;  &#10;  Left contains one more item: {'cron': '15 0-20,22-23 * * *'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'cron': '15 21 * * *',&#10;        },&#10;  +     {&#10;  +         'cron': '15 0-20,22-23 * * *',&#10;  +     },&#10;    ]">def test_public_vendor_ci_verifies_lock_without_repository_writes():
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+&gt;       assert ci["on"]["schedule"] == [{"cron": "15 21 * * *"}]
+E       AssertionError: assert [{'cron': '15...22-23 * * *'}] == [{'cron': '15 21 * * *'}]
+E         
+E         Left contains one more item: {'cron': '15 0-20,22-23 * * *'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'cron': '15 21 * * *',
+E               },
+E         +     {
+E         +         'cron': '15 0-20,22-23 * * *',
+E         +     },
+E           ]
+
+tests/python/test_tooling.py:267: AssertionError</failure></testcase></testsuite></testsuites>

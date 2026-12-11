@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1466" time="2.837" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_api_roles_share_one_full_suite_and_real_junit" time="0.001"><failure message="AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [consumer, actionlint, python-result-parity]\n    if: ${{ (!cancelled()) &amp;&amp; github.event.schedule != \'43 0-19,21-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'[&quot;junit-py3.12/consumer.xml&quot;,&quot;junit-py3.15/consumer.xml&quot;]\'\n      artifact-pattern: &quot;junit-py*&quot;\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main\n'">self = &lt;test_fleet.SharedJUnitHandoffTests testMethod=test_api_roles_share_one_full_suite_and_real_junit&gt;
+
+    def test_api_roles_share_one_full_suite_and_real_junit(self):
+        job = fleet.workflow_job(ROOT, "consumer")
+        for expected in ("uv run --no-project python -S scripts/ci_checks.py consumer-build",
+                         "uv run --no-project python -S scripts/ci_checks.py consumer-query",
+                         "uv run --no-project python -S scripts/ci_checks.py consumer-junit"):
+            self.assertIn(expected, job)
+        script = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
+        self.assertIn('"pytest==9.1.1"', script)
+        self.assertIn("--junitxml={junit}", script)
+        self.assertNotIn("consumer-unittest", job)
+        self.assertNotIn("consumer-unittest", script)
+        self.assertNotIn("def _run(", script)
+        self.assertIn("check=True", script)
+        self.assertEqual(job.count("scripts/ci_checks.py consumer-junit"), 1)
+        self.assertEqual(script.count('"-m", "pytest"'), 1)
+        self.assertIn('"-I", "-m", "pytest", "--import-mode=append"', script)
+        self.assertNotIn("unittest discover", job)
+        self.assertNotIn("python -m pytest", job)
+        self.assertNotIn("steps.stdlib", job)
+        self.assertNotIn("reports/junit.xml", job)
+        self.assertIn("if: ${{ !cancelled() &amp;&amp; steps.consumer_build.outcome == 'success' }}", job)
+        self.assertIn("if: ${{ !cancelled() &amp;&amp; steps.consumer_query.outcome == 'success' }}", job)
+        self.assertNotIn("continue-on-error: true", job)
+        upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+        for expected in ("if: ${{ !cancelled() }}", "name: junit-py${{ matrix.python }}",
+                         "path: reports/", "if-no-files-found: error", "retention-days: 14"):
+            self.assertIn(expected, upload)
+        parity = fleet.workflow_job(ROOT, "python-result-parity")
+        self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
+        self.assertIn('candidate-versions: "3.12"', parity)
+        self.assertIn("compare-python-results@main", parity)
+        lint = fleet.workflow_job(ROOT, "actionlint")
+        self.assertIn("reusable-actionlint.yml@main", lint)
+        self.assertIn("enforce-rfp: true", lint)
+        collector = fleet.workflow_job(ROOT, "failure-identity")
+        for expected in ("needs: [consumer, actionlint, python-result-parity]", "if: ${{ !cancelled() }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+                         "commit-sha: ${{ github.sha }}", "reusable-junit-identity.yml@main",
+                         "contents: read", "actions: read"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [consumer, actionlint, python-result-parity]\n    if: ${{ (!cancelled()) &amp;&amp; github.event.schedule != \'43 0-19,21-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'["junit-py3.12/consumer.xml","junit-py3.15/consumer.xml"]\'\n      artifact-pattern: "junit-py*"\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main\n'
+
+../ONTO/ONTO/tests/test_fleet.py:84: AssertionError</failure></testcase></testsuite></testsuites>

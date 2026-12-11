@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="49" tests="764" time="55.533" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_fleet.SharedFailureHandoffTests" name="test_all_ci_prerequisites_reach_parent_collector" time="0.020"><failure message="AssertionError: &quot;if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}&quot; not found in '    needs: [rfp-contract, real-local-forge, changes, resolve-vendor, test, polars-min, actionlint, local-ci, python-result-parity]\n    if: ${{ (!cancelled() &amp;&amp; (needs.changes.outputs.product_changed == \'true\' || github.event_name == \'schedule\' || contains(needs.*.result, \'failure\'))) &amp;&amp; github.event.schedule != \'30 0-6,8-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      expected-reports: \'[&quot;junit-py3.12/junit.xml&quot;,&quot;junit-py3.15/junit.xml&quot;,&quot;junit-role-py3.12/role-tests.xml&quot;,&quot;junit-role-py3.15/role-tests.xml&quot;]\'\n      artifact-pattern: junit-*\n      transport-artifacts: ${{ needs.local-ci.result != \'skipped\' &amp;&amp; \'[&quot;localci-budget/localci-budget.json&quot;]\' || \'[]\' }}\n      output-artifact: failure-identity\n      commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}\n\n'">self = &lt;aoi_test_nagoyaction_tests_test_fleet.SharedFailureHandoffTests testMethod=test_all_ci_prerequisites_reach_parent_collector&gt;
+
+    def test_all_ci_prerequisites_reach_parent_collector(self):
+        with self.subTest(collector="failure-identity"):
+            job = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
+            self.assertIn("needs: [rfp-contract, real-local-forge, changes, resolve-vendor, test, polars-min, actionlint, local-ci, python-result-parity]", job)
+&gt;           self.assertIn("if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}", job)
+E           AssertionError: "if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}" not found in '    needs: [rfp-contract, real-local-forge, changes, resolve-vendor, test, polars-min, actionlint, local-ci, python-result-parity]\n    if: ${{ (!cancelled() &amp;&amp; (needs.changes.outputs.product_changed == \'true\' || github.event_name == \'schedule\' || contains(needs.*.result, \'failure\'))) &amp;&amp; github.event.schedule != \'30 0-6,8-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      expected-reports: \'["junit-py3.12/junit.xml","junit-py3.15/junit.xml","junit-role-py3.12/role-tests.xml","junit-role-py3.15/role-tests.xml"]\'\n      artifact-pattern: junit-*\n      transport-artifacts: ${{ needs.local-ci.result != \'skipped\' &amp;&amp; \'["localci-budget/localci-budget.json"]\' || \'[]\' }}\n      output-artifact: failure-identity\n      commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}\n\n'
+
+nagoyaction/tests/test_fleet.py:171: AssertionError</failure></testcase><testcase classname="nagoyaction.tests.test_nagoyaction" name="test_root_pipeline_does_not_import_optional_nagoyalib" time="0.115"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 10, in &lt;module&gt;&#10;  TypeError: pipeline_xray() missing 1 required keyword-only argument: 'dependency_order'&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.test-deps/aoi/.venv/bin/python', '-I', '-S', '-c', ...&gt;&quot;, line 10, in &lt;module&gt;\nTypeError: pipeline_xray() missing 1 required keyword-only argument: \'dependency_order\'\n').returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_root_pipeline_does_not_im0')
+
+    def test_root_pipeline_does_not_import_optional_nagoyalib(tmp_path):
+        """The canonical stdlib pipeline entry must remain standalone and general."""
+        import subprocess
+        repo = Path(__file__).resolve().parents[1]
+        (tmp_path / "nagoyaction.py").write_bytes((repo / "nagoyaction.py").read_bytes())
+        code = (
+            "import sys\n"
+            f"sys.path.insert(0, {str(tmp_path)!r})\n"
+            "import nagoyaction\n"
+            "assert callable(nagoyaction.main)\n"
+            "assert all(callable(getattr(nagoyaction, name)) for name in "
+            "('pipeline_step_ids', 'pipeline_execution_conformance', 'checkpoint_input_identity', "
+            "'restore_checkpoint', 'workflow_cache_plan', 'workflow_cache_replay', "
+            "'pipeline_diagram_data', 'pipeline_xray'))\n"
+            "import json\n"
+            "from pathlib import Path\n"
+            "plan = json.loads(nagoyaction.show({'_root': Path.cwd(), "
+            "'step': [{'name': 'local', 'run': ['echo']}]}, json_output=True))\n"
+            "assert nagoyaction.pipeline_diagram_data(plan)['nodes'][0]['label'] == 'local'\n"
+            "assert nagoyaction.pipeline_xray({'local': {'duration_s': 2}})['total_duration_s'] == 2\n"
+            "assert not any(name == 'nagoyalib' or name.startswith('nagoyalib.') for name in sys.modules)\n"
+            "print('standalone pipeline entry')\n"
+        )
+        result = subprocess.run([sys.executable, "-I", "-S", "-c", code], cwd=tmp_path,
+                                capture_output=True, text=True, timeout=20, check=False)
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 10, in &lt;module&gt;
+E         TypeError: pipeline_xray() missing 1 required keyword-only argument: 'dependency_order'
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.test-deps/aoi/.venv/bin/python', '-I', '-S', '-c', ...&gt;", line 10, in &lt;module&gt;\nTypeError: pipeline_xray() missing 1 required keyword-only argument: \'dependency_order\'\n').returncode
+
+nagoyaction/tests/test_nagoyaction.py:27: AssertionError</failure></testcase></testsuite></testsuites>

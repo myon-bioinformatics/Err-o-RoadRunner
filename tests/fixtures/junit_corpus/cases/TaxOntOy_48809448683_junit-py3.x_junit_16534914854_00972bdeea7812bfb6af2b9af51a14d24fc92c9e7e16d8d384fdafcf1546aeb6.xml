@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="168" time="13.334" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_single_native_junit_suite_and_failure_handoff" time="0.002"><failure message="AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [test, actionlint, python-result-parity, follow-main]\n    if: ${{ (!cancelled()) &amp;&amp; (github.event.schedule != \'53 0-19,21-23 * * *\' || needs.follow-main.outputs.result-commit-sha != \'\') }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.event_name == \'schedule\' &amp;&amp; needs.follow-main.outputs.result-commit-sha || github.sha }}\n      expected-reports: \'[&quot;junit-py3.x/junit.xml&quot;]\'\n      artifact-pattern: &quot;junit-py*&quot;\n      output-artifact: failure-identity\n\n  # 🔁 Check upstream updates before the scheduled job pushes them to main.\n'">self = &lt;test_fleet.SharedJUnitHandoffTests testMethod=test_single_native_junit_suite_and_failure_handoff&gt;
+
+    def test_single_native_junit_suite_and_failure_handoff(self):
+        job = fleet.workflow_job(ROOT, "test")
+        self.assertEqual(job.count("-m pytest -q tests --junitxml=reports/junit.xml"), 1)
+        self.assertIn("name: Run tests with native JUnit", job)
+        self.assertNotIn("-m unittest discover", job)
+        self.assertNotIn("steps.stdlib.outcome", job)
+        self.assertIn("python -S scripts/ci_checks.py inference", job)
+        self.assertIn("python -S scripts/ci_checks.py regenerate", job)
+        self.assertNotIn("continue-on-error: true", job)
+        upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+        for expected in ("if: ${{ !cancelled() }}", "name: junit-py${{ matrix.python }}",
+                         "path: reports/junit.xml", "if-no-files-found: error", "retention-days: 14"):
+            self.assertIn(expected, upload)
+        parity = fleet.workflow_job(ROOT, "python-result-parity")
+        self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
+        self.assertIn('candidate-versions: "3.12"', parity)
+        self.assertIn("compare-python-results@main", parity)
+        lint = fleet.workflow_job(ROOT, "actionlint")
+        self.assertIn("reusable-actionlint.yml@main", lint)
+        self.assertIn("enforce-rfp: true", lint)
+        collector = fleet.workflow_job(ROOT, "failure-identity")
+        for expected in ("needs: [test, actionlint, python-result-parity, follow-main]", "if: ${{ !cancelled() }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+                         "commit-sha: ${{ github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.result-commit-sha || github.sha }}",
+                         "junit-py3.x/junit.xml",
+                         "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [test, actionlint, python-result-parity, follow-main]\n    if: ${{ (!cancelled()) &amp;&amp; (github.event.schedule != \'53 0-19,21-23 * * *\' || needs.follow-main.outputs.result-commit-sha != \'\') }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.event_name == \'schedule\' &amp;&amp; needs.follow-main.outputs.result-commit-sha || github.sha }}\n      expected-reports: \'["junit-py3.x/junit.xml"]\'\n      artifact-pattern: "junit-py*"\n      output-artifact: failure-identity\n\n  # 🔁 Check upstream updates before the scheduled job pushes them to main.\n'
+
+tests/test_fleet.py:78: AssertionError</failure></testcase></testsuite></testsuites>

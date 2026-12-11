@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="1029" time="26.657" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ironmate_junit_failure_identity" name="test_workflow_keeps_suite_failure_and_exact_reports" time="0.409"><failure message="assert &quot;${{ (!cancel...sha != '') }}&quot; == &quot;${{ !cancell...failure')) }}&quot;&#10;  &#10;  - ${{ !cancelled() &amp;&amp; (needs.ci-scope.outputs.product_changed != 'false' || contains(needs.*.result, 'failure')) }}&#10;  + ${{ (!cancelled() &amp;&amp; (needs.ci-scope.outputs.product_changed != 'false' || contains(needs.*.result, 'failure'))) &amp;&amp; (github.event.schedule != '33 0-19,21-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}">tests/test_ironmate_junit_failure_identity.py:162: in test_workflow_keeps_suite_failure_and_exact_reports
+    assert collector['if'] == ("${{ !cancelled() &amp;&amp; (needs.ci-scope.outputs.product_changed != 'false' "
+E   assert "${{ (!cancel...sha != '') }}" == "${{ !cancell...failure')) }}"
+E     
+E     - ${{ !cancelled() &amp;&amp; (needs.ci-scope.outputs.product_changed != 'false' || contains(needs.*.result, 'failure')) }}
+E     + ${{ (!cancelled() &amp;&amp; (needs.ci-scope.outputs.product_changed != 'false' || contains(needs.*.result, 'failure'))) &amp;&amp; (github.event.schedule != '33 0-19,21-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}</failure></testcase></testsuite></testsuites>
