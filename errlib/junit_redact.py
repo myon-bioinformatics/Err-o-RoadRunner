@@ -162,7 +162,9 @@ def redact_xml_tree(root: ET.Element) -> None:
 
 
 def redact_xml_document(xml_text: str) -> str:
-    root = ET.fromstring(xml_text)
+    from errlib.xml_structure import parse_xml_element
+
+    root = parse_xml_element(xml_text.encode("utf-8"))
     redact_xml_tree(root)
     return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(
         root, encoding="unicode"

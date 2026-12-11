@@ -465,7 +465,7 @@ def _step_script(name: str) -> str:
 def sandbox(tmp_path: Path) -> Path:
     for name in ("erroroadrunner.py", "errlib/__init__.py", "errlib/triage.py", "errlib/sentinel.py",
                  "errlib/junit_redact.py", "errlib/error_input.py", "errlib/corpus.py",
-                 "errlib/project_version.py", "pyproject.toml",
+                 "errlib/project_version.py", "errlib/xml_structure.py", "pyproject.toml",
                  "scripts/harvest_corpus.py", "scripts/capture_goldens.py",
                  "scripts/cli_support.py", "tests/support.py", "tests/test_corpus.py", "vendor/cli_args.py"):
         dest = tmp_path / name
@@ -677,7 +677,7 @@ def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkey
     monkeypatch.setattr(mod, "list_failed_runs", lambda *args: [{"databaseId": run_id}])
     monkeypatch.setattr(mod, "run_gh", list_gh)
     monkeypatch.setattr(mod.subprocess, "run", download_gh)
-    with mock.patch.object(mod.ET, "parse", wraps=mod.ET.parse) as parse:
+    with mock.patch.object(mod, "parse_junit_file", wraps=mod.parse_junit_file) as parse:
         entries, failures, pending = mod.harvest(existing=previous)
     assert parse.call_count == len(artifact_ids)
     assert not failures

@@ -1276,8 +1276,8 @@ def _junit_framework_hint(classname: str) -> str:
 
 def parse_junit_xml(text: str, source: str, report: Report) -> None:
     try:
-        root = ET.fromstring(text)
-    except ET.ParseError:
+        root = parse_junit_document(text.encode("utf-8"))
+    except ValueError:
         report.add_not_found(f"junit xml parse ({source})")
         return
 
@@ -1888,6 +1888,14 @@ def parse_junit_document(data: bytes) -> ET.Element:
     """🏷 Ironmate's bounded XML parse (no DTD/entity declarations, size, depth and node limits)."""
     from errlib.xml_structure import parse_xml_element
     return parse_xml_element(data)
+
+
+def parse_junit_file(path: Path) -> ET.Element:
+    """Bound file reads for the local sentinel, squad and archive inputs."""
+    from errlib.xml_structure import MAX_XML_BYTES
+
+    with path.open("rb") as stream:
+        return parse_junit_document(stream.read(MAX_XML_BYTES + 1))
 
 
 def validate_junit_paths(paths: Sequence[str]) -> bool:

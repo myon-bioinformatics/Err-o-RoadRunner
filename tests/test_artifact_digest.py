@@ -5,6 +5,8 @@ from __future__ import annotations
 import json, zipfile
 from pathlib import Path
 
+import pytest
+
 from errlib.triage import digest
 
 
@@ -85,6 +87,54 @@ def test_doctype_invalid_xml_and_oversize_count_as_unverifiable(tmp_path: Path) 
     assert "problem evil.xml: DTD and entity declarations are unsupported" in text and "problem bad.xml: invalid XML" in text
     assert "skipped (over --max-bytes): big.bin (100 bytes)" in text
     assert "unverifiable inputs: 3" in text
+
+
+@pytest.mark.parametrize("raw", [
+    b'<!DOCTYPE testsuite [<!ENTITY x "expanded">]><testsuite><testcase name="t"><failure>&x;</failure></testcase></testsuite>',
+    b'<!DOCTYPE testsuite SYSTEM "https://example.invalid/unsafe.dtd"><testsuite/>',
+    b'<testsuite><testcase>',
+    b'<testsuite>' + b'<a>' * 256 + b'</a>' * 256 + b'</testsuite>',
+])
+def test_junit_readers_share_ironmate_rejection(raw, tmp_path):
+    from errlib.junit_redact import redact_xml_document
+    from errlib.sentinel import junit_has_failures
+    from errlib.squad import parse_junit_failure_records
+    from errlib.triage import Report, parse_junit_xml, validate_junit_paths
+    from scripts import harvest_corpus
+
+    path = tmp_path / "input.xml"
+    path.write_bytes(raw)
+    report = Report()
+    parse_junit_xml(raw.decode("utf-8"), str(path), report)
+    assert any("junit xml parse" in line for line in report.not_found)
+    assert not report.found
+    with pytest.raises(ValueError):
+        redact_xml_document(raw.decode("utf-8"))
+    with pytest.raises(ValueError):
+        validate_junit_paths([str(path)])
+    # These observational APIs retain their no-observed-failure return shape.
+    # They do not establish that a malformed producer report passed.
+    assert not junit_has_failures(path)
+    assert parse_junit_failure_records(path) == []
+    assert not harvest_corpus.is_valid_result(path)
+    failures = []
+    assert harvest_corpus._harvest_file("test", {"databaseId": 1}, "junit", path,
+                                       "input.xml", failures) is None
+    assert len(failures) == 1 and failures[0].stage == "parse_xml"
+    assert digest([str(path)])[1:] == (0, 1)
+    assert path.read_bytes() == raw
+
+
+def test_shared_junit_file_read_is_bounded(tmp_path, monkeypatch):
+    from errlib import xml_structure
+    from errlib.triage import parse_junit_file
+
+    path = tmp_path / "large.xml"
+    path.write_bytes(b"<testsuite/>" + b" " * 100)
+    # Force a small file-read budget without allocating a large fixture.
+    monkeypatch.setattr(xml_structure, "MAX_XML_BYTES", 16)
+    with pytest.raises(ValueError):
+        parse_junit_file(path)
 
 
 def test_cli_exit_codes_and_python_dash_S(tmp_path: Path) -> None:
