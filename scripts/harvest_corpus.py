@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 from errlib.corpus import read_corpus_rows, write_rows_atomic
 from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text, redact_xml_document
+from errlib.triage import parse_junit_document, parse_junit_file
 
 # Explicit collection policy, not a general fleet inventory or a live API result.
 # CaChereCyCle previously had no workflow; retain archived flutter_navigation_basic
@@ -646,7 +647,7 @@ def serialize_xml(tree: ET.ElementTree) -> str:
     xml = '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(
         tree.getroot(), encoding="unicode"
     )
-    ET.fromstring(xml)
+    parse_junit_document(xml.encode("utf-8"))
     return xml
 
 
@@ -781,7 +782,7 @@ def is_valid_result(path: Path, *, xml_trees: dict[Path, ET.ElementTree] | None 
     """Count readable result documents, including documents with no failing cases."""
     try:
         if path.suffix.lower() == ".xml":
-            tree = ET.parse(path)
+            tree = ET.ElementTree(parse_junit_file(path))
             if xml_trees is not None:
                 xml_trees[path] = tree
             return tree.getroot().tag.split("}")[-1] in ("testsuite", "testsuites")
@@ -854,8 +855,8 @@ def _harvest_file(
         stem = f"{stem}_{artifact_id}_{source_key}"
     if suffix == ".xml":
         try:
-            tree = xml_tree if xml_tree is not None else ET.parse(path)
-        except ET.ParseError as exc:
+            tree = xml_tree if xml_tree is not None else ET.ElementTree(parse_junit_file(path))
+        except (ValueError, OSError) as exc:
             failures.append(HarvestFailure(repo=repo, run_id=run_id, artifact=artifact, stage="parse_xml", detail=str(exc)[:500], artifact_id=artifact_id))
             return None
         trimmed = extract_failing_xml(tree)

@@ -6,7 +6,7 @@ import ast, json, os, re, subprocess, threading, time, xml.etree.ElementTree as 
 from concurrent.futures import as_completed, ThreadPoolExecutor; from dataclasses import dataclass; from pathlib import Path; from typing import Any, Callable, Mapping, Sequence
 
 from errlib.junit_redact import redact_text
-from errlib.triage import _junit_case_label
+from errlib.triage import _junit_case_label, parse_junit_file
 
 DEFAULT_SQUAD_TIMEOUT = 10.0
 DEFAULT_SQUAD_BUDGET = 30.0
@@ -878,9 +878,8 @@ def _traceback_location(blob: str) -> tuple[str, int | None, str, int | None]:
 
 def parse_junit_failure_records(path: Path) -> list[dict[str, Any]]:
     try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-        root = ET.fromstring(text)
-    except (OSError, ET.ParseError):
+        root = parse_junit_file(path)
+    except (OSError, ValueError):
         return []
 
     artifact = _artifact_label(path)

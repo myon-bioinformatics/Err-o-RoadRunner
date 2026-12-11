@@ -86,15 +86,11 @@ def normalized_child_exit(outcome: RunOutcome) -> int:
 
 
 def junit_has_failures(path: Path) -> bool:
-    import xml.etree.ElementTree as ET
+    from errlib.triage import parse_junit_file
 
     try:
-        data = path.read_bytes()
-    except OSError:
-        return False
-    try:
-        root = ET.fromstring(data)
-    except ET.ParseError:
+        root = parse_junit_file(path)
+    except (OSError, ValueError):
         return False
     for case in root.iter("testcase"):
         if case.find("failure") is not None or case.find("error") is not None:
