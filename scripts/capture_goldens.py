@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import redact_xml_document
-from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, mask_repo, triage_cli as _triage_cli
+from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, corpus_triage, mask_repo, triage_cli as _triage_cli
 
 README_FIX = FIXTURES / "readme"
 
@@ -480,26 +480,18 @@ def render_readme_section() -> str:
 
 def capture_junit_corpus(missing_only: bool = False) -> None:
     """Capture through the triage API with one runtime observation per nonempty batch."""
-    from errlib.triage import Report, collect_runtime_facts, triage
-
     CORPUS = FIXTURES / "junit_corpus"
     entries = read_corpus_rows(FIXTURES / "corpus.jsonl", kind="xml")
-    root = EMPTY.resolve()
-    runtime_facts = None
+    render = None
     for entry in entries:
         xml = CORPUS / entry["xml"]
         golden = CORPUS / entry["golden"]
         if missing_only and golden.exists():
             continue
-        if runtime_facts is None:
-            if not root.is_dir():
-                raise FileNotFoundError(f"missing golden project root: {root}")
-            runtime_facts = Report()
-            collect_runtime_facts(runtime_facts, root)
+        if render is None:
+            render = corpus_triage(EMPTY)
         golden.parent.mkdir(parents=True, exist_ok=True)
-        report = triage(exit_code=1, stderr_text=None, log_text=None,
-                        junit_paths=[str(xml)], project_root=root, runtime_facts=runtime_facts)
-        text = mask_repo("\n".join(report.lines()) + "\n")
+        text = mask_repo(render(xml))
         if golden.exists():
             text = keep_runtime_lines(text, golden.read_text(encoding="utf-8"))
         golden.write_text(text, encoding="utf-8")

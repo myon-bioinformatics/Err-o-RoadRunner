@@ -239,6 +239,32 @@ def test_digest_timing_reports_measured_missing_and_invalid_separately(tmp_path)
     assert not a["complete"] and b["complete"] and b["case_seconds"] == 1
 
 
+def test_timing_groups_parameterized_cases_without_merging_classes_or_reports(tmp_path):
+    z = tmp_path / "groups.zip"
+    make_zip(z, **{
+        "a.xml": b'<testsuite><testcase classname="tests.a" name="test_many[a]" time="2"/>'
+                 b'<testcase classname="tests.a" name="test_many[b[nested]]" time="3"/>'
+                 b'<testcase classname="tests.b" name="test_many[a]" time="4"/>'
+                 b'<testcase classname="tests.a" name="test_many" time="9"/>'
+                 b'<testcase classname="tests.a" name="test_many[invalid]" time="NaN"/>'
+                 b'<testcase classname="tests.a" name="test_many[missing]"/>'
+                 b'<testcase name="test_many[unknown-class]" time="1"/>'
+                 b'<testcase classname="tests.a" name="not_pytest[a]" time="1"/></testsuite>',
+        "b.xml": b'<testsuite><testcase classname="tests.a" name="test_many[a]" time="7"/></testsuite>',
+    })
+    records = []
+    digest([str(z)], timing_records=records)
+    a, b = records
+    assert a["case_seconds"] == 20 and not a["complete"]
+    assert a["slow_parameterized_groups"] == [
+        {"test": "tests.a::test_many", "cases": 2, "seconds": 5},
+        {"test": "tests.b::test_many", "cases": 1, "seconds": 4},
+    ]
+    assert b["slow_parameterized_groups"] == [
+        {"test": "tests.a::test_many", "cases": 1, "seconds": 7},
+    ]
+
+
 def test_digest_timing_cli_preserves_failure_exit_and_marks_partial(tmp_path):
     z = tmp_path / "timings.zip"
     make_zip(z, **{"bad.xml": b'<testsuite><testcase name="bad" time="3"><failure/></testcase></testsuite>',
