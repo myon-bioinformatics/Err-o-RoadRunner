@@ -23,6 +23,7 @@ MODULES = {
     'errlib.project_version': 'errlib/project_version.py',
     'errlib.actions_log': 'errlib/actions_log.py',
     'errlib.knowledgegraph': 'errlib/knowledgegraph.py',
+    'errlib.xml_structure': 'errlib/xml_structure.py',
     'errlib.guide': 'errlib/guide.py',
     'errlib.triage': 'errlib/triage.py',
     'errlib.sentinel': 'errlib/sentinel.py',

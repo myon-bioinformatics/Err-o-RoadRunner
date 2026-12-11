@@ -19,7 +19,6 @@ EXIT_USAGE = 2
 DIGEST_DEFAULT_JSON = ("route-audit.json", "*receipt*.json", "browser.json")
 DIGEST_DEFAULT_KEYS = ("schema", "stage", "failed_step", "last_capture", "error")
 DIGEST_DEFAULT_MAX_BYTES = 50_000_000
-_JUNIT_UNSAFE_XML_RE = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.I)
 
 MAX_READ_BYTES = 10 * 1024 * 1024
 MAX_XML_TAGS = 100_000
@@ -1881,12 +1880,9 @@ def _digest_members(source: str, max_bytes: int) -> Iterator[tuple[str, bytes | 
 
 
 def parse_junit_document(data: bytes) -> ET.Element:
-    if _JUNIT_UNSAFE_XML_RE.search(data):
-        raise ValueError("DOCTYPE/ENTITY declarations are refused")
-    try:
-        return ET.fromstring(data)
-    except ET.ParseError as exc:
-        raise ValueError(f"invalid XML: {exc}") from exc
+    """🏷 Ironmate's bounded XML parse (no DTD/entity declarations, size, depth and node limits)."""
+    from errlib.xml_structure import parse_xml_element
+    return parse_xml_element(data)
 
 
 def validate_junit_paths(paths: Sequence[str]) -> bool:

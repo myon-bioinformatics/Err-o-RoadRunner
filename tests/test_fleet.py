@@ -132,7 +132,8 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         root = fleet.repo_root(__file__)
         for path in sorted(root.glob("*.py")):
             if path.name != "conftest.py":
-                fleet.check_imports(root, path.name)
+                # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
+                fleet.check_imports(root, path.name, allow=("ironlib",))
 
 
 class SharedFailureHandoffTests(unittest.TestCase):

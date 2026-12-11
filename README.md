@@ -158,7 +158,7 @@ python3 -S erroroadrunner.py digest junit-dir/ results.xml --limit 5 --width 300
 python3 -S erroroadrunner.py digest evidence.zip --json route-audit.json --keys stage,failed_step
 ```
 
-Per JUnit XML: one counts line and one `FAIL class::name: message` line per failing testcase (`--limit`, `--width`). Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, and unsafe XML (DOCTYPE/ENTITY) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing testcases and cause exit code `2`.
+Per JUnit XML: one counts line and one `FAIL class::name: message` line per failing testcase (`--limit`, `--width`). Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing testcases and cause exit code `2`.
 
 | Digest exit code | Meaning |
 |------------------|---------|
