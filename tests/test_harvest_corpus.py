@@ -546,6 +546,35 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
     assert "continue-on-error" not in WORKFLOW
 
 
+
+@pytest.mark.parametrize("raw", [
+    '<testsuite><testcase name="bad"><failure>boom</failure></testcase></testsuite>',
+    '<testsuites><testsuite><testcase name="bad"><error>broken</error></testcase></testsuite></testsuites>',
+])
+def test_corpus_capture_matches_independent_cli_without_python_per_case(tmp_path, monkeypatch, raw):
+    from scripts import capture_goldens as capture
+    from tests.support import normalize_report
+
+    corpus = tmp_path / "junit_corpus"
+    (corpus / "cases").mkdir(parents=True)
+    xml = corpus / "cases/case.xml"
+    xml.write_text(raw, encoding="utf-8")
+    golden = corpus / "golden/case.out"
+    write_rows_atomic(tmp_path / "corpus.jsonl", [
+        {"id": "case", "xml": "cases/case.xml", "golden": "golden/case.out"},
+    ])
+    expected = capture.triage_golden(capture.EMPTY, "--junit", xml)
+    monkeypatch.setattr(capture, "FIXTURES", tmp_path)
+    def no_child(*args, **kwargs):
+        pytest.fail("corpus capture must not start a separate triage CLI")
+    monkeypatch.setattr(capture, "_triage_cli", no_child)
+    capture.capture_junit_corpus()
+    assert normalize_report(golden.read_text(encoding="utf-8")) == normalize_report(expected)
+    original = golden.read_bytes()
+    capture.capture_junit_corpus()
+    assert golden.read_bytes() == original
+
+
 @pytest.mark.parametrize("raw", ["<broken", '<testsuite hostname="private"/>'])
 def test_prepare_fails_closed_on_invalid_xml_or_remaining_leak(sandbox: Path, raw: str) -> None:
     corpus = sandbox / "tests/fixtures/junit_corpus"

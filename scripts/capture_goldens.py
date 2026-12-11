@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate golden triage outputs with the runner the golden tests use (tests/support.py).
+"""Regenerate golden triage outputs; corpus capture calls the same triage entry in-process.
 
   python scripts/capture_goldens.py failure-suite                # tests/fixtures/failure_suite
   python scripts/capture_goldens.py readme                       # tests/fixtures/readme
@@ -10,6 +10,8 @@
 from __future__ import annotations
 
 import argparse, json, os, subprocess, sys, textwrap
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -479,7 +481,9 @@ def render_readme_section() -> str:
 
 
 def capture_junit_corpus(missing_only: bool = False) -> None:
-    """``junit-corpus``: triage output of every corpus case as its golden (``--missing-only``: new ones)."""
+    """Capture every case through the CLI entry without starting another Python per case."""
+    from errlib.triage import run_triage
+
     CORPUS = FIXTURES / "junit_corpus"
     entries = read_corpus_rows(FIXTURES / "corpus.jsonl", kind="xml")
     for entry in entries:
@@ -488,7 +492,12 @@ def capture_junit_corpus(missing_only: bool = False) -> None:
         if missing_only and golden.exists():
             continue
         golden.parent.mkdir(parents=True, exist_ok=True)
-        text = triage_golden(EMPTY, "--junit", xml)
+        output = StringIO()
+        with redirect_stdout(output):
+            code = run_triage(["--exit-code", "1", "--project-root", str(EMPTY), "--junit", str(xml)])
+        if code != 0:
+            raise RuntimeError(f"triage failed for {xml}: {code}")
+        text = mask_repo(output.getvalue())
         if golden.exists():
             text = keep_runtime_lines(text, golden.read_text(encoding="utf-8"))
         golden.write_text(text, encoding="utf-8")
