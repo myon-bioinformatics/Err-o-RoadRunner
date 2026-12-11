@@ -68,35 +68,63 @@ def _xml_parser(raw, *, max_bytes=MAX_XML_BYTES, external_doctype=None, separato
     return parser
 
 
-def _validate_xml(raw, *, external_doctype=None):
-    parser = _xml_parser(raw, external_doctype=external_doctype)
+def _validate_xml(raw, *, external_doctype=None, target=None,
+                  max_bytes=MAX_XML_BYTES, max_depth=MAX_DEPTH, max_nodes=MAX_NODES):
+    # The existing safety handlers also feed an optional native tree builder.
+    for name, limit in (("max_depth", max_depth), ("max_nodes", max_nodes)):
+        _positive_xml_limit(limit, name)
+    max_depth = min(max_depth, MAX_DEPTH)
+    max_nodes = min(max_nodes, MAX_NODES)
+    parser = _xml_parser(raw, max_bytes=max_bytes, external_doctype=external_doctype)
     depth = nodes = 0
 
     def count(*args):
         nonlocal nodes
         nodes += 1
-        if nodes > MAX_NODES:
+        if nodes > max_nodes:
             raise ValueError("XML node limit exceeded")
 
-    def start(*args):
+    def qualified(name):
+        if " " not in name:
+            return name
+        uri, local = name.split(" ", 1)
+        return "{" + uri + "}" + local
+
+    def namespace(prefix, uri):
+        # Preserve ElementTree's rejection of its own expanded-name separator,
+        # even for unused namespaces. The original Expat preflight already
+        # rejects a space in a namespace URI.
+        if uri and "}" in uri:
+            raise ValueError("invalid XML element tree")
+
+    def start(name, attrs):
         nonlocal depth
         depth += 1
-        if depth > MAX_DEPTH:
+        if depth > max_depth:
             raise ValueError("XML nesting limit exceeded")
         count()
+        if target is not None:
+            target.start(qualified(name), {qualified(key): value for key, value in attrs.items()})
 
-    def end(*args):
+    def end(name):
         nonlocal depth
         depth -= 1
+        if target is not None:
+            target.end(qualified(name))
 
     parser.StartElementHandler = start
     parser.EndElementHandler = end
     parser.CommentHandler = count
     parser.ProcessingInstructionHandler = count
+    if target is not None:
+        parser.StartNamespaceDeclHandler = namespace
+        parser.CharacterDataHandler = target.data
     try:
         parser.Parse(raw, True)
     except expat.ExpatError as exc:
         raise ValueError("invalid XML") from exc
+    if target is not None:
+        return target.close()
 
 
 # Read-only structural observation transferred from xprobe c88b704d9614bba887c36736419cdb108cd9a721.
@@ -211,22 +239,21 @@ def xml_inventory(raw, *, max_bytes=MAX_XML_BYTES, max_depth=MAX_DEPTH, max_node
             "mixed_content_elements": mixed}
 
 
-def parse_xml_element(raw, *, external_doctype=None):
-    """Return an ElementTree root after the shared bounded XML preflight.
+def parse_xml_element(raw, *, external_doctype=None, max_bytes=MAX_XML_BYTES,
+                      max_depth=MAX_DEPTH, max_nodes=MAX_NODES):
+    """Return an ElementTree root in one bounded parse with the shared policy.
 
-    A caller may name an expected document type for an inert external DTD
-    declaration. Its resource is never loaded; internal subsets and entities
+    A caller may lower the byte, depth and node limits (never raise the
+    provider ceilings), or name an expected document type for an inert external
+    DTD declaration. Its resource is never loaded; internal subsets and entities
     remain forbidden. The default rejects all DTD declarations.
     """
     from xml.etree import ElementTree as ET
 
     if external_doctype is not None and (type(external_doctype) is not str or not external_doctype):
         raise ValueError("external_doctype must be a nonempty name")
-    _validate_xml(raw, external_doctype=external_doctype)
-    try:
-        root = ET.fromstring(raw)
-    except ET.ParseError as exc:
-        raise ValueError("invalid XML element tree") from exc
+    root = _validate_xml(raw, external_doctype=external_doctype, target=ET.TreeBuilder(),
+                         max_bytes=max_bytes, max_depth=max_depth, max_nodes=max_nodes)
     if external_doctype is not None and root.tag != external_doctype:
         raise ValueError("unexpected XML root for external DTD profile")
     return root
@@ -945,7 +972,7 @@ def openxml_relationship_target(part, target):
     return resolved
 
 
-def _relationship_rows(root, part):
+def _relationship_rows(root, part, *, include_targets=False):
     """Shared relationship decoder; issues have the existing probe vocabulary."""
     ns = "{http://schemas.openxmlformats.org/package/2006/relationships}"
     rows, issues = [], []
@@ -966,6 +993,8 @@ def _relationship_rows(root, part):
         seen.add(identity)
         mode, target = rel.get("TargetMode", "Internal"), rel.get("Target", "")
         row = {"id": identity, "type": rel.get("Type"), "mode": mode, "member": None}
+        if include_targets and mode != "External":
+            row["target"] = target
         rows.append(row)
         if mode == "External":
             continue
@@ -994,11 +1023,14 @@ def openxml_relationships(raw, part, *, max_bytes=MAX_XML_BYTES):
 
 
 def inspect_openxml(source, *, max_members=2000, max_xml_bytes=MAX_XML_BYTES,
-                    max_total_bytes=64_000_000):
+                    max_total_bytes=64_000_000, include_relationships=False):
     """Read-only, bounded OOXML ZIP structure probe; not an Office conformance check.
 
     Return XML root names/element counts and missing internal relationship targets.
     No text/cell contents are returned. Accept a path or bytes, without extracting.
+    Opt in to member names and decoded relationship rows (including internal
+    target text and owning part) for graph consumers. External target text is
+    never returned. The default inventory retains its existing shape.
     """
     from zipfile import BadZipFile
 
@@ -1007,12 +1039,13 @@ def inspect_openxml(source, *, max_members=2000, max_xml_bytes=MAX_XML_BYTES,
         _positive_xml_limit(limit, name)
     package = BytesIO(bytes(source)) if isinstance(source, (bytes, bytearray, memoryview)) else source
     issues, parts, relationships = [], [], 0
+    relationship_parts = {}
     try:
         with ZipFile(package) as archive:
             entries = archive.infolist()
             if len(entries) > max_members or sum(e.file_size for e in entries) > max_total_bytes:
                 raise ValueError("package size or member count exceeds limit")
-            names = set()
+            names, seen_names = set(), set()
             for entry in entries:
                 path = entry.filename
                 if (not path or path.startswith("/") or "\\" in path
@@ -1020,11 +1053,11 @@ def inspect_openxml(source, *, max_members=2000, max_xml_bytes=MAX_XML_BYTES,
                     raise ValueError("unsafe package member name")
                 if entry.flag_bits & 1 or stat.S_ISLNK(entry.external_attr >> 16):
                     raise ValueError("encrypted or symbolic-link package member unsupported")
-                if entry.is_dir():
-                    continue
-                if path in names:
+                if path in seen_names:
                     raise ValueError("duplicate package member")
-                names.add(path)
+                seen_names.add(path)
+                if not entry.is_dir():
+                    names.add(path)
             if "[Content_Types].xml" not in names:
                 raise ValueError("not an OpenXML package (missing content types)")
             kind = ("pptx" if "ppt/presentation.xml" in names else
@@ -1051,15 +1084,29 @@ def inspect_openxml(source, *, max_members=2000, max_xml_bytes=MAX_XML_BYTES,
                     issues.append({"kind": "invalid_content_types_root", "part": name})
                 if not name.endswith(".rels"):
                     continue
-                rows, findings = _relationship_rows(root, name)
+                rows, findings = _relationship_rows(
+                    root, name, include_targets=include_relationships)
+                if include_relationships:
+                    try:
+                        directory = _relationship_source_dir(name)
+                    except ValueError:
+                        pass  # The shared decoder already reported the invalid path.
+                    else:
+                        owner = name.rsplit("/", 1)[-1][:-5]
+                        source_part = (None if name == "_rels/.rels" else
+                                       f"{directory}/{owner}" if directory else owner)
+                        relationship_parts[name] = {"source": source_part, "relationships": rows}
                 relationships += len(rows)
                 issues.extend(findings)
                 for row in rows:
                     resolved = row["member"]
                     if resolved is not None and resolved not in names:
                         issues.append({"kind": "missing_target", "part": name, "target": resolved})
-            return {"kind": kind, "members": len(names), "xml_parts": parts,
-                    "relationships": relationships, "issues": issues}
+            result = {"kind": kind, "members": len(names), "xml_parts": parts,
+                      "relationships": relationships, "issues": issues}
+            if include_relationships:
+                result.update(member_names=sorted(names), relationship_parts=relationship_parts)
+            return result
     except BadZipFile as error:
         raise ValueError("invalid ZIP package") from error
 
