@@ -57,7 +57,9 @@ structural completeness only; it is not proof of origin or execution success.
 `errlib.squad.project_pipeline_run` accepts a plan-matched run and explicit
 ONTO Graph/conformance and ascii_artist make_figure callables: dependency
 edges are declared needs, while timeout-wide blocking remains an annotation.
-The existing CI tests execute provider checkouts and record their actual
+The existing CI and follow-main candidate checks share the explicit
+`ci_test_runner.py pytest --prepare-providers` entry, staging the same pinned
+sparse provider checkouts only for the full suite and recording their actual
 commits; no second scheduler or renderer is added. For local cross-repository
 tests, set `PIPELINE_PROVIDER_ROOT` to a directory containing the five clean
 checkouts listed in `tests/test_collect_integration.py`.
