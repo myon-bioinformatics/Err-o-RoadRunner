@@ -17,7 +17,9 @@ from errlib.corpus import read_rows, write_rows_atomic
 from errlib.squad import observe_pipeline_receipts, project_pipeline_run
 from erroroadrunner import run_squad
 
-PROVIDERS = ("NagoyAction", "ONTO", "ascii_artist", "PythDRagoras", "SakAnalytics")
+from scripts.ci_test_runner import COLLECT_PROVIDERS
+
+PROVIDERS = tuple(COLLECT_PROVIDERS)
 
 
 @pytest.fixture(scope="module")

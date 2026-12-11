@@ -192,5 +192,85 @@ class SharedFailureHandoffTests(unittest.TestCase):
                     self.assertEqual(runner.main(["pytest", "--junitxml", report]), 1 if status is None else status)
                     execute.assert_called_once()
                     self.assertEqual(execute.call_args.args[0].argv,
-                                     ("uv", "run", "pytest", "-q", "tests", f"--junitxml={report}"))
-                    self.assertEqual(execute.call_args.kwargs, {"cwd": ROOT, "capture": False})
+                                     ("uv", "run", "--locked", "pytest", "-q", "tests", f"--junitxml={report}"))
+                    self.assertEqual(execute.call_args.kwargs, {"cwd": ROOT, "capture": False, "env": None})
+
+
+def test_ci_full_and_follow_main_share_collect_preparation():
+    normal = fleet.workflow_job(ROOT, "test", "ci.yml")
+    follow = fleet.workflow_job(ROOT, "follow-main", "ci.yml")
+    for job in (normal, follow):
+        assert "scripts/ci_test_runner.py pytest --prepare-providers" in job
+        assert "PIPELINE_PROVIDER_ROOT:" not in job
+    assert "junit-report: true" in follow
+    assert '--junitxml "$RUNNER_TEMP/follow-main-junit.xml"' in follow
+    assert "--run-ci-setup false --run-junit false" in follow
+    assert "Checkout NagoyAction collect regression provider" not in normal
+
+
+@pytest.mark.parametrize("mode", ["full", "targeted", "acquisition_failure"])
+def test_ci_collect_preparation_boundary(tmp_path, monkeypatch, mode):
+    from scripts import ci_test_runner as runner
+    from unittest.mock import patch
+
+    provider = runner.load_cli_args()
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    argv = ["pytest", "--prepare-providers", "--junitxml", str(tmp_path / "junit.xml"),
+            "--run-ci-setup", "true" if mode == "targeted" else "false", "--run-junit", "false"]
+    seen = []
+
+    def prepare(path):
+        assert path.parent == tmp_path and path.is_dir()
+        seen.append(path)
+        if mode == "acquisition_failure":
+            raise RuntimeError("provider unavailable")
+
+    def execute(command, **kwargs):
+        if mode == "full":
+            assert Path(kwargs["env"]["PIPELINE_PROVIDER_ROOT"]) == seen[0]
+            assert seen[0].is_dir()
+            assert "tests" in command.argv
+        else:
+            assert kwargs["env"] is None
+            assert "tests/test_ci_setup_junit.py" in command.argv
+        return provider.CommandResult(command.argv, 7, "", "", True)
+
+    monkeypatch.setattr(runner, "prepare_collect_providers", prepare)
+    with patch.object(provider, "run_command", side_effect=execute) as run:
+        if mode == "acquisition_failure":
+            with pytest.raises(RuntimeError, match="provider unavailable"):
+                runner.main(argv)
+            run.assert_not_called()
+        else:
+            assert runner.main(argv) == 7
+            run.assert_called_once()
+    assert len(seen) == (0 if mode == "targeted" else 1)
+    assert all(not path.exists() for path in seen)
+
+
+def test_collect_checkout_preserves_exact_sparse_source(tmp_path):
+    from scripts import ci_test_runner as runner
+    from subprocess import run
+
+    source = tmp_path / "source"
+    source.mkdir()
+
+    def git(*args):
+        return run(["git", "-C", str(source), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    git("config", "uploadpack.allowFilter", "true")
+    (source / "keep.py").write_text("old = 1\n")
+    (source / "omit.py").write_text("other = 2\n")
+    git("add", ".")
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "first")
+    commit = git("rev-parse", "HEAD")
+    (source / "keep.py").write_text("new = 3\n")
+    git("add", ".")
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "second")
+    checkout = tmp_path / "checkout"
+    runner.checkout_provider(checkout, source.as_uri(), commit, ("/keep.py",))
+    assert (checkout / "keep.py").read_text() == "old = 1\n"
+    assert not (checkout / "omit.py").exists()
+    with pytest.raises(RuntimeError, match="provider files missing"):
+        runner.checkout_provider(tmp_path / "missing", source.as_uri(), commit, ("/missing.py",))
