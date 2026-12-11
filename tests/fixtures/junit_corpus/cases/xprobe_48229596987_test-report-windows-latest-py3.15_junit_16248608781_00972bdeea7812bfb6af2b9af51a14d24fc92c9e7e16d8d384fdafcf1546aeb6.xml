@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3736" time="36.973" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_accepted_commits" time="0.001"><failure message="AssertionError: AGENTS.md">def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
+&gt;       fleet.check_lock(ROOT, sources={
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
+            "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/AGENTS.md"),
+            "formal/lean-toolchain": (fleet.PARENT, "tests/fixtures/lean/lean-toolchain"),
+        })
+
+tests\test_fleet.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+root = WindowsPath('D:/a/xprobe/xprobe'), lock = 'vendor.lock.json'
+commits = None
+sources = {'vendor/cli_args.py': ('myon-bioinformatics/cli_args', 'cli_args.py'), 'vendor/myon-bioinformatics-LICENSE': ('myon-b...ols/py_launch.cjs'), 'vendor/fleet_check.py': ('myon-bioinformatics/myon-bioinformatics', 'tools/fleet_check.py'), ...}
+
+    def check_lock(root, lock="vendor.lock.json", commits=None, sources=None) -&gt; dict:
+        """Verify every vendor-lock/1 row against its placed bytes; return rows by destination.
+    
+        Each row needs a full-SHA ``ref`` equal to ``commit`` (🔁 or, for the owner's own repositories,
+        ``ref: "main"`` with the full-SHA ``commit`` last placed) and bytes matching ``blob_sha`` and ``sha256``. ``commits`` maps chosen destinations to the
+        accepted upstream commit they must stay on. ``sources`` maps destinations
+        to their ``(repository, source)``; a repository named there has no other
+        locked row, so listing every row pins the whole lock's provenance.
+        """
+        root = Path(root)
+        data = json.loads((root / lock).read_text(encoding="utf-8"))
+        assert data.get("schema") == "vendor-lock/1", lock
+        rows = {}
+        for row in data["files"]:
+            where = row["destination"]
+            own = row.get("repository", "").split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+            assert re.fullmatch(r"[0-9a-f]{40}", row["commit"]) and (
+                row["ref"] == row["commit"] or (own and row["ref"] == "main")), where
+            body = (root / where).read_bytes()
+            blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+&gt;           assert (blob, hashlib.sha256(body).hexdigest()) == (row["blob_sha"], row["sha256"]), where
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: AGENTS.md
+
+vendor\fleet_check.py:263: AssertionError</failure></testcase></testsuite></testsuites>

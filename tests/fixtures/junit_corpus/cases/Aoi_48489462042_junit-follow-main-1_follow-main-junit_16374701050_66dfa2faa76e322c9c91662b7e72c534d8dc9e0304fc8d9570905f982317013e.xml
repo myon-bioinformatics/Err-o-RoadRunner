@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="104" tests="18821" time="226.066" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_shrink_polars" name="test_evaluate_stops_before_the_subset_runs_out" time="0.048"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 23, in &lt;module&gt;&#10;      propositions.evaluate(definition, frame)&#10;      ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;runner-work&gt;/pythdragoras/pythlib/propositions.py&quot;, line 501, in evaluate&#10;      r = _evaluate(p, st, excluded, focus)&#10;    File &quot;&lt;runner-work&gt;/pythdragoras/pythlib/propositions.py&quot;, line 517, in _evaluate&#10;      known = ~(a.is_null() | b.is_null())&#10;                ^^^^^^^^^&#10;  AttributeError: 'Series' object has no attribute 'is_null'&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-c', '\nimport importlib.util, json, sys\nfrom p...a.is_null() | b.is_null())\n              ^^^^^^^^^\nAttributeError: \'Series\' object has no attribute \'is_null\'\n').returncode">def test_evaluate_stops_before_the_subset_runs_out():
+        code = r"""
+    import importlib.util, json, sys
+    from pathlib import Path
+    ROOT = Path(sys.argv[1])
+    spec = importlib.util.spec_from_file_location("polars", ROOT / "shrink" / "polars_min.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["polars"] = module
+    spec.loader.exec_module(module)
+    sys.path[:0] = [str(ROOT), str(ROOT / "pythdragoras")]
+    import os
+    import tempfile
+    import polars as pl
+    from pythlib import propositions
+    fd, name = tempfile.mkstemp(suffix=".ndjson")
+    os.close(fd)
+    path = Path(name)
+    path.write_text(json.dumps({"p": True, "q": False, "team": "d", "team_name": "中日", "season": 2000}) + "\n", encoding="utf-8")
+    frame = pl.read_ndjson(path)
+    definition = {"id": "P1", "statement": "probe", "strength": "always", "min_n": 1,
+                  "if": [{"col": "p", "op": "==", "value": True}],
+                  "then": [{"col": "q", "op": "==", "value": True}]}
+    try:
+        propositions.evaluate(definition, frame)
+    except NotImplementedError as exc:
+        path.unlink(missing_ok=True)
+        print(exc)
+        raise SystemExit(0)
+    finally:
+        if path.exists():
+            path.unlink()
+    raise SystemExit("evaluate returned")
+    """
+        out = subprocess.run([sys.executable, "-c", code, str(ROOT)], cwd=ROOT, capture_output=True, text=True)
+&gt;       assert out.returncode == 0, out.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 23, in &lt;module&gt;
+E             propositions.evaluate(definition, frame)
+E             ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/pythdragoras/pythlib/propositions.py", line 501, in evaluate
+E             r = _evaluate(p, st, excluded, focus)
+E           File "&lt;runner-work&gt;/pythdragoras/pythlib/propositions.py", line 517, in _evaluate
+E             known = ~(a.is_null() | b.is_null())
+E                       ^^^^^^^^^
+E         AttributeError: 'Series' object has no attribute 'is_null'
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-c', '\nimport importlib.util, json, sys\nfrom p...a.is_null() | b.is_null())\n              ^^^^^^^^^\nAttributeError: \'Series\' object has no attribute \'is_null\'\n').returncode
+
+tests/test_shrink_polars.py:257: AssertionError</failure></testcase></testsuite></testsuites>

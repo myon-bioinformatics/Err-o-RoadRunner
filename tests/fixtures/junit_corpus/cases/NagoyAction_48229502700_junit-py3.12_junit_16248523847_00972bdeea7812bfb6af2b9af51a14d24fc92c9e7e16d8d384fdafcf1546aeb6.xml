@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="43" tests="656" time="58.485" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_accepted_commits" time="0.002"><failure message="AssertionError: unlisted rows from a listed repository: ['AGENTS.md']">def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
+        sources = {
+            "vendor/aoi-LICENSE": (AOI, "LICENSE"),
+            "vendor/aoi/scripts/shrink_module.py": (AOI, "scripts/shrink_module.py"),
+            "vendor/aoi/scripts/shrink_polars.py": (AOI, "scripts/shrink_polars.py"),
+            "vendor/aoi/shrink/polars_min.py": (fleet.PARENT, "tools/stdlib_min/polars_min.py"),
+            "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/gh_identity.py": ("myon-bioinformatics/gh_identity", "gh_identity.py"),
+            "vendor/gh_identity-LICENSE": ("myon-bioinformatics/gh_identity", "LICENSE"),
+            "vendor/queryu.py": ("myon-bioinformatics/QueRyu", "queryu.py"),
+            "vendor/QueRyu-LICENSE": ("myon-bioinformatics/QueRyu", "LICENSE"),
+            "vendor/cacherecycle.py": ("myon-bioinformatics/CaChereCyCle", "cacherecycle.py"),
+            "vendor/CaChereCyCle-LICENSE": ("myon-bioinformatics/CaChereCyCle", "LICENSE"),
+        }
+&gt;       rows = fleet.check_lock(ROOT, sources=sources)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+nagoyaction/tests/test_fleet.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;/.test-deps/aoi/nagoyaction')
+lock = 'vendor.lock.json', commits = None
+sources = {'vendor/aoi-LICENSE': ('myon-bioinformatics/Aoi', 'LICENSE'), 'vendor/aoi/scripts/shrink_module.py': ('myon-bioinform... 'vendor/aoi/shrink/polars_min.py': ('myon-bioinformatics/myon-bioinformatics', 'tools/stdlib_min/polars_min.py'), ...}
+
+    def check_lock(root, lock="vendor.lock.json", commits=None, sources=None) -&gt; dict:
+        """Verify every vendor-lock/1 row against its placed bytes; return rows by destination.
+    
+        Each row needs a full-SHA ``ref`` equal to ``commit`` (🔁 or, for the owner's own repositories,
+        ``ref: "main"`` with the full-SHA ``commit`` last placed) and bytes matching ``blob_sha`` and ``sha256``. ``commits`` maps chosen destinations to the
+        accepted upstream commit they must stay on. ``sources`` maps destinations
+        to their ``(repository, source)``; a repository named there has no other
+        locked row, so listing every row pins the whole lock's provenance.
+        """
+        root = Path(root)
+        data = json.loads((root / lock).read_text(encoding="utf-8"))
+        assert data.get("schema") == "vendor-lock/1", lock
+        rows = {}
+        for row in data["files"]:
+            where = row["destination"]
+            own = row.get("repository", "").split("/")[0].casefold() == PARENT.split("/")[0].casefold()
+            assert re.fullmatch(r"[0-9a-f]{40}", row["commit"]) and (
+                row["ref"] == row["commit"] or (own and row["ref"] == "main")), where
+            body = (root / where).read_bytes()
+            blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+            assert (blob, hashlib.sha256(body).hexdigest()) == (row["blob_sha"], row["sha256"]), where
+            rows[where] = row
+        for where, commit in (commits or {}).items():
+            assert rows[where]["commit"] == commit, where
+        for where, origin in (sources or {}).items():
+            assert where in rows and (rows[where]["repository"], rows[where]["source"]) == tuple(origin), where
+        named = {origin[0] for origin in (sources or {}).values()}
+        extra = sorted(where for where, row in rows.items() if row.get("repository") in named and where not in sources)
+&gt;       assert not extra, f"unlisted rows from a listed repository: {extra}"
+               ^^^^^^^^^
+E       AssertionError: unlisted rows from a listed repository: ['AGENTS.md']
+
+nagoyaction/vendor/fleet_check.py:271: AssertionError</failure></testcase></testsuite></testsuites>
