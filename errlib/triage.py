@@ -1783,7 +1783,9 @@ def triage(
     junit_paths: Sequence[str],
     project_root: Path | None,
     test_events_paths: Sequence[str] = (),
+    runtime_facts: Report | None = None,
 ) -> Report:
+    """Analyze each input; reuse runtime facts only when explicitly supplied for the same batch."""
     report = Report()
 
     if exit_code is not None:
@@ -1834,7 +1836,10 @@ def triage(
             continue
         parse_test_events(events_text, str(path), report)
 
-    collect_runtime_facts(report, project_root)
+    if runtime_facts is None:
+        collect_runtime_facts(report, project_root)
+    else:
+        report.extend(runtime_facts)
     return report
 
 
