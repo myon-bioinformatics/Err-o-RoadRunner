@@ -57,6 +57,14 @@ Log evidence does not invent a child exit code or JUnit records.
 
 Older consumers may ignore `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, `matrix`, `top_causes`, and `records_omitted`; all other v1 fields are unchanged.
 
+Saved repository observations can be supplied with `squad --parent-audit PATH
+--repository NAME`. The optional `parent_audit_observation` field uses
+`github-repository-observations/1`: the producer's owner, observation timestamp,
+repository, raw records, counts and unknown findings. It is a historical
+observation, not a current or authenticated CI verdict. Invalid or mismatched
+CI/head metadata is unknown; `current_ci_failed` is null and
+`provenance_verified` / `rerun_performed` remain false.
+
 ## `fix_candidates[]`
 
 | Field | Type | Description |

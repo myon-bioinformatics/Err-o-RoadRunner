@@ -271,6 +271,19 @@ Fragment of `/tmp/sentinel.json`:
 }
 ```
 
+### Inspect saved GitHub CI observations
+
+The repository-scoped `parent-audit/1` reader belongs here rather than in
+BlueProbe's HTML/DOM observers. The parent's audit remains the producer;
+no network fetch, current CI verdict, or retry is implied by this historical input.
+
+```bash
+olnm erroroadrunner squad --parent-audit audit.json --repository Err-o-RoadRunner --offline --squads none --report-json diagnosis.json
+```
+
+The `parent_audit_observation` section preserves observed records, counts and
+unknown findings, including incomplete or mismatched head evidence.
+
 ### Investigate saved evidence with squads
 
 Use `squad` when CI has already produced JUnit files. It reads the supplied
