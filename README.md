@@ -282,7 +282,10 @@ olnm erroroadrunner squad --parent-audit audit.json --repository Err-o-RoadRunne
 ```
 
 The `parent_audit_observation` section preserves observed records, counts and
-unknown findings, including incomplete or mismatched head evidence.
+unknown findings, including incomplete or mismatched head evidence. Existing
+report redaction applies. Exit `0` means the diagnostic report was generated,
+even when it contains unknown findings; it does not establish complete
+collection or successful CI. Invalid input returns `2`.
 
 ### Investigate saved evidence with squads
 

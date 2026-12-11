@@ -934,8 +934,11 @@ def _render_short(
     code = _short_outcome_code(outcome) or "F"
     cmd = doc.get("command", {}).get("reproduce_command", "")
     if doc.get("mode") == "evidence":
+        evidence = doc.get("evidence") or {}
         lines.append("Saved Actions/JUnit evidence (no command executed)"
-                     if (doc.get("evidence") or {}).get("actions_log_path") else "JUnit evidence (no command executed)")
+                     if evidence.get("actions_log_path") else
+                     "JUnit evidence (no command executed)" if evidence.get("junit_paths") else
+                     "Saved evidence (no command executed)")
     else:
         lines.append(_cap_output_line(f"{code} {cmd}"))
 

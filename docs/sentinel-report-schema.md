@@ -63,7 +63,10 @@ Saved repository observations can be supplied with `squad --parent-audit PATH
 repository, raw records, counts and unknown findings. It is a historical
 observation, not a current or authenticated CI verdict. Invalid or mismatched
 CI/head metadata is unknown; `current_ci_failed` is null and
-`provenance_verified` / `rerun_performed` remain false.
+`provenance_verified` / `rerun_performed` remain false. Existing report redaction
+applies to the retained records. Exit `0` means analysis completed, including
+reports with unknown findings; it does not prove collection completeness or CI
+success. Invalid input returns `2` without producing a report.
 
 ## `fix_candidates[]`
 
