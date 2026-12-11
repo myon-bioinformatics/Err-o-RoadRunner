@@ -552,27 +552,48 @@ def test_prepare_redacts_existing_xml_refreshes_goldens_and_hashes(sandbox: Path
     '<testsuites><testsuite><testcase name="bad"><error>broken</error></testcase></testsuite></testsuites>',
 ])
 def test_corpus_capture_matches_independent_cli_without_python_per_case(tmp_path, monkeypatch, raw):
+    from errlib import triage as triage_module
     from scripts import capture_goldens as capture
     from tests.support import normalize_report
 
     corpus = tmp_path / "junit_corpus"
     (corpus / "cases").mkdir(parents=True)
-    xml = corpus / "cases/case.xml"
-    xml.write_text(raw, encoding="utf-8")
-    golden = corpus / "golden/case.out"
-    write_rows_atomic(tmp_path / "corpus.jsonl", [
-        {"id": "case", "xml": "cases/case.xml", "golden": "golden/case.out"},
-    ])
-    expected = capture.triage_golden(capture.EMPTY, "--junit", xml)
+    entries, expected = [], []
+    for name in ("first", "second"):
+        xml = corpus / f"cases/{name}.xml"
+        xml.write_text(raw.replace('name="bad"', f'name="{name}"'), encoding="utf-8")
+        entries.append({"id": name, "xml": f"cases/{name}.xml", "golden": f"golden/{name}.out"})
+        expected.append(capture.triage_golden(capture.EMPTY, "--junit", xml))
+    write_rows_atomic(tmp_path / "corpus.jsonl", entries)
     monkeypatch.setattr(capture, "FIXTURES", tmp_path)
+
     def no_child(*args, **kwargs):
         pytest.fail("corpus capture must not start a separate triage CLI")
+
     monkeypatch.setattr(capture, "_triage_cli", no_child)
-    capture.capture_junit_corpus()
-    assert normalize_report(golden.read_text(encoding="utf-8")) == normalize_report(expected)
-    original = golden.read_bytes()
-    capture.capture_junit_corpus()
-    assert golden.read_bytes() == original
+    goldens = [corpus / entry["golden"] for entry in entries]
+    with mock.patch.object(triage_module, "collect_runtime_facts",
+                           wraps=triage_module.collect_runtime_facts) as observe:
+        capture.capture_junit_corpus()
+        assert observe.call_count == 1
+        assert [normalize_report(p.read_text(encoding="utf-8")) for p in goldens] == [
+            normalize_report(text) for text in expected
+        ]
+        original = [p.read_bytes() for p in goldens]
+        capture.capture_junit_corpus(missing_only=True)
+        assert observe.call_count == 1  # no observation when no work is selected
+        capture.capture_junit_corpus()
+        assert observe.call_count == 2  # a fresh snapshot, not a global cache
+        assert [p.read_bytes() for p in goldens] == original
+        triage_module.triage(exit_code=1, stderr_text=None, log_text=None,
+                             junit_paths=[str(corpus / entries[0]["xml"])],
+                             project_root=capture.EMPTY)
+        assert observe.call_count == 3  # normal diagnosis still observes its own environment
+
+    monkeypatch.setattr(capture, "EMPTY", tmp_path / "missing-root")
+    with pytest.raises(FileNotFoundError, match="missing golden project root"):
+        capture.capture_junit_corpus()
+    assert [p.read_bytes() for p in goldens] == original
 
 
 @pytest.mark.parametrize("raw", ["<broken", '<testsuite hostname="private"/>'])

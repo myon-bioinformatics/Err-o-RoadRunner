@@ -10,8 +10,6 @@
 from __future__ import annotations
 
 import argparse, json, os, subprocess, sys, textwrap
-from contextlib import redirect_stdout
-from io import StringIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -481,23 +479,27 @@ def render_readme_section() -> str:
 
 
 def capture_junit_corpus(missing_only: bool = False) -> None:
-    """Capture every case through the CLI entry without starting another Python per case."""
-    from errlib.triage import run_triage
+    """Capture through the triage API with one runtime observation per nonempty batch."""
+    from errlib.triage import Report, collect_runtime_facts, triage
 
     CORPUS = FIXTURES / "junit_corpus"
     entries = read_corpus_rows(FIXTURES / "corpus.jsonl", kind="xml")
+    root = EMPTY.resolve()
+    runtime_facts = None
     for entry in entries:
         xml = CORPUS / entry["xml"]
         golden = CORPUS / entry["golden"]
         if missing_only and golden.exists():
             continue
+        if runtime_facts is None:
+            if not root.is_dir():
+                raise FileNotFoundError(f"missing golden project root: {root}")
+            runtime_facts = Report()
+            collect_runtime_facts(runtime_facts, root)
         golden.parent.mkdir(parents=True, exist_ok=True)
-        output = StringIO()
-        with redirect_stdout(output):
-            code = run_triage(["--exit-code", "1", "--project-root", str(EMPTY), "--junit", str(xml)])
-        if code != 0:
-            raise RuntimeError(f"triage failed for {xml}: {code}")
-        text = mask_repo(output.getvalue())
+        report = triage(exit_code=1, stderr_text=None, log_text=None,
+                        junit_paths=[str(xml)], project_root=root, runtime_facts=runtime_facts)
+        text = mask_repo("\n".join(report.lines()) + "\n")
         if golden.exists():
             text = keep_runtime_lines(text, golden.read_text(encoding="utf-8"))
         golden.write_text(text, encoding="utf-8")
