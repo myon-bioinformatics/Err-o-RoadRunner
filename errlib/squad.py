@@ -21,6 +21,81 @@ DEFAULT_SQUADS = (SQUAD_CODE, SQUAD_HISTORY)
 GITHUB_SEARCH_API = "https://api.github.com/search/issues"
 
 
+def observe_parent_audit(snapshot: Mapping[str, Any], repository: str) -> dict[str, Any]:
+    """Read saved parent-audit/1 records (moved from BlueProbe's github observer).
+
+    The parent supplies the observation. No live status, provenance verification,
+    required-check conclusion or remote execution is inferred.
+    """
+    from collections import Counter
+    from datetime import datetime
+    if not isinstance(snapshot, dict) or snapshot.get("schema") != "parent-audit/1":
+        raise ValueError("expected parent-audit/1 snapshot")
+    if not isinstance(repository, str) or not repository or "/" in repository:
+        raise ValueError("repository must be the repository name in the snapshot")
+    if not isinstance(snapshot.get("records"), list) or not isinstance(snapshot.get("repositories"), list):
+        raise ValueError("snapshot records and repositories must be lists")
+    report = {"records": [], "counts": Counter(), "unknown": []}
+    generated_at = snapshot.get("generated_at")
+    try:
+        observed = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+        if observed.tzinfo is None:
+            raise ValueError("observation time requires a timezone")
+    except (AttributeError, TypeError, ValueError):
+        report["unknown"].append({"key": repository, "reason": "snapshot observation time unavailable or invalid"})
+    if not isinstance(snapshot.get("owner"), str) or not snapshot["owner"].strip():
+        report["unknown"].append({"key": repository, "reason": "snapshot owner unavailable or invalid"})
+    if repository not in snapshot["repositories"]:
+        report["unknown"].append({"key": repository, "reason": "repository not listed in snapshot"})
+    truncated = snapshot.get("truncated")
+    if not isinstance(truncated, list) or not all(isinstance(name, str) for name in truncated):
+        report["unknown"].append({"key": repository, "reason": "snapshot truncation list unavailable or invalid"})
+    elif repository in truncated:
+        report["unknown"].append({"key": repository, "reason": "repository observation truncated"})
+    errors = snapshot.get("errors")
+    if not isinstance(errors, list):
+        report["unknown"].append({"key": repository, "reason": "snapshot error list unavailable"})
+    elif any(not isinstance(error, dict) or not isinstance(error.get("repository"), str) for error in errors):
+        report["unknown"].append({"key": repository, "reason": "invalid collection error entries"})
+    else:
+        relevant = [error for error in errors if error["repository"] == repository]
+        if relevant:
+            report["unknown"].append({"key": repository, "reason": "repository collection failed", "raw": relevant})
+    seen = set()
+    for index, item in enumerate(snapshot["records"]):
+        if not isinstance(item, dict):
+            report["unknown"].append({"key": str(index), "reason": "invalid record", "raw": item})
+            continue
+        if item.get("repository") != repository:
+            continue
+        kind = item.get("kind")
+        if kind not in ("issue", "pr") or not isinstance(item.get("id"), str) or not item["id"].strip():
+            report["unknown"].append({"key": str(index), "reason": "unsupported record", "raw": item})
+            continue
+        if item["id"] in seen:
+            report["unknown"].append({"key": item["id"], "reason": "duplicate record identity", "raw": item})
+            continue
+        seen.add(item["id"])
+        ci = item.get("ci")
+        if kind == "pr":
+            head = item.get("head_sha")
+            if (not isinstance(ci, str)
+                    or ci not in ("FAILED", "RUNNING", "INCOMPLETE", "NO CHECKS", "COMPLETE")
+                    or not isinstance(head, str) or re.fullmatch(r"[0-9a-f]{40}", head) is None
+                    or ("ci_head" in item and item["ci_head"] != head)):
+                report["unknown"].append({"key": item["id"], "reason": "PR CI or head identity unavailable or inconsistent", "raw": item})
+                ci = None
+        report["records"].append({"key": item["id"], "raw": item,
+                                  "derived": {"repository": repository, "kind": kind,
+                                              "observed_ci": ci,
+                                              "labels": item.get("labels"),
+                                              "head_sha": item.get("head_sha")}})
+        report["counts"][kind] += 1
+    return {"schema": "github-repository-observations/1", "generated_at": snapshot.get("generated_at"),
+            "owner": snapshot.get("owner"), "repository": repository, "report": report,
+            "provenance_verified": False, "rerun_performed": False, "current_ci_failed": None}
+
+
 def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
     """Read the existing follow-main/1 receipt without promoting it to CI proof.
 

@@ -934,8 +934,11 @@ def _render_short(
     code = _short_outcome_code(outcome) or "F"
     cmd = doc.get("command", {}).get("reproduce_command", "")
     if doc.get("mode") == "evidence":
+        evidence = doc.get("evidence") or {}
         lines.append("Saved Actions/JUnit evidence (no command executed)"
-                     if (doc.get("evidence") or {}).get("actions_log_path") else "JUnit evidence (no command executed)")
+                     if evidence.get("actions_log_path") else
+                     "JUnit evidence (no command executed)" if evidence.get("junit_paths") else
+                     "Saved evidence (no command executed)")
     else:
         lines.append(_cap_output_line(f"{code} {cmd}"))
 
@@ -1510,6 +1513,14 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     )
     if kind == "squad":
         parser.add_argument(
+            "--parent-audit", metavar="PATH",
+            help="Observe saved parent-audit/1 Issue, PR and CI records; no live status is inferred.",
+        )
+        parser.add_argument(
+            "--repository", metavar="NAME",
+            help="Repository name in the saved parent audit; required with --parent-audit.",
+        )
+        parser.add_argument(
             "--follow-main-audit", metavar="PATH",
             help="Inspect saved follow-main/1 checkpoint evidence without rerunning or publishing.",
         )
@@ -1838,8 +1849,13 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         options = _investigation_options(args)
         from errlib.triage import Report, safe_read_text, validate_junit_paths
 
+        if (args.parent_audit is None) != (args.repository is None):
+            raise ValueError("--parent-audit and --repository are required together")
+        parent_audit = (_squad_module().observe_parent_audit(
+            _read_boundary_json(args.parent_audit, args), args.repository)
+            if args.parent_audit is not None else None)
         if not any((args.junit, args.actions_log, args.follow_main_audit,
-                    args.pipeline_receipt, args.role_test_report)):
+                    args.pipeline_receipt, args.role_test_report, args.parent_audit)):
             raise ValueError("at least one saved evidence input is required")
         role_args = (args.role_test_report, args.role_test_scope, args.role_test_plan_sha256)
         if any(value is not None for value in role_args) and not all(
@@ -1916,6 +1932,19 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
                 doc["next_investigation_steps"] = []
             doc["next_investigation_steps"].append(
                 "Inspect received proposition verdicts, accepted test IDs, inventory and conformance; use original execution evidence for per-test failure details.")
+        if parent_audit is not None:
+            doc["parent_audit_observation"] = parent_audit
+            doc["evidence"]["parent_audit_path"] = _redact_text(args.parent_audit)
+            doc["escalation_reasons"].append("parent_audit_evidence")
+            observed = parent_audit["report"]
+            finding = ("saved parent audit: " + str(len(observed["records"])) + " observed records; "
+                       + str(len(observed["unknown"])) + " unknown findings (not live CI)")
+            doc["triage"]["found"].append(finding)
+            doc["human_summary"] += "\n- " + finding + "\n"
+            if checkpoint is None and pipeline is None and role_test is None and not args.junit and not args.actions_log:
+                doc["next_investigation_steps"] = []
+            doc["next_investigation_steps"].append(
+                "Verify the current head, actual check-run evidence and required checks before deciding whether to retry.")
         _emit_report(doc, args, outcome, stdout=True)
         return 0
     except Exception as exc:
@@ -1934,7 +1963,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  run      Monitor a command; investigate only on failure.\n"
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
-                    "  squad    Investigate saved JUnit/logs/checkpoint/pipeline/role-test evidence without rerunning tests.\n"
+                    "  squad    Investigate saved JUnit/logs/checkpoint/pipeline/role-test/parent-audit evidence without rerunning tests.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"

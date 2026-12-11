@@ -1087,3 +1087,138 @@ def test_squad_role_test_report_identity_flags_are_all_required(tmp_path, flags)
     assert run_squad(["--follow-main-audit", str(source), "--offline", "--squads", "none",
                       "--report-json", str(output), *flags]) == 2
     assert not output.exists()
+
+
+def _parent_audit_snapshot():
+    return {"schema": "parent-audit/1", "owner": "example",
+            "generated_at": "2026-11-10T00:00:00Z",
+            "repositories": ["alpha", "beta"], "truncated": [], "errors": [],
+            "records": [
+                {"id": "alpha#1", "repository": "alpha", "kind": "issue", "labels": ["bug"]},
+                {"id": "alpha#2", "repository": "alpha", "kind": "pr", "ci": "FAILED",
+                 "head_sha": "a" * 40},
+                {"id": "beta#1", "repository": "beta", "kind": "issue"}]}
+
+
+@pytest.mark.sentinel
+def test_parent_audit_preserves_repository_records_but_not_live_status():
+    snapshot = _parent_audit_snapshot()
+    snapshot["errors"] = [{"repository": "beta", "error": "unavailable"}]
+    snapshot["truncated"] = ["beta"]
+    result = squad.observe_parent_audit(snapshot, "alpha")
+    assert result["schema"] == "github-repository-observations/1"
+    assert result["generated_at"] == snapshot["generated_at"]
+    assert [row["raw"] for row in result["report"]["records"]] == snapshot["records"][:2]
+    assert result["report"]["counts"] == {"issue": 1, "pr": 1}
+    assert not result["report"]["unknown"]
+    assert result["report"]["records"][1]["derived"]["observed_ci"] == "FAILED"
+    assert result["current_ci_failed"] is None
+    assert result["provenance_verified"] is False and result["rerun_performed"] is False
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("change", [
+    {"generated_at": None}, {"generated_at": "2026-11-11T00:00:00"},
+    {"owner": ""}, {"truncated": ["alpha"]},
+    {"errors": [{"repository": "alpha", "error": "unavailable"}]}, {"errors": None},
+])
+def test_parent_audit_metadata_gap_retains_raw_observations(change):
+    snapshot = {**_parent_audit_snapshot(), **change}
+    result = squad.observe_parent_audit(snapshot, "alpha")
+    assert result["report"]["unknown"]
+    assert [r["raw"] for r in result["report"]["records"]] == snapshot["records"][:2]
+    assert result["current_ci_failed"] is None
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("change", [
+    {"ci": None}, {"ci": "UNKNOWN"}, {"ci": "unexpected"}, {"head_sha": None},
+    {"head_sha": "invalid"}, {"ci_head": "b" * 40},
+])
+def test_parent_audit_invalid_ci_or_head_is_unknown(change):
+    snapshot = _parent_audit_snapshot()
+    snapshot["records"][1].update(change)
+    result = squad.observe_parent_audit(snapshot, "alpha")
+    assert result["report"]["unknown"][0]["key"] == "alpha#2"
+    assert result["report"]["records"][1]["raw"] == snapshot["records"][1]
+    assert result["report"]["records"][1]["derived"]["observed_ci"] is None
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("state", ["FAILED", "RUNNING", "INCOMPLETE", "NO CHECKS", "COMPLETE"])
+def test_parent_audit_observed_ci_state_is_not_current_proof(state):
+    snapshot = _parent_audit_snapshot()
+    snapshot["records"][1]["ci"] = state
+    result = squad.observe_parent_audit(snapshot, "alpha")
+    assert not result["report"]["unknown"]
+    assert result["report"]["records"][1]["derived"]["observed_ci"] == state
+    assert result["current_ci_failed"] is None
+
+
+@pytest.mark.sentinel
+def test_parent_audit_duplicate_or_absent_repository_is_not_silent():
+    snapshot = _parent_audit_snapshot()
+    snapshot["records"].append(dict(snapshot["records"][1]))
+    result = squad.observe_parent_audit(snapshot, "alpha")
+    assert len(result["report"]["records"]) == 2
+    assert result["report"]["unknown"][0]["reason"] == "duplicate record identity"
+    missing = squad.observe_parent_audit(snapshot, "missing")
+    assert not missing["report"]["records"] and missing["report"]["unknown"]
+    assert missing["current_ci_failed"] is None
+
+
+@pytest.mark.sentinel
+def test_squad_parent_audit_receives_saved_snapshot_without_execution(tmp_path, capsys):
+    from erroroadrunner import run_squad
+
+    source, output = tmp_path / "audit.json", tmp_path / "observed.json"
+    snapshot = _parent_audit_snapshot()
+    source.write_text(json.dumps(snapshot), encoding="utf-8")
+    before = source.read_bytes()
+    args = ["--parent-audit", str(source), "--repository", "alpha",
+            "--offline", "--squads", "none", "--format", "short"]
+    assert run_squad([*args, "--report-json", str(output)]) == 0
+    assert capsys.readouterr().out.startswith("Saved evidence (no command executed)\n")
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["mode"] == "evidence"
+    assert result["outcome"]["exit_code"] is None
+    assert result["command"]["argv"] == []
+    assert result["parent_audit_observation"] == squad.observe_parent_audit(snapshot, "alpha")
+    assert not result.get("records")
+    assert run_squad([*args, "--report-json", str(source)]) == 2
+    assert source.read_bytes() == before
+    assert run_squad(["--parent-audit", str(source), "--offline"]) == 2
+    assert run_squad(["--repository", "alpha", "--offline"]) == 2
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("stamp", ["2026-11-00T24:00:00Z", "2026-11-01T00:00:00Z"])
+def test_squad_parent_audit_cli_retains_unknowns_and_timestamp(tmp_path, stamp):
+    from datetime import datetime
+
+    source, output = tmp_path / "audit.json", tmp_path / "observed.json"
+    snapshot = {**_parent_audit_snapshot(), "generated_at": stamp, "truncated": ["alpha"]}
+    source.write_text(json.dumps(snapshot), encoding="utf-8")
+    before = source.read_bytes()
+    result = cli_args.run_cli(
+        SENTINEL, "squad", "--parent-audit", str(source), "--repository", "alpha",
+        "--offline", "--squads", "none", "--format", "short", "--report-json", str(output),
+        cwd=ROOT,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("Saved evidence (no command executed)\n")
+    observation = json.loads(output.read_text(encoding="utf-8"))["parent_audit_observation"]
+    assert observation["generated_at"] == stamp
+    assert [row["raw"] for row in observation["report"]["records"]] == snapshot["records"][:2]
+    reasons = {item["reason"] for item in observation["report"]["unknown"]}
+    expected = {"repository observation truncated"}
+    # Retain the report contract across CPython's day-zero/end-of-day parsing change.
+    try:
+        datetime.fromisoformat(stamp)
+    except ValueError:
+        expected.add("snapshot observation time unavailable or invalid")
+    assert reasons == expected
+    assert observation["current_ci_failed"] is None
+    assert observation["provenance_verified"] is False
+    assert observation["rerun_performed"] is False
+    assert source.read_bytes() == before
