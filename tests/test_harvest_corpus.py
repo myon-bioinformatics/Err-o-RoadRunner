@@ -355,6 +355,8 @@ def test_download_failure_in_one_repository_with_other_confirmed_empty(tmp_path,
 def test_workflow_publishes_coverage_summary(tmp_path, monkeypatch):
     workflow = (ROOT / ".github/workflows/harvest-corpus.yml").read_text()
     harvest_script = (ROOT / "scripts/harvest_corpus.py").read_text()
+    checkout = workflow.split("uses: actions/checkout@", 1)[1].split("      - ", 1)[0]
+    assert "fetch-depth: 0" in checkout
     assert '--summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
     assert 'publish-summary --summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
     assert 'publish-pr --summary "$RUNNER_TEMP/harvest-summary.md"' in workflow
@@ -770,34 +772,43 @@ def test_publish_corpus_pr_observes_all_fixture_change_kinds(status, tmp_path, m
 @pytest.mark.parametrize("integrated,recovery_allowed", [(True, True), (False, True), (False, False)])
 def test_publish_preserves_previous_harvest_and_unrelated_index(tmp_path, monkeypatch, integrated, recovery_allowed):
     remote = tmp_path / "remote.git"
+    seed = tmp_path / "seed"
+    seed.mkdir()
     work = tmp_path / "work"
-    work.mkdir()
 
     def git(path, *args):
         return subprocess.check_output(["git", "-C", str(path), *args], text=True).strip()
 
     git(tmp_path, "init", "-q", "--bare", str(remote))
-    git(work, "init", "-q", "-b", "main")
-    git(work, "config", "user.name", "Corpus test")
-    git(work, "config", "user.email", "corpus@example.invalid")
-    git(work, "remote", "add", "origin", str(remote))
-    fixtures = work / "tests/fixtures"
+    git(seed, "init", "-q", "-b", "main")
+    git(seed, "config", "user.name", "Corpus test")
+    git(seed, "config", "user.email", "corpus@example.invalid")
+    git(seed, "remote", "add", "origin", str(remote))
+    fixtures = seed / "tests/fixtures"
     fixtures.mkdir(parents=True)
     (fixtures / "base.xml").write_text("<base/>", encoding="utf-8")
-    unrelated = work / "README.md"
+    unrelated = seed / "README.md"
     unrelated.write_text("base", encoding="utf-8")
-    git(work, "add", ".")
-    git(work, "commit", "-qm", "seed")
-    git(work, "switch", "-c", "previous")
+    git(seed, "add", ".")
+    git(seed, "commit", "-qm", "seed")
+    git(seed, "switch", "-c", "previous")
     (fixtures / "previous.xml").write_text("<previous/>", encoding="utf-8")
-    git(work, "add", "tests/fixtures")
-    git(work, "commit", "-qm", "previous harvest")
-    previous = git(work, "rev-parse", "HEAD")
+    git(seed, "add", "tests/fixtures")
+    git(seed, "commit", "-qm", "previous harvest")
+    previous = git(seed, "rev-parse", "HEAD")
     ref = "refs/heads/corpus/harvest"
-    git(work, "push", "origin", f"HEAD:{ref}")
-    git(work, "switch", "main")
+    git(seed, "push", "origin", f"HEAD:{ref}")
+    git(seed, "switch", "main")
     if integrated:
-        git(work, "merge", "--ff-only", "previous")
+        git(seed, "merge", "--ff-only", "previous")
+    # The retained rolling branch may be older than the current main tip.
+    # Recreate the production boundary with a fresh, full-history clone.
+    git(seed, "commit", "--allow-empty", "-qm", "advance main")
+    git(seed, "push", "origin", "main")
+    git(tmp_path, "clone", "-q", "--branch", "main", remote.as_uri(), str(work))
+    assert git(work, "rev-parse", "--is-shallow-repository") == "false"
+    fixtures = work / "tests/fixtures"
+    unrelated = work / "README.md"
     (fixtures / "new.xml").write_text("<new/>", encoding="utf-8")
     unrelated.write_text("not corpus evidence", encoding="utf-8")
     git(work, "add", "README.md")
