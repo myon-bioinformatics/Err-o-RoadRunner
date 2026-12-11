@@ -82,7 +82,7 @@ def test_doctype_invalid_xml_and_oversize_count_as_unverifiable(tmp_path: Path) 
     text = "\n".join(lines)
     assert failing == 0
     assert problems == 3
-    assert "problem evil.xml: DOCTYPE/ENTITY" in text and "problem bad.xml: invalid XML" in text
+    assert "problem evil.xml: DTD and entity declarations are unsupported" in text and "problem bad.xml: invalid XML" in text
     assert "skipped (over --max-bytes): big.bin (100 bytes)" in text
     assert "unverifiable inputs: 3" in text
 
