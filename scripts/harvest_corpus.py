@@ -731,7 +731,8 @@ def harvest(
                         # Receipts are not raw results; only process separately
                         # recognized result members if a mixed archive contains them.
                         files = [p for p in files if p.name not in ("collection.json", "failure-identity.jsonl")]
-                    valid_files = [p for p in files if is_valid_result(p)]
+                    xml_trees: dict[Path, ET.ElementTree] = {}
+                    valid_files = [p for p in files if is_valid_result(p, xml_trees=xml_trees)]
                     if not identity and not valid_files:
                         stage = "invalid_result" if files else "missing_result"
                         failures.append(HarvestFailure(repo, run_id, name, stage, "no valid test result files", artifact_id=artifact_id))
@@ -745,7 +746,8 @@ def harvest(
                         key = (*prefix, artifact_id, rel_src)
                         if key in seen_keys or (*prefix, artifact_id, "*") in seen_keys:
                             continue
-                        made = _harvest_file(repo, run, name, path, rel_src, failures, artifact_id=artifact_id)
+                        made = _harvest_file(repo, run, name, path, rel_src, failures,
+                                             artifact_id=artifact_id, xml_tree=xml_trees.pop(path, None))
                         if made is None:
                             continue
                         entry, write = made
@@ -775,11 +777,14 @@ def harvest(
     return entries, failures, pending
 
 
-def is_valid_result(path: Path) -> bool:
+def is_valid_result(path: Path, *, xml_trees: dict[Path, ET.ElementTree] | None = None) -> bool:
     """Count readable result documents, including documents with no failing cases."""
     try:
         if path.suffix.lower() == ".xml":
-            return ET.parse(path).getroot().tag.split("}")[-1] in ("testsuite", "testsuites")
+            tree = ET.parse(path)
+            if xml_trees is not None:
+                xml_trees[path] = tree
+            return tree.getroot().tag.split("}")[-1] in ("testsuite", "testsuites")
         text = path.read_text(encoding="utf-8")
         if path.suffix.lower() == ".json":
             try:
@@ -828,7 +833,7 @@ def report_markdown(report: dict) -> str:
 
 def _harvest_file(
     repo: str, run: dict, artifact: str, path: Path, rel_src: str, failures: list[HarvestFailure],
-    *, artifact_id: int | None = None,
+    *, artifact_id: int | None = None, xml_tree: ET.ElementTree | None = None,
 ) -> tuple[dict, PendingCorpusWrite] | None:
     run_id = int(run["databaseId"])
     suffix = path.suffix.lower()
@@ -849,7 +854,7 @@ def _harvest_file(
         stem = f"{stem}_{artifact_id}_{source_key}"
     if suffix == ".xml":
         try:
-            tree = ET.parse(path)
+            tree = xml_tree if xml_tree is not None else ET.parse(path)
         except ET.ParseError as exc:
             failures.append(HarvestFailure(repo=repo, run_id=run_id, artifact=artifact, stage="parse_xml", detail=str(exc)[:500], artifact_id=artifact_id))
             return None

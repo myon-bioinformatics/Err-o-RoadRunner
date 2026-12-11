@@ -627,7 +627,9 @@ def test_harvest_downloads_listed_ids_without_reresolving_names(tmp_path, monkey
     monkeypatch.setattr(mod, "list_failed_runs", lambda *args: [{"databaseId": run_id}])
     monkeypatch.setattr(mod, "run_gh", list_gh)
     monkeypatch.setattr(mod.subprocess, "run", download_gh)
-    entries, failures, pending = mod.harvest(existing=previous)
+    with mock.patch.object(mod.ET, "parse", wraps=mod.ET.parse) as parse:
+        entries, failures, pending = mod.harvest(existing=previous)
+    assert parse.call_count == len(artifact_ids)
     assert not failures
     assert len(listing_calls) == 1
     assert download_ids == artifact_ids
