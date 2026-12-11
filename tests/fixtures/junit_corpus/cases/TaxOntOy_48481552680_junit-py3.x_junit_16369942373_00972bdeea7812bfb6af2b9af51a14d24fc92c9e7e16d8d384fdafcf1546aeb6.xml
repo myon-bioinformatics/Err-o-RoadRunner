@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="159" time="17.098" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_taxontoy.TaxonomyRelationSeparationTests" name="test_shared_concept_and_execution_dependency_are_independent" time="0.006"><failure message="ValueError: &lt;runner-work&gt;/ONTO/ontolib/typed_graph.py: No module named 'ontolib.typed_graph'">self = &lt;test_taxontoy.TaxonomyRelationSeparationTests testMethod=test_shared_concept_and_execution_dependency_are_independent&gt;
+
+    def test_shared_concept_and_execution_dependency_are_independent(self):
+        """Use TaxOntOy vocabulary and ONTO traversal without a new graph engine."""
+        table = json.loads(TABLE.read_text(encoding="utf-8"))
+        self.assertEqual(taxontoy.validate_document(table), [])
+        hierarchy = {name for name, kind in table["concepts"].items()
+                     if kind == "hierarchy"}
+        dependency = {name for name, kind in table["audit"].items()
+                      if kind == "dependency"}
+        self.assertEqual(hierarchy, {"narrower"})
+        self.assertEqual(dependency, {"dependsOn"})
+    
+        root = require_onto()
+        knowledgegraph = taxontoy._load_knowledgegraph(root)
+&gt;       typed_graph = taxontoy._load_onto_module(root, "typed_graph", ("Graph",))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_taxontoy.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+directory = '&lt;runner-work&gt;/ONTO', name = 'typed_graph'
+required = ('Graph',)
+
+    def _load_onto_module(directory, name, required):
+        """Use the normal ONTO package identity and the existing checkout origin check."""
+        path = Path(directory) / "ontolib" / (name + ".py")
+        qualified = "ontolib." + name
+        try:
+            onto_path.install_root(directory)
+            onto_path.verify_origin(directory, (qualified,), onto_path.ONTO_ENV)
+            module = sys.modules[qualified]
+        except Exception as error:
+&gt;           raise ValueError(f"{path}: {error}") from None
+E           ValueError: &lt;runner-work&gt;/ONTO/ontolib/typed_graph.py: No module named 'ontolib.typed_graph'
+
+taxontoy.py:697: ValueError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2215" time="60.240" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.UnifiedCIProducerTests" name="test_legacy_lanes_are_replaced_by_one_matrix" time="0.002"><failure message="AssertionError: 9 != 7">self = &lt;test_fleet.UnifiedCIProducerTests testMethod=test_legacy_lanes_are_replaced_by_one_matrix&gt;
+
+    def test_legacy_lanes_are_replaced_by_one_matrix(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertNotIn("\n  portability:", workflow)
+        self.assertNotIn("\n  portability-identity:", workflow)
+        self.assertNotIn("PYTHONPATH: build/shared", workflow)
+        self.assertNotIn("uv sync --locked", workflow)
+        self.assertIn('testpaths = ["tests"]', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        runtime = fleet.workflow_job(ROOT, "runtime", "ci.yml")
+        self.assertIn("reusable-stdlib-runtime.yml@main", runtime)
+        self.assertIn('python-versions: \'["3.12"]\'', runtime)
+        self.assertIn('"os":"windows-latest","python":"3.12"', runtime)
+        self.assertIn('"os":"macos-latest","python":"3.12"', runtime)
+        self.assertNotIn("3.15", runtime)
+        job = fleet.workflow_job(ROOT, "test", "ci.yml")
+        self.assertIn("runs-on: ${{ matrix.os }}", job)
+        self.assertIn("python -S -m unittest discover -s tests -p test_sequence_readers.py -v", job)
+        self.assertIn("python -S scripts/ci_checks.py tracked-bytecode", job)
+        self.assertIn("python -S scripts/ci_checks.py unittest --log", job)
+        self.assertIn("enforce-rfp: true", fleet.workflow_job(ROOT, "actionlint", "ci.yml"))
+        self.assertIn("uv run --locked pytest tests -p vendor.xprobe_pytest", job)
+        self.assertIn("name: junit-${{ matrix.artifact }}", job)
+        self.assertIn("path: reports/${{ matrix.report }}", job)
+        self.assertIn("if-no-files-found: error", job)
+&gt;       self.assertEqual(job.count("if: matrix.os == 'ubuntu-latest' &amp;&amp; matrix.python-version == '3.15'"), 7)
+E       AssertionError: 9 != 7
+
+tests/test_fleet.py:106: AssertionError</failure></testcase></testsuite></testsuites>

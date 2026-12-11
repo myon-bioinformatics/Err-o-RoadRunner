@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="768" time="260.314" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_one_card_places_a_tool_everywhere" time="214.146"><failure message="AssertionError: assert ['🎞 ascii_art...eed5b63', ...] == ['🧪 recorded'...r', '🧰 built']&#10;  &#10;  At index 0 diff: '🎞 ascii_artist: 1 original GIFs @ e31da0f' != '🧪 recorded'&#10;  Left contains 10 more items, first extra item: '🎞 DRAgoWing: 1 original GIFs @ 4db7ca1'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;  +     '🎞 ascii_artist: 1 original GIFs @ e31da0f',&#10;  +     '🎞 BrowserTestKit: 1 original GIFs @ 71060ef',&#10;  +     '🎞 CaChereCyCle: 1 original GIFs @ 91a4326',&#10;[+11 more lines; full report in element text]">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_one_card_places_a_tool_everywhere(monkeypatch):
+        """🧰 One card is all a tool needs: the function it names (``make``) makes its #panel and the files it brings, and the screen's
+        view, 🚪, 🏠, the board and README's row follow from the card; what it records (``record``) runs with every card's at deploy
+        time (``--record``), each best effort; a maker that takes ``output`` is made from that recording when the site is built."""
+        import pysaiyanweboo as ui
+        page = lambda text: f'&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;T&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;p&gt;{text}&lt;/p&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;'
+        monkeypatch.setitem(vars(PAGES), 'trial_panel', lambda ui: {'tools/#trial': page('🧪'), 'tools/trial/data.json': '{}'})
+        monkeypatch.setitem(vars(PAGES), 'trial_record', lambda output: ['🧪 recorded'])
+        monkeypatch.setitem(vars(PAGES), 'trial_late', lambda ui, output: page(f'📼 {output}'))
+        monkeypatch.setitem(vars(PAGES), 'broken_record', lambda output: 1 / 0)
+        monkeypatch.setattr(PAGES, 'record_tools', lambda output: ['🧰 built'])
+        cards = [{'title': '🧪 試し', 'id': 'trial', 'text': '一枚で置かれる。', 'links': [('開く →', './tools/#trial')], 'make': 'trial_panel', 'record': 'trial_record'},
+                 {'title': '📼 記録から', 'id': 'late', 'text': '記録から作る。', 'links': [('開く →', './tools/#late')], 'make': 'trial_late', 'record': 'broken_record'}]
+        monkeypatch.setattr(PAGES._front_module(), 'PORTAL', cards)
+        assert PAGES.card_parts(ui) == {'tools/#trial': page('🧪').encode(), 'tools/trial/data.json': b'{}'}       # 🔒 hash-locked
+        assert PAGES.card_parts(ui, Path('out'), recorded=True) == {'tools/#late': page('📼 out').encode()}      # 📼 made at build
+&gt;       assert PAGES.record(Path('out')) == ['🧪 recorded', '⏸ broken_record: ZeroDivisionError', '🧰 built']
+E       AssertionError: assert ['🎞 ascii_art...eed5b63', ...] == ['🧪 recorded'...r', '🧰 built']
+E         
+E         At index 0 diff: '🎞 ascii_artist: 1 original GIFs @ e31da0f' != '🧪 recorded'
+E         Left contains 10 more items, first extra item: '🎞 DRAgoWing: 1 original GIFs @ 4db7ca1'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         +     '🎞 ascii_artist: 1 original GIFs @ e31da0f',
+E         +     '🎞 BrowserTestKit: 1 original GIFs @ 71060ef',
+E         +     '🎞 CaChereCyCle: 1 original GIFs @ 91a4326',
+E         +     '🎞 DRAgoWing: 1 original GIFs @ 4db7ca1',
+E         +     '🎞 FluidFullSpeedSimulation: 39 original GIFs @ b57f621',
+E         +     '🎞 markdown: 1 original GIFs @ eed5b63',
+E         +     '🎞 OnTautoLogy: 1 original GIFs @ 9ee5af9',
+E         +     '🎞 ONTO: 1 original GIFs @ d1e3f61',
+E         +     '🎞 PySaiyanWeBoo: 12 original GIFs @ 0ec9760',
+E         +     '🎞 TalkCompress: 1 original GIFs @ e76389f',
+E               '🧪 recorded',
+E               '⏸ broken_record: ZeroDivisionError',
+E               '🧰 built',
+E           ]
+
+tests/test_site.py:392: AssertionError</failure></testcase></testsuite></testsuites>

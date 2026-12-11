@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="27" tests="768" time="33.227" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_portfolio_ci_selects_only_mapped_suites_and_keeps_the_python_baseline" time="0.017"><failure message="AssertionError: assert (['tests/test...udio'}, False) == (['tests/test...udio'}, False)&#10;  &#10;[+18 more lines; full report in element text]">def test_portfolio_ci_selects_only_mapped_suites_and_keeps_the_python_baseline():
+        changes = fleet.workflow_job(ROOT, "changes")
+        assert f"uses: {fleet.PARENT}/.github/workflows/reusable-change-detection.yml@{PARENT_SUITE_SELECTION_PIN}" in changes
+        mapping = json.loads(changes.split("suite_paths: &gt;-", 1)[1])
+        static = fleet.workflow_job(ROOT, "static", setup="astral-sh/setup-uv@", inputs=('python-version: "3.15"',))
+        assert "needs: changes" in static and "if: ${{ !cancelled() }}" in static
+        assert "python -S .github/scripts/test-plan.py --run-static --junitxml=reports/portal.xml" in static
+    
+        plan = runpy.run_path(str(ROOT / ".github/scripts/test-plan.py"))
+        prepare = plan["test_plan"]
+        from unittest.mock import patch
+        from types import SimpleNamespace
+    
+        with patch.object(plan["subprocess"], "run", return_value=SimpleNamespace(returncode=7)) as run:
+            targets, _, _ = prepare("false", '["smoke"]')
+            assert plan["run_static"](targets, "reports/portal.xml") == 7
+            run.assert_called_once_with(
+                ["uv", "run", "--locked", "--only-group", "test", "python", "-m", "pytest",
+                 "tests/test_fleet.py", "--junitxml=reports/portal.xml"], check=False)
+            for invalid in ([], ["--collect-only"], ["tests", "tests/test_fleet.py"]):
+                with unittest.TestCase().assertRaises(ValueError):
+                    plan["run_static"](invalid, "reports/portal.xml")
+            assert run.call_count == 1
+        for suite, paths in mapping.items():
+            assert all((ROOT / path).is_file() for path in paths)
+            targets, browser, full = prepare("false", json.dumps([suite]))
+            assert not full and targets[0] == "tests/test_fleet.py"
+            assert all((ROOT / target.split("::", 1)[0]).is_file() for target in targets)
+            assert browser == ({suite} if suite in {"flow", "front", "studio", "world"} else set())
+    
+        assert prepare("false", '["smoke"]') == (["tests/test_fleet.py"], set(), False)
+        assert prepare("false", '["world"]') == (["tests/test_fleet.py", "tests/test_world.py"], {"world"}, False)
+&gt;       assert prepare("false", '["flow","studio"]') == (
+            ["tests/test_fleet.py", "tests/test_flow_lab.py", "tests/test_repo_operations.py",
+             "tests/test_site.py::test_flow_lab_shows_every_ffss_scene_and_every_dragowing_figure",
+             "tests/test_publish_composition.py"], {"flow", "studio"}, False,
+        )
+E       AssertionError: assert (['tests/test...udio'}, False) == (['tests/test...udio'}, False)
+E         
+E         At index 0 diff: ['tests/test_fleet.py', 'tests/test_flow_lab.py', 'tests/test_daniell_markdown.py', 'tests/test_repo_operations.py', 'tests/test_site.py::test_flow_lab_shows_every_ffss_scene_and_every_dragowing_figure', 'tests/test_publish_composition.py'] != ['tests/test_fleet.py', 'tests/test_flow_lab.py', 'tests/test_repo_operations.py', 'tests/test_site.py::test_flow_lab_shows_every_ffss_scene_and_every_dragowing_figure', 'tests/test_publish_composition.py']
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           (
+E               [
+E                   'tests/test_fleet.py',
+E                   'tests/test_flow_lab.py',
+E         +         'tests/test_daniell_markdown.py',
+E                   'tests/test_repo_operations.py',
+E                   'tests/test_site.py::test_flow_lab_shows_every_ffss_scene_and_every_dragowing_figure',
+E                   'tests/test_publish_composition.py',
+E               ],
+E               {
+E                   'flow',
+E                   'studio',
+E               },
+E               False,
+E           )
+
+tests/test_fleet.py:96: AssertionError</failure></testcase></testsuite></testsuites>

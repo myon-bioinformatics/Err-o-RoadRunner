@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="26" tests="766" time="28.816" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_tool_cards_are_named_for_what_they_do_not_for_a_repository" time="0.079"><failure message="AssertionError: 📝 文書生成工房&#10;assert ('🧩 出どころ: ' + 'markdown · ascii_artist · DRAgoWing · Ironmate · PySaiyanWeBoo · myon-bioinformatics') in '&lt;!doctype html&gt;\n&lt;html lang=&quot;en&quot;&gt;\n&lt;head&gt;\n  &lt;meta charset=&quot;utf-8&quot;&gt;\n  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-wi...lementById(&quot;chat&quot;));   // the screen opened on #chat, before this script ran\nopened();\n&lt;/script&gt;&lt;/body&gt;\n&lt;/html&gt;\n\n'&#10;[+2 more lines; full report in element text]">def test_tool_cards_are_named_for_what_they_do_not_for_a_repository():
+        """🏷 A card built from other repositories is a tool, not those projects: its title, id and paths are not a repository
+        name, and a 🧩 line names where it comes from (every ``from`` is a real repository)."""
+        front = _front()
+        names = {repo['name'].lower() for repo in json.loads((ROOT / 'api/repos.json').read_text(encoding='utf-8'))['repos']}
+        page = (SITE / "index.html").read_text()
+        for card in front.PORTAL:
+            assert card['title'].lower() not in names and card.get('id', '').lower() not in names, card['title']
+            for name in card.get('from', ()):
+                assert name.lower() in names, name
+            if 'from' in card:
+&gt;               assert '🧩 出どころ: ' + ' · '.join(card['from']) in page, card['title']
+E               AssertionError: 📝 文書生成工房
+E               assert ('🧩 出どころ: ' + 'markdown · ascii_artist · DRAgoWing · Ironmate · PySaiyanWeBoo · myon-bioinformatics') in '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;\n&lt;head&gt;\n  &lt;meta charset="utf-8"&gt;\n  &lt;meta name="viewport" content="width=device-wi...lementById("chat"));   // the screen opened on #chat, before this script ran\nopened();\n&lt;/script&gt;&lt;/body&gt;\n&lt;/html&gt;\n\n'
+E                +  where 'markdown · ascii_artist · DRAgoWing · Ironmate · PySaiyanWeBoo · myon-bioinformatics' = &lt;built-in method join of str object at 0x&lt;addr&gt;&gt;(('markdown', 'ascii_artist', 'DRAgoWing', 'Ironmate', 'PySaiyanWeBoo', 'myon-bioinformatics'))
+E                +    where &lt;built-in method join of str object at 0x&lt;addr&gt;&gt; = ' · '.join
+
+tests/test_site.py:750: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_front_page_offers_the_shared_colour_themes_and_embeds_no_unsafe_json" time="0.151"><failure message="AssertionError: assert ['modern', 'x...like', 'kana'] == ['modern', 'x...'github-like']&#10;  &#10;  Left contains one more item: 'kana'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        'modern',&#10;        'xml-like',&#10;        'json',&#10;        'markdown',&#10;        'github-like',&#10;  +     'kana',&#10;    ]">def test_front_page_offers_the_shared_colour_themes_and_embeds_no_unsafe_json():
+        """⚙️ holds both: 🎨 the site's colours (the chrome's, so tools/ shares the choice) and 🎛️ this page's display mode; the header has neither."""
+        front = _front()
+        ui = pytest.importorskip('pysaiyanweboo')
+        page = PAGES.render_front()['index.html'].decode('utf-8')
+        settings = page[page.index('data-menu="settings"'):page.index('data-menu="spots"')]
+        for name in ui.theme_palettes():
+            assert f'&lt;option value="{name}"&gt;' in settings and f'body[data-ui-theme="{name}"]' in page, name
+        assert set(front.MODES) == {'modern', 'xml-like', 'json', 'markdown', 'github-like'}
+&gt;       assert re.findall(r'&lt;option value="([a-z-]+)"&gt;', settings[settings.index('data-chrome-choice="mode"'):]) == list(front.MODES)
+E       AssertionError: assert ['modern', 'x...like', 'kana'] == ['modern', 'x...'github-like']
+E         
+E         Left contains one more item: 'kana'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'modern',
+E               'xml-like',
+E               'json',
+E               'markdown',
+E               'github-like',
+E         +     'kana',
+E           ]
+
+tests/test_site.py:1540: AssertionError</failure></testcase></testsuite></testsuites>

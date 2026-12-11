@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="509" time="22.480" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_no_sibling_imports" name="test_no_sibling_subproject_imports" time="0.791"><failure message="AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/test_ffss.py', 'path:scripts')]; 使われなくなった例外を KNOWN_EXCEPTIONS から消す: []&#10;assert not ({('tests/test_ffss.py', 'path:scripts')})">def test_no_sibling_subproject_imports():
+        found = find_uses()
+        unexpected, stale = found - KNOWN_EXCEPTIONS, KNOWN_EXCEPTIONS - found
+&gt;       assert not (unexpected or stale), (
+            f"Aoi の兄弟サブプロジェクトか scripts/ を使っている: {sorted(unexpected)}; "
+            f"使われなくなった例外を KNOWN_EXCEPTIONS から消す: {sorted(stale)}"
+        )
+E       AssertionError: Aoi の兄弟サブプロジェクトか scripts/ を使っている: [('tests/test_ffss.py', 'path:scripts')]; 使われなくなった例外を KNOWN_EXCEPTIONS から消す: []
+E       assert not ({('tests/test_ffss.py', 'path:scripts')})
+
+tests/test_no_sibling_imports.py:74: AssertionError</failure></testcase></testsuite></testsuites>

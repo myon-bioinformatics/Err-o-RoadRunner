@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="1" tests="552" time="10.727" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_blueprobe_dom" name="test_combined_resources_reuses_scope_and_preserves_reports[None-1]" time="0.001"><failure message="AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'external_reference': 1}&#10;  &#10;  Full diff:&#10;    {&#10;        'resolved': 2,&#10;        'missing': 1,&#10;  +     'external_reference': 1,&#10;    }">max_records = 1, declared_urls = None
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+no_network = None
+
+    @pytest.mark.parametrize("max_records", [1, 5000])
+    @pytest.mark.parametrize("declared_urls", [None, [], ["https://example.test/a.png"]])
+    def test_combined_resources_reuses_scope_and_preserves_reports(max_records, declared_urls, monkeypatch, no_network):
+        html = ('&lt;main&gt;&lt;h1 id="title"&gt;日本語&lt;/h1&gt;&lt;button aria-labelledby="title missing"&gt;Go&lt;/button&gt;'
+                '&lt;img src="a.png"&gt;&lt;img src="b.png"&gt;&lt;template&gt;&lt;img src="inert.png"&gt;&lt;/template&gt;'
+                '&lt;svg&gt;&lt;use href="#title"/&gt;&lt;image href="ext.svg"/&gt;&lt;/svg&gt;&lt;/main&gt;')
+        url = "https://example.test/"
+        capture = {"schema": "btk-browser-dom/1", "source_kind": "dom", "html": html, "url": url,
+                   "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest()}
+        expected = {
+            "references": blueprobe.references.observe_capture(capture, max_records=max_records),
+            "assets": blueprobe.assets.observe_capture(capture, declared_urls=declared_urls, max_records=max_records),
+        }
+        from unittest.mock import patch
+    
+        with patch.object(blueprobe, "_static_reference_scope", wraps=blueprobe._static_reference_scope) as scope:
+            with patch.object(blueprobe.hashlib, "sha256", wraps=hashlib.sha256) as digest:
+                actual = blueprobe.observe_resources(capture, declared_urls=declared_urls, max_records=max_records)
+        assert scope.call_count == digest.call_count == 1
+        assert actual == expected
+&gt;       assert actual["references"]["counts"] == {"resolved": 2, "missing": 1}
+E       AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'external_reference': 1}
+E         
+E         Full diff:
+E           {
+E               'resolved': 2,
+E               'missing': 1,
+E         +     'external_reference': 1,
+E           }
+
+tests/test_blueprobe_dom.py:776: AssertionError</failure></testcase><testcase classname="tests.test_blueprobe_dom" name="test_combined_resources_reuses_scope_and_preserves_reports[None-5000]" time="0.001"><failure message="AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'external_reference': 1}&#10;  &#10;  Full diff:&#10;    {&#10;        'resolved': 2,&#10;        'missing': 1,&#10;  +     'external_reference': 1,&#10;    }">max_records = 5000, declared_urls = None
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+no_network = None
+
+    @pytest.mark.parametrize("max_records", [1, 5000])
+    @pytest.mark.parametrize("declared_urls", [None, [], ["https://example.test/a.png"]])
+    def test_combined_resources_reuses_scope_and_preserves_reports(max_records, declared_urls, monkeypatch, no_network):
+        html = ('&lt;main&gt;&lt;h1 id="title"&gt;日本語&lt;/h1&gt;&lt;button aria-labelledby="title missing"&gt;Go&lt;/button&gt;'
+                '&lt;img src="a.png"&gt;&lt;img src="b.png"&gt;&lt;template&gt;&lt;img src="inert.png"&gt;&lt;/template&gt;'
+                '&lt;svg&gt;&lt;use href="#title"/&gt;&lt;image href="ext.svg"/&gt;&lt;/svg&gt;&lt;/main&gt;')
+        url = "https://example.test/"
+        capture = {"schema": "btk-browser-dom/1", "source_kind": "dom", "html": html, "url": url,
+                   "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest()}
+        expected = {
+            "references": blueprobe.references.observe_capture(capture, max_records=max_records),
+            "assets": blueprobe.assets.observe_capture(capture, declared_urls=declared_urls, max_records=max_records),
+        }
+        from unittest.mock import patch
+    
+        with patch.object(blueprobe, "_static_reference_scope", wraps=blueprobe._static_reference_scope) as scope:
+            with patch.object(blueprobe.hashlib, "sha256", wraps=hashlib.sha256) as digest:
+                actual = blueprobe.observe_resources(capture, declared_urls=declared_urls, max_records=max_records)
+        assert scope.call_count == digest.call_count == 1
+        assert actual == expected
+&gt;       assert actual["references"]["counts"] == {"resolved": 2, "missing": 1}
+E       AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'external_reference': 1}
+E         
+E         Full diff:
+E           {
+E               'resolved': 2,
+E               'missing': 1,
+E         +     'external_reference': 1,
+E           }
+
+tests/test_blueprobe_dom.py:776: AssertionError</failure></testcase><testcase classname="tests.test_blueprobe_dom" name="test_combined_resources_reuses_scope_and_preserves_reports[declared_urls1-1]" time="0.001"><failure message="AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'external_reference': 1}&#10;  &#10;  Full diff:&#10;    {&#10;        'resolved': 2,&#10;        'missing': 1,&#10;  +     'external_reference': 1,&#10;    }">max_records = 1, declared_urls = []
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+no_network = None
+
+    @pytest.mark.parametrize("max_records", [1, 5000])
+    @pytest.mark.parametrize("declared_urls", [None, [], ["https://example.test/a.png"]])
+    def test_combined_resources_reuses_scope_and_preserves_reports(max_records, declared_urls, monkeypatch, no_network):
+        html = ('&lt;main&gt;&lt;h1 id="title"&gt;日本語&lt;/h1&gt;&lt;button aria-labelledby="title missing"&gt;Go&lt;/button&gt;'
+                '&lt;img src="a.png"&gt;&lt;img src="b.png"&gt;&lt;template&gt;&lt;img src="inert.png"&gt;&lt;/template&gt;'
+                '&lt;svg&gt;&lt;use href="#title"/&gt;&lt;image href="ext.svg"/&gt;&lt;/svg&gt;&lt;/main&gt;')
+        url = "https://example.test/"
+        capture = {"schema": "btk-browser-dom/1", "source_kind": "dom", "html": html, "url": url,
+                   "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest()}
+        expected = {
+            "references": blueprobe.references.observe_capture(capture, max_records=max_records),
+            "assets": blueprobe.assets.observe_capture(capture, declared_urls=declared_urls, max_records=max_records),
+        }
+        from unittest.mock import patch
+    
+        with patch.object(blueprobe, "_static_reference_scope", wraps=blueprobe._static_reference_scope) as scope:
+            with patch.object(blueprobe.hashlib, "sha256", wraps=hashlib.sha256) as digest:
+                actual = blueprobe.observe_resources(capture, declared_urls=declared_urls, max_records=max_records)
+        assert scope.call_count == digest.call_count == 1
+        assert actual == expected
+&gt;       assert actual["references"]["counts"] == {"resolved": 2, "missing": 1}
+E       AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'external_reference': 1}
+E         
+E         Full diff:
+E           {
+E               'resolved': 2,
+E               'missing': 1,
+E         +     'external_reference': 1,
+E           }
+
+tests/test_blueprobe_dom.py:776: AssertionError</failure></testcase><testcase classname="tests.test_blueprobe_dom" name="test_combined_resources_reuses_scope_and_preserves_reports[declared_urls1-5000]" time="0.001"><failure message="AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'external_reference': 1}&#10;  &#10;  Full diff:&#10;    {&#10;        'resolved': 2,&#10;        'missing': 1,&#10;  +     'external_reference': 1,&#10;    }">max_records = 5000, declared_urls = []
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+no_network = None
+
+    @pytest.mark.parametrize("max_records", [1, 5000])
+    @pytest.mark.parametrize("declared_urls", [None, [], ["https://example.test/a.png"]])
+    def test_combined_resources_reuses_scope_and_preserves_reports(max_records, declared_urls, monkeypatch, no_network):
+        html = ('&lt;main&gt;&lt;h1 id="title"&gt;日本語&lt;/h1&gt;&lt;button aria-labelledby="title missing"&gt;Go&lt;/button&gt;'
+                '&lt;img src="a.png"&gt;&lt;img src="b.png"&gt;&lt;template&gt;&lt;img src="inert.png"&gt;&lt;/template&gt;'
+                '&lt;svg&gt;&lt;use href="#title"/&gt;&lt;image href="ext.svg"/&gt;&lt;/svg&gt;&lt;/main&gt;')
+        url = "https://example.test/"
+        capture = {"schema": "btk-browser-dom/1", "source_kind": "dom", "html": html, "url": url,
+                   "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest()}
+        expected = {
+            "references": blueprobe.references.observe_capture(capture, max_records=max_records),
+            "assets": blueprobe.assets.observe_capture(capture, declared_urls=declared_urls, max_records=max_records),
+        }
+        from unittest.mock import patch
+    
+        with patch.object(blueprobe, "_static_reference_scope", wraps=blueprobe._static_reference_scope) as scope:
+            with patch.object(blueprobe.hashlib, "sha256", wraps=hashlib.sha256) as digest:
+                actual = blueprobe.observe_resources(capture, declared_urls=declared_urls, max_records=max_records)
+        assert scope.call_count == digest.call_count == 1
+        assert actual == expected
+&gt;       assert actual["references"]["counts"] == {"resolved": 2, "missing": 1}
+E       AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'external_reference': 1}
+E         
+E         Full diff:
+E           {
+E               'resolved': 2,
+E               'missing': 1,
+E         +     'external_reference': 1,
+E           }
+
+tests/test_blueprobe_dom.py:776: AssertionError</failure></testcase><testcase classname="tests.test_blueprobe_dom" name="test_combined_resources_reuses_scope_and_preserves_reports[declared_urls2-1]" time="0.001"><failure message="AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'external_reference': 1}&#10;  &#10;  Full diff:&#10;    {&#10;        'resolved': 2,&#10;        'missing': 1,&#10;  +     'external_reference': 1,&#10;    }">max_records = 1, declared_urls = ['https://example.test/a.png']
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+no_network = None
+
+    @pytest.mark.parametrize("max_records", [1, 5000])
+    @pytest.mark.parametrize("declared_urls", [None, [], ["https://example.test/a.png"]])
+    def test_combined_resources_reuses_scope_and_preserves_reports(max_records, declared_urls, monkeypatch, no_network):
+        html = ('&lt;main&gt;&lt;h1 id="title"&gt;日本語&lt;/h1&gt;&lt;button aria-labelledby="title missing"&gt;Go&lt;/button&gt;'
+                '&lt;img src="a.png"&gt;&lt;img src="b.png"&gt;&lt;template&gt;&lt;img src="inert.png"&gt;&lt;/template&gt;'
+                '&lt;svg&gt;&lt;use href="#title"/&gt;&lt;image href="ext.svg"/&gt;&lt;/svg&gt;&lt;/main&gt;')
+        url = "https://example.test/"
+        capture = {"schema": "btk-browser-dom/1", "source_kind": "dom", "html": html, "url": url,
+                   "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest()}
+        expected = {
+            "references": blueprobe.references.observe_capture(capture, max_records=max_records),
+            "assets": blueprobe.assets.observe_capture(capture, declared_urls=declared_urls, max_records=max_records),
+        }
+        from unittest.mock import patch
+    
+        with patch.object(blueprobe, "_static_reference_scope", wraps=blueprobe._static_reference_scope) as scope:
+            with patch.object(blueprobe.hashlib, "sha256", wraps=hashlib.sha256) as digest:
+                actual = blueprobe.observe_resources(capture, declared_urls=declared_urls, max_records=max_records)
+        assert scope.call_count == digest.call_count == 1
+        assert actual == expected
+&gt;       assert actual["references"]["counts"] == {"resolved": 2, "missing": 1}
+E       AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'external_reference': 1}
+E         
+E         Full diff:
+E           {
+E               'resolved': 2,
+E               'missing': 1,
+E         +     'external_reference': 1,
+E           }
+
+tests/test_blueprobe_dom.py:776: AssertionError</failure></testcase><testcase classname="tests.test_blueprobe_dom" name="test_combined_resources_reuses_scope_and_preserves_reports[declared_urls2-5000]" time="0.001"><failure message="AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'external_reference': 1}&#10;  &#10;  Full diff:&#10;    {&#10;        'resolved': 2,&#10;        'missing': 1,&#10;  +     'external_reference': 1,&#10;    }">max_records = 5000, declared_urls = ['https://example.test/a.png']
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+no_network = None
+
+    @pytest.mark.parametrize("max_records", [1, 5000])
+    @pytest.mark.parametrize("declared_urls", [None, [], ["https://example.test/a.png"]])
+    def test_combined_resources_reuses_scope_and_preserves_reports(max_records, declared_urls, monkeypatch, no_network):
+        html = ('&lt;main&gt;&lt;h1 id="title"&gt;日本語&lt;/h1&gt;&lt;button aria-labelledby="title missing"&gt;Go&lt;/button&gt;'
+                '&lt;img src="a.png"&gt;&lt;img src="b.png"&gt;&lt;template&gt;&lt;img src="inert.png"&gt;&lt;/template&gt;'
+                '&lt;svg&gt;&lt;use href="#title"/&gt;&lt;image href="ext.svg"/&gt;&lt;/svg&gt;&lt;/main&gt;')
+        url = "https://example.test/"
+        capture = {"schema": "btk-browser-dom/1", "source_kind": "dom", "html": html, "url": url,
+                   "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest()}
+        expected = {
+            "references": blueprobe.references.observe_capture(capture, max_records=max_records),
+            "assets": blueprobe.assets.observe_capture(capture, declared_urls=declared_urls, max_records=max_records),
+        }
+        from unittest.mock import patch
+    
+        with patch.object(blueprobe, "_static_reference_scope", wraps=blueprobe._static_reference_scope) as scope:
+            with patch.object(blueprobe.hashlib, "sha256", wraps=hashlib.sha256) as digest:
+                actual = blueprobe.observe_resources(capture, declared_urls=declared_urls, max_records=max_records)
+        assert scope.call_count == digest.call_count == 1
+        assert actual == expected
+&gt;       assert actual["references"]["counts"] == {"resolved": 2, "missing": 1}
+E       AssertionError: assert {'resolved': ...reference': 1} == {'resolved': 2, 'missing': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'external_reference': 1}
+E         
+E         Full diff:
+E           {
+E               'resolved': 2,
+E               'missing': 1,
+E         +     'external_reference': 1,
+E           }
+
+tests/test_blueprobe_dom.py:776: AssertionError</failure></testcase></testsuite></testsuites>
