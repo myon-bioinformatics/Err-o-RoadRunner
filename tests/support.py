@@ -8,7 +8,7 @@ stdlib-only ``vendor/cli_args.py`` at import time.
 from __future__ import annotations
 
 import json, os, re, sys, tempfile
-from copy import deepcopy; from pathlib import Path; from typing import Any, Mapping, Sequence
+from copy import deepcopy; from pathlib import Path; from typing import Any, Callable, Mapping, Sequence
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +50,24 @@ def triage_cli(*args: object, project_root: Path = EMPTY, exit_code: int = 1, ch
     if check and proc.returncode != 0:
         raise AssertionError(proc.stderr)
     return proc.stdout
+
+
+def corpus_triage(project_root: Path) -> Callable[[Path], str]:
+    """Render independent corpus cases using one explicit batch observation."""
+    from errlib.triage import Report, collect_runtime_facts, triage
+
+    root = project_root.resolve()
+    if not root.is_dir():
+        raise FileNotFoundError(f"missing golden project root: {root}")
+    facts = Report()
+    collect_runtime_facts(facts, root)
+
+    def render(xml_path: Path) -> str:
+        report = triage(exit_code=1, stderr_text=None, log_text=None,
+                        junit_paths=[str(xml_path)], project_root=root, runtime_facts=facts)
+        return "\n".join(report.lines()) + "\n"
+
+    return render
 
 
 def mask_repo(text: str) -> str:

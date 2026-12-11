@@ -1950,7 +1950,7 @@ def junit_timing(root: ET.Element, *, limit: int = 20) -> dict:
         raise ValueError("unsupported JUnit root")
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("timing limit must be between 1 and 100")
-    timed, classes = [], {}
+    timed, classes, parameterized = [], {}, {}
     total = missing = invalid = fast = 0
     for case in _bounded_xml_iter(root):
         if case.tag.split("}")[-1] != "testcase":
@@ -1972,17 +1972,31 @@ def junit_timing(root: ET.Element, *, limit: int = 20) -> dict:
         label = redact_text(sanitize_report_text(_junit_case_label(case)))
         timed.append({"case": label[:500], "seconds": seconds})
         classes.setdefault(classname[:500], []).append(seconds)
+        # A pytest-style parameterized display name is an observational group,
+        # not an identity or proof that two checks are interchangeable.
+        raw_class = (case.get("classname") or "").strip()
+        name = (case.get("name") or "").strip()
+        match = re.fullmatch(r"(test_\w+)\[.*\]", name, flags=re.DOTALL)
+        if raw_class and match:
+            parameterized.setdefault((raw_class, match.group(1)), []).append(seconds)
         fast += seconds < 0.01
     timed.sort(key=lambda row: (-row["seconds"], row["case"]))
     class_rows = [{"classname": name, "cases": len(values), "seconds": math.fsum(values)}
                   for name, values in classes.items()]
     class_rows.sort(key=lambda row: (-row["seconds"], row["classname"]))
+    group_rows = [
+        {"test": redact_text(sanitize_report_text(f"{classname}::{name}"))[:500],
+         "cases": len(values), "seconds": math.fsum(values)}
+        for (classname, name), values in parameterized.items()
+    ]
+    group_rows.sort(key=lambda row: (-row["seconds"], row["test"]))
     return {
         "cases": total, "timed_cases": len(timed), "missing_duration": missing,
         "invalid_duration": invalid, "under_10ms": fast,
         "case_seconds": math.fsum(row["seconds"] for row in timed) if timed else None,
         "complete": total > 0 and len(timed) == total,
         "slow_cases": timed[:limit], "slow_classes": class_rows[:limit],
+        "slow_parameterized_groups": group_rows[:limit],
     }
 
 

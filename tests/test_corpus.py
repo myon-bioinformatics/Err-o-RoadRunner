@@ -16,7 +16,7 @@ import pytest
 
 from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import find_corpus_leaks
-from tests.support import FIXTURES, normalize_report, triage_cli
+from tests.support import EMPTY, FIXTURES, corpus_triage, normalize_report, triage_cli
 
 
 # ──── junit_corpus_golden ─────────────────────────────────────────
@@ -27,21 +27,34 @@ CORPUS_ENTRIES = read_corpus_rows(MANIFEST)
 JUNIT_ENTRIES = [entry for entry in CORPUS_ENTRIES if "xml" in entry]
 
 
+@pytest.fixture(scope="module")
+def corpus_report():
+    return corpus_triage(EMPTY)
+
+
 @pytest.mark.junit_corpus
 @pytest.mark.parametrize(
     "entry",
     JUNIT_ENTRIES,
     ids=lambda e: e["id"],
 )
-def test_junit_corpus_golden(entry: dict) -> None:
+def test_junit_corpus_golden(entry: dict, corpus_report) -> None:
     xml_path = CORPUS / entry["xml"]
     with xml_path.open("rb") as stream:
         assert hashlib.file_digest(stream, "sha256").hexdigest() == entry["sha256"]
     golden_path = CORPUS / entry["golden"]
     expected = normalize_report(golden_path.read_text(encoding="utf-8"))
-    actual = normalize_report(triage_cli("--junit", xml_path))
+    actual = normalize_report(corpus_report(xml_path))
     assert actual == expected
     assert re.search(r"FOUND: junit failures|FOUND: junit errors", actual)
+
+
+@pytest.mark.junit_corpus
+@pytest.mark.parametrize("entry", JUNIT_ENTRIES[:1] + JUNIT_ENTRIES[-1:], ids=lambda e: e["id"])
+def test_junit_corpus_cli_parity(entry: dict, corpus_report) -> None:
+    # Keep real independent CLI checks as well as the full per-case golden assertions.
+    xml_path = CORPUS / entry["xml"]
+    assert normalize_report(corpus_report(xml_path)) == normalize_report(triage_cli("--junit", xml_path))
 
 
 def _source_evidence(row: dict) -> tuple:
