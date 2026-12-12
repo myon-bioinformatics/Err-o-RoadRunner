@@ -81,8 +81,25 @@ def test_former_partial_ids_are_29_distinct_corpus_cases() -> None:
 
 @pytest.mark.parametrize("case_id", FIXED)
 def test_fixed_case_is_well_handled_from_fresh_triage(case_id: str) -> None:
+    # Each case has one fresh parse per guard invocation, shared by all its assertions.
     lines = _case(case_id)
     assert report_richness(lines)["classification"] == "well_handled"
+    if case_id in STOP_ITERATION:
+        assert _found(lines, "junit pytest exception type") == ["StopIteration"]
+    elif case_id in SETUP_ERROR:
+        assert _found(lines, "junit pytest exception type") == ["SetupError"]
+    elif case_id in IMPORT_MISMATCH:
+        assert _found(lines, "junit collection import mismatch") == [
+            "module 'test_vendor_lock' imported from <runner-work>/tests/test_vendor_lock.py, "
+            "collection wants <runner-work>/blueprobe/tests/test_vendor_lock.py"
+        ]
+    elif case_id in PLAYWRIGHT_NO_PROJECT:
+        assert _found(lines, "junit playwright test") == [
+            "page-inspect-scenario.spec.mjs:5:1 › platform fixture state machines and Node runtime contract"
+        ]
+        assert _found(lines, "junit playwright error") == [
+            "Error: ✖ workspace selects Node 24 and this test uses a supported runtime (5.536618ms)"
+        ]
 
 
 @pytest.mark.parametrize("case_id", FLUTTER_EXCEPTION_IN_LOG)
@@ -91,34 +108,6 @@ def test_flutter_case_without_exception_text_stays_partial(case_id: str) -> None
     assert _found(lines, "junit flutter test description")
     assert not _found(lines, "junit pytest exception type")
     assert report_richness(lines)["classification"] == "partial"
-
-
-@pytest.mark.parametrize("case_id", STOP_ITERATION)
-def test_corpus_bare_builtin_e_line(case_id: str) -> None:
-    assert _found(_case(case_id), "junit pytest exception type") == ["StopIteration"]
-
-
-@pytest.mark.parametrize("case_id", SETUP_ERROR)
-def test_corpus_type_attribute(case_id: str) -> None:
-    assert _found(_case(case_id), "junit pytest exception type") == ["SetupError"]
-
-
-@pytest.mark.parametrize("case_id", IMPORT_MISMATCH)
-def test_corpus_import_mismatch_found(case_id: str) -> None:
-    assert _found(_case(case_id), "junit collection import mismatch") == [
-        "module 'test_vendor_lock' imported from <runner-work>/tests/test_vendor_lock.py, "
-        "collection wants <runner-work>/blueprobe/tests/test_vendor_lock.py"
-    ]
-
-
-def test_corpus_playwright_header_without_project() -> None:
-    lines = _case(PLAYWRIGHT_NO_PROJECT[0])
-    assert _found(lines, "junit playwright test") == [
-        "page-inspect-scenario.spec.mjs:5:1 › platform fixture state machines and Node runtime contract"
-    ]
-    assert _found(lines, "junit playwright error") == [
-        "Error: ✖ workspace selects Node 24 and this test uses a supported runtime (5.536618ms)"
-    ]
 
 
 # ──── exception type fallbacks ────────────────────────────────────
