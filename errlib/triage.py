@@ -1863,7 +1863,7 @@ def _digest_members(source: str, max_bytes: int) -> Iterator[tuple[str, bytes | 
                 else:
                     with open(path, "rb") as handle:
                         yield name, handle.read(), size
-    elif zipfile.is_zipfile(source):
+    elif os.path.splitext(source)[1].lower() == ".zip" or zipfile.is_zipfile(source):
         with zipfile.ZipFile(source) as archive:
             for info in archive.infolist():
                 if info.is_dir():
