@@ -53,6 +53,47 @@ def test_zip_digest_counts_failures_and_picks_receipt_keys(tmp_path: Path) -> No
     assert "other: .png×1" in text
 
 
+@pytest.mark.parametrize("suffix", [".zip", ".ZIP"])
+@pytest.mark.parametrize("damage", ["empty", "not-zip", "truncated"])
+def test_explicit_corrupt_zip_is_an_input_error(tmp_path: Path, suffix: str, damage: str) -> None:
+    source = tmp_path / ("artifact" + suffix)
+    if damage == "truncated":
+        make_zip(source, **{"r.xml": JUNIT})
+        # Remove the end-of-central-directory record from a real archive.
+        source.write_bytes(source.read_bytes()[:-22])
+    else:
+        source.write_bytes(b"" if damage == "empty" else b"not a ZIP archive")
+
+    with pytest.raises(zipfile.BadZipFile):
+        digest([str(source)])
+    result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+    assert result.returncode == 2
+    assert result.stderr.startswith("triage digest:")
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("name", ["artifact", "artifact.bin", "artifact.ZIP"])
+def test_zip_content_detection_preserves_member_diagnosis(tmp_path: Path, name: str) -> None:
+    source = tmp_path / name
+    make_zip(source, **{"r.xml": JUNIT})
+    assert digest([str(source)])[1:] == (2, 0)
+    result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+    assert result.returncode == 1
+    assert "junit r.xml: tests=4 failures=1 errors=1 skipped=1" in result.stdout
+
+
+@pytest.mark.parametrize("name", ["output.log", "notes.txt"])
+def test_plain_text_inputs_remain_other_files(tmp_path: Path, name: str) -> None:
+    source = tmp_path / name
+    source.write_text("plain text input\n", encoding="utf-8")
+    lines, failing, problems = digest([str(source)])
+    assert (failing, problems) == (0, 0)
+    assert f"other: {source.suffix}×1" in lines
+    result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+    assert result.returncode == 0
+    assert "plain text input" not in result.stdout
+
+
 def test_limit_and_width_bound_the_output(tmp_path: Path) -> None:
     z = tmp_path / "a.zip"
     make_zip(z, **{"r.xml": JUNIT})
@@ -63,11 +104,13 @@ def test_limit_and_width_bound_the_output(tmp_path: Path) -> None:
     assert max(len(line) for line in lines if line.startswith("FAIL")) < 60
 
 
-def test_directory_and_single_file_sources(tmp_path: Path) -> None:
-    (tmp_path / "d").mkdir()
-    (tmp_path / "d" / "r.xml").write_bytes(JUNIT)
-    assert digest([str(tmp_path / "d")])[1:] == (2, 0)
-    assert digest([str(tmp_path / "d" / "r.xml")])[1:] == (2, 0)
+@pytest.mark.parametrize("name", ["d", "d.zip"])
+def test_directory_and_single_file_sources(tmp_path: Path, name: str) -> None:
+    directory = tmp_path / name
+    directory.mkdir()
+    (directory / "r.xml").write_bytes(JUNIT)
+    assert digest([str(directory)])[1:] == (2, 0)
+    assert digest([str(directory / "r.xml")])[1:] == (2, 0)
 
 
 def test_doctype_invalid_xml_and_oversize_count_as_unverifiable(tmp_path: Path) -> None:
