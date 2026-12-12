@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="13" tests="6945" time="120.035" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_vendor_lock_lists_expected_sources" time="0.001"><failure message="AssertionError: assert {('myon-bioin...ure.py'), ...} == {('myon-bioin...ICENSE'), ...}&#10;  &#10;  Extra items in the left set:&#10;  ('myon-bioinformatics/Ironmate', 'ironlib/page_ooxml.py', 'pswlib/page_ooxml.py')&#10;  &#10;  Full diff:&#10;    {&#10;        (&#10;            'myon-bioinformatics/BrowserTestKit',&#10;            'fixtures/page_text/alpine-code-dom.json',&#10;            'docs/evidence/alpine-code-dom.json',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/BrowserTestKit',&#10;            'fixtures/page_text/deno-doc-dom.json',&#10;            'docs/evidence/deno-doc-dom.json',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/Ironmate',&#10;            'ironlib/html_structure.py',&#10;            'pswlib/html.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/Ironmate',&#10;            'ironlib/mathml.py',&#10;            'pswlib/mathml.py',&#10;  +     ),&#10;  +     (&#10;  +         'myon-bioinformatics/Ironmate',&#10;  +         'ironlib/page_ooxml.py',&#10;  +         'pswlib/page_ooxml.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/Ironmate',&#10;            'ironlib/xml_structure.py',&#10;            'pswlib/xml_structure.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/MAKIMONO',&#10;            'LICENSE',&#10;            'vendor/MAKIMONO-LICENSE',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/MAKIMONO',&#10;            'makimonolib/pyodide.py',&#10;            'pswlib/makimono_pyodide.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/cli_args',&#10;            'LICENSE',&#10;            'vendor/cli_args-LICENSE',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/cli_args',&#10;            'cli_args.py',&#10;            'vendor/cli_args.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/gh_identity',&#10;            'LICENSE',&#10;            'vendor/gh_identity-LICENSE',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/gh_identity',&#10;            'gh_identity.py',&#10;            'vendor/gh_identity.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/markdown',&#10;            'fixtures/contracts/slide-split.json',&#10;            'tests/fixtures/formatlab-slide-split.json',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/myon-bioinformatics',&#10;            'templates/agents/PySaiyanWeBoo.md',&#10;            'AGENTS.md',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/myon-bioinformatics',&#10;            'tools/fleet_check.py',&#10;            'vendor/fleet_check.py',&#10;        ),&#10;        (&#10;            'myon-bioinformatics/myon-bioinformatics',&#10;            'tools/py_launch.cjs',&#10;            'vendor/py_launch.cjs',&#10;        ),&#10;    }">def test_vendor_lock_lists_expected_sources():
+        expected = {
+            ("myon-bioinformatics/myon-bioinformatics", "tools/py_launch.cjs", "vendor/py_launch.cjs"),
+            ("myon-bioinformatics/myon-bioinformatics", "tools/fleet_check.py", "vendor/fleet_check.py"),
+            ("myon-bioinformatics/myon-bioinformatics", "templates/agents/PySaiyanWeBoo.md", "AGENTS.md"),  # 📜 written for PSWB in the parent
+            ("myon-bioinformatics/cli_args", "cli_args.py", "vendor/cli_args.py"),
+            ("myon-bioinformatics/cli_args", "LICENSE", "vendor/cli_args-LICENSE"),
+            ("myon-bioinformatics/gh_identity", "gh_identity.py", "vendor/gh_identity.py"),
+            ("myon-bioinformatics/gh_identity", "LICENSE", "vendor/gh_identity-LICENSE"),
+            ("myon-bioinformatics/MAKIMONO", "makimonolib/pyodide.py", "pswlib/makimono_pyodide.py"),   # 🐍 the Pyodide room (shipped in the wheel)
+            ("myon-bioinformatics/MAKIMONO", "LICENSE", "vendor/MAKIMONO-LICENSE"),
+            ("myon-bioinformatics/BrowserTestKit", "fixtures/page_text/alpine-code-dom.json", "docs/evidence/alpine-code-dom.json"),
+            ("myon-bioinformatics/BrowserTestKit", "fixtures/page_text/deno-doc-dom.json", "docs/evidence/deno-doc-dom.json"),
+            ("myon-bioinformatics/markdown", "fixtures/contracts/slide-split.json", "tests/fixtures/formatlab-slide-split.json"),  # ✂ the shared slide-split contract
+            ("myon-bioinformatics/Ironmate", "ironlib/html_structure.py", "pswlib/html.py"),   # 🏷 HTML structure is Ironmate's (shipped in the wheel; same LICENSE text as ours)
+            ("myon-bioinformatics/Ironmate", "ironlib/mathml.py", "pswlib/mathml.py"),         # ∑ MathML structure is Ironmate's (shipped in the wheel)
+            ("myon-bioinformatics/Ironmate", "ironlib/xml_structure.py", "pswlib/xml_structure.py"),  # 🧾 bounded XML parsing is Ironmate's (JUnit reader)
+        }
+        actual = {(e["repository"], e["source"], e["destination"]) for e in _lock_entries()}
+&gt;       assert actual == expected
+E       AssertionError: assert {('myon-bioin...ure.py'), ...} == {('myon-bioin...ICENSE'), ...}
+E         
+E         Extra items in the left set:
+E         ('myon-bioinformatics/Ironmate', 'ironlib/page_ooxml.py', 'pswlib/page_ooxml.py')
+E         
+E         Full diff:
+E           {
+E               (
+E                   'myon-bioinformatics/BrowserTestKit',
+E                   'fixtures/page_text/alpine-code-dom.json',
+E                   'docs/evidence/alpine-code-dom.json',
+E               ),
+E               (
+E                   'myon-bioinformatics/BrowserTestKit',
+E                   'fixtures/page_text/deno-doc-dom.json',
+E                   'docs/evidence/deno-doc-dom.json',
+E               ),
+E               (
+E                   'myon-bioinformatics/Ironmate',
+E                   'ironlib/html_structure.py',
+E                   'pswlib/html.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/Ironmate',
+E                   'ironlib/mathml.py',
+E                   'pswlib/mathml.py',
+E         +     ),
+E         +     (
+E         +         'myon-bioinformatics/Ironmate',
+E         +         'ironlib/page_ooxml.py',
+E         +         'pswlib/page_ooxml.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/Ironmate',
+E                   'ironlib/xml_structure.py',
+E                   'pswlib/xml_structure.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/MAKIMONO',
+E                   'LICENSE',
+E                   'vendor/MAKIMONO-LICENSE',
+E               ),
+E               (
+E                   'myon-bioinformatics/MAKIMONO',
+E                   'makimonolib/pyodide.py',
+E                   'pswlib/makimono_pyodide.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/cli_args',
+E                   'LICENSE',
+E                   'vendor/cli_args-LICENSE',
+E               ),
+E               (
+E                   'myon-bioinformatics/cli_args',
+E                   'cli_args.py',
+E                   'vendor/cli_args.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/gh_identity',
+E                   'LICENSE',
+E                   'vendor/gh_identity-LICENSE',
+E               ),
+E               (
+E                   'myon-bioinformatics/gh_identity',
+E                   'gh_identity.py',
+E                   'vendor/gh_identity.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/markdown',
+E                   'fixtures/contracts/slide-split.json',
+E                   'tests/fixtures/formatlab-slide-split.json',
+E               ),
+E               (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E                   'templates/agents/PySaiyanWeBoo.md',
+E                   'AGENTS.md',
+E               ),
+E               (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E                   'tools/fleet_check.py',
+E                   'vendor/fleet_check.py',
+E               ),
+E               (
+E                   'myon-bioinformatics/myon-bioinformatics',
+E                   'tools/py_launch.cjs',
+E                   'vendor/py_launch.cjs',
+E               ),
+E           }
+
+tests/test_tooling.py:910: AssertionError</failure></testcase></testsuite></testsuites>

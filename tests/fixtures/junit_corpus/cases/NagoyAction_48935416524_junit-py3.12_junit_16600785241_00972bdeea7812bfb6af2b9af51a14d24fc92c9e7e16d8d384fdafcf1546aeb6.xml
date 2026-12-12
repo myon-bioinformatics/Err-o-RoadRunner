@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="49" tests="793" time="62.379" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_accepted_commits" time="0.003"><failure message="AssertionError: assert {'AGENTS.md',...lars.py', ...} == {'AGENTS.md',...lars.py', ...}&#10;  &#10;  Extra items in the left set:&#10;  'vendor/yourself-LICENSE'&#10;  'vendor/yourself.py'&#10;  &#10;  Full diff:&#10;    {&#10;        'AGENTS.md',&#10;        'vendor/CaChereCyCle-LICENSE',&#10;        'vendor/QueRyu-LICENSE',&#10;        'vendor/aoi-LICENSE',&#10;        'vendor/aoi/scripts/shrink_module.py',&#10;        'vendor/aoi/scripts/shrink_polars.py',&#10;        'vendor/aoi/shrink/polars_min.py',&#10;        'vendor/cacherecycle.py',&#10;        'vendor/cli_args-LICENSE',&#10;        'vendor/cli_args.py',&#10;        'vendor/fleet_check.py',&#10;        'vendor/gh_identity-LICENSE',&#10;        'vendor/gh_identity.py',&#10;        'vendor/py_launch.cjs',&#10;        'vendor/queryu.py',&#10;  +     'vendor/yourself-LICENSE',&#10;  +     'vendor/yourself.py',&#10;    }">def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
+        sources = {
+            "vendor/aoi-LICENSE": (AOI, "LICENSE"),
+            "vendor/aoi/scripts/shrink_module.py": (AOI, "scripts/shrink_module.py"),
+            "vendor/aoi/scripts/shrink_polars.py": (AOI, "scripts/shrink_polars.py"),
+            "vendor/aoi/shrink/polars_min.py": (fleet.PARENT, "tools/stdlib_min/polars_min.py"),
+            "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/agents/NagoyAction.md"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/gh_identity.py": ("myon-bioinformatics/gh_identity", "gh_identity.py"),
+            "vendor/gh_identity-LICENSE": ("myon-bioinformatics/gh_identity", "LICENSE"),
+            "vendor/queryu.py": ("myon-bioinformatics/QueRyu", "queryu.py"),
+            "vendor/QueRyu-LICENSE": ("myon-bioinformatics/QueRyu", "LICENSE"),
+            "vendor/cacherecycle.py": ("myon-bioinformatics/CaChereCyCle", "cacherecycle.py"),
+            "vendor/CaChereCyCle-LICENSE": ("myon-bioinformatics/CaChereCyCle", "LICENSE"),
+        }
+        rows = fleet.check_lock(ROOT, sources=sources)
+&gt;       assert set(rows) == set(sources)  # no row from any other repository either
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'AGENTS.md',...lars.py', ...} == {'AGENTS.md',...lars.py', ...}
+E         
+E         Extra items in the left set:
+E         'vendor/yourself-LICENSE'
+E         'vendor/yourself.py'
+E         
+E         Full diff:
+E           {
+E               'AGENTS.md',
+E               'vendor/CaChereCyCle-LICENSE',
+E               'vendor/QueRyu-LICENSE',
+E               'vendor/aoi-LICENSE',
+E               'vendor/aoi/scripts/shrink_module.py',
+E               'vendor/aoi/scripts/shrink_polars.py',
+E               'vendor/aoi/shrink/polars_min.py',
+E               'vendor/cacherecycle.py',
+E               'vendor/cli_args-LICENSE',
+E               'vendor/cli_args.py',
+E               'vendor/fleet_check.py',
+E               'vendor/gh_identity-LICENSE',
+E               'vendor/gh_identity.py',
+E               'vendor/py_launch.cjs',
+E               'vendor/queryu.py',
+E         +     'vendor/yourself-LICENSE',
+E         +     'vendor/yourself.py',
+E           }
+
+nagoyaction/tests/test_fleet.py:69: AssertionError</failure></testcase></testsuite></testsuites>

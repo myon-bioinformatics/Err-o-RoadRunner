@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="30" tests="808" time="42.802" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.002"><failure message="AssertionError: assert ('sparse-checkout: |\n' + '            tools/fleet_records.py\n            vendor/onto_ontology.py\n            vendor/onto_knowledgegraph.py\n            vendor.lock.json\n            vendor/ONTO-LICENSE\n') in '    timeout-minutes: 30\n    if: ${{ !cancelled() }}\n    needs: changes\n    runs-on: ubuntu-latest\n    outputs:\n ...ortal-py3.15\n          path: reports/portal.xml\n          if-no-files-found: error\n          retention-days: 14\n\n'&#10;[+2 more lines; full report in element text]">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        pins = fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))
+        assert set(pins) == {"main"}, pins  # 🔁 every parent reference follows main
+        assert f"uses: {fleet.PARENT}/.github/workflows/reusable-actionlint.yml@{PARENT_ACTIONLINT_PIN}" in fleet.workflow_job(ROOT, "actionlint", "ci.yml")
+        for job, workflow in (("static", "ci.yml"), ("build", "pages.yml")):
+            source = fleet.workflow_job(ROOT, job, workflow)
+            assert f"repository: {fleet.PARENT}" in source
+            assert f"ref: {PARENT_TIMING_PROVIDER_PIN}" in source
+            timing_sources = ("tools/fleet_records.py", "vendor/onto_ontology.py", "vendor/onto_knowledgegraph.py",
+                              "vendor.lock.json", "vendor/ONTO-LICENSE")
+&gt;           assert "sparse-checkout: |\n" + "".join(f"            {path}\n" for path in timing_sources) in source
+E           AssertionError: assert ('sparse-checkout: |\n' + '            tools/fleet_records.py\n            vendor/onto_ontology.py\n            vendor/onto_knowledgegraph.py\n            vendor.lock.json\n            vendor/ONTO-LICENSE\n') in '    timeout-minutes: 30\n    if: ${{ !cancelled() }}\n    needs: changes\n    runs-on: ubuntu-latest\n    outputs:\n ...ortal-py3.15\n          path: reports/portal.xml\n          if-no-files-found: error\n          retention-days: 14\n\n'
+E            +  where '            tools/fleet_records.py\n            vendor/onto_ontology.py\n            vendor/onto_knowledgegraph.py\n            vendor.lock.json\n            vendor/ONTO-LICENSE\n' = &lt;built-in method join of str object at 0xe4d468&gt;(&lt;generator object test_parent_workflow_references_use_reviewed_rollout_commit.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+E            +    where &lt;built-in method join of str object at 0xe4d468&gt; = ''.join
+
+tests/test_fleet.py:41: AssertionError</failure></testcase></testsuite></testsuites>

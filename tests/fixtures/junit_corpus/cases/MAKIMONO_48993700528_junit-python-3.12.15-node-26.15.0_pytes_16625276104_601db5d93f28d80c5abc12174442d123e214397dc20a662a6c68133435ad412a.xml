@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="33" tests="3346" time="222.886" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_every_script_has_a_description_and_declared_arguments" time="0.048"><failure message="AssertionError: ⌨️ reads sys.argv without argparse or cli_args: ['makimono.py']">self = &lt;tests.test_fleet.ScriptsDescribeThemselves testMethod=test_every_script_has_a_description_and_declared_arguments&gt;
+
+    def test_every_script_has_a_description_and_declared_arguments(self):
+&gt;       fleet.check_scripts(fleet.repo_root(__file__))
+
+tests/test_fleet.py:267: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+patterns = ('*.py', '*.mjs', '*.cjs', 'scripts/*', 'tools/*', 'examples/*')
+passthrough = ()
+
+    def check_scripts(root, patterns=("*.py", "*.mjs", "*.cjs", "scripts/*", "tools/*", "examples/*"), passthrough=()) -&gt; dict:
+        """📝 Every script the globs match (.py / .mjs / .cjs) describes itself, and ⌨️ one that reads ``sys.argv``
+        declares its arguments with argparse or cli_args, except ``passthrough`` launchers that hand argv on untouched.
+    
+        ``script_catalog`` turns the same facts into a table. Returns ``script_facts`` by path.
+        """
+        root = Path(root)
+        found = {p.relative_to(root).as_posix(): script_facts(p) for pattern in patterns for p in sorted(root.glob(pattern))
+                 if p.is_file() and p.suffix in (".py", ".mjs", ".cjs") and p.name not in ("conftest.py", "__init__.py")}
+        found = dict(sorted(found.items()))
+        undescribed = [path for path, facts in found.items() if not facts["summary"]]
+        undeclared = [path for path, facts in found.items() if facts["argv"] and not facts["argparse"] and path not in passthrough]
+        assert not undescribed, f"📝 no docstring / leading comment: {undescribed}"
+&gt;       assert not undeclared, f"⌨️ reads sys.argv without argparse or cli_args: {undeclared}"
+               ^^^^^^^^^^^^^^
+E       AssertionError: ⌨️ reads sys.argv without argparse or cli_args: ['makimono.py']
+
+vendor/fleet_check.py:93: AssertionError</failure></testcase><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_no_top_level_vendor_package_imports" time="0.796"><failure message="AssertionError: Lists differ: ['tests/test_media_reading.py:10: from vendor.cli_args import run_cli'] != []&#10;&#10;First list contains 1 additional elements.&#10;First extra element 0:&#10;'tests/test_media_reading.py:10: from vendor.cli_args import run_cli'&#10;&#10;- ['tests/test_media_reading.py:10: from vendor.cli_args import run_cli']&#10;+ []">self = &lt;tests.test_fleet.ScriptsDescribeThemselves testMethod=test_no_top_level_vendor_package_imports&gt;
+
+    def test_no_top_level_vendor_package_imports(self):
+        # 📦 vendored modules load by path under a repo-unique name (cli_args README: Loading a vendored copy)
+&gt;       self.assertEqual(fleet.check_no_vendor_package_imports(ROOT), [])
+E       AssertionError: Lists differ: ['tests/test_media_reading.py:10: from vendor.cli_args import run_cli'] != []
+E       
+E       First list contains 1 additional elements.
+E       First extra element 0:
+E       'tests/test_media_reading.py:10: from vendor.cli_args import run_cli'
+E       
+E       - ['tests/test_media_reading.py:10: from vendor.cli_args import run_cli']
+E       + []
+
+tests/test_fleet.py:271: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="1035" time="34.783" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ironmate_junit_failure_identity" name="test_junit_provider_relocation[local-name]" time="0.112"><failure message="ValueError: scoped rename does not support nested or generic scopes">tests/test_ironmate_junit_failure_identity.py:129: in test_junit_provider_relocation
+    receipt = xprobe.relocation_probe(ROOT, files, observe=observe, **options)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/xprobe.py:500: in relocation_probe
+    mutated[name] = (rename_python_names(data, names, max_bytes=max_bytes, scope=scope), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/xprobe.py:181: in rename_python_names
+    selected = None if scope is None else _local_rename_sites(source, tree, original, names, scope)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/xprobe.py:92: in _local_rename_sites
+    raise ValueError("scoped rename does not support nested or generic scopes")
+E   ValueError: scoped rename does not support nested or generic scopes</failure></testcase></testsuite></testsuites>
