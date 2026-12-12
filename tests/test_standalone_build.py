@@ -143,4 +143,4 @@ assert sys.modules['erroroadrunner'] is erroroadrunner
 
 def test_builder_matches_vendor_pin():
     rows = fleet.check_lock(ROOT)  # 🔁 follows main
-    assert rows["vendor/uv_tool_build.py"]["repository"] == "myon-bioinformatics/Aoi"
+    assert rows["vendor/uv_tool_build.py"]["repository"] == "myon-bioinformatics/myon-bioinformatics"
