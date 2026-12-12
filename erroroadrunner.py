@@ -18,7 +18,7 @@ from typing import Any, Sequence, TYPE_CHECKING
 from errlib.project_version import resolve_version
 from errlib.sentinel import (
     DEFAULT_RING_BYTES, EXIT_MODE_CHILD, EXIT_MODE_SIGNAL, EXIT_USAGE,
-    RunOutcome, WatchState, detect_junit_failure, is_stop_signal,
+    RunOutcome, WatchState, is_stop_signal,
     normalized_child_exit, resolve_sentinel_exit, run_wrapped_command,
     stderr_has_python_traceback,
 )
@@ -1188,6 +1188,7 @@ def build_escalation_report(
     *,
     project_root: Path | None,
     junit_paths: Sequence[str],
+    junit_validation_errors: Sequence[str] = (),
     corpus_dirs: Sequence[str] = (),
     actions_log_path: str | None,
     actions_log_text: str | None = None,
@@ -1231,6 +1232,8 @@ def build_escalation_report(
         junit_paths=junit_paths,
         project_root=project_root,
     )
+    for problem in junit_validation_errors:
+        report.add_not_found(f"junit evidence validation: {problem}")
 
     reasons: list[str] = []
     if outcome.timed_out:
@@ -1241,6 +1244,8 @@ def build_escalation_report(
         reasons.append(f"signal:{outcome.signal_name}")
     if outcome.junit_failure:
         reasons.append("junit_failure")
+    if junit_validation_errors:
+        reasons.append("junit_evidence_invalid")
     if evidence_only and actions_log_text is not None:
         reasons.append("actions_log_evidence")
     if outcome.exception_type:
@@ -1783,8 +1788,16 @@ def run_command(argv: Sequence[str] | None = None) -> int:
     child_exit = normalized_child_exit(outcome)
     # All diagnostics, including evidence detection, preserve the child result.
     try:
-        outcome.junit_failure = detect_junit_failure(args.junit) if args.junit else False
-        if is_stop_signal(
+        junit_validation_errors: list[str] = []
+        if args.junit:
+            from errlib.triage import validate_junit_paths
+
+            for raw in args.junit:
+                try:
+                    outcome.junit_failure = validate_junit_paths([raw]) or outcome.junit_failure
+                except ValueError as exc:
+                    junit_validation_errors.append(_cap_output_line(_redact_text(str(exc))))
+        if not junit_validation_errors and is_stop_signal(
             outcome, junit_failure=outcome.junit_failure,
             stderr_text=state.stderr_tail.text(),
             go_on_stderr_traceback=args.go_on_stderr_traceback,
@@ -1798,7 +1811,8 @@ def run_command(argv: Sequence[str] | None = None) -> int:
                                          exit_mode=args.exit_mode)
         doc = build_escalation_report(
             state, outcome, actions_log_path=args.actions_log,
-            hooks=args.hook, hook_timeout=args.hook_timeout, **options,
+            hooks=args.hook, hook_timeout=args.hook_timeout,
+            junit_validation_errors=junit_validation_errors, **options,
         )
         _emit_report(doc, args, outcome, stdout=args.print_triage or args.format != FORMAT_FULL)
     except BaseException as exc:

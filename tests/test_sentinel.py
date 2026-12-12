@@ -89,7 +89,7 @@ def test_exit_zero_does_not_invoke_triage_classifier() -> None:
 
 @pytest.mark.sentinel
 def test_junit_not_scanned_on_exit_zero_without_junit_flag() -> None:
-    with mock.patch("errlib.sentinel.junit_has_failures") as junit_mock:
+    with mock.patch("errlib.triage.validate_junit_paths") as junit_mock:
         assert run_command(["--", "true"]) == 0
     junit_mock.assert_not_called()
 
@@ -317,14 +317,16 @@ def test_node_failure_via_log_fixture(tmp_path: Path) -> None:
 
 
 @pytest.mark.sentinel
-def test_junit_failure_with_zero_exit(tmp_path: Path) -> None:
+@pytest.mark.parametrize("xml", [
+    '<testsuite><testcase name="t"><failure message="nope"/></testcase></testsuite>',
+    '<testsuite xmlns="urn:junit"><testcase name="t"><failure message="nope"/></testcase></testsuite>',
+    '<j:testsuites xmlns:j="urn:junit"><j:testsuite><j:testcase name="t">'
+    '<j:error message="nope"/></j:testcase></j:testsuite></j:testsuites>',
+    '<testsuite name="collection"><error message="collection failed"/></testsuite>',
+])
+def test_junit_failure_with_zero_exit(tmp_path: Path, xml: str) -> None:
     junit = tmp_path / "junit.xml"
-    junit.write_text(
-        '<?xml version="1.0"?><testsuite>'
-        '<testcase name="t"><failure message="nope"/></testcase>'
-        "</testsuite>",
-        encoding="utf-8",
-    )
+    junit.write_text(xml, encoding="utf-8")
     report_path = tmp_path / "report.json"
     proc = _run_sentinel(
         "true",
@@ -335,6 +337,71 @@ def test_junit_failure_with_zero_exit(tmp_path: Path) -> None:
     doc = json.loads(report_path.read_text(encoding="utf-8"))
     assert doc["outcome"]["junit_failure"] is True
     assert "junit_failure" in doc["escalation_reasons"]
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("raw", [
+    None,
+    b"<testsuite>",
+    b"<!DOCTYPE testsuite><testsuite/>",
+    b"<configuration/>",
+    b'<testsuite><testcase name="invalid-\xff"/></testsuite>',
+    b'<testsuite><testcase name="invalid-\x01"/></testsuite>',
+])
+@pytest.mark.parametrize("exit_mode,expected", [("signal", EXIT_GO), ("child", 0)])
+def test_invalid_junit_cannot_trigger_stop(tmp_path, raw, exit_mode, expected):
+    junit = tmp_path / "unknown.xml"
+    if raw is not None:
+        junit.write_bytes(raw)
+    report = tmp_path / "report.json"
+    assert run_command([
+        "--exit-mode", exit_mode, "--format", "short", "--junit", str(junit),
+        "--report-json", str(report), "--offline", "--squads", "none", "--", "true",
+    ]) == expected
+    doc = json.loads(report.read_text(encoding="utf-8"))
+    assert "junit_evidence_invalid" in doc["escalation_reasons"]
+    assert doc["outcome"]["exit_code"] == 0
+    assert doc["outcome"]["junit_failure"] is False
+    assert any("junit evidence validation:" in row for row in doc["triage"]["not_found"])
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("invalid_first", [False, True])
+def test_observed_failure_and_invalid_junit_are_both_preserved(tmp_path, invalid_first):
+    failed = tmp_path / "failed.xml"
+    failed.write_bytes(b'<testsuite><testcase name="bad"><failure/></testcase></testsuite>')
+    invalid = tmp_path / "invalid.xml"
+    invalid.write_bytes(b"<testsuite>")
+    inputs = [invalid, failed] if invalid_first else [failed, invalid]
+    report = tmp_path / "report.json"
+    assert run_command([
+        "--exit-mode", "signal", "--junit", str(inputs[0]), "--junit", str(inputs[1]),
+        "--report-json", str(report), "--offline", "--squads", "none", "--", "true",
+    ]) == EXIT_GO
+    doc = json.loads(report.read_text(encoding="utf-8"))
+    assert {"junit_failure", "junit_evidence_invalid"} <= set(doc["escalation_reasons"])
+    assert doc["outcome"]["junit_failure"] is True
+    assert any("invalid.xml" in row for row in doc["triage"]["not_found"])
+    assert any("junit failures" in row for row in doc["triage"]["found"])
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("raw", [None, b"<testsuite>"])
+def test_invalid_junit_preserves_child_failure_report(tmp_path, raw):
+    junit = tmp_path / "unknown.xml"
+    if raw is not None:
+        junit.write_bytes(raw)
+    report = tmp_path / "report.json"
+    assert run_command([
+        "--junit", str(junit), "--report-json", str(report),
+        "--offline", "--squads", "none", "--", sys.executable, "-c",
+        'import sys; print("RuntimeError: child primary failure", file=sys.stderr); sys.exit(7)',
+    ]) == 7
+    doc = json.loads(report.read_text(encoding="utf-8"))
+    assert {"non_zero_exit", "junit_evidence_invalid"} <= set(doc["escalation_reasons"])
+    assert doc["outcome"]["exit_code"] == 7
+    assert "child primary failure" in doc["capture"]["stderr_tail"]
+    assert any("child primary failure" in row for row in doc["triage"]["found"])
 
 
 @pytest.mark.sentinel

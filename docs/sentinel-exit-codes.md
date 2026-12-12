@@ -4,8 +4,8 @@
 
 | Wrapped outcome | Sentinel signal | Classifier / report |
 |-----------------|-----------------|---------------------|
-| Exit `0`, no timeout/signal, no JUnit failure | **stop** | Not run |
-| Anything else (non-zero exit, timeout, signal, JUnit failure/error, wrapper error) | **go** | Full triage + optional JSON |
+| Exit `0`, no timeout/signal, no JUnit failure, all requested JUnit inputs valid | **stop** | Not run |
+| Anything else (non-zero exit, timeout, signal, JUnit failure/error, invalid or missing requested JUnit, wrapper error) | **go** | Full triage + optional JSON |
 
 ## `--exit-mode` (how the `run` command exits)
 
@@ -20,6 +20,8 @@ Returns the **wrapped command’s exit code**, with these normalizations:
 | Command not executable | `126` |
 
 Escalation and reports do not change this code. If escalation code crashes, the wrapped code is still returned. The `sentinel` alias uses the same controller and exit policy.
+
+Invalid or missing requested JUnit is recorded as `junit_evidence_invalid` with its validation problem in `triage.not_found`. This does not invent a test failure or suppress diagnosis of the child's stderr and other evidence.
 
 ### `signal` (agent / orchestrator hook)
 

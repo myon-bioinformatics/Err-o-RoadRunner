@@ -31,7 +31,7 @@ Log evidence does not invent a child exit code or JUnit records.
 |-------|------|-------------|
 | `schema` | string | Always `sentinel-report/v1` for this revision. |
 | `mode` | string | `escalated` for a wrapped command failure; `evidence` for an explicit `squad` investigation of saved JUnit. |
-| `escalation_reasons` | string[] | Machine tags, e.g. `non_zero_exit`, `timeout`, `signal:SIGTERM`, `junit_failure`. |
+| `escalation_reasons` | string[] | Machine tags, e.g. `non_zero_exit`, `timeout`, `signal:SIGTERM`, `junit_failure`, `junit_evidence_invalid` (the validation problem remains in `triage.not_found`). |
 | `command` | object | `argv`, shell-safe `reproduce_command`, optional `cwd`. Evidence-only investigation has empty `argv` and `reproduce_command`; no test command was launched. |
 | `timing` | object | `elapsed_seconds`, `started_monotonic`. |
 | `outcome` | object | `exit_code` (normalized, `124` on timeout), `raw_exit_code`, `timed_out`, `signal` (child), `termination_signal` (sentinel kill), `junit_failure`. Evidence-only reports have null `exit_code` and `raw_exit_code`; JUnit failures remain evidence. |

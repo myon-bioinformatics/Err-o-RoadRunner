@@ -10,7 +10,6 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Callable, Sequence
 
 DEFAULT_RING_BYTES = 64 * 1024
@@ -83,19 +82,6 @@ def normalized_child_exit(outcome: RunOutcome) -> int:
     if outcome.exit_code is not None:
         return outcome.exit_code
     return 1
-
-
-def junit_has_failures(path: Path) -> bool:
-    from errlib.triage import parse_junit_file
-
-    try:
-        root = parse_junit_file(path)
-    except (OSError, ValueError):
-        return False
-    for case in root.iter("testcase"):
-        if case.find("failure") is not None or case.find("error") is not None:
-            return True
-    return False
 
 
 def _stream_reader(
@@ -351,10 +337,3 @@ def resolve_sentinel_exit(
     if exit_mode == EXIT_MODE_SIGNAL:
         return EXIT_GO if investigated else EXIT_STOP
     return child_exit
-
-
-def detect_junit_failure(junit_paths: Sequence[str]) -> bool:
-    for raw in junit_paths:
-        if junit_has_failures(Path(raw)):
-            return True
-    return False

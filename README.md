@@ -158,7 +158,7 @@ python3 -S erroroadrunner.py digest junit-dir/ results.xml --limit 5 --width 300
 python3 -S erroroadrunner.py digest evidence.zip --json route-audit.json --keys stage,failed_step
 ```
 
-Per JUnit XML: one counts line and one `FAIL class::name: message` line per failing testcase (`--limit`, `--width`). Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing testcases and cause exit code `2`.
+Per JUnit XML: one observed-counts line and one `FAIL class::name: message` line per failure/error record (`--limit`, `--width`), including namespaced cases and suite-level collection errors. Parent suite totals are not added or substituted for the actual elements: retained failure excerpts may preserve the original declared totals. Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, non-JUnit XML, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing JUnit records and cause exit code `2`.
 
 | Digest exit code | Meaning |
 |------------------|---------|
@@ -212,7 +212,7 @@ repository's tests; keep app selectors and startup logic in their owner.
 | `0` | Triage finished and the report was printed |
 | `2` | Invalid CLI usage (also used by `digest` for input errors) |
 
-The default triage mode always exits `0` after printing a report. The `digest` subcommand exits `1` when JUnit reports failing testcases and `2` when any digest input cannot be verified. Input problems take precedence when both conditions occur.
+The default triage mode always exits `0` after printing a report. The `digest` subcommand exits `1` when JUnit reports failure/error records and `2` when any digest input cannot be verified. Input problems take precedence when both conditions occur.
 
 Triage does not re-raise the original failure; it always aims to print a report instead of crashing.
 
@@ -220,10 +220,12 @@ Triage does not re-raise the original failure; it always aims to print a report 
 
 Logic is **inverted** from “treat non-zero as failure”:
 
-- **stop:** wrapped command exits `0` with no timeout, signal, or JUnit failure — the controller returns immediately. The classifier and JSON report **do not run** (minimal normal-path cost).
+- **stop:** wrapped command exits `0` with no timeout, signal, or JUnit failure, and any explicitly requested JUnit inputs validate — the controller returns immediately. The classifier and JSON report **do not run** (minimal normal-path cost).
 - **go:** anything else (non-zero exit, timeout, signal, JUnit failure/error, wrapper error) — full triage runs and an optional JSON report is emitted.
 
 By default (`--exit-mode child`), the process exit code is still the **wrapped command’s** code (CI-safe; timeout → `124`, not found → `127`, not executable → `126`). For agents, `--exit-mode signal` uses RoadRunner codes: `0` = stop (no investigation), `1` = go (investigation ran). Exit `0` with only a traceback on stderr stays **stop** unless you pass **`--go-on-stderr-traceback`**. See **`docs/sentinel-exit-codes.md`**.
+
+Explicit `--junit` inputs use the same complete-input validation as `squad`, including strict UTF-8 and bounded Ironmate XML parsing. An unreadable or invalid input yields **go** in signal mode; child mode still preserves the wrapped process result. The report records `junit_evidence_invalid` and the validation problem under `triage.not_found`, while keeping diagnosis of the child's stderr and other available evidence. An earlier observed failure does not skip validation of later inputs.
 
 ```bash
 uv run erroroadrunner run --report-json /tmp/sentinel.json --print-triage --summary -- \

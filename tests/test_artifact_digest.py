@@ -140,7 +140,6 @@ def test_doctype_invalid_xml_and_oversize_count_as_unverifiable(tmp_path: Path) 
 ])
 def test_junit_readers_share_ironmate_rejection(raw, tmp_path):
     from errlib.junit_redact import redact_xml_document
-    from errlib.sentinel import junit_has_failures
     from errlib.squad import parse_junit_failure_records
     from errlib.triage import Report, parse_junit_xml, validate_junit_paths
     from scripts import harvest_corpus
@@ -155,9 +154,8 @@ def test_junit_readers_share_ironmate_rejection(raw, tmp_path):
         redact_xml_document(raw.decode("utf-8"))
     with pytest.raises(ValueError):
         validate_junit_paths([str(path)])
-    # These observational APIs retain their no-observed-failure return shape.
-    # They do not establish that a malformed producer report passed.
-    assert not junit_has_failures(path)
+    # The squad record extractor is observational: an empty result does not
+    # establish that a malformed producer report passed.
     assert parse_junit_failure_records(path) == []
     assert not harvest_corpus.is_valid_result(path)
     failures = []
@@ -212,7 +210,7 @@ def test_mixed_multiple_files_preserve_separate_failure_and_problem_counts(tmp_p
     assert problems == 1
     assert "one.zip:" not in text
     assert "valid.xml" in text and "unsafe.xml" in text
-    assert "failing testcases: 1" in text
+    assert "failing JUnit records: 1" in text
     assert "unverifiable inputs: 1" in text
     result = run_cli(TRIAGE, "digest", str(valid), str(unsafe), python_options=("-S",), cwd=ROOT)
     assert result.returncode == 2
@@ -252,6 +250,77 @@ def test_passing_testcase_emits_no_fail_line(tmp_path: Path) -> None:
     assert problems == 0
     assert text.count("FAIL ") == 0
     assert "junit r.xml: tests=1 failures=0 errors=0 skipped=0" in text
+
+
+@pytest.mark.parametrize("prefix,namespace", [
+    ("", ""),
+    ("", ' xmlns="urn:junit"'),
+    ("j:", ' xmlns:j="urn:junit"'),
+])
+def test_junit_namespaces_and_nested_suite_errors_are_observed(tmp_path, prefix, namespace):
+    from errlib.triage import validate_junit_paths
+
+    p = prefix
+    source = tmp_path / "outcomes.xml"
+    # A retained failure excerpt may keep the original declared totals.
+    # Count actual outcome elements without summing parent suite attributes.
+    source.write_text(
+        f'<{p}testsuites{namespace} tests="99"><{p}testsuite name="outer" tests="99">'
+        f'<{p}testsuite name="nested" tests="99">'
+        f'<{p}testcase name="ok"/>'
+        f'<{p}testcase name="bad"><{p}failure message="assertion"/></{p}testcase>'
+        f'<{p}testcase name="error"><{p}error message="exception"/></{p}testcase>'
+        f'<{p}testcase name="skip"><{p}skipped/></{p}testcase>'
+        f'<{p}error message="collection failed"/>'
+        f'</{p}testsuite></{p}testsuite></{p}testsuites>',
+        encoding="utf-8",
+    )
+    original = source.read_bytes()
+    lines, failing, problems = digest([str(source)])
+    text = "\n".join(lines)
+    assert (failing, problems) == (3, 0)
+    assert "junit outcomes.xml: tests=4 failures=1 errors=2 skipped=1" in text
+    assert "FAIL outcomes.xml nested: collection failed" in text
+    assert "failing JUnit records: 3" in text
+    assert validate_junit_paths([str(source)]) is True
+    result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+    assert result.returncode == 1
+    assert source.read_bytes() == original
+
+
+def test_digest_rejects_non_junit_xml_without_timing_request(tmp_path):
+    source = tmp_path / "not-junit.xml"
+    source.write_bytes(b'<configuration><testcase name="unrelated"/></configuration>')
+    lines, failing, problems = digest([str(source)])
+    assert (failing, problems) == (0, 1)
+    assert "problem not-junit.xml: unsupported JUnit root" in lines
+    result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+    assert result.returncode == 2
+
+
+def test_digest_does_not_count_partially_observed_document(tmp_path, monkeypatch):
+    from errlib import triage
+
+    source = tmp_path / "bounded.xml"
+    source.write_bytes(
+        b'<testsuite><testcase name="bad"><failure/></testcase><testcase name="last"/></testsuite>'
+    )
+    monkeypatch.setattr(triage, "MAX_XML_TAGS", 3)
+    lines, failing, problems = digest([str(source)])
+    assert (failing, problems) == (0, 1)
+    assert not any(line.startswith("FAIL ") for line in lines)
+
+
+def test_digest_redacts_suite_error_label(tmp_path):
+    secret = "ghp_" + "A" * 40
+    source = tmp_path / "collection.xml"
+    source.write_text(
+        f'<testsuite name="{secret}"><error message="collection failed"/></testsuite>',
+        encoding="utf-8",
+    )
+    lines, failing, problems = digest([str(source)])
+    assert (failing, problems) == (1, 0)
+    assert secret not in "\n".join(lines)
 
 
 def test_list_members_names_other_files_without_dumping_contents(tmp_path: Path) -> None:
