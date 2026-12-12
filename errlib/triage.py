@@ -1898,6 +1898,23 @@ def parse_junit_file(path: Path) -> ET.Element:
         return parse_junit_document(stream.read(MAX_XML_BYTES + 1))
 
 
+def _junit_observations(root: ET.Element):
+    """Bounded, namespace-independent testcase and suite outcome inventory."""
+    if root.tag.split("}")[-1] not in ("testsuite", "testsuites"):
+        raise ValueError(f"unsupported root: {root.tag}")
+    for element in _bounded_xml_iter(root):
+        tag = element.tag.split("}")[-1]
+        if tag not in ("testcase", "testsuite"):
+            continue
+        allowed = ("failure", "error", "skipped") if tag == "testcase" else ("error",)
+        outcomes = []
+        for child in element:
+            kind = child.tag.split("}")[-1]
+            if kind in allowed:
+                outcomes.append((kind, child))
+        yield tag, element, outcomes
+
+
 def validate_junit_paths(paths: Sequence[str]) -> bool:
     """Validate complete saved JUnit inputs and return whether they contain failures.
 
@@ -1920,22 +1937,14 @@ def validate_junit_paths(paths: Sequence[str]) -> bool:
             raise ValueError(f"JUnit input exceeds {MAX_READ_BYTES} bytes: {raw}")
         try:
             root = parse_junit_document(text.encode("utf-8"))
-            if root.tag.split("}")[-1] not in ("testsuite", "testsuites"):
-                raise ValueError(f"unsupported root: {root.tag}")
-            for element in _bounded_xml_iter(root):
-                tag = element.tag.split("}")[-1]
-                if tag == "testcase":
-                    failed = any(child.tag.split("}")[-1] in ("failure", "error")
-                                 for child in element) or failed
-                elif tag == "testsuite":
-                    failed = any(child.tag.split("}")[-1] == "error"
-                                 for child in element) or failed
+            for _, _, outcomes in _junit_observations(root):
+                failed = any(kind in ("failure", "error") for kind, _ in outcomes) or failed
         except ValueError as exc:
             raise ValueError(f"invalid JUnit {raw}: {exc}") from exc
     return failed
 
 
-def _digest_failure_detail(elem: ET.Element, testcase: ET.Element, width: int) -> str:
+def _digest_failure_detail(elem: ET.Element, width: int) -> str:
     msg = redact_text(sanitize_report_text((elem.attrib.get("message") or "").strip()))
     body = redact_text(sanitize_report_text((elem.text or "").strip()))
     if msg:
@@ -2010,27 +2019,40 @@ def junit_timing(root: ET.Element, *, limit: int = 20) -> dict:
 
 def _digest_junit_summary(
     name: str, data: bytes, width: int, failures: list[str],
-    timing_records: list[dict] | None = None,
+    collection_failures: list[str], timing_records: list[dict] | None = None,
 ) -> str:
     root = parse_junit_document(data)
+    totals: collections.Counter[str] = collections.Counter()
+    pending, pending_collection = [], []
+    for tag, element, outcomes in _junit_observations(root):
+        if tag == "testcase":
+            totals["tests"] += 1
+            totals["skipped"] += any(kind == "skipped" for kind, _ in outcomes)
+            for kind, node in outcomes:
+                if kind == "skipped":
+                    continue
+                totals[kind + "s"] += 1
+                title = _junit_case_label(element)
+                detail = _digest_failure_detail(node, width)
+                pending.append(f"FAIL {name} {title}: {detail}")
+        else:
+            for _, node in outcomes:
+                totals["collection_errors"] += 1
+                title = _digest_collapse(redact_text(sanitize_report_text(element.get("name") or "(unnamed suite)")), width)
+                detail = _digest_failure_detail(node, width)
+                pending_collection.append(f"FAIL {name} [collection] {title}: {detail}")
+    # Do not publish partial counts or timing after an invalid document.
     if timing_records is not None:
         timing_records.append({"report": name, **junit_timing(root)})
-    totals: collections.Counter[str] = collections.Counter()
-    for case in root.iter("testcase"):
-        totals["tests"] += 1
-        bad = [*case.findall("failure"), *case.findall("error")]
-        if case.find("skipped") is not None:
-            totals["skipped"] += 1
-        for node in bad:
-            kind = "error" if node.tag.split("}")[-1] == "error" else "failure"
-            totals[kind + "s"] += 1
-            title = _junit_case_label(case)
-            detail = _digest_failure_detail(node, case, width)
-            failures.append(f"FAIL {name} {title}: {detail}")
-    return (
+    failures.extend(pending)
+    collection_failures.extend(pending_collection)
+    summary = (
         f"junit {name}: tests={totals['tests']} failures={totals['failures']} "
         f"errors={totals['errors']} skipped={totals['skipped']}"
     )
+    if totals["collection_errors"]:
+        summary += f" collection_errors={totals['collection_errors']}"
+    return summary
 
 
 def _digest_browser_evidence(name: str, doc: dict, width: int, failures: list[str]) -> str:
@@ -2087,6 +2109,7 @@ def digest(
     lines: list[str] = []
     failures: list[str] = []
     evidence_failures: list[str] = []
+    collection_failures: list[str] = []
     problems = 0
     other: collections.Counter[str] = collections.Counter()
     skipped: list[str] = []
@@ -2105,7 +2128,8 @@ def digest(
             base = os.path.basename(member_name)
             try:
                 if member_name.lower().endswith(".xml"):
-                    lines.append(_digest_junit_summary(label, data, width, failures, timing_records))
+                    lines.append(_digest_junit_summary(label, data, width, failures,
+                                                       collection_failures, timing_records))
                 elif member_name.lower().endswith(".json") and any(
                     fnmatch.fnmatch(base, pattern) for pattern in json_patterns
                 ):
@@ -2117,7 +2141,7 @@ def digest(
             except ValueError as exc:
                 lines.append(f"problem {label}: {exc}")
                 problems += 1
-    all_failures = failures + evidence_failures
+    all_failures = failures + collection_failures + evidence_failures
     shown = all_failures[:limit]
     lines.extend(shown)
     if len(all_failures) > len(shown):
@@ -2134,6 +2158,8 @@ def digest(
         lines.append("skipped (over --max-bytes): " + ", ".join(skipped))
     lines.append(f"failing testcases: {len(failures)}")
     lines.append(f"unverifiable inputs: {problems}")
+    if collection_failures:
+        lines.append(f"collection errors: {len(collection_failures)}")
     if evidence_failures:
         lines.append(f"failing browser shots: {len(evidence_failures)}")
     return lines, len(all_failures), problems
@@ -2159,7 +2185,7 @@ def build_digest_parser() -> argparse.ArgumentParser:
         "--limit",
         type=int,
         default=20,
-        help="failing testcases printed (default 20)",
+        help="failing records printed (default 20)",
     )
     parser.add_argument(
         "--json",

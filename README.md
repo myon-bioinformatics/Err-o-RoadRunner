@@ -158,7 +158,7 @@ python3 -S erroroadrunner.py digest junit-dir/ results.xml --limit 5 --width 300
 python3 -S erroroadrunner.py digest evidence.zip --json route-audit.json --keys stage,failed_step
 ```
 
-Per JUnit XML: one counts line and one `FAIL class::name: message` line per failing testcase (`--limit`, `--width`). Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing testcases and cause exit code `2`.
+Per JUnit XML: one counts line and `FAIL class::name: message` lines for testcase failures/errors (`--limit`, `--width`). Namespaced JUnit uses local XML names. Suite-level collection errors have separate `collection_errors` / `collection errors` counts and `[collection]` failure lines; they do not inflate testcase counts. Only `testsuite` / `testsuites` XML roots are accepted as JUnit; other XML roots are unverifiable inputs. Counts describe observed nodes, not a claim that every expected testcase was collected. Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing testcases and cause exit code `2`.
 
 | Digest exit code | Meaning |
 |------------------|---------|
@@ -212,7 +212,7 @@ repository's tests; keep app selectors and startup logic in their owner.
 | `0` | Triage finished and the report was printed |
 | `2` | Invalid CLI usage (also used by `digest` for input errors) |
 
-The default triage mode always exits `0` after printing a report. The `digest` subcommand exits `1` when JUnit reports failing testcases and `2` when any digest input cannot be verified. Input problems take precedence when both conditions occur.
+The default triage mode always exits `0` after printing a report. The `digest` subcommand exits `1` for observed testcase failures/errors, suite collection errors or failing browser shots and `2` when any digest input cannot be verified. Input problems take precedence when both conditions occur.
 
 Triage does not re-raise the original failure; it always aims to print a report instead of crashing.
 

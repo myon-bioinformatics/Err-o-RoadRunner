@@ -94,6 +94,86 @@ def test_plain_text_inputs_remain_other_files(tmp_path: Path, name: str) -> None
     assert "plain text input" not in result.stdout
 
 
+@pytest.mark.parametrize("namespace", ["", ' xmlns="urn:junit"'])
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_digest_matches_saved_junit_outcome_inventory(tmp_path, namespace, wrapped):
+    from errlib.triage import validate_junit_paths
+
+    suite = ('<testsuite' + namespace + ' name="collect">'
+             '<testcase name="ok"/><testcase name="skip"><skipped/></testcase>'
+             '<testcase classname="a.B" name="bad"><failure message="boom"/></testcase>'
+             '<testcase name="err"><error message="bad"/></testcase>'
+             '<error message="collection failure">ImportError: missing module</error>'
+             '</testsuite>')
+    raw = (('<testsuites>' + suite + '</testsuites>') if wrapped else suite).encode()
+    xml = tmp_path / "report.xml"
+    xml.write_bytes(raw)
+    archive = tmp_path / "report.zip"
+    make_zip(archive, **{"report.xml": raw})
+    assert validate_junit_paths([str(xml)])
+    for source in (xml, archive):
+        timing = []
+        lines, failures, problems = digest([str(source)], timing_records=timing)
+        assert (failures, problems) == (3, 0)
+        assert "junit report.xml: tests=4 failures=1 errors=1 skipped=1 collection_errors=1" in lines
+        assert "failing testcases: 2" in lines
+        assert "collection errors: 1" in lines
+        assert any("FAIL report.xml [collection] collect: collection failure | ImportError" in line
+                   for line in lines)
+        assert timing[0]["cases"] == 4
+        result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+        assert result.returncode == 1
+        assert "collection errors: 1" in result.stdout
+    assert xml.read_bytes() == raw
+
+
+@pytest.mark.parametrize("raw, code", [
+    (b'<j:testsuite xmlns:j="urn:junit" name="collect"><j:error message="ImportError"/></j:testsuite>', 1),
+    (b'<testsuite xmlns="urn:junit"><testcase name="ok"/></testsuite>', 0),
+    (b'<testsuite name="collect"><error message="collection failure"/></testsuite>', 1),
+    (b'<coverage><testcase name="not-a-junit-test"/></coverage>', 2),
+])
+def test_digest_collection_only_namespaces_and_wrong_root(tmp_path, raw, code):
+    from errlib.triage import validate_junit_paths
+
+    path = tmp_path / "report.xml"
+    path.write_bytes(raw)
+    archive = tmp_path / "report.zip"
+    make_zip(archive, **{"report.xml": raw})
+    if code == 2:
+        with pytest.raises(ValueError, match="unsupported root"):
+            validate_junit_paths([str(path)])
+    else:
+        assert validate_junit_paths([str(path)]) == (code == 1)
+    for source in (path, archive):
+        records = []
+        lines, failures, problems = digest([str(source)], timing_records=records)
+        assert (failures, problems) == (int(code == 1), int(code == 2))
+        assert "failing testcases: 0" in lines
+        if code == 1:
+            assert "collection errors: 1" in lines
+            assert records[0]["cases"] == 0
+        if code == 2:
+            assert records == []
+            assert any("unsupported root" in line for line in lines)
+        result = run_cli(TRIAGE, "digest", str(source), python_options=("-S",), cwd=ROOT)
+        assert result.returncode == code
+
+
+def test_digest_mixed_collection_error_and_unverifiable_input(tmp_path):
+    archive = tmp_path / "reports.zip"
+    make_zip(archive, **{
+        "collection.xml": b'<testsuite name="collect"><error message="ImportError"/></testsuite>',
+        "wrong.xml": b'<coverage/>',
+    })
+    lines, failures, problems = digest([str(archive)])
+    assert (failures, problems) == (1, 1)
+    assert "failing testcases: 0" in lines
+    assert "collection errors: 1" in lines
+    assert "unverifiable inputs: 1" in lines
+    assert run_cli(TRIAGE, "digest", str(archive), python_options=("-S",), cwd=ROOT).returncode == 2
+
+
 def test_limit_and_width_bound_the_output(tmp_path: Path) -> None:
     z = tmp_path / "a.zip"
     make_zip(z, **{"r.xml": JUNIT})
