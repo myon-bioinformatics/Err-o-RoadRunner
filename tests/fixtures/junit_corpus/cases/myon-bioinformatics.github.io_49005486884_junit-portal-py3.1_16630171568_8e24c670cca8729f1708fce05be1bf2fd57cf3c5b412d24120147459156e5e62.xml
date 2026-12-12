@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="30" tests="822" time="53.640" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_agent_design_patterns_note" name="test_the_worked_examples_reuse_the_nephron_figures_verbatim" time="0.000"><failure message="KeyError: 'dragowing-figure'">def test_the_worked_examples_reuse_the_nephron_figures_verbatim() -&gt; None:
+        reused = {language: body for language, body in FENCE.findall(NEPHRON)}
+        mine = FENCE.findall(NOTE)
+&gt;       assert any(language == "dragowing-figure" and body == reused["dragowing-figure"] for language, body in mine)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_agent_design_patterns_note.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = [('dragowing-figure', '{\n  "kind": "graph",\n  "args": {\n    "nodes": ["blood", "glom", "tubule", "reabs", "urine"],...],\n    "directed": true,\n    "margin": {"l": 72, "r": 72, "t": 64, "b": 64},\n    "title": "HarnessMM の流れ"\n  }\n}')]
+
+&gt;   assert any(language == "dragowing-figure" and body == reused["dragowing-figure"] for language, body in mine)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'dragowing-figure'
+
+tests/test_agent_design_patterns_note.py:25: KeyError</failure></testcase><testcase classname="tests.test_placeholders" name="test_text_fields_have_placeholders" time="0.004"><failure message="AssertionError: ['rich_markdown.py:661 &lt;textarea class=&quot;ui-input&quot; id=&quot;rich-markdown-exchange-tex&quot; spellcheck=&quot;false&quot; au', 'rich_markdown.py:663 &lt;textarea class=&quot;ui-input&quot; id=&quot;rich-markdown-exchange-mathml&quot; spellcheck=&quot;false&quot;']&#10;assert not ['rich_markdown.py:661 &lt;textarea class=&quot;ui-input&quot; id=&quot;rich-markdown-exchange-tex&quot; spellcheck=&quot;false&quot; au', 'rich_markdown.py:663 &lt;textarea class=&quot;ui-input&quot; id=&quot;rich-markdown-exchange-mathml&quot; spellcheck=&quot;false&quot;']">def test_text_fields_have_placeholders():
+        missing = []
+        for path in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "tools").glob("*.py")]:
+            src = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"&lt;(?:input|textarea)\b[^&gt;]*?&gt;", src, re.S):
+                tag = m.group(0)
+                if "placeholder" not in tag and not SKIP.search(tag):
+                    missing.append(f"{path.name}:{src[:m.start()].count(chr(10)) + 1} {tag[:80]}")
+&gt;       assert not missing, missing
+E       AssertionError: ['rich_markdown.py:661 &lt;textarea class="ui-input" id="rich-markdown-exchange-tex" spellcheck="false" au', 'rich_markdown.py:663 &lt;textarea class="ui-input" id="rich-markdown-exchange-mathml" spellcheck="false"']
+E       assert not ['rich_markdown.py:661 &lt;textarea class="ui-input" id="rich-markdown-exchange-tex" spellcheck="false" au', 'rich_markdown.py:663 &lt;textarea class="ui-input" id="rich-markdown-exchange-mathml" spellcheck="false"']
+
+tests/test_placeholders.py:17: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_rich_markdown_contents_never_take_an_id_that_stands_before_the_document" time="0.223"><failure message="AssertionError: assert (frozenset({'h...change', ...}) &lt;= {'-リッチmarkdow...64panel', ...}&#10;  &#10;  Extra items in the left set:&#10;  'rich-markdown-exchange-mathml'&#10;  'rich-markdown-exchange-tex'&#10;  'rich-markdown-exchange-reverse'&#10;  'rich-markdown-exchange-status'&#10;  'rich-markdown-exchange-forward'&#10;  'rich-markdown-exchange')">def test_rich_markdown_contents_never_take_an_id_that_stands_before_the_document():
+        import markdown as md
+        from html.parser import HTMLParser
+        rich = _front()._rich_markdown()
+        shell = (SITE / 'tools/index.html').read_text(encoding='utf-8')
+    
+        class Order(HTMLParser):                       # every id of the published page in document order, templates included
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.ids = []
+            def handle_starttag(self, tag, attrs):
+                self.ids.extend(value for name, value in attrs if name == "id" and value)
+            handle_startendtag = handle_starttag
+        order = Order()
+        order.feed(shell)
+        before = order.ids[:order.ids.index('rich-markdown-document') + 1]      # up to and including the article itself
+&gt;       assert set(before) &lt;= rich.RESERVED_IDS &lt;= set(order.ids) and len(before) == len(set(before))
+E       AssertionError: assert (frozenset({'h...change', ...}) &lt;= {'-リッチmarkdow...64panel', ...}
+E         
+E         Extra items in the left set:
+E         'rich-markdown-exchange-mathml'
+E         'rich-markdown-exchange-tex'
+E         'rich-markdown-exchange-reverse'
+E         'rich-markdown-exchange-status'
+E         'rich-markdown-exchange-forward'
+E         'rich-markdown-exchange')
+
+tests/test_site.py:327: AssertionError</failure></testcase></testsuite></testsuites>

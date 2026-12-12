@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="191" time="373.878" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.OsakaDetectiveBrowserTests" name="test_solving_shadows_auto_unravel_and_tactical_modal" time="31.946"><failure message="playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ui-floor[data-floor=\&quot;osaka\&quot;] .ui-prop[data-shadow-boss=\&quot;true\&quot;]&quot;).first&#10;    - locator resolved to &lt;div class=&quot;ui-prop&quot; data-kind=&quot;shadow&quot; aria-hidden=&quot;true&quot; data-shadow-tier=&quot;3&quot; data-shadow-boss=&quot;true&quot; data-shadow-id=&quot;shadow-24&quot;&gt;&lt;/div&gt;&#10;  - attempting click action&#10;    2 × waiting for element to be visible, enabled and stable&#10;      - element is visible, enabled and stable&#10;[+54 more lines; full report in element text]">self = &lt;world_browser.OsakaDetectiveBrowserTests testMethod=test_solving_shadows_auto_unravel_and_tactical_modal&gt;
+
+    def test_solving_shadows_auto_unravel_and_tactical_modal(self):
+        page = self.open(floor="osaka")
+        # Open tactical modal by clicking shadow prop
+        first_shadow = page.locator('.ui-floor[data-floor="osaka"] .ui-prop[data-kind="shadow"]').first
+        first_shadow.click()
+        page.wait_for_selector(".ui-rpg-card", state="visible")
+        self.assertIn("現場検証", page.text_content(".ui-rpg-card"))
+        # Click 現場検証 tactic button
+        page.locator('.ui-rpg-card button:has-text("現場検証")').click()
+        page.wait_for_timeout(400)
+        if page.locator('.ui-rpg-card button:has-text("現場検証")').count() &gt; 0:
+            page.locator('.ui-rpg-card button:has-text("現場検証")').click()
+            page.wait_for_timeout(400)
+        # Victory close
+        if page.locator('.ui-rpg-card button:has-text("解決完了")').count() &gt; 0:
+            page.locator('.ui-rpg-card button:has-text("解決完了")').click()
+        elif page.locator(".ui-rpg-card .ui-rpg-close").count() &gt; 0:
+            page.locator(".ui-rpg-card .ui-rpg-close").click()
+        page.wait_for_selector(".ui-rpg-card", state="hidden")
+        self.assertIn("解決", page.text_content("[data-detective-clues]"))
+        # Open tactical modal on boss shadow
+        boss = page.locator('.ui-floor[data-floor="osaka"] .ui-prop[data-shadow-boss="true"]')
+        if boss.count() &gt; 0:
+&gt;           boss.first.click()
+
+tests/world_browser.py:2953: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11045: in click
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:222: in click
+    return await self._frame.click(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:587: in click
+    return await self._channel.click(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator(".ui-floor[data-floor=\"osaka\"] .ui-prop[data-shadow-boss=\"true\"]").first
+E               - locator resolved to &lt;div class="ui-prop" data-kind="shadow" aria-hidden="true" data-shadow-tier="3" data-shadow-boss="true" data-shadow-id="shadow-24"&gt;&lt;/div&gt;
+E             - attempting click action
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is visible, enabled and stable
+E                 - scrolling into view if needed
+E                 - done scrolling
+E                 - &lt;div role="dialog" aria-modal="true" class="ui-rpg-card" aria-label="助手アヤカとの対話"&gt;…&lt;/div&gt; from &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E               - retrying click action
+E               - waiting 20ms
+E               - waiting for element to be visible, enabled and stable
+E               - element is visible, enabled and stable
+E               - scrolling into view if needed
+E               - done scrolling
+E               - &lt;p class="ui-rpg-text"&gt;[1/3] ヘイタ先輩の助手をやってますアヤカです！右上のコンパス🧭を見れば、一番近い未解明の影の…&lt;/p&gt; from &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E             2 × retrying click action
+E                 - waiting 100ms
+E                 - waiting for element to be visible, enabled and stable
+E                 - element is visible, enabled and stable
+E                 - scrolling into view if needed
+E                 - done scrolling
+E                 - &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; intercepts pointer events
+E             13 × retrying click action
+E                  - waiting 500ms
+E                  - waiting for element to be visible, enabled and stable
+E                  - element is visible, enabled and stable
+E                  - scrolling into view if needed
+E                  - done scrolling
+E                  - &lt;div role="dialog" aria-modal="true" class="ui-rpg-card" aria-label="助手アヤカとの対話"&gt;…&lt;/div&gt; from &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E                - retrying click action
+E                  - waiting 500ms
+E                  - waiting for element to be visible, enabled and stable
+E                  - element is visible, enabled and stable
+E                  - scrolling into view if needed
+E                  - done scrolling
+E                  - &lt;p class="ui-rpg-text"&gt;[1/3] ヘイタ先輩の助手をやってますアヤカです！右上のコンパス🧭を見れば、一番近い未解明の影の…&lt;/p&gt; from &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E                - retrying click action
+E                  - waiting 500ms
+E                  - waiting for element to be visible, enabled and stable
+E                  - element is visible, enabled and stable
+E                  - scrolling into view if needed
+E                  - done scrolling
+E                  - &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; intercepts pointer events
+E                - retrying click action
+E                  - waiting 500ms
+E                  - waiting for element to be visible, enabled and stable
+E                  - element is visible, enabled and stable
+E                  - scrolling into view if needed
+E                  - done scrolling
+E                  - &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; intercepts pointer events
+E             - retrying click action
+E               - waiting 500ms
+E               - waiting for element to be visible, enabled and stable
+E               - element is visible, enabled and stable
+E               - scrolling into view if needed
+E               - done scrolling
+E               - &lt;div role="dialog" aria-modal="true" class="ui-rpg-card" aria-label="助手アヤカとの対話"&gt;…&lt;/div&gt; from &lt;div class="ui-rpg-overlay"&gt;…&lt;/div&gt; subtree intercepts pointer events
+E             - retrying click action
+E               - waiting 500ms
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase></testsuite></testsuites>

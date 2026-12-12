@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="30" tests="808" time="52.863" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_the_composer_mounts_with_the_python_song_model_and_pswb_player" time="0.155"><failure message="assert ('await python(&quot;queryu&quot;, &quot;repeat_text&quot;, again(track.text))' in 'import {setCurrentItem} from &quot;../vendor/pswb/js/current-item.js&quot;;\nimport &quot;../vendor/pswb/js/records.js&quot;;\nimport {py... ${score.tracks.length} トラック）`);\n    } catch (error) { if (mine === turn) report(say(error, &quot;開けません: &quot;)); }\n  };\n}\n' and b'&lt;input type=&quot;checkbox&quot; id=&quot;song-loop&quot; data-ui-draft=&quot;portfolio-song-loop&quot;' in b'&lt;body&gt;&lt;section id=&quot;composition&quot; class=&quot;ui-panel&quot; data-music-editor data-ui-records&gt;\n  &lt;h2&gt;Tone.js \xe3...&#10;[truncated; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_the_composer_mounts_with_0')
+
+    def test_the_composer_mounts_with_the_python_song_model_and_pswb_player(tmp_path):
+        """🎵 Tracks play together: QueRyu orders a track's parts, SSIS gives pitch and time, Ironmate keeps the song as MusicXML
+        (Python, in a Pyodide room); PSWB owns playback. No Slide Studio page."""
+        import pysaiyanweboo as ui
+        from scripts.publish_composition import attach_music_view, audition_js, python_sources
+    
+        music = "tools/#listen"
+        panel = b'&lt;details class="ui-panel listen-preview"&gt;&lt;/details&gt;'
+        panels = {music: (b'&lt;body&gt;' + panel + b'&lt;/body&gt;', None)}
+        assert attach_music_view(panels) and set(panels) == {music}
+        lab = panels[music][0]
+        assert lab.index(b'id="song-play"') &lt; lab.index(panel) &lt; lab.index(b'/tools/listen/audition.mjs') &lt; lab.index(b'&lt;/body&gt;')
+        assert b'model.js' not in lab and b'workbench-shell' not in lab and b'data-ui-draft="portfolio-song-lyrics"' in lab
+        assert not attach_music_view(panels)
+        player = audition_js('https://runtime.example/pyodide/')
+        assert 'import {pythonRoom} from "../vendor/pswb/js/async-task.js";' in player and '.mjs"' not in player.replace('audition.mjs', '')
+        assert 'pythonRoom({runtime: "https://runtime.example/pyodide/", sources: new URL("./python.json", import.meta.url).href' in player
+        assert [call in player for call in ('python("ssislib.signal", "note_plan", ', 'python("queryu", "arrange_text", track.text, ',
+                                            'python("ironlib.music_xml", "write_score", ', 'python("ironlib.music_xml", "read_score", ')] == [True] * 4
+        # 🐍 the room's bundle runs as shipped: the generic entry calls QueRyu's ordering, SSIS's score for those rows (the
+        # track moved as a whole), then Ironmate's MusicXML, which opens as typed
+        sources = python_sources(ROOT)
+        assert set(sources) == {'makimono_pyodide.py', 'queryu.py', 'ssislib/signal.py', 'ironlib/music_xml.py', 'ironlib/xml_structure.py'}
+        for name, text in sources.items():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text(text, encoding='utf-8')
+        asked = ("import sys, json; sys.path.insert(0, sys.argv[1]); import makimono_pyodide as room;"
+                 " assert json.loads(room.invoke_json('queryu', 'repeat_text', json.dumps({'args': ['(C4 E4)*2 G4']}))) == 'C4 E4 C4 E4 G4';"
+                 " rows = room.invoke_json('queryu', 'arrange_text', json.dumps({'args': ['A = I V\\nB = (vi)*1', '(B A)*1']}));"
+                 " print(rows); parts = [' '.join(tokens) for _, *tokens in json.loads(rows)];"
+                 " song = room.invoke_json('ssislib.signal', 'note_plan', json.dumps({'args': [parts, 120, 8, 'B♭', 2, True]})); print(song);"
+                 " melody = room.invoke_json('ssislib.signal', 'note_plan', json.dumps({'args': ['C4♩ null E♭4 V', 120, 8, 'B♭', 0, False]})); print(melody);"
+                 " track = {'name': '🎤', 'voice': 'piano', 'transpose': 2, 'chords': False, 'text': 'C4♩ null E♭4 V', 'notes': json.loads(melody)};"
+                 " text = room.invoke_json('ironlib.music_xml', 'write_score', json.dumps({'args': [{'key': 'B♭', 'bpm': 120, 'order': 'B A', 'lyrics': '', 'tracks': [track]}]}));"
+                 " print(room.invoke_json('ironlib.music_xml', 'read_score', json.dumps({'args': [json.loads(text)]})))")
+        ran = subprocess.run([sys.executable, '-S', '-c', asked, str(tmp_path)], capture_output=True, text=True, timeout=120)
+        parts, song, melody, opened = map(json.loads, ran.stdout.splitlines())
+        assert parts == [['B', 'vi'], ['A', 'I', 'V']]
+        assert [(note['note'], note['part'], note['start_us']) for note in song][2:5] == [('E6', 0, 500000), ('C5', 1, 750000), ('E5', 1, 1000000)]   # A's I in B♭ (B♭4), the track up 2: C5
+        assert [(note['note'], note['start_us'], note['duration_us']) for note in melody] == [
+            ('C4', 0, 500000), (None, 500000, 250000), ('Eb4', 750000, 250000), ('F5', 1000000, 250000)]
+        assert (opened['key'], opened['bpm'], opened['order']) == ('B♭', 120, 'B A')
+        assert [(row['voice'], row['transpose'], row['chords'], row['text']) for row in opened['tracks']] == [('piano', 2, False, 'C4♩ null E♭4 V')]
+        assert [(note['note'], note['value']) for note in opened['tracks'][0]['notes']] == [('C4', 4), (None, 8), ('Eb4', 8), ('F5', 8)]
+        assert 'import {createAudioPlayer} from "../vendor/pswb/js/studio-audio.js";' in player
+        # 🎚 four tracks to start with, each with its voice (MAKIMONO's name), transposition, 🎶 and text; one stamp pad for all
+        assert [lab.count(mark) for mark in (b'&lt;fieldset class="ui-field" data-song-track="', b' data-track-transpose ', b' data-track-chords ', b' data-track-text ', b' data-track-loop ')] == [4] * 5
+        assert lab.count(b' data-track-loop data-ui-draft="portfolio-song-loop-') == 4 and lab.count(b'-2" checked aria-label="\xf0\x9f\xa5\x81') == 1   # 🔁 the rhythm loops to start with
+        assert 'Math.min(64, Math.ceil(length / end(row)))' in player and 'const again = text =&gt; times &gt; 1 ? `(${text})*${times}` : text;' in player
+        assert [voice.decode() in lab.decode() for voice in (b'data-track-voice="piano"', b'data-track-voice="guitar"', b'data-track-voice="drums"', b'data-track-voice="scratch"')] == [True] * 4
+        assert lab.count(b' data-note="') == 12 and 'data-note="B♭"&gt;B♭&lt;/button&gt;'.encode() in lab        # 🎹 one octave, ♭ keys too
+        assert lab.count(b' data-token="') == 8 and b'data-token=&lt;redacted&gt;"&gt;vii&lt;/button&gt;' in lab and b'data-token=&lt;redacted&gt;"&gt;null&lt;/button&gt;' in lab
+        assert '&lt;option&gt;D♭&lt;/option&gt;'.encode() in lab and b'&lt;option selected&gt;4&lt;/option&gt;' in lab
+        # ⭕ the keys go round the circle of fifths (each beside its neighbours), then the relative minors; ♬ ♪ ♩ 🎵 🎶 are the note values
+        keys = re.findall(r'&lt;option&gt;([A-G][♭♯]?m?)&lt;/option&gt;', lab.decode())
+        assert keys == 'C G D A E B G♭ D♭ A♭ E♭ B♭ F Am Em Bm F♯m C♯m G♯m E♭m B♭m Fm Cm Gm Dm'.split()
+        assert re.findall(r'&lt;option value="(\S+)" data-value="(\d+)"( selected)?&gt;', lab.decode()) == [
+            ('🎶', '1', ''), ('🎵', '2', ''), ('♩', '4', ''), ('♪', '8', ' selected'), ('♬', '16', '')]
+        assert '&lt;legend&gt;🎤 メロディ&lt;/legend&gt;'.encode() in lab and '&lt;legend&gt;🎹 コード&lt;/legend&gt;'.encode() in lab
+        # 🔁 "( … )*N" is QueRyu's to open (arrange_text opens it in parts and order); the 🔁 box plays the song again when it ends
+&gt;       assert 'await python("queryu", "repeat_text", again(track.text))' in player and b'&lt;input type="checkbox" id="song-loop" data-ui-draft="portfolio-song-loop"' in lab
+E       assert ('await python("queryu", "repeat_text", again(track.text))' in 'import {setCurrentItem} from "../vendor/pswb/js/current-item.js";\nimport "../vendor/pswb/js/records.js";\nimport {py... ${score.tracks.length} トラック）`);\n    } catch (error) { if (mine === turn) report(say(error, "開けません: ")); }\n  };\n}\n' and b'&lt;input type="checkbox" id="song-loop" data-ui-draft="portfolio-song-loop"' in b'&lt;body&gt;&lt;section id="composition" class="ui-panel" data-music-editor data-ui-records&gt;\n  &lt;h2&gt;Tone.js \xe3\x81\xa7\xe4\...ails class="ui-panel listen-preview"&gt;&lt;/details&gt;&lt;script type="module" src="/tools/listen/audition.mjs"&gt;&lt;/script&gt;&lt;/body&gt;')
+
+tests/test_tooling.py:876: AssertionError</failure></testcase></testsuite></testsuites>

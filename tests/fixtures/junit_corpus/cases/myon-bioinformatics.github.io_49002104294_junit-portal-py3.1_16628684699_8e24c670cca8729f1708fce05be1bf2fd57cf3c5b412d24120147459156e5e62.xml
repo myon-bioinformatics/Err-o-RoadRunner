@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="30" tests="822" time="49.707" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_agent_design_patterns_note" name="test_the_worked_examples_reuse_the_nephron_figures_verbatim" time="0.000"><failure message="KeyError: 'dragowing-figure'">def test_the_worked_examples_reuse_the_nephron_figures_verbatim() -&gt; None:
+        reused = {language: body for language, body in FENCE.findall(NEPHRON)}
+        mine = FENCE.findall(NOTE)
+&gt;       assert any(language == "dragowing-figure" and body == reused["dragowing-figure"] for language, body in mine)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_agent_design_patterns_note.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = [('dragowing-figure', '{\n  "kind": "graph",\n  "args": {\n    "nodes": ["blood", "glom", "tubule", "reabs", "urine"],...],\n    "directed": true,\n    "margin": {"l": 72, "r": 72, "t": 64, "b": 64},\n    "title": "HarnessMM の流れ"\n  }\n}')]
+
+&gt;   assert any(language == "dragowing-figure" and body == reused["dragowing-figure"] for language, body in mine)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'dragowing-figure'
+
+tests/test_agent_design_patterns_note.py:25: KeyError</failure></testcase></testsuite></testsuites>

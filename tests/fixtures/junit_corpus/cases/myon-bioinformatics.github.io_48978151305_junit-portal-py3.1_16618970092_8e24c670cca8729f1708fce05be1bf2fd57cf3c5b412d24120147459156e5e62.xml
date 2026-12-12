@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="30" tests="806" time="35.091" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_repo_operations" name="test_real_fleet_timing_provider_and_existing_view" time="0.049"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/vendor/onto_graph_algorithms.py'">providers = (&lt;module '_portfolio_operations_nagoyaction' from '&lt;runner-work&gt;&lt;runner-work&gt;/.test-deps/flow/DRAgoWing/dragowing.py'&gt;)
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_real_fleet_timing_provide0')
+
+    def test_real_fleet_timing_provider_and_existing_view(providers, tmp_path):
+        nagoya, yaml, onto, drawing = providers
+&gt;       timing = op.provider(ROOT, "myon-bioinformatics", "tools/fleet_records.py")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_repo_operations.py:319: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/repo_operations.py:66: in provider
+    spec.loader.exec_module(module)
+&lt;frozen importlib._bootstrap_external&gt;:751: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:496: in _call_with_frames_removed
+    ???
+.test-deps/operations/myon-bioinformatics/tools/fleet_records.py:32: in &lt;module&gt;
+    _ONTO_GRAPH = run_path(str(Path(__file__).resolve().parents[1] / "vendor/onto_graph_algorithms.py"))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen runpy&gt;:291: in run_path
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fname = '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/vendor/onto_graph_algorithms.py'
+module = '&lt;run_path&gt;'
+
+&gt;   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/vendor/onto_graph_algorithms.py'
+
+&lt;frozen runpy&gt;:259: FileNotFoundError</failure></testcase><testcase classname="tests.test_repo_operations" name="test_timing_receipt_wrong_attempt_and_download_cap_are_not_success" time="0.026"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/vendor/onto_graph_algorithms.py'">providers = (&lt;module '_portfolio_operations_nagoyaction' from '&lt;runner-work&gt;&lt;runner-work&gt;/.test-deps/flow/DRAgoWing/dragowing.py'&gt;)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_timing_receipt_wrong_attempt_and_download_cap_are_not_success(providers, monkeypatch):
+        nagoya, yaml, onto, _ = providers
+&gt;       timing = op.provider(ROOT, "myon-bioinformatics", "tools/fleet_records.py")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_repo_operations.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/repo_operations.py:66: in provider
+    spec.loader.exec_module(module)
+&lt;frozen importlib._bootstrap_external&gt;:751: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:496: in _call_with_frames_removed
+    ???
+.test-deps/operations/myon-bioinformatics/tools/fleet_records.py:32: in &lt;module&gt;
+    _ONTO_GRAPH = run_path(str(Path(__file__).resolve().parents[1] / "vendor/onto_graph_algorithms.py"))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen runpy&gt;:291: in run_path
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fname = '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/vendor/onto_graph_algorithms.py'
+module = '&lt;run_path&gt;'
+
+&gt;   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/.test-deps/operations/myon-bioinformatics/vendor/onto_graph_algorithms.py'
+
+&lt;frozen runpy&gt;:259: FileNotFoundError</failure></testcase></testsuite></testsuites>
