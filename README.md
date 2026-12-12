@@ -721,7 +721,7 @@ python scripts/build_standalone.py --uv-tool dist/uv-tool
 uv tool install dist/uv-tool
 ```
 
-This uses the unmodified common builder pinned from Aoi in `vendor.lock.json`.
+This uses the unmodified common builder pinned directly from the parent in `vendor.lock.json`.
 The temporary package module is named `erroroadrunner.py` because the shared
 builder requires lowercase module names; it is byte-identical to `ErroRR.py`.
 The only console command is `erroroadrunner`. The distribution name and

@@ -70,7 +70,7 @@ if __name__ == '__main__':
 
 
 def build_uv_tool(out: Path) -> dict:
-    """Package the standalone bundle with Aoi's pinned builder (vendor/uv_tool_build.py).
+    """Package the standalone bundle with the parent's pinned builder (vendor/uv_tool_build.py).
 
     The package module is named erroroadrunner.py, as required by the common
     builder; its bytes equal ErroRR.py and its embedded entry uses a private name.
