@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="3776" time="19.065" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_reuses_actual_test_report_matrix" time="0.007"><failure message="assert &quot;${{ (!cancel...-23 * * *' }}&quot; == '${{ !cancelled() }}'&#10;  &#10;  - ${{ !cancelled() }}&#10;  + ${{ (!cancelled()) &amp;&amp; github.event.schedule != '49 0-20,22-23 * * *' }}">def test_shared_failure_handoff_reuses_actual_test_report_matrix():
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+        collector = jobs["failure-identity"]
+        assert collector["needs"] == ["changes", "node", "vendor-locked", "actionlint", "test", "python-result-parity"]
+&gt;       assert collector["if"] == "${{ !cancelled() }}"
+E       assert "${{ (!cancel...-23 * * *' }}" == '${{ !cancelled() }}'
+E         
+E         - ${{ !cancelled() }}
+E         + ${{ (!cancelled()) &amp;&amp; github.event.schedule != '49 0-20,22-23 * * *' }}
+
+tests/test_fleet.py:240: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_retired_runtime_lane_is_absorbed_by_primary_ci" time="0.007"><failure message="AssertionError: assert [{'cron': '49...22-23 * * *'}] == [{'cron': '49 21 * * *'}]&#10;  &#10;  Left contains one more item: {'cron': '49 0-20,22-23 * * *'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'cron': '49 21 * * *',&#10;        },&#10;  +     {&#10;  +         'cron': '49 0-20,22-23 * * *',&#10;  +     },&#10;    ]">def test_retired_runtime_lane_is_absorbed_by_primary_ci():
+        doc = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+&gt;       assert doc["on"]["schedule"] == [{"cron": "49 21 * * *"}]
+E       AssertionError: assert [{'cron': '49...22-23 * * *'}] == [{'cron': '49 21 * * *'}]
+E         
+E         Left contains one more item: {'cron': '49 0-20,22-23 * * *'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'cron': '49 21 * * *',
+E               },
+E         +     {
+E         +         'cron': '49 0-20,22-23 * * *',
+E         +     },
+E           ]
+
+tests/test_fleet.py:285: AssertionError</failure></testcase></testsuite></testsuites>

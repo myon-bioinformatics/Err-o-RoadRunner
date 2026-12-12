@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="10769" time="146.247" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_spell_alphabet_comparison" name="test_framed_experiment_with_mixed_text_and_distinct_token_counter" time="0.002"><failure message="assert 140 == (2 * 10)&#10; +  where 140 = len(['{&quot;messages&quot;:[&quot;こんにちは、東京。status=OK 🧬 café\\n&quot;,&quot;こんにちは、東京。status=OK 🧬 café\\n&quot;,&quot;こんにちは、東京。status=OK 🧬 café\\n&quot;]}', '{&quot;gra...messages&quot;:[&quot;Ke38193e38293e381abe381a1e381afe38081e69db1e4baace380827374617475733d4f4b20f09fa7ac20636166c3a90a&quot;]}', ...])&#10; +  and   10 = len([{'kind': 'text', 'charset': 'hiragana', 'method': 'cccc.spell', 'status': 'measured', ...}, {'kind': 'text', 'charset...'measured', ...}, {'kind': 'text', 'charset': 'kanji', 'method': 'deflate+cccc.spell', 'status': 'measured', ...}, ...])">def test_framed_experiment_with_mixed_text_and_distinct_token_counter():
+        wire_calls = []
+        def wire_count(value):
+            wire_calls.append(value)
+            assert isinstance(json.loads(value), dict)
+            return len(value)
+    
+        source = 'こんにちは、東京。status=OK 🧬 café\n'
+        result = experiment(codec=ExistingStyleFakeCodec, tokenizer=len,
+                            tokenizer_name="test-double", input_text=source,
+                            repeats=3, framed=True, wire_tokenizer=wire_count)
+        assert result["dataset"] == "inline-text"
+        rows = [r for r in result["results"] if r["status"] == "measured"]
+        assert rows and all(r["framed_tokens"]["exact_roundtrip"] for r in rows)
+        assert all(r["original_utf8_bytes"] == len(source.encode()) for r in rows)
+&gt;       assert len(wire_calls) == 2 * len(rows)
+E       assert 140 == (2 * 10)
+E        +  where 140 = len(['{"messages":["こんにちは、東京。status=OK 🧬 café\\n","こんにちは、東京。status=OK 🧬 café\\n","こんにちは、東京。status=OK 🧬 café\\n"]}', '{"gra...messages":["Ke38193e38293e381abe381a1e381afe38081e69db1e4baace380827374617475733d4f4b20f09fa7ac20636166c3a90a"]}', ...])
+E        +  and   10 = len([{'kind': 'text', 'charset': 'hiragana', 'method': 'cccc.spell', 'status': 'measured', ...}, {'kind': 'text', 'charset...'measured', ...}, {'kind': 'text', 'charset': 'kanji', 'method': 'deflate+cccc.spell', 'status': 'measured', ...}, ...])
+
+tests/test_spell_alphabet_comparison.py:645: AssertionError</failure></testcase></testsuite></testsuites>

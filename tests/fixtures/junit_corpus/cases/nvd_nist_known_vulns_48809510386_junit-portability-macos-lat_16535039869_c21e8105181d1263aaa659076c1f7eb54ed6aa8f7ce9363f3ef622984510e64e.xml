@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="3" tests="678" time="5.101" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_public_vendor_ci_locked_without_repository_writes" time="0.055"><failure message="assert &quot;${{ (needs.c...-23 * * *' }}&quot; == &quot;needs.change...ged == 'true'&quot;&#10;  &#10;  - needs.changes.outputs.product_changed == 'true'&#10;  + ${{ (needs.changes.outputs.product_changed == 'true') &amp;&amp; github.event.schedule != '30 0-18,20-23 * * *' }}">def test_public_vendor_ci_locked_without_repository_writes():
+        import yaml
+        ci = yaml.load((ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        jobs = ci['jobs']
+        resolve = jobs['resolve-vendor']['steps']
+        test = jobs['test']['steps']
+        assert not any(s.get('name') == 'Update public vendor files for this run' for s in resolve)
+        assert 'inputs' not in ci.get('on', {}).get('workflow_dispatch', {})
+        assert set(jobs['test']['needs']) == {'changes', 'resolve-vendor'}
+        assert jobs['resolve-vendor']['needs'] == 'changes'
+&gt;       assert jobs['test']['if'] == "needs.changes.outputs.product_changed == 'true'"
+E       assert "${{ (needs.c...-23 * * *' }}" == "needs.change...ged == 'true'"
+E         
+E         - needs.changes.outputs.product_changed == 'true'
+E         + ${{ (needs.changes.outputs.product_changed == 'true') &amp;&amp; github.event.schedule != '30 0-18,20-23 * * *' }}
+
+tests/test_fleet.py:135: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_supported_runtime_versions_keep_existing_os_coverage" time="0.010"><failure message="AssertionError: assert [{'cron': '30...20-23 * * *'}] == [{'cron': '30 19 * * *'}]&#10;  &#10;  Left contains one more item: {'cron': '30 0-18,20-23 * * *'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'cron': '30 19 * * *',&#10;        },&#10;  +     {&#10;  +         'cron': '30 0-18,20-23 * * *',&#10;  +     },&#10;    ]">def test_supported_runtime_versions_keep_existing_os_coverage():
+        import yaml
+        workflow = yaml.load((ROOT / '.github/workflows/ci.yml').read_text(), Loader=yaml.BaseLoader)
+        jobs = workflow['jobs']
+        assert jobs['test']['strategy']['matrix']['python-version'] == ['3.12', '3.15']
+        runtime = jobs['portability']
+        assert runtime['runs-on'] == '${{ matrix.os }}'
+        assert runtime['strategy']['matrix'] == {
+            'os': ['windows-latest', 'macos-15-intel', 'macos-latest']}
+        setup, = [step for step in runtime['steps']
+                  if step.get('uses', '').startswith('astral-sh/setup-uv@')]
+        assert setup['with']['python-version'] == '3.15'
+        assert setup['with']['activate-environment'] == 'true'
+        sync, = [step for step in runtime['steps']
+                 if step.get('name') == 'Sync locked development environment']
+        assert sync['run'] == 'uv sync --locked'
+        native, = [step for step in runtime['steps']
+                   if 'uv run --locked pytest' in step.get('run', '')]
+        assert '--python' not in native['run']
+        assert runtime['steps'].index(setup) &lt; runtime['steps'].index(sync) &lt; runtime['steps'].index(native)
+        assert workflow['permissions'] == {'contents': 'read'}
+&gt;       assert workflow['on']['schedule'] == [{'cron': '30 19 * * *'}]
+E       AssertionError: assert [{'cron': '30...20-23 * * *'}] == [{'cron': '30 19 * * *'}]
+E         
+E         Left contains one more item: {'cron': '30 0-18,20-23 * * *'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'cron': '30 19 * * *',
+E               },
+E         +     {
+E         +         'cron': '30 0-18,20-23 * * *',
+E         +     },
+E           ]
+
+tests/test_fleet.py:198: AssertionError</failure></testcase><testcase classname="tests.test_fleet.SharedFailureHandoffTests" name="test_all_ci_prerequisites_reach_parent_collector" time="0.010"><failure message="AssertionError: &quot;if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}&quot; not found in '    needs: [changes, resolve-vendor, test, actionlint, python-result-parity, portability]\n    if: ${{ (!cancelled() &amp;&amp; (needs.changes.outputs.product_changed == \'true\' || contains(needs.*.result, \'failure\'))) &amp;&amp; github.event.schedule != \'30 0-18,20-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}\n      expected-reports: ${{ needs.portability.result == \'skipped\' &amp;&amp; \'[&quot;junit-py3.12/pytest-3.12.xml&quot;,&quot;junit-py3.15/pytest-3.15.xml&quot;]\' || \'[&quot;junit-py3.12/pytest-3.12.xml&quot;,&quot;junit-py3.15/pytest-3.15.xml&quot;,&quot;junit-portability-windows-latest/portability-windows-latest.xml&quot;,&quot;junit-portability-macos-15-intel/portability-macos-15-intel.xml&quot;,&quot;junit-portability-macos-latest/portability-macos-latest.xml&quot;]\' }}\n      artifact-pattern: &quot;junit-*&quot;\n      output-artifact: &quot;failure-identity&quot;\n\n'">self = &lt;test_fleet.SharedFailureHandoffTests testMethod=test_all_ci_prerequisites_reach_parent_collector&gt;
+
+    def test_all_ci_prerequisites_reach_parent_collector(self):
+        with self.subTest(collector="failure-identity"):
+            job = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
+            self.assertIn("needs: [changes, resolve-vendor, test, actionlint, python-result-parity, portability]", job)
+&gt;           self.assertIn("if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
+E           AssertionError: "if: ${{ !cancelled() &amp;&amp; (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" not found in '    needs: [changes, resolve-vendor, test, actionlint, python-result-parity, portability]\n    if: ${{ (!cancelled() &amp;&amp; (needs.changes.outputs.product_changed == \'true\' || contains(needs.*.result, \'failure\'))) &amp;&amp; github.event.schedule != \'30 0-18,20-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}\n      expected-reports: ${{ needs.portability.result == \'skipped\' &amp;&amp; \'["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]\' || \'["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-15-intel/portability-macos-15-intel.xml","junit-portability-macos-latest/portability-macos-latest.xml"]\' }}\n      artifact-pattern: "junit-*"\n      output-artifact: "failure-identity"\n\n'
+
+tests/test_fleet.py:301: AssertionError</failure></testcase></testsuite></testsuites>

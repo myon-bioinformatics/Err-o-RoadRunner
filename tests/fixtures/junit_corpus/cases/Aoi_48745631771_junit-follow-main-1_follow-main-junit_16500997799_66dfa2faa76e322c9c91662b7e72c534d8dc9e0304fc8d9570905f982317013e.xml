@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="107" tests="18940" time="268.754" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_distributions" name="test_reusable_files_are_isolated_and_interoperate" time="0.164"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 43, in &lt;module&gt;&#10;      assert draw.matrix_figure(['p'], ['q'], [[4]])['data'][0]['z'] == [[4]]&#10;             ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0/dragowing.py&quot;, line 1587, in matrix_figure&#10;      z = _matrix_statistics().validate_numeric_matrix(z, allow_missing=True)&#10;          ~~~~~~~~~~~~~~~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0/dragowing.py&quot;, line 1540, in _matrix_statistics&#10;      from draglib import load_vendored&#10;  ModuleNotFoundError: No module named 'draglib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', &quot;\nimport sys\nsys.path.insert(...n is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?\n').returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0')
+
+    def test_reusable_files_are_isolated_and_interoperate(tmp_path):
+        # 📄 束ねずに元のファイルをそのまま写す（docs/distributions.md の表と同じ一覧）
+        for rel in ('blueprobe/blueprobe.py', 'dragowing/dragowing.py',
+                    *(f'distributions/entries/{n}.py' for n in (
+                        'period_comparison', 'neighbor_comparison', 'score_math', 'sakanalytics_api', 'pythdragoras_api'))):
+            shutil.copyfile(ROOT / rel, tmp_path / Path(rel).name)
+        pyth_package = tmp_path / 'pythlib'
+        pyth_package.mkdir()
+        for name in ('__init__.py', 'registration_audit.py'):
+            shutil.copyfile(ROOT / 'pythdragoras/pythlib' / name, pyth_package / name)
+        # QueRyu's verified cache is its single root file (queryulib/cache_core.py was retired)
+        shutil.copyfile(ROOT / 'queryu/queryu.py', tmp_path / 'queryu.py')
+        code = r'''
+    import sys
+    sys.path.insert(0, '.')
+    import blueprobe as blue
+    import queryu as query
+    import sakanalytics_api as saka
+    import dragowing as draw
+    import pythdragoras_api as pyth
+    from pathlib import Path
+    assert blue.normalize('Ａ\0 B') == 'A� B'
+    c = query.Cache(Path('cache'))
+    e = c.put('one', 'https://example.invalid/one', 'group', 200, b'&lt;p&gt;raw&lt;/p&gt;', {})
+    assert e['code_version'] is None
+    snap = c.snapshot(e)
+    assert snap['html'] == '&lt;p&gt;raw&lt;/p&gt;' and snap['response_sha256'] == e['sha256']
+    class Parser:
+        def parse(self, html, url):
+            return blue.new_report()
+    assert blue.inspect_queryu_cache(Parser(), c)
+    p = c.root / e['file']
+    p.write_bytes(b'corrupt')
+    try:
+        c.snapshot(e)
+    except query.CacheIntegrityError:
+        pass
+    else:
+        raise AssertionError('corrupt cache accepted')
+    rows = [dict(sensor='north', year=2024, energy=10),
+            dict(sensor='north', year=2025, energy=12)]
+    comparison = saka.compare_periods(rows, entity='sensor', period='year', metrics=['energy'], before=2024, after=2025)
+    assert comparison['comparisons'][0]['metrics']['energy']['delta'] == 2
+    assert saka.discover([{'id':'a', 'latency':10}, {'id':'b', 'latency':12}], identifier='id', features=['latency'])['pairs'][0]['units'] == ['a', 'b']
+    curve = pyth.threshold_curve([.1, .4, .9], [False, True, True], [.2, .4, 1.])
+    assert curve[1]['mcc'] == 1. and curve[2]['mcc'] is None
+    assert pyth.shape(curve)['covered_span'] == .4-.2
+    assert not any(hasattr(saka, n) for n in ['FEATURES', 'audit_annual'])
+    assert not any(hasattr(pyth, n) for n in ['ScoreState', 'team_games', 'analyze'])
+    assert pyth.classify({'posthoc': False}).status == 'unknown'
+    assert pyth.classify({'posthoc': True}).status == 'posthoc'
+    report = draw.render_report({'title': '&lt;unsafe&gt;', 'frames': {'x': {}}, 'default': 'x'})
+    assert '&amp;lt;unsafe&amp;gt;' in report
+    assert draw.series_figure([1, 2], [3, None])['data'][0]['connectgaps'] is False
+    assert draw.matrix_figure(['p'], ['q'], [[4]])['data'][0]['z'] == [[4]]
+    assert not any(name in sys.modules for name in ['snapshot_source', 'annual_audit', 'figures', 'score_sensitivity'])
+    assert not any(name in sys.modules for name in ['numpy', 'polars', 'httpx', 'selectolax'])
+    '''
+        out = subprocess.run([sys.executable, '-I', '-S', '-c', code], cwd=tmp_path,
+                             capture_output=True, text=True)
+&gt;       assert out.returncode == 0, out.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 43, in &lt;module&gt;
+E             assert draw.matrix_figure(['p'], ['q'], [[4]])['data'][0]['z'] == [[4]]
+E                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0/dragowing.py", line 1587, in matrix_figure
+E             z = _matrix_statistics().validate_numeric_matrix(z, allow_missing=True)
+E                 ~~~~~~~~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_reusable_files_are_isolat0/dragowing.py", line 1540, in _matrix_statistics
+E             from draglib import load_vendored
+E         ModuleNotFoundError: No module named 'draglib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', "\nimport sys\nsys.path.insert(...n is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?\n').returncode
+
+tests/test_distributions.py:75: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="5270" time="88.934" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_onto_relocation.OntoRelocationTests" name="test_cli_rejects_old_layout_dependency" time="6.559"><failure message="AssertionError: 'pass' != 'deletion_failed'&#10;- pass&#10;+ deletion_failed&#10; : {'schema': 'xprobe-deletion/1', 'status': 'pass', 'files': 30, 'baseline_sha256': '34ef344e22fa3e04467c1a5072b4c86986786838981af03a8fae1cf91829a85c', 'error_type': None, 'mutation_plan': {'workspace_root_changed': True, 'relative_paths_changed': 0, 'contents_changed': 0, 'files_removed': 1}, 'candidate_attempted': True, 'baseline_snapshot_sha256': 'c68955e70e3151b4fa86abe467d45534217f42857dcca01dc3200a1c8d65d5c2', 'candidate_snapshot_sha256': 'debea2cb6255edd945d0ea1ae480a67e4addcf9cd529735dcd0d5ca8270b1a50', 'candidate_sha256': '34ef344e22fa3e04467c1a5072b4c86986786838981af03a8fae1cf91829a85c', 'deleted_files': ['OnTautoLogy/ontautology_shared/_onto/knowledgegraph.py'], 'deleted_definitions': {}}">self = &lt;test_onto_relocation.OntoRelocationTests testMethod=test_cli_rejects_old_layout_dependency&gt;
+
+    def test_cli_rejects_old_layout_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            for name in ("topontology.py", "topolib/__init__.py", "topolib/onto_path.py",
+                         "topolib/checkout-roots.json", "tests/fixtures/graph.json",
+                         "tests/fixtures/classes.json"):
+                dest = stage / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, dest)
+            for name in ("__init__.py", "knowledgegraph.py", "ontology.py", "graph_algorithms.py"):
+                dest = stage / "ONTO/ontolib" / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REAL_ONTO / "ontolib" / name, dest)
+            copy_otl_graph_sources(stage / "OnTautoLogy")
+            shutil.copyfile(REAL_ONTO / "onto.py", stage / "ONTO/onto.py")
+            legacy = ["ONTO/" + name for name in ("knowledgegraph.py", "ontology.py", "typed_graph.py")]
+            # Legacy files exist only in the test baseline. Never ship them.
+            for name in legacy:
+                original = stage / "ONTO/onto.py" if name.endswith("/typed_graph.py") else stage / "ONTO/ontolib" / Path(name).name
+                shutil.copyfile(original, stage / name)
+            names = sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file())
+            layout = {name: name for name in names}
+    
+            def observe(workspace, placements):
+                # Only OS bootstrap variables are inherited, never tokens, provider
+                # roots or Python search paths. Temporary writes stay in the snapshot.
+                env = cli_args.build_env({
+                    **{key: os.environ[key] for key in ("SystemRoot", "WINDIR")
+                       if key in os.environ},
+                    "TMP": str(workspace), "TEMP": str(workspace), "TMPDIR": str(workspace),
+                }, inherit=False)
+                result = cli_args.run_command_bytes(cli_args.Command([
+                    sys.executable, "-E", "-s", "-S", "-B", "-X", "utf8",
+                    str(placements["topontology.py"]), "tests/fixtures/graph.json",
+                    "demo", "--classification", "tests/fixtures/classes.json", "--format", "canonical",
+                    "--onto-root", str(placements["ONTO/ontolib/__init__.py"].parents[1].relative_to(workspace)),
+                    "--otl-root", str(placements["OnTautoLogy/tautolib/__init__.py"].parents[1].relative_to(workspace))]), cwd=workspace,
+                    env=env, timeout=30, max_output_bytes=1_000_000)
+                self.assertEqual(json.loads(result.stdout)["classes"]["hierarchy"]["independent_cycles"], 1)
+                return result.stdout
+    
+            result = xprobe.relocation_probe(stage, layout, observe=observe, delete_files=legacy)
+            self.assertEqual(result["status"], "pass", result)
+            self.assertEqual(result["baseline_sha256"], result["candidate_sha256"])
+            self.assertTrue(result["candidate_attempted"])
+            self.assertEqual(result["mutation_plan"]["files_removed"], 3)
+    
+            # Both snapshots contain only the declared canonical files. Move the
+            # provider roots together, updating only explicit CLI arguments.
+            clean = {name: name for name in layout if name not in legacy}
+            relocated = {name: ("providers/semantic/" + name[len("ONTO/"):]
+                                if name.startswith("ONTO/") else
+                                "providers/history/" + name[len("OnTautoLogy/"):]
+                                if name.startswith("OnTautoLogy/") else name)
+                         for name in clean}
+            report = xprobe.relocation_probe(stage, relocated, observe=observe)
+            self.assertEqual(report["status"], "pass", report)
+            self.assertTrue(report["candidate_attempted"])
+            self.assertEqual(report["baseline_sha256"], report["relocated_sha256"])
+            moved_paths = sum(name.startswith(("ONTO/", "OnTautoLogy/")) for name in clean)
+            self.assertEqual(report["mutation_plan"]["relative_paths_changed"], moved_paths)
+    
+            # Rename an internal function and its real call site together. Public
+            # CLI arguments, the provider contracts and canonical JSON stay fixed.
+            original_cli = (stage / "topontology.py").read_bytes()
+            options = {"python_renames": {"topontology.py": {"_load_graph_api": "_probe_graph_api"}}}
+            for trial_layout, moved in ((clean, 0), (relocated, moved_paths)):
+                with self.subTest(relative_paths_changed=moved):
+                    renamed = xprobe.relocation_probe(stage, trial_layout, observe=observe, **options)
+                    self.assertEqual(renamed["status"], "pass", renamed)
+                    self.assertTrue(renamed["candidate_attempted"])
+                    self.assertEqual(renamed["baseline_sha256"], report["baseline_sha256"])
+                    self.assertEqual(renamed["baseline_sha256"], renamed["relocated_sha256"])
+                    self.assertEqual(renamed["mutation_plan"]["contents_changed"], 1)
+                    self.assertEqual(renamed["mutation_plan"]["relative_paths_changed"], moved)
+                    self.assertEqual((stage / "topontology.py").read_bytes(), original_cli)
+    
+            # Deliberately retain one dynamic string reference in an isolated
+            # copy of the real CLI. The baseline still works, but a coordinated
+            # internal rename must expose that hidden reference.
+            launcher = stage / "topontology.py"
+            call = b"    return _load_graph_api()"
+            dynamic = b'    return globals()["_load_graph_api"]()'
+            self.assertEqual(original_cli.count(call), 1)
+            try:
+                launcher.write_bytes(original_cli.replace(call, dynamic))
+                injected = xprobe.relocation_probe(stage, clean, observe=observe, **options)
+                self.assertTrue(injected["candidate_attempted"], injected)
+                self.assertEqual(injected["baseline_sha256"], report["baseline_sha256"])
+                self.assertEqual(injected["status"], "relocated_failed", injected)
+                self.assertEqual(injected["mutation_plan"]["contents_changed"], 1)
+            finally:
+                launcher.write_bytes(original_cli)
+            self.assertEqual(launcher.read_bytes(), original_cli)
+    
+            # A compiler-invalid rename or source is a configuration error,
+            # not detected coupling. Neither snapshot may be executed.
+            calls = []
+    
+            def unexpected(*args):
+                calls.append(args)
+                return b"unexpected"
+    
+            with self.assertRaisesRegex(ValueError, "rename candidate does not compile"):
+                xprobe.relocation_probe(
+                    stage, clean, observe=unexpected,
+                    python_renames={"topontology.py": {"_load_graph_api": "__debug__"}})
+            self.assertEqual(calls, [])
+            invalid = original_cli + b"\nreturn 1\n"
+            try:
+                launcher.write_bytes(invalid)
+                with self.assertRaisesRegex(ValueError, "rename source does not compile"):
+                    xprobe.relocation_probe(stage, clean, observe=unexpected, **options)
+                # Definition deletion must also reject compiler-invalid sources
+                # before any baseline or candidate observation can run.
+                with self.assertRaisesRegex(ValueError, "deletion source does not compile"):
+                    xprobe.relocation_probe(
+                        stage, clean, observe=unexpected,
+                        python_deletions={"topontology.py": ["_load_graph_api"]})
+                self.assertEqual(calls, [])
+                self.assertEqual(launcher.read_bytes(), invalid)
+            finally:
+                launcher.write_bytes(original_cli)
+            self.assertEqual(launcher.read_bytes(), original_cli)
+    
+            result = xprobe.relocation_probe(stage, layout, observe=observe,
+                                      delete_files=["ONTO/ontolib/knowledgegraph.py"])
+            self.assertEqual(result["status"], "deletion_failed", result)
+            # OTL's ONTO kernel is a genuine transitive import dependency, not
+            # a substitute for the separate ONTO checkout above.
+            for provider in (OTL_GRAPH_PROVIDER, OTL_CONDITIONS_PROVIDER):
+                with self.subTest(provider=provider):
+                    result = xprobe.relocation_probe(stage, clean, observe=observe,
+                                                    delete_files=["OnTautoLogy/" + provider])
+                    self.assertTrue(result["candidate_attempted"], result)
+&gt;                   self.assertEqual(result["status"], "deletion_failed", result)
+E                   AssertionError: 'pass' != 'deletion_failed'
+E                   - pass
+E                   + deletion_failed
+E                    : {'schema': 'xprobe-deletion/1', 'status': 'pass', 'files': 30, 'baseline_sha256': '34ef344e22fa3e04467c1a5072b4c86986786838981af03a8fae1cf91829a85c', 'error_type': None, 'mutation_plan': {'workspace_root_changed': True, 'relative_paths_changed': 0, 'contents_changed': 0, 'files_removed': 1}, 'candidate_attempted': True, 'baseline_snapshot_sha256': 'c68955e70e3151b4fa86abe467d45534217f42857dcca01dc3200a1c8d65d5c2', 'candidate_snapshot_sha256': 'debea2cb6255edd945d0ea1ae480a67e4addcf9cd529735dcd0d5ca8270b1a50', 'candidate_sha256': '34ef344e22fa3e04467c1a5072b4c86986786838981af03a8fae1cf91829a85c', 'deleted_files': ['OnTautoLogy/ontautology_shared/_onto/knowledgegraph.py'], 'deleted_definitions': {}}
+
+tests/test_onto_relocation.py:155: AssertionError</failure></testcase></testsuite></testsuites>

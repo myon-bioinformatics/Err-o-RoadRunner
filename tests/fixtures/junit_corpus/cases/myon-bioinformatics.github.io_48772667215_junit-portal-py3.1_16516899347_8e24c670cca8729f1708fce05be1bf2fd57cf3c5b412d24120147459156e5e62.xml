@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="30" tests="780" time="40.802" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_rich_markdown_publishes_composed_figures_and_the_original_in_one_view" time="0.230"><failure message="assert False&#10; +  where False = all(&lt;generator object test_rich_markdown_publishes_composed_figures_and_the_original_in_one_view.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">def test_rich_markdown_publishes_composed_figures_and_the_original_in_one_view():
+        shell = (SITE / 'tools/index.html').read_text(encoding='utf-8')
+        panel = re.search(r'&lt;section id="rich-markdown"[^&gt;]*&gt;&lt;template&gt;(.*?)&lt;/template&gt;', shell, re.S)[1]
+        article = re.search(r'&lt;article[^&gt;]*id="rich-markdown-document"[^&gt;]*&gt;(.*)&lt;/article&gt;', panel, re.S)[1]
+        for rendered in ('&lt;table', 'ascii-artist-checklist', 'dragowing-figure', 'ui-card', '&lt;math',
+                         'ascii-artist-grid', 'ascii-artist-card-diagram', 'data-grid-cell-label', 'data-diagram-route-label'):
+            assert rendered in article, rendered
+        for fence in ('ascii-figure', 'dragowing-figure', 'mathml'):
+            assert f'language-{fence}' not in article, fence
+        assert 'markdown="1"' not in article
+        assert 'class="ui-grid rich-markdown-math-grid"' in article
+        assert 'figure.dragowing-figure img{display:block;max-width:none!important}' in shell
+        # 🎨🧮 with MAKIMONO's Shiki and Temml built (.test-deps/makimono/modules), code is colored and TeX is MathML; else code blocks
+        summoned = (ROOT / '.test-deps/makimono/modules/shiki.mjs').is_file()
+        assert article.count("&lt;math ") == 5 + summoned
+        assert ('&lt;pre class="shiki' in article, '&lt;msqrt&gt;' in article) == (summoned, summoned)
+        assert ('language-python' in article, 'language-latex' in article) == (not summoned, not summoned)
+        assert '&amp;#x3C;/script&gt;' in article if summoned else '&amp;lt;/script&amp;gt;' in article     # the sample's tag is text either way
+        assert all(f'&lt;h3 id="{title}"&gt;{title}&lt;/h3&gt;' in article for title in ("分数", "上下添字", "長い数式", "行列"))
+        # ✍️ the Markdown is typed here (the build's drawing shows until it is), 💾 its own rows, 📂 a Word file back; no file of the sample
+        import html
+        source = (ROOT / 'docs/rich-markdown.md').read_text(encoding='utf-8')
+        assert re.search(r'&lt;textarea id="rich-markdown-source"[^&gt;]*data-chrome-copy="Markdown 原稿"[^&gt;]*&gt;(.*?)&lt;/textarea&gt;', panel, re.S)[1] == html.escape(source)
+        assert 'id="rich-markdown-copy"' not in panel
+        nested = re.search(r'&lt;iframe id="rich-markdown-live" title="プレビュー" sandbox="allow-same-origin" hidden srcdoc="([^"]+)"&gt;&lt;/iframe&gt;', panel)
+        assert nested is not None
+        policy_document = html.unescape(nested[1])
+        assert policy_document == _front()._rich_markdown().PREVIEW_DOCUMENT
+        assert '&lt;meta http-equiv="Content-Security-Policy"' in policy_document
+        assert "default-src 'none'; img-src 'self' data: blob:" in policy_document
+        assert "form-action 'none'" in policy_document
+        assert not (SITE / 'tools/rich-markdown/source.md').exists() and not (SITE / 'tools/rich-markdown/index.html').exists()
+        own = re.search(r'&lt;template data-chrome-view="rich-markdown"[^&gt;]*&gt;(.*?)&lt;/template&gt;', shell, re.S)[1]
+        assert re.findall(r'data-chrome-action="([a-z]+)"&gt;([^&lt;]+)&lt;', own) == [
+            ('markdown', '📝 Markdown'), ('docx', '📄 Word'), ('pptx', '📽 PowerPoint'), ('xlsx', '📊 Excel'),
+            ('txt', '📃 TXT（原稿）'), ('csv', '🧮 CSV（最初の表）'), ('json', '🧾 JSON（最初のJSONコード）')]
+        config = json.loads(re.search(r'&lt;script type="application/json" id="rich-markdown-config"&gt;(.*?)&lt;/script&gt;', panel)[1])
+        # Offline builds advertise no optional renderers; a wired build advertises
+        # the registered grammars, not just the languages in the sample document.
+        module_root = ROOT / '.test-deps/makimono/modules'
+        languages = ['latex', *json.loads((module_root / 'shiki.build.json').read_text(encoding='utf-8'))['languages']] if summoned else []
+        assert config == {'pyodide': CHAT.RUNTIME['pyodide'], 'sources': 'rich-markdown/python.json',
+                          'saves': ['markdown', 'docx', 'pptx', 'xlsx', 'txt', 'csv', 'json'], 'languages': languages}
+        assert 'id="rich-markdown-workspace"' in panel and 'id="rich-markdown-conversion"' in panel
+        rich = _front()._rich_markdown()
+        declared = re.findall(r'id="rich-markdown-(file(?:-data|-code)?)"[^&gt;]*accept="([^"]+)"', panel)
+        assert declared == [(key, ",".join(formats)) for key, (_, formats) in rich.INPUT_FORMATS.items()]
+        suffixes = [suffix for _, accept in declared for suffix in accept.split(",")]
+        assert len(suffixes) == len(set(suffixes)) and set(suffixes) == set(rich.TEXT_FORMATS) | {".docx"}
+        for name in ('shiki.mjs', 'temml.mjs', 'temml-bridge.mjs',
+                     'shiki.LICENSE.txt', 'temml.LICENSE.txt', 'shiki.build.json', 'temml.build.json'):
+            assert (SITE / 'tools/rich-markdown' / name).is_file() == summoned, name
+        room = json.loads((SITE / 'tools/rich-markdown/python.json').read_text(encoding='utf-8'))      # 🐍 the room: this tool's module and its owners' files
+        assert sorted(room) == ['ascii_artist.py', 'dragowing.py', 'ironlib/page_ooxml.py', 'ironlib/pptx_mapping.py', 'ironlib/slide_shell.json',
+                                'ironlib/xlsx_ooxml.py', 'ironlib/xlsx_spec.py', 'ironlib/xml_structure.py', 'makimono_pyodide.py', 'markdown.py',
+                                'pswlib/mathml.py', 'rich_markdown.py', 'rich_markdown_drawn.json',
+                                'vendor/tools/stdlib_min/plotly_min.py']
+        assert room['rich_markdown.py'] == (ROOT / 'tools/rich_markdown.py').read_text(encoding='utf-8')
+        assert all(room[f'ironlib/{name}'] == (ROOT / 'vendor/ironlib' / name).read_text(encoding='utf-8') for name in ('page_ooxml.py', 'pptx_mapping.py', 'slide_shell.json'))
+        drawn = json.loads(room['rich_markdown_drawn.json'])                         # 🎨 every fence of the sample as the build drew it
+        assert {key.partition('\n')[0] for key in drawn} == {'ascii-figure', 'dragowing-figure', 'mathml', *(('latex', 'python') if summoned else ())}
+&gt;       assert all(value in article for value in drawn.values())
+E       assert False
+E        +  where False = all(&lt;generator object test_rich_markdown_publishes_composed_figures_and_the_original_in_one_view.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/test_site.py:124: AssertionError</failure></testcase></testsuite></testsuites>

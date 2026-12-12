@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="5" tests="54835" time="59.149" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_junit_preserves_source_redis_graph_and_intentional_skips" time="0.006"><failure message="AssertionError: &quot;if: ${{ !cancelled() &amp;&amp; ((github.event_name == 'pull_request' &amp;&amp; needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' &amp;&amp; needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}&quot; not found in '    needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]\n    if: ${{ (!cancelled() &amp;&amp; ((github.event_name == \'pull_request\' &amp;&amp; needs.test.outputs.docs_only != \'true\') || (github.event_name == \'push\' &amp;&amp; needs.changes.outputs.docs_only != \'true\') || github.event_name == \'schedule\' || contains(needs.*.result, \'failure\'))) &amp;&amp; (github.event.schedule != \'39 0-20,22-23 * * *\' || needs.follow-main.outputs.result-commit-sha != \'\') }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.event_name != \'schedule\' &amp;&amp; github.sha || needs.follow-main.outputs.result-commit-sha }}\n      log-only: ${{ github.event_name == \'schedule\' &amp;&amp; needs.follow-main.result != \'success\' }}\n      expected-reports: ${{ (github.event_name == \'schedule\' &amp;&amp; needs.follow-main.result != \'success\') &amp;&amp; \'[]\' || format(\'[&quot;junit-py3.15/junit.xml&quot;,&quot;junit-ironmate-py3.12/ironmate-py3.12.xml&quot;{0}{1}]\', needs.redis.result != \'skipped\' &amp;&amp; \',&quot;junit-redis/redis.xml&quot;\' || \'\', needs.graph-exchange.result != \'skipped\' &amp;&amp; \',&quot;junit-graph-exchange-py3.12/graph-exchange.xml&quot;,&quot;junit-graph-exchange-py3.15/graph-exchange.xml&quot;\' || \'\') }}\n      artifact-pattern: &quot;junit-*&quot;\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main\n'">self = &lt;test_fleet.SharedJUnitHandoffTests testMethod=test_junit_preserves_source_redis_graph_and_intentional_skips&gt;
+
+    def test_junit_preserves_source_redis_graph_and_intentional_skips(self):
+        for job_id, command, artifact, path, upload_gate in (
+            ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() &amp;&amp; steps.paths.outputs.docs_only != 'true' }}"),
+            ("redis", "uv run --no-project --with redis --with pytest==9.1.1 python -m pytest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml", "junit-redis", "reports/redis.xml", "${{ !cancelled() }}"),
+            ("graph-exchange", "uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml", "junit-graph-exchange-py${{ matrix.python }}", "reports/graph-exchange.xml", "${{ !cancelled() }}"),
+        ):
+            with self.subTest(job=job_id):
+                job = fleet.workflow_job(ROOT, job_id)
+                self.assertEqual(job.count(command), 1)
+                self.assertNotIn("-m unittest discover", job)
+                self.assertNotIn("steps.stdlib.outcome", job)
+                if job_id == "test":
+                    self.assertIn("name: Run tests with native JUnit", job)
+                    self.assertIn("verify-installed-wheel", job)
+                    self.assertIn("python -S tautolib/gh_audit.py", job)
+                    self.assertIn("if: steps.paths.outputs.docs_only != 'true'", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
+                self.assertNotIn("continue-on-error: true", job)
+                upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+                for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
+                    self.assertIn(expected, upload)
+        lineage = fleet.workflow_job(ROOT, "test").split("name: Verify Ironmate lineage on Python 3.12", 1)[1].split("name: Run tests with native JUnit", 1)[0]
+        self.assertIn("--python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py --junitxml=reports/ironmate-py3.12.xml", lineage)
+        upload = lineage.split("name: Preserve Ironmate lineage JUnit (including failed tests)", 1)[1]
+        for expected in ("if: ${{ !cancelled() &amp;&amp; steps.paths.outputs.docs_only != 'true' }}",
+                         "name: junit-ironmate-py3.12", "path: reports/ironmate-py3.12.xml",
+                         "if-no-files-found: error", "retention-days: 14"):
+            self.assertIn(expected, upload)
+        self.assertIn("docs_only: ${{ steps.paths.outputs.docs_only }}", fleet.workflow_job(ROOT, "test"))
+        graph = fleet.workflow_job(ROOT, "graph-exchange")
+        self.assertIn("OTL_EXPORT_DIR: graph-exports", graph)
+        self.assertEqual(graph.count("OTL_EXPORT_DIR:"), 1)
+        self.assertNotIn("graph-junit-exports", graph)
+        self.assertIn("Save both database round trips", graph)
+        collector = fleet.workflow_job(ROOT, "failure-identity")
+        for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]", "if: ${{ !cancelled() &amp;&amp; ((github.event_name == 'pull_request' &amp;&amp; needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' &amp;&amp; needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ (github.event_name == 'schedule' &amp;&amp; needs.follow-main.result != 'success') &amp;&amp; '[]' || format('[\"junit-py3.15/junit.xml\",\"junit-ironmate-py3.12/ironmate-py3.12.xml\"{0}{1}]', needs.redis.result != 'skipped' &amp;&amp; ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' &amp;&amp; ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
+                         "commit-sha: ${{ github.event_name != 'schedule' &amp;&amp; github.sha || needs.follow-main.outputs.result-commit-sha }}",
+                         "log-only: ${{ github.event_name == 'schedule' &amp;&amp; needs.follow-main.result != 'success' }}", "contents: read", "actions: read",
+                         "reusable-junit-identity.yml@main"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: "if: ${{ !cancelled() &amp;&amp; ((github.event_name == 'pull_request' &amp;&amp; needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' &amp;&amp; needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}" not found in '    needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]\n    if: ${{ (!cancelled() &amp;&amp; ((github.event_name == \'pull_request\' &amp;&amp; needs.test.outputs.docs_only != \'true\') || (github.event_name == \'push\' &amp;&amp; needs.changes.outputs.docs_only != \'true\') || github.event_name == \'schedule\' || contains(needs.*.result, \'failure\'))) &amp;&amp; (github.event.schedule != \'39 0-20,22-23 * * *\' || needs.follow-main.outputs.result-commit-sha != \'\') }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.event_name != \'schedule\' &amp;&amp; github.sha || needs.follow-main.outputs.result-commit-sha }}\n      log-only: ${{ github.event_name == \'schedule\' &amp;&amp; needs.follow-main.result != \'success\' }}\n      expected-reports: ${{ (github.event_name == \'schedule\' &amp;&amp; needs.follow-main.result != \'success\') &amp;&amp; \'[]\' || format(\'["junit-py3.15/junit.xml","junit-ironmate-py3.12/ironmate-py3.12.xml"{0}{1}]\', needs.redis.result != \'skipped\' &amp;&amp; \',"junit-redis/redis.xml"\' || \'\', needs.graph-exchange.result != \'skipped\' &amp;&amp; \',"junit-graph-exchange-py3.12/graph-exchange.xml","junit-graph-exchange-py3.15/graph-exchange.xml"\' || \'\') }}\n      artifact-pattern: "junit-*"\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main\n'
+
+tests/test_fleet.py:183: AssertionError</failure></testcase><testcase classname="tests.test_fleet.ScheduledRevisionTests" name="test_existing_jobs_use_exact_follow_main_commit_and_tree" time="0.004"><failure message="AssertionError: &quot;if: github.event_name == 'push'&quot; not found in &quot;    if: ${{ (github.event_name == 'push') &amp;&amp; github.event.schedule != '39 0-20,22-23 * * *' }}\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main\n\n&quot;">self = &lt;test_fleet.ScheduledRevisionTests testMethod=test_existing_jobs_use_exact_follow_main_commit_and_tree&gt;
+
+    def test_existing_jobs_use_exact_follow_main_commit_and_tree(self):
+        ref = "${{ github.event_name != 'schedule' &amp;&amp; github.sha || needs.follow-main.outputs.result-commit-sha }}"
+        for name in ("test", "redis", "graph-exchange"):
+            with self.subTest(job=name):
+                block = fleet.workflow_job(ROOT, name)
+                self.assertIn("follow-main", next(line for line in block.splitlines() if "needs:" in line))
+                self.assertIn("github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success'", block)
+                self.assertIn("ref: " + ref, block)
+                self.assertIn("steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha", block)
+                self.assertIn("needs.follow-main.outputs.result-tree-sha == ''", block)
+                self.assertIn("EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
+                self.assertIn("""git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'""", block)
+&gt;       self.assertIn("if: github.event_name == 'push'", fleet.workflow_job(ROOT, "changes"))
+E       AssertionError: "if: github.event_name == 'push'" not found in "    if: ${{ (github.event_name == 'push') &amp;&amp; github.event.schedule != '39 0-20,22-23 * * *' }}\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main\n\n"
+
+tests/test_fleet.py:200: AssertionError</failure></testcase></testsuite></testsuites>

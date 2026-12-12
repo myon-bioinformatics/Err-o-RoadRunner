@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="573" time="27.356" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_declarations" time="0.001"><failure message="assert &quot;    if: ${{ !cancelled() &amp;&amp; (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}&quot; in '    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, por.../portability-macos-latest.xml&quot;]\' }}\n      artifact-pattern: &quot;junit-*&quot;\n      output-artifact: &quot;failure-identity&quot;\n\n'">def test_shared_failure_handoff_declarations():
+        # Repository-specific expectations using the existing shared job reader.
+        job = fleet.workflow_job(ROOT, "failure-identity")
+        assert "    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]" in job
+&gt;       assert "    if: ${{ !cancelled() &amp;&amp; (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in job
+E       assert "    if: ${{ !cancelled() &amp;&amp; (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in '    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, por.../portability-macos-latest.xml"]\' }}\n      artifact-pattern: "junit-*"\n      output-artifact: "failure-identity"\n\n'
+
+tests/test_fleet.py:277: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_canonical_ci_keeps_schedule_and_failure_evidence" time="0.064"><failure message="AssertionError: assert [{'cron': '25...20-23 * * *'}] == [{'cron': '25 19 * * *'}]&#10;  &#10;  Left contains one more item: {'cron': '25 0-18,20-23 * * *'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'cron': '25 19 * * *',&#10;        },&#10;  +     {&#10;  +         'cron': '25 0-18,20-23 * * *',&#10;  +     },&#10;    ]">def test_canonical_ci_keeps_schedule_and_failure_evidence():
+        import yaml
+        ci = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        jobs = ci["jobs"]
+&gt;       assert ci["on"]["schedule"] == [{"cron": "25 19 * * *"}]
+E       AssertionError: assert [{'cron': '25...20-23 * * *'}] == [{'cron': '25 19 * * *'}]
+E         
+E         Left contains one more item: {'cron': '25 0-18,20-23 * * *'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'cron': '25 19 * * *',
+E               },
+E         +     {
+E         +         'cron': '25 0-18,20-23 * * *',
+E         +     },
+E           ]
+
+tests/test_fleet.py:287: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_ci_excludes_auto_vendor_updates_and_legacy_provenance" time="0.021"><failure message="AssertionError: assert [{'cron': '25...20-23 * * *'}] == [{'cron': '25 19 * * *'}]&#10;  &#10;  Left contains one more item: {'cron': '25 0-18,20-23 * * *'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'cron': '25 19 * * *',&#10;        },&#10;  +     {&#10;  +         'cron': '25 0-18,20-23 * * *',&#10;  +     },&#10;    ]">def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
+        text = WORKFLOW.read_text(encoding="utf-8")
+        forbidden = (
+            "vendor_sync.py promote",
+            "vendor_sync.py update",
+            "sync_vendor_provenance",
+            "provenance.json",
+            "vendor-promotion.json",
+            "vendor-mode",
+            "verify-ghi",
+        )
+        for token in forbidden:
+            assert token not in text
+        ci = _workflow()
+        assert {"push", "pull_request"} &lt;= set(ci["on"])
+&gt;       assert ci["on"]["schedule"] == [{"cron": "25 19 * * *"}]
+E       AssertionError: assert [{'cron': '25...20-23 * * *'}] == [{'cron': '25 19 * * *'}]
+E         
+E         Left contains one more item: {'cron': '25 0-18,20-23 * * *'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'cron': '25 19 * * *',
+E               },
+E         +     {
+E         +         'cron': '25 0-18,20-23 * * *',
+E         +     },
+E           ]
+
+tests/test_tooling.py:51: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="44" tests="747" time="50.206" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_localci" name="test_polars_comparison_keeps_real_oracle_without_unused_dependencies" time="0.001"><failure message="assert 'pytest -q -c pyproject.toml nagoyaction/tests --junitxml=' in &quot;  test:\n    if: needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule'\n    needs: [chan.../aoi/shrink/polars_min.py で同じ collect を動かし、cmp する。\n  # 最小版は scripts/collect_with_polars_min.py が vendor/aoi/ から載せる。\n&quot;">def test_polars_comparison_keeps_real_oracle_without_unused_dependencies():
+        text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
+        job = _workflow_job(text, "polars-min")
+        real_phase = job.split("      - name: Remove project and dependency groups", 1)[0]
+        assert "scripts/ci_checks.py polars-real --aoi .test-deps/aoi --out reference.json" in real_phase
+        for package in ("numpy", "httpx", "coverage", "selectolax", "markdown"):
+            assert f'"--no-install-package", "{package}"' in helper
+        assert '"--no-install-package", "polars"' not in helper
+        assert '"uv", "sync", "--locked", "--python", "3.15"' in helper
+        assert '"uv", "run", "--locked", "--no-sync", "--python", "3.15"' in helper
+        assert "uv sync --locked --no-default-groups --no-install-project --python 3.15" in job
+        assert "scripts/ci_checks.py assert-unimportable --python .test-deps/aoi/.venv/bin/python --module polars --cwd .test-deps/aoi" in job
+        assert '.venv/bin/python nagoyaction/scripts/collect_with_polars_min.py --deps min "$GITHUB_WORKSPACE/minimal.json"' in job
+        assert 'cmp "$GITHUB_WORKSPACE/reference.json" "$GITHUB_WORKSPACE/minimal.json"' in job
+        # Only the existing comparison lane is narrowed; the full matrix stays full.
+        full = _workflow_job(text, "test")
+        assert '--no-install-package' not in full
+&gt;       assert 'pytest -q -c pyproject.toml nagoyaction/tests --junitxml=' in full
+E       assert 'pytest -q -c pyproject.toml nagoyaction/tests --junitxml=' in "  test:\n    if: needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule'\n    needs: [chan.../aoi/shrink/polars_min.py で同じ collect を動かし、cmp する。\n  # 最小版は scripts/collect_with_polars_min.py が vendor/aoi/ から載せる。\n"
+
+nagoyaction/tests/test_localci.py:808: AssertionError</failure></testcase></testsuite></testsuites>

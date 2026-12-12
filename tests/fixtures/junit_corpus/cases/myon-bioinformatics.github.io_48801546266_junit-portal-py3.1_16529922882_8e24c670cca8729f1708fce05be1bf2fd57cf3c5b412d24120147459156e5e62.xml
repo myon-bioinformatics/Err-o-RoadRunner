@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="2" tests="3" time="2.863" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="" name="tests.test_site" time="0.000"><error message="collection failure">tests/test_site.py:35: in &lt;module&gt;
+    SITE, PAGES = _staged_site()
+                  ^^^^^^^^^^^^^^
+tests/test_site.py:31: in _staged_site
+    pages.stage(site)
+scripts/project_pages.py:2499: in stage
+    generated = generate(root)  # Fail closed before copying anything; keep the exact verified bytes.
+                ^^^^^^^^^^^^^^
+scripts/project_pages.py:2442: in generate
+    return {**result, **render_pages(ui, root)}   # 🧰 this site's own parts: built from its source, which git already holds
+                        ^^^^^^^^^^^^^^^^^^^^^^
+scripts/project_pages.py:2248: in render_pages
+    return card_parts(ui)
+           ^^^^^^^^^^^^^^
+scripts/project_pages.py:2237: in card_parts
+    made = make(ui, output) if recorded else make(ui)
+                                             ^^^^^^^^
+tools/rich_markdown.py:444: in panel
+    fragment = render_fragment(source, build_time=build_time, drawn=drawn, with_toc=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rich_markdown.py:428: in render_fragment
+    return document_html(source, renderers)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/rich_markdown.py:256: in document_html
+    shown = md.markdown_to_html(text, heading_ids=True, fence_renderers=fence_renderers, **options)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/markdown.py:5486: in markdown_to_html
+    return _markdown_to_html_blocks(content, raw_html=raw_html, attr_list=attr_list,
+.venv/lib/python3.15/site-packages/markdown.py:5897: in _markdown_to_html_blocks
+    flush()
+.venv/lib/python3.15/site-packages/markdown.py:5886: in flush
+    rendered = render(buf, i - len(buf))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/markdown.py:5877: in render
+    html = _markdown_to_html_run("\n".join(md_lines), renderers or {}, context).removesuffix("\n")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/markdown.py:5661: in _markdown_to_html_run
+    rendered = renderer("\n".join(body))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/markdown.py:5867: in callback
+    rendered = renderer(body)
+               ^^^^^^^^^^^^^^
+tools/rich_markdown.py:422: in draw
+    drawn[key] = render(body)
+                 ^^^^^^^^^^^^
+tools/rich_markdown.py:414: in &lt;lambda&gt;
+    provider = SimpleNamespace(figure_fence_html=lambda body: drawing().figure_fence_html(body))
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/dragowing/dragowing.py:2794: in figure_fence_html
+    spec = figure_fence_spec(source)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/dragowing/dragowing.py:2701: in figure_fence_spec
+    raise ValueError("figure fence requires a supported kind and args object")
+E   ValueError: figure fence requires a supported kind and args object</error></testcase></testsuite></testsuites>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="159" time="19.809" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_taxontoy.CommittedReportTests" name="test_committed_coverage_is_closed" time="0.002"><failure message="AssertionError: '97d9eb1665a7411e3da159486f96b0c3194ee547aa17944c5a631081b5d24259' != '4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3'&#10;- 97d9eb1665a7411e3da159486f96b0c3194ee547aa17944c5a631081b5d24259&#10;+ 4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3">self = &lt;test_taxontoy.CommittedReportTests testMethod=test_committed_coverage_is_closed&gt;
+
+    def test_committed_coverage_is_closed(self):
+        path = ROOT / "coverage.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["errors"], [])
+        self.assertEqual(payload["version"], taxontoy.__version__)
+        self.assertEqual(
+            path.read_text(encoding="utf-8"),
+            json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        )
+        counts = {
+            "audit": {"dependency": 13, "overlap": 25},
+            "concepts": {"hierarchy": 29, "similarity": 62},
+            "cases": {"affirmation": 3, "hypothesis": 3, "judgment-record": 3, "unknown-element": 1},
+        }
+        for wave, expected in counts.items():
+            body = payload["waves"][wave]
+            part = body["partition"]
+            self.assertEqual(part["classified"] + part["excluded"] + part["unclassified"], part["total"])
+            self.assertEqual(part["unclassified"], 0)
+            self.assertEqual(part["stale"], 0)
+            self.assertEqual(body["class_edges"], expected)
+            self.assertTrue(all(item["folded"] is False for item in body["alias_candidates"]))
+            weight = body["edge_weight"]
+            ratio = weight["classified_ratio"]
+            self.assertEqual(ratio["numerator"], weight["classified"])
+            self.assertEqual(ratio["denominator"], weight["total"])
+            self.assertEqual(
+                weight["classified"] + weight["excluded"] + weight["unclassified"],
+                weight["total"],
+            )
+        self.assertEqual(payload["waves"]["audit"]["edge_weight"]["classified"], 38)
+        self.assertEqual(payload["waves"]["audit"]["edge_weight"]["excluded"], 1688)
+        self.assertEqual(payload["waves"]["audit"]["edge_weight"]["total"], 1726)
+        self.assertEqual(payload["waves"]["concepts"]["edge_weight"]["classified"], 91)
+        self.assertEqual(payload["waves"]["concepts"]["edge_weight"]["total"], 826)
+        self.assertEqual(payload["waves"]["cases"]["edge_weight"], {
+            "classified": 10,
+            "classified_ratio": {"denominator": 10, "numerator": 10},
+            "excluded": 0,
+            "total": 10,
+            "unclassified": 0,
+        })
+        belongs = payload["waves"]["audit"]["types"]["relations"]["belongsTo"]
+        self.assertEqual(belongs["declared"]["range"], ["Repository"])
+        self.assertEqual(
+            [(row["source"], row["edges"]) for row in belongs["actual"]],
+            [("ActionsRun", 93), ("Branch", 9), ("Commit", 32), ("File", 542), ("PullRequest", 15)],
+        )
+        self.assertEqual(belongs["gap"], {"actual_only": [], "declared_only": []})
+        candidates = payload["waves"]["audit"]["alias_candidates"]
+        self.assertEqual(candidates, [
+            {"detection": "inverse-pair", "folded": False, "relations": ["blocks", "dependsOn"]},
+            {"detection": "inverse-pair", "folded": False, "relations": ["has_status", "observes"]},
+        ])
+        self.assertEqual(payload["onto"]["path"], "ONTO/ontolib/knowledgegraph.py")
+        try:
+            onto = onto_path.resolve_root("ONTO", anchor=ROOT)
+        except onto_path.RootError:
+            onto = None
+        if onto is not None:
+            digest = hashlib.sha256((onto / "ontolib/knowledgegraph.py").read_bytes()).hexdigest()
+&gt;           self.assertEqual(payload["onto"]["sha256"], digest)
+E           AssertionError: '97d9eb1665a7411e3da159486f96b0c3194ee547aa17944c5a631081b5d24259' != '4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3'
+E           - 97d9eb1665a7411e3da159486f96b0c3194ee547aa17944c5a631081b5d24259
+E           + 4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3
+
+tests/test_taxontoy.py:450: AssertionError</failure></testcase></testsuite></testsuites>
