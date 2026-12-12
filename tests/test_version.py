@@ -390,8 +390,8 @@ def copy_runtime_modules(sandbox: Path) -> None:
     )
 
 
-def populate_sandbox(sandbox: Path, pyproject_state: str) -> None:
-    copy_runtime_modules(sandbox)
+def write_pyproject_fixture(sandbox: Path, pyproject_state: str) -> None:
+    """Write only the version resolver input, independent of CLI runtime setup."""
     pyproject = sandbox / "pyproject.toml"
     payload = pyproject_bytes(pyproject_state)
     if payload is None:
@@ -547,7 +547,8 @@ def test_version_resolution_matrix_cell(
         shutil.copy2(ROOT / "README.md", sandbox / "README.md")
         wheel = build_wheel(sandbox, tmp_path / "wheels")
     else:
-        populate_sandbox(sandbox, pyproject_state)
+        copy_runtime_modules(sandbox)
+        write_pyproject_fixture(sandbox, pyproject_state)
         if pyproject_state == "unreadable_oserror":
             pyproject = sandbox / "pyproject.toml"
             if os.access(pyproject, os.R_OK):
@@ -622,7 +623,9 @@ def test_resolve_version_direct_matches_matrix_expectations(
     for pyproject_state in PYPROJECT_STATES:
         sandbox = tmp_path / pyproject_state
         sandbox.mkdir()
-        populate_sandbox(sandbox, pyproject_state)
+        write_pyproject_fixture(sandbox, pyproject_state)
+        assert not (sandbox / "erroroadrunner.py").exists()
+        assert not (sandbox / "errlib").exists()
         if pyproject_state == "unreadable_oserror":
             with mock.patch.object(
                 Path,
@@ -661,7 +664,7 @@ def test_mutation_guard_pep503_name_mixed_case_accepted(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "name_pep503_mixed_case")
+    write_pyproject_fixture(sandbox, "name_pep503_mixed_case")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == CHECKOUT_VERSION
 
@@ -673,7 +676,7 @@ def test_mutation_guard_pep503_name_underscore_accepted(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "name_pep503_underscore")
+    write_pyproject_fixture(sandbox, "name_pep503_underscore")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == CHECKOUT_VERSION
 
@@ -685,7 +688,7 @@ def test_mutation_guard_pep503_name_dots_accepted(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "name_pep503_dots")
+    write_pyproject_fixture(sandbox, "name_pep503_dots")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == CHECKOUT_VERSION
 
@@ -697,7 +700,7 @@ def test_mutation_guard_pep503_name_mixed_separators_accepted(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "name_pep503_mixed_separators")
+    write_pyproject_fixture(sandbox, "name_pep503_mixed_separators")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == CHECKOUT_VERSION
 
@@ -709,7 +712,7 @@ def test_mutation_guard_pyproject_name_check_required(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "wrong_name")
+    write_pyproject_fixture(sandbox, "wrong_name")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == META_VERSION
 
@@ -721,7 +724,7 @@ def test_mutation_guard_pyproject_before_metadata(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "valid")
+    write_pyproject_fixture(sandbox, "valid")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == CHECKOUT_VERSION
 
@@ -733,7 +736,7 @@ def test_mutation_guard_version_whitespace_rejected(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "version_whitespace")
+    write_pyproject_fixture(sandbox, "version_whitespace")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == META_VERSION
 
@@ -745,7 +748,7 @@ def test_mutation_guard_version_in_later_table_ignored(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "version_in_later_table")
+    write_pyproject_fixture(sandbox, "version_in_later_table")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == META_VERSION
 
@@ -757,7 +760,7 @@ def test_mutation_guard_oserror_on_read_falls_back(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "valid")
+    write_pyproject_fixture(sandbox, "valid")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     with mock.patch.object(Path, "read_text", side_effect=OSError("permission denied")):
         assert resolve_version(package_dir=sandbox) == META_VERSION
@@ -770,7 +773,7 @@ def test_mutation_guard_duplicate_version_invalid_toml_falls_back(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "duplicate_version_in_project")
+    write_pyproject_fixture(sandbox, "duplicate_version_in_project")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == META_VERSION
 
@@ -782,7 +785,7 @@ def test_mutation_guard_multiline_string_decoy_ignored(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "version_in_multiline_string")
+    write_pyproject_fixture(sandbox, "version_in_multiline_string")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: META_VERSION)
     assert resolve_version(package_dir=sandbox) == CHECKOUT_VERSION
     assert resolve_version(package_dir=sandbox) != DECOY_VERSION_IN_STRING
@@ -795,7 +798,7 @@ def test_mutation_guard_unknown_when_no_version_sources(
 ) -> None:
     sandbox = tmp_path / "s"
     sandbox.mkdir()
-    populate_sandbox(sandbox, "missing")
+    write_pyproject_fixture(sandbox, "missing")
     monkeypatch.setattr("errlib.project_version._installed_version", lambda: None)
     assert resolve_version(package_dir=sandbox) == VERSION_UNKNOWN
 
