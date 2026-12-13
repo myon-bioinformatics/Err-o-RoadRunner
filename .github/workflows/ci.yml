@@ -186,7 +186,7 @@ jobs:
           retention-days: 14
 
   failure-identity:
-    needs: [changes, vendor-locked, test, actionlint, python-result-parity, follow-main]
+    needs: [changes, vendor-locked, test, actionlint, python-result-parity]
     if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
@@ -199,6 +199,21 @@ jobs:
       artifact-pattern: "junit-py*"
       output-artifact: failure-identity
       commit-sha: ${{ github.sha }}
+
+  follow-main-failure-identity:
+    # The candidate is another checkout: its JUnit keeps its own scope, attempt and commit.
+    needs: [follow-main]
+    if: ${{ !cancelled() && contains(needs.*.result, 'failure') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
+    with:
+      producer-failed: ${{ contains(needs.*.result, 'failure') }}
+      commit-sha: ${{ needs.follow-main.outputs.tested-commit-sha }}
+      expected-reports: ${{ format('["junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) }}
+      artifact-pattern: ${{ format('junit-follow-main-{0}', github.run_attempt) }}
+      output-artifact: ${{ format('follow-main-failure-identity-{0}', github.run_attempt) }}
 
   setup-identity:
     needs: [changes, vendor-locked, test]

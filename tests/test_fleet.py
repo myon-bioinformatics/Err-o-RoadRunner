@@ -148,7 +148,8 @@ class SharedFailureHandoffTests(unittest.TestCase):
     def test_all_ci_prerequisites_reach_parent_collector(self):
         with self.subTest(collector="failure-identity"):
             job = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
-            self.assertIn("needs: [changes, vendor-locked, test, actionlint, python-result-parity, follow-main]", job)
+            self.assertIn("needs: [changes, vendor-locked, test, actionlint, python-result-parity]", job)
+            self.assertNotIn("follow-main", job)  # the candidate checkout has its own collector below
             self.assertIn("log-only: ${{ needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false' }}", job)
             self.assertIn("expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || (github.event_name == 'pull_request' && '[\"junit-py3.15/junit.xml\"]' || '[\"junit-py3.15/junit.xml\",\"junit-py3.x/junit.xml\"]') }}", job)
             self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
@@ -156,6 +157,19 @@ class SharedFailureHandoffTests(unittest.TestCase):
             self.assertIn("reusable-junit-identity.yml@main", job)
             self.assertIn("contents: read", job)
             self.assertIn("actions: read", job)
+            self.assertNotIn(": write", job)
+        with self.subTest(collector="follow-main-failure-identity"):
+            job = fleet.workflow_job(ROOT, "follow-main-failure-identity", "ci.yml")
+            for expected in ("needs: [follow-main]", "if: ${{ !cancelled() && contains(needs.*.result, 'failure') }}",
+                             "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+                             "commit-sha: ${{ needs.follow-main.outputs.tested-commit-sha }}",
+                             "expected-reports: ${{ format('[\"junit-follow-main-{0}/follow-main-junit.xml\"]', github.run_attempt) }}",
+                             "artifact-pattern: ${{ format('junit-follow-main-{0}', github.run_attempt) }}",
+                             "output-artifact: ${{ format('follow-main-failure-identity-{0}', github.run_attempt) }}",
+                             "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
+                self.assertIn(expected, job)
+            self.assertNotIn("github.sha", job)
+            self.assertNotIn("junit-py", job)
             self.assertNotIn(": write", job)
         with self.subTest(collector="setup-identity"):
             job = fleet.workflow_job(ROOT, "setup-identity", "ci.yml")
