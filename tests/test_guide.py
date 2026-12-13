@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from errlib import guide as G
-from errlib import knowledgegraph
+from errlib import graph_algorithms
 from errlib.corpus import write_rows_atomic
 from erroroadrunner import main
 
@@ -42,7 +42,7 @@ def test_the_guide_is_json_on_the_exception_hierarchy_with_no_loop(real):
     for edge in (("import.third_party", "ModuleNotFoundError"), ("ModuleNotFoundError", "ImportError"), ("ImportError", "Exception"),
                  ("KeyError", "LookupError"), ("LookupError", "Exception"), ("TimeoutError", "OSError"), ("CalledProcessError", "SubprocessError")):
         assert edge in edges
-    assert knowledgegraph.relation_cycles(real["graph"]["edges"]) == []
+    assert graph_algorithms.relation_cycles(real["graph"]["edges"]) == []
     nodes = {n["id"]: n["type"] for n in real["graph"]["nodes"]}
     assert nodes["ImportError"] == "exception" and nodes["import.shadow"] == "kind" and nodes["OSError"] == "exception"
     assert all(k["steps"] for k in real["kinds"].values())

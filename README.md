@@ -336,8 +336,8 @@ uv run erroroadrunner guide - < failure.log      # --json for the hits
 A test that asserts on an error's text stays in the class it raised
 (`AssertionError`). `explain(text, guide)` and `markdown(hits)` read only the
 JSON guide, so a page running Python (Pyodide) answers from a stored guide.
-`errlib/knowledgegraph.py` is ONTO's module, copied flat so `errlib/` ships
-whole.
+`errlib/knowledgegraph.py` and `errlib/graph_algorithms.py` (cycle samples) are
+ONTO's modules, copied flat so `errlib/` ships whole.
 
 ## Real report examples
 

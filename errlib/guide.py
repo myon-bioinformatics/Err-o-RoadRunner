@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from errlib import knowledgegraph
+from errlib import graph_algorithms, knowledgegraph
 from errlib.corpus import read_corpus_rows
 
 SCHEMA = "error-guide/1"
@@ -227,7 +227,7 @@ def _graph(kinds: Sequence[Kind]) -> dict:
             parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
             edges.append({"source": name, "target": parent, "relation": "is_a"})
             pending.append(parent)
-    cycles = knowledgegraph.relation_cycles(edges)
+    cycles = graph_algorithms.relation_cycles(edges)
     if cycles:
         raise ValueError(f"the guide's is_a edges loop: {cycles}")
     return {"nodes": sorted(nodes.values(), key=lambda n: n["id"]), "edges": sorted(edges, key=lambda e: (e["source"], e["target"]))}

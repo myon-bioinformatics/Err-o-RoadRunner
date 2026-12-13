@@ -75,6 +75,7 @@ ROOT_MODULES = (
 ERRLIB_MODULES = (
     "actions_log.py",
     "error_input.py",
+    "graph_algorithms.py",
     "guide.py",
     "junit_redact.py",
     "knowledgegraph.py",
@@ -133,7 +134,8 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         for path in sorted(root.glob("*.py")):
             if path.name != "conftest.py":
                 # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
-                fleet.check_imports(root, path.name, allow=("ironlib",))
+                # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, other functions reach onto lazily.
+                fleet.check_imports(root, path.name, allow=("ironlib", "onto"))
 
 
 class SharedFailureHandoffTests(unittest.TestCase):
