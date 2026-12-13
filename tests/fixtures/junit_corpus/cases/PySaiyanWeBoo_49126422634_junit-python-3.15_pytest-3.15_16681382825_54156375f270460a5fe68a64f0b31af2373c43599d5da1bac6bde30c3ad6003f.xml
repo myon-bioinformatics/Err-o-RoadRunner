@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="14" tests="6973" time="116.451" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_caller_kinds_join_the_value_renderers_and_never_replace_a_provider" time="0.001"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'FIGURE_KINDS'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_caller_kinds_join_the_value_renderers_and_never_replace_a_provider&gt;
+
+    def test_caller_kinds_join_the_value_renderers_and_never_replace_a_provider(self):
+        callback = Mock(return_value="&lt;p&gt;dispatched&lt;/p&gt;")
+        factory = Mock(return_value=callback)
+        markdown = SimpleNamespace(toon_fence_renderer=factory)
+        simulation = Mock(return_value="&lt;figure&gt;run&lt;/figure&gt;")
+        renderers = market.fence_renderers(markdown=markdown, toon=object(), blocks=False,
+                                           kinds={"ffss": simulation})
+        values = factory.call_args.kwargs["value_renderers"]
+        self.assertEqual(set(values), {"math", "caption", "ffss"})
+        self.assertIs(values["ffss"], simulation)
+        self.assertIs(renderers["toon"], callback)
+        for bad in ({"math": simulation}, {"caption": simulation}, {"": simulation}, {"ffss": "not callable"}):
+            with self.assertRaises(ValueError, msg=bad):
+                market.fence_renderers(markdown=markdown, toon=object(), blocks=False, kinds=bad)
+        with self.assertRaisesRegex(ValueError, "kinds require TOON"):
+            market.fence_renderers(kinds={"ffss": simulation})
+        dragowing = SimpleNamespace(figure_fence_html=Mock())
+        with self.assertRaisesRegex(ValueError, "conflicting TOON figure names"):
+&gt;           market.fence_renderers(markdown=markdown, toon=object(), blocks=False,
+                                   dragowing=dragowing, kinds={"graph": simulation})
+
+tests/test_render_market_toon.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def fence_renderers(*, markdown=None, ascii_artist=None, dragowing=None, toon=None, figure_renderer=None, blocks=True,
+                        kinds=None):
+        """Return a fresh map of trusted callbacks for the selected providers.
+    
+        Unregistered fences remain the Markdown owner's responsibility. An optional
+        trusted figure_renderer(spec, *, div_id) receives the validated figure and
+        owns its rendering and module selection; otherwise use the provider's SVG.
+        Markdown owns the optional named TOON fence and dispatch. The host supplies
+        the explicit codec and selected HTML/value callbacks. blocks=False omits
+        page blocks without importing the full PSWB host in lightweight editors.
+        Optional kinds maps further TOON names to the caller's owners: each
+        callback receives the decoded value and returns trusted HTML (for
+        example a simulation that its owner computes and DRAgoWing draws). A
+        name already taken by a selected provider is refused, not replaced.
+        """
+        kinds = dict(kinds or {})
+        if kinds and (toon is None or any(not isinstance(name, str) or not name or not callable(callback)
+                                          for name, callback in kinds.items())):
+            raise ValueError("kinds require TOON and named callables")
+        if figure_renderer is not None and (dragowing is None or not callable(figure_renderer)):
+            raise ValueError("figure_renderer requires a callable and a DRAgoWing provider")
+        if toon is not None and not callable(getattr(markdown, "toon_fence_renderer", None)):
+            raise TypeError("TOON rendering requires the Markdown toon_fence_renderer provider")
+    
+        renderers = {"mathml": mathml_block_html}
+        if blocks:
+            import pysaiyanweboo as ui
+            renderers["pswb-blocks"] = ui.page_fence_html
+        if ascii_artist is not None:
+            renderers["ascii-figure"] = ascii_artist.figure_fence_html
+        if dragowing is not None:
+            if figure_renderer is not None:
+                sequence = count(1)
+    
+                def charts(body):
+                    return figure_renderer(
+                        dragowing.figure_fence_spec(body),
+                        div_id=f"market-figure-{next(sequence)}",
+                    )
+            else:
+                charts = dragowing.figure_fence_html
+            renderers["dragowing-figure"] = charts
+        if toon is not None:
+            text_renderers = ({"blocks": renderers["pswb-blocks"]} if blocks else {})
+            if ascii_artist is not None:
+                if text_renderers.keys() &amp; set(ascii_artist.FIGURE_KINDS):
+                    raise ValueError("selected providers have conflicting TOON figure names")
+                def figure(kind):
+                    def draw(body):
+                        record = _ascii_record(kind, json.loads(body), ascii_artist)
+                        return ascii_artist.figure_fence_html(json.dumps(
+                            record, ensure_ascii=False, allow_nan=False))
+                    return draw
+                text_renderers.update({kind: figure(kind) for kind in ascii_artist.FIGURE_KINDS})
+            if dragowing is not None:
+&gt;               chart_kinds = tuple(dragowing.FIGURE_KINDS)
+                                    ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: 'types.SimpleNamespace' object has no attribute 'FIGURE_KINDS'
+
+pswlib/render_market.py:216: AttributeError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_conflicting_provider_names_are_rejected_before_dispatch" time="0.000"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'FIGURE_KINDS'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_conflicting_provider_names_are_rejected_before_dispatch&gt;
+
+    def test_conflicting_provider_names_are_rejected_before_dispatch(self):
+        markdown = SimpleNamespace(toon_fence_renderer=Mock())
+        ascii_artist = SimpleNamespace(FIGURE_KINDS=("bar",), figure_fence_html=Mock())
+        dragowing = SimpleNamespace(figure_fence_html=Mock())
+        with self.assertRaisesRegex(ValueError, "conflicting TOON figure names"):
+&gt;           market.fence_renderers(markdown=markdown, toon=object(),
+                                   ascii_artist=ascii_artist, dragowing=dragowing)
+
+tests/test_render_market_toon.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def fence_renderers(*, markdown=None, ascii_artist=None, dragowing=None, toon=None, figure_renderer=None, blocks=True,
+                        kinds=None):
+        """Return a fresh map of trusted callbacks for the selected providers.
+    
+        Unregistered fences remain the Markdown owner's responsibility. An optional
+        trusted figure_renderer(spec, *, div_id) receives the validated figure and
+        owns its rendering and module selection; otherwise use the provider's SVG.
+        Markdown owns the optional named TOON fence and dispatch. The host supplies
+        the explicit codec and selected HTML/value callbacks. blocks=False omits
+        page blocks without importing the full PSWB host in lightweight editors.
+        Optional kinds maps further TOON names to the caller's owners: each
+        callback receives the decoded value and returns trusted HTML (for
+        example a simulation that its owner computes and DRAgoWing draws). A
+        name already taken by a selected provider is refused, not replaced.
+        """
+        kinds = dict(kinds or {})
+        if kinds and (toon is None or any(not isinstance(name, str) or not name or not callable(callback)
+                                          for name, callback in kinds.items())):
+            raise ValueError("kinds require TOON and named callables")
+        if figure_renderer is not None and (dragowing is None or not callable(figure_renderer)):
+            raise ValueError("figure_renderer requires a callable and a DRAgoWing provider")
+        if toon is not None and not callable(getattr(markdown, "toon_fence_renderer", None)):
+            raise TypeError("TOON rendering requires the Markdown toon_fence_renderer provider")
+    
+        renderers = {"mathml": mathml_block_html}
+        if blocks:
+            import pysaiyanweboo as ui
+            renderers["pswb-blocks"] = ui.page_fence_html
+        if ascii_artist is not None:
+            renderers["ascii-figure"] = ascii_artist.figure_fence_html
+        if dragowing is not None:
+            if figure_renderer is not None:
+                sequence = count(1)
+    
+                def charts(body):
+                    return figure_renderer(
+                        dragowing.figure_fence_spec(body),
+                        div_id=f"market-figure-{next(sequence)}",
+                    )
+            else:
+                charts = dragowing.figure_fence_html
+            renderers["dragowing-figure"] = charts
+        if toon is not None:
+            text_renderers = ({"blocks": renderers["pswb-blocks"]} if blocks else {})
+            if ascii_artist is not None:
+                if text_renderers.keys() &amp; set(ascii_artist.FIGURE_KINDS):
+                    raise ValueError("selected providers have conflicting TOON figure names")
+                def figure(kind):
+                    def draw(body):
+                        record = _ascii_record(kind, json.loads(body), ascii_artist)
+                        return ascii_artist.figure_fence_html(json.dumps(
+                            record, ensure_ascii=False, allow_nan=False))
+                    return draw
+                text_renderers.update({kind: figure(kind) for kind in ascii_artist.FIGURE_KINDS})
+            if dragowing is not None:
+&gt;               chart_kinds = tuple(dragowing.FIGURE_KINDS)
+                                    ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: 'types.SimpleNamespace' object has no attribute 'FIGURE_KINDS'
+
+pswlib/render_market.py:216: AttributeError</failure></testcase></testsuite></testsuites>

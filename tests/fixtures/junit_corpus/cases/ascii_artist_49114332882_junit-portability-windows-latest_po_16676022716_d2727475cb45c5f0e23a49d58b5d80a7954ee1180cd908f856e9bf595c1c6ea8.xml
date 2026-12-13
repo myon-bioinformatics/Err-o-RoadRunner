@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="19" tests="999" time="34.798" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_card_board.CardBoardTests" name="test_terminal_board_cli_and_unsupported_figure" time="0.113"><failure message="AssertionError: 'ç›¤\n\nA\n  ä¸€è¡Œ\n' != '盤\n\nA\n  一行\n'&#10;- ç›¤&#10;+ 盤&#10;  &#10;  A&#10;-   ä¸€è¡Œ&#10;+   一行">self = &lt;test_card_board.CardBoardTests testMethod=test_terminal_board_cli_and_unsupported_figure&gt;
+
+    def test_terminal_board_cli_and_unsupported_figure(self):
+        spec = board()
+        result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"), "figure", "--to", "text"],
+                                input=json.dumps(spec), capture_output=True, text=True, check=True)
+&gt;       self.assertEqual(result.stdout, aa.figure_text(spec) + "\n")
+E       AssertionError: 'ç›¤\n\nA\n  ä¸€è¡Œ\n' != '盤\n\nA\n  一行\n'
+E       - ç›¤
+E       + 盤
+E         
+E         A
+E       -   ä¸€è¡Œ
+E       +   一行
+
+tests\test_card_board.py:45: AssertionError</failure></testcase></testsuite></testsuites>

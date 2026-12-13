@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="54836" time="39.335" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_junit_preserves_source_redis_graph_and_intentional_skips" time="0.003"><failure message="IndexError: list index out of range">self = &lt;test_fleet.SharedJUnitHandoffTests testMethod=test_junit_preserves_source_redis_graph_and_intentional_skips&gt;
+
+    def test_junit_preserves_source_redis_graph_and_intentional_skips(self):
+        for job_id, command, artifact, path, upload_gate in (
+            ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() &amp;&amp; steps.paths.outputs.docs_only != 'true' }}"),
+            ("redis", "uv run --no-project --with redis --with pytest==9.1.1 python -m pytest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml", "junit-redis", "reports/redis.xml", "${{ !cancelled() }}"),
+            ("graph-exchange", "uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml", "junit-graph-exchange-py${{ matrix.python }}", "reports/graph-exchange.xml", "${{ !cancelled() }}"),
+        ):
+            with self.subTest(job=job_id):
+                job = fleet.workflow_job(ROOT, job_id)
+                self.assertEqual(job.count(command), 1)
+                self.assertNotIn("-m unittest discover", job)
+                self.assertNotIn("steps.stdlib.outcome", job)
+                if job_id == "test":
+                    self.assertIn("name: Run tests with native JUnit", job)
+                    self.assertIn("verify-installed-wheel", job)
+                    self.assertIn("python -S tautolib/gh_audit.py", job)
+                    self.assertIn("if: steps.paths.outputs.docs_only != 'true'", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
+                self.assertNotIn("continue-on-error: true", job)
+                upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+                for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
+                    self.assertIn(expected, upload)
+&gt;       lineage = fleet.workflow_job(ROOT, "test").split("name: Verify Ironmate lineage on Python 3.12", 1)[1].split("name: Run tests with native JUnit", 1)[0]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_fleet.py:164: IndexError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="19" tests="1299" time="61.510" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_figure_render_frame" name="test_text_and_ansi_targets_wrap_figure_text" time="0.001"><failure message="AssertionError: checklist&#10;assert 'Untitled che...○\x1b[0m Item' == 'Untitled che...ction\n○ Item'&#10;  &#10;    Untitled checklist&#10;    &#10;    Section&#10;  - ○ Item&#10;  + #x1B[38;5;248m○#x1B[0m Item">def test_text_and_ansi_targets_wrap_figure_text():
+        for kind in TEXT_KINDS:
+            spec = aa.figure_template(kind)
+            assert aa.figure_render(spec, "text") == aa.figure_text(spec), kind
+            assert aa.figure_render(spec, "ansi") == aa.figure_text(spec, color=True), kind
+&gt;           assert aa.figure_render(spec, "ansi", color="always") == aa.figure_text(spec, color=True), kind
+E           AssertionError: checklist
+E           assert 'Untitled che...○\x1b[0m Item' == 'Untitled che...ction\n○ Item'
+E             
+E               Untitled checklist
+E               
+E               Section
+E             - ○ Item
+E             + #x1B[38;5;248m○#x1B[0m Item
+
+tests\test_figure_render_frame.py:32: AssertionError</failure></testcase></testsuite></testsuites>

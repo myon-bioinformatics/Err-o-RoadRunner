@@ -1,0 +1,719 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="11" skipped="26" tests="841" time="74.422" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[as-written]" time="0.434"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'as-written'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac0')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac0')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[cards-reversed]" time="0.371"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'cards-reversed'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac1')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac1')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[translation-added]" time="0.367"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'translation-added'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac2')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac2')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[no-translations]" time="0.366"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'no-translations'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac3')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac3')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[random-text-seed-0]" time="2.170"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'random-text-seed-0'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac4')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac4')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[random-text-seed-1]" time="2.134"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'random-text-seed-1'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac5')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac5')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[random-text-seed-2]" time="2.131"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'random-text-seed-2'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac6')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac6')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[random-text-seed-3]" time="2.149"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'random-text-seed-3'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac7')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac7')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[random-text-seed-4]" time="2.169"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'random-text-seed-4'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac8')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac8')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_tools_shelf_variants_place_the_cards_as_written_or_are_refused[random-text-seed-5]" time="2.163"><failure message="ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus">variant = 'random-text-seed-5'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac9')
+
+    @pytest.mark.parametrize('variant', SHELF_VARIANTS + SHELF_REFUSED)
+    def test_tools_shelf_variants_place_the_cards_as_written_or_are_refused(variant, tmp_path):
+        """🎚️ A gradation of 🧰 Tools rows in the manuscript: each valid one is the shelf in its written order, names, texts and
+        translations (what builds each tool still comes from WIRING); each broken one stops the build."""
+        front = _front()
+        tools, words = _shelf_variant(variant)
+        codec = front._rich_markdown()._toon_codec()
+        (tmp_path / 'docs').mkdir()
+        (tmp_path / 'docs/intro.md').write_text(
+            f"## 👋 Hello\n\nIntro prose.\n\n## 🧰 Tools\n\n```toon\n{codec.dumps({'projects': [], 'tools': tools, 'words': words})}\n```\n",
+            encoding='utf-8')
+        if variant in SHELF_REFUSED:
+            with pytest.raises(ValueError):
+                front._shelf(front.manuscript(tmp_path))
+            return
+&gt;       shelf = front._shelf(front.manuscript(tmp_path))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:1935: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_tools_shelf_variants_plac9')
+
+    def manuscript(root: Path | None = None) -&gt; dict:
+        """📝 The front page's manuscript (``docs/intro.md``): its first ``##`` section is the intro; each later ``##`` section is prose
+        and one ``toon`` block whose top-level keys are page data (``profile``: the Profile section; ``projects``: the curation of
+        the Projects cards). Returns ``{'intro': str, **data}``; a key written twice, a data section without exactly one TOON
+        block, or invalid TOON is an error."""
+        base = Path(__file__).resolve().parents[1] if root is None else Path(root)
+        intro, *rest = _sections(_markdown_source(base, MANUSCRIPT))
+        data = {'intro': intro}
+        codec = _rich_markdown()._toon_codec()
+        for section in rest:
+            heading = section.partition('\n')[0]
+            blocks = re.findall(r'^```toon\n(.*?)^```[ \t]*$', section, re.M | re.S)
+            if len(blocks) != 1:
+                raise ValueError(f'{MANUSCRIPT}: {heading} holds exactly one toon block')
+            value = codec.loads(blocks[0], strict=True)
+            if not isinstance(value, dict) or not value or set(value) &amp; set(data):
+                raise ValueError(f'{MANUSCRIPT}: {heading} names new page data as TOON keys')
+            data |= value
+        profile = data.get('profile')
+        text = lambda value: isinstance(value, str) and bool(value)
+        if not isinstance(profile, dict) or set(profile) != {'name', 'headline', 'about', 'motto', 'links', 'skills', 'career', 'currentFocus'} \
+                or not all(text(profile[key]) for key in ('name', 'headline', 'about', 'motto')) \
+                or not isinstance(profile['links'], dict) or not profile['links'] \
+                or not all(text(key) and text(value) for key, value in profile['links'].items()) \
+                or not isinstance(profile['skills'], list) or not all(
+                    isinstance(group, dict) and set(group) == {'category', 'items'} and text(group['category'])
+                    and isinstance(group['items'], list) and all(
+                        isinstance(item, dict) and set(item) == {'name', 'level'} and text(item['name'])
+                        and isinstance(item['level'], int) and not isinstance(item['level'], bool) and 0 &lt;= item['level'] &lt;= 100
+                        for item in group['items']) for group in profile['skills']) \
+                or not isinstance(profile['career'], list) or not all(
+                    isinstance(entry, dict) and set(entry) == {'year', 'title', 'desc'}
+                    and all(text(entry[key]) for key in ('year', 'title', 'desc')) for entry in profile['career']) \
+                or not isinstance(profile['currentFocus'], list) or not all(text(line) for line in profile['currentFocus']):
+&gt;           raise ValueError(f'{MANUSCRIPT}: profile is name, headline, about, motto, links, skills, career, currentFocus')
+E           ValueError: docs/intro.md: profile is name, headline, about, motto, links, skills, career, currentFocus
+
+scripts/front_page.py:478: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_documents_of_the_site_manifest_become_sections_of_the_front_page" time="0.157"><failure message="toon_format.ToonDecodeError: line 3: Unexpected characters after closing quote">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_documents_of_the_site_man0')
+
+    def test_documents_of_the_site_manifest_become_sections_of_the_front_page(tmp_path):
+        """📄 site.xml orders built-in sections and reviewed Markdown on the same page."""
+        from xml.etree import ElementTree as ET
+        front = _front()
+        page = front.document()
+        assert '&lt;section id="weekly" class="container document" aria-label="🗓️ 週次ノート"&gt;' in page and '&lt;h2&gt;🗓️ 週次ノート&lt;/h2&gt;' in page
+        assert '&lt;h2&gt;📊 日ごと&lt;/h2&gt;' in page and '@@DOCUMENTS@@' not in page and 'weekly-markdown' not in page
+        two = front.documents_html(ROOT, [{'id': 'weekly', 'title': '🗓️ 週次ノート', 'source': 'docs/weekly-view.md'},
+                                          {'id': 'ssot', 'title': '📚 SSOT', 'source': 'docs/ssot.md', 'note': 'a &lt;note&gt;'}])
+        assert two.count('&lt;article class="document-markdown"&gt;') == 2 and '&lt;section id="ssot" class="container document"' in two
+        assert '&lt;article class="document-markdown"&gt;&lt;div lang="ja"&gt;' in two
+        assert '&lt;p class="section-sub"&gt;a &amp;lt;note&amp;gt;&lt;/p&gt;' in two and two.count('section-sub') == 1
+        ja_note = front.documents_html(ROOT, [{'id': 'ssot', 'title': 't', 'source': 'docs/ssot.md', 'note': '日本語メモ'}])
+        assert '&lt;p class="section-sub" lang="ja"&gt;日本語メモ&lt;/p&gt;' in ja_note
+        assert front.documents_html(ROOT, []) == ''
+        for bad in ({'id': 'weekly'}, [{'id': 'Weekly', 'title': 't', 'source': 'docs/ssot.md'}], [{'id': 'a', 'title': 't', 'source': 'docs/ssot.md', 'url': 'x'}],
+                    [{'id': 'a', 'title': 't', 'source': 'docs/ssot.md'}] * 2, [{'id': 'a', 'title': '', 'source': 'docs/ssot.md'}]):
+            with pytest.raises(ValueError):
+                front.documents_html(ROOT, bad)
+        # Move the document before the built-in sections and intro after them, without changing Python.
+        layout = ET.parse(ROOT / 'site.xml').getroot()
+        layout[:] = [layout[-1], *layout[1:-1], layout[0]]
+        layout.set('defaultViewMode', 'markdown')
+        (tmp_path / 'site.xml').write_text(ET.tostring(layout, encoding='unicode'), encoding='utf-8')
+        for name in ('profile.json', 'projects.json', 'api/repos.json', 'docs/weekly-view.md', 'docs/intro.md', 'docs/intro.ja.md'):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / name).read_bytes())
+        intro_path = tmp_path / "docs/intro.md"          # 📝 the headline is manuscript text now, not profile.json
+        headline = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))["headline"]
+        intro_path.write_text(intro_path.read_text(encoding="utf-8").replace(headline, 'Updated &amp; "quoted" profile'),
+                              encoding="utf-8")
+&gt;       reordered = front.document(tmp_path)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:3558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/front_page.py:593: in document
+    data = manuscript(root)
+           ^^^^^^^^^^^^^^^^
+scripts/front_page.py:458: in manuscript
+    value = codec.loads(blocks[0], strict=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/toon_format/_api.py:150: in loads
+    return _decoder.decode(
+vendor/toon_format/_decoder.py:50: in decode
+    return parser.document()
+           ^^^^^^^^^^^^^^^^^
+vendor/toon_format/_decoder.py:467: in document
+    return self.finish(self.object_body(0, {}, -1))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/toon_format/_decoder.py:485: in object_body
+    self.field(line, obj, depth)
+vendor/toon_format/_decoder.py:503: in field
+    self.assign(obj, kind.key, self.field_value(kind.rest, line, depth), line)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/toon_format/_decoder.py:514: in field_value
+    return self.finish(self.object_body(child.depth, {}, depth))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/toon_format/_decoder.py:485: in object_body
+    self.field(line, obj, depth)
+vendor/toon_format/_decoder.py:503: in field
+    self.assign(obj, kind.key, self.field_value(kind.rest, line, depth), line)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/toon_format/_decoder.py:508: in field_value
+    return [] if rest == "[]" else self.primitive(rest, line)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/toon_format/_decoder.py:307: in primitive
+    return self.quoted(token, line)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;toon_format._decoder._Parser object at 0x&lt;addr&gt;&gt;
+token = '"Updated &amp; "quoted" profile"'
+line = _Line(number=3, depth=1, content='headline: "Updated &amp; "quoted" profile"', source='  headline: "Updated &amp; "quoted" profile"', blank_before=None)
+
+    def quoted(self, token: str, line: _Line) -&gt; str:
+        """Decode a token that starts with a quote (§7.4 quoted-token boundary)."""
+        end = _quoted_end(token, 0)
+        if end &lt; 0:
+            raise self.error("Unterminated string", line)
+        if end != len(token):
+&gt;           raise self.error("Unexpected characters after closing quote", line)
+E           toon_format.ToonDecodeError: line 3: Unexpected characters after closing quote
+
+vendor/toon_format/_decoder.py:296: ToonDecodeError</failure></testcase></testsuite></testsuites>

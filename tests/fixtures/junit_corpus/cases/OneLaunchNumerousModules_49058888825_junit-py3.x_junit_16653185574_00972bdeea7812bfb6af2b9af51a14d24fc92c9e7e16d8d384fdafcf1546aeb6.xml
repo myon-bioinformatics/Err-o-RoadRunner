@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="614" time="46.371" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_native_junit_is_the_single_product_execution_and_failure_handoff" time="0.001"><failure message="ValueError: substring not found">self = &lt;tests.test_fleet.SharedJUnitHandoffTests testMethod=test_native_junit_is_the_single_product_execution_and_failure_handoff&gt;
+
+    def test_native_junit_is_the_single_product_execution_and_failure_handoff(self):
+        job = fleet.workflow_job(ROOT, "test")
+        self.assertNotIn("python -m unittest discover", job)
+        self.assertNotIn("steps.stdlib.outcome", job)
+        self.assertEqual(job.count("uv run --no-project --python 3.15 --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml"), 1)
+        self.assertIn("OLNM_TEST_UV: '1'", job)
+        self.assertNotIn("continue-on-error: true", job)
+        producer = job.index("id: shell-tests")
+        joined = job.index("- wait: shell-tests")
+        consumer = job.index("name: Smoke test pinned ONTO and OLNM workflow delegation")
+&gt;       self.assertIn("background: true", job[producer:job.index("      - parallel:")])
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_fleet.py:66: ValueError</failure></testcase></testsuite></testsuites>
