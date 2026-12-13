@@ -172,6 +172,8 @@ class SharedFailureHandoffTests(unittest.TestCase):
                          ["tests/test_ci_setup_junit.py", "tests/test_ci_setup_timeout_replays.py"])
         self.assertEqual(runner.select_targets("false", "true"),
                          ["tests/test_junit.py", "tests/test_junit_redact.py", "tests/test_artifact_digest.py"])
+        self.assertEqual(runner.select_targets("true", "true"),
+                         runner.select_targets("true", "false") + runner.select_targets("false", "true"))
         self.assertEqual(runner.run_smoke(), 0)
 
     def test_ci_runner_shares_provider_and_rejects_unknown_status(self):
@@ -207,6 +209,14 @@ def test_ci_full_and_follow_main_share_collect_preparation():
     assert '--junitxml "$RUNNER_TEMP/follow-main-junit.xml"' in follow
     assert "--run-ci-setup false --run-junit false" in follow
     assert "Checkout NagoyAction collect regression provider" not in normal
+    # The same job-scoped selection drives pytest and the targeted-only fallback.
+    prefix = normal.split("steps:", 1)[0]
+    for flag in ("RUN_CI_SETUP_TESTS", "RUN_JUNIT_TESTS"):
+        assert flag + ":" in prefix
+        assert normal.count(flag + ":") == 1
+    combo = normal.split("- name: Combo mutation (zero survivors)", 1)[1].split("- name:", 1)[0]
+    assert "if: github.event_name == 'push' && matrix.python-version == '3.15' && (env.RUN_CI_SETUP_TESTS == 'true' || env.RUN_JUNIT_TESTS == 'true')" in combo
+    assert "uv run --locked python scripts/check_mutations.py combo" in combo
 
 
 @pytest.mark.parametrize("mode", ["full", "targeted", "acquisition_failure"])
