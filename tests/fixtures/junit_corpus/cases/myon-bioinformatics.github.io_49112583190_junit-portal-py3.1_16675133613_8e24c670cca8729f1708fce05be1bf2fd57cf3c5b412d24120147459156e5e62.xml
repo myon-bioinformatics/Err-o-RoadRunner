@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="953" time="53.394" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="0.241"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 2040, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 2030, in main&#10;      print(json.dumps(refresh_lock(), indent=2))&#10;                       ~~~~~~~~~~~~^^&#10;[+39 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        import subprocess
+        import sys
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'uv.lock', 'profile.json', 'site.xml', 'services.json', 'projects.json',
+            'api/repos.json', 'docs/weekly-view.md',
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py',
+            'tools/rich_markdown.py', 'docs/rich-markdown-presets.toon', 'docs/intro.md', 'docs/intro.ja.md',
+            *(path for path, _ in load_module('fixture_rich_markdown_presets', 'tools/rich_markdown.py').preset_entries()),
+            'scripts/london-dragon.json', 'scripts/chat.py', 'scripts/publish_composition.py',
+            'tools/vendor/lab/mcp_inprocess.py', 'tools/vendor/lab/LICENSE',                    # the chat's required stdlib provider
+            'vendor/xprobe.py', 'vendor/xprobe-LICENSE',                                      # the chat's canonical search provider
+            'scripts/listen_lab.py', 'vendor/ssislib/__init__.py', 'vendor/ssislib/wave.py', 'vendor/ssislib/result_summary.py', 'vendor/ssislib/signal.py', 'vendor/dragowing/dragowing.py',   # 🎧 the listen card's maker and what it loads
+            'vendor/dragowing/vendor/tools/stdlib_min/plotly_min.py',
+            'vendor/fluidlib/moniac_engine.py', 'vendor/fluidlib/fixedq.py', 'vendor/fluidlib/fluids.py',   # 🪄 FFSS's circuit engine
+            'vendor/ssislib/structure_tools.py',                        # 📏 the molecule viewer's Python (python.json)
+            'vendor/browser_entry.py',                                                             # ⚛️ the molecule viewer's entry (MAKIMONO)
+            'vendor/queryu.py', 'vendor/ironlib/music_xml.py', 'vendor/ironlib/xml_structure.py',  # 🎵 the composer's row ordering and MusicXML (python.json)
+            'vendor/ironlib/page_ooxml.py', 'vendor/ironlib/xlsx_ooxml.py', 'vendor/ironlib/xlsx_spec.py',   # 💾 Ironmate's page writer (tools/save/python.json)
+            'vendor/ironlib/pptx_mapping.py', 'vendor/ironlib/slide_shell.json',                  # 📝 and its slide writer (tools/rich-markdown/python.json)
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))),
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'docs').glob('world-*.md'))),   # 📝 the worlds' manuscripts
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / relative, directory)
+        # The isolated build must load the same pinned TOON package as the full checkout.
+        shutil.copytree(ROOT / 'vendor/toon_format', root / 'vendor/toon_format',
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        if (ROOT / '.test-deps/makimono').is_dir():        # 🎨🧮 the same build-time renderers for both builds, when this checkout has them
+            (root / '.test-deps').mkdir()
+            (root / '.test-deps/makimono').symlink_to(ROOT / '.test-deps/makimono', target_is_directory=True)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-lock', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2040, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2030, in main
+E             print(json.dumps(refresh_lock(), indent=2))
+E                              ~~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1993, in refresh_lock
+E             for name, text in _front_module().public_json(root).items():         # 📤 profile.json / projects.json from the manuscript (docs/intro.md)
+E                               ~~~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 179, in _front_module
+E             return load_module('front_page', 'scripts/front_page.py')
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 172, in load_module
+E             spec.loader.exec_module(module)
+E             ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E           File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+E           File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/front_page.py", line 43, in &lt;module&gt;
+E             _shell, _world = (runpy.run_path(str(Path(__file__).with_name(name))) for name in ('world_shell.py', 'world.py'))
+E             ^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/front_page.py", line 43, in &lt;genexpr&gt;
+E             _shell, _world = (runpy.run_path(str(Path(__file__).with_name(name))) for name in ('world_shell.py', 'world.py'))
+E                               ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;frozen runpy&gt;", line 292, in run_path
+E           File "&lt;frozen runpy&gt;", line 97, in _run_module_code
+E           File "&lt;frozen runpy&gt;", line 87, in _run_code
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/world.py", line 6672, in &lt;module&gt;
+E             FLOOR = world_validate(SPEC)["floors"][0]
+E                     ~~~~~~~~~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/world.py", line 1943, in world_validate
+E             tools = tools_validate(spec.get("tools", {}), floor_ids={f["id"] for f in floors}, spot_ids={s["id"] for f in floors for s in f["spots"]})
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/world.py", line 546, in tools_validate
+E             taken = {emoji_key(row["emoji"]) for row in _registered_icons().values()}
+E                                                         ~~~~~~~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/world.py", line 2547, in _registered_icons
+E             text = (Path(__file__).resolve().parents[1] / "docs/icons.md").read_text(encoding="utf-8")
+E           File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+E             with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+E                  ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 970, in open
+E             return io.open(self, mode, buffering, encoding, errors, newline)
+E                    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/docs/icons.md'
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...test-0/test_refresh_and_cli_output_ar0/source/docs/icons.md\'\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:561: AssertionError</failure></testcase></testsuite></testsuites>

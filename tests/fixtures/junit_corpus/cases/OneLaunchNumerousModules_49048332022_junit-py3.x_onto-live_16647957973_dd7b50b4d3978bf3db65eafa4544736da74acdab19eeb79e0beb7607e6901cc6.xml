@@ -1,0 +1,724 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="225" time="52.095" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.onto_live.TestLiveMakimonoSource" name="test_saved_social_evidence_through_installed_source_cli" time="3.550"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source&quot;, line 12, in &lt;module&gt;&#10;    sys.exit(main())&#10;             ~~~~^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 174, in main&#10;    result = default_registry().invoke(**request, allow_network=args.allow_network)&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 39, in invoke&#10;    return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}&#10;                                                                  ~~~~~~~^^^^^^^^^^^^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py&quot;, line 259, in read_media&#10;    measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)&#10;                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py&quot;, line 75, in pack_json&#10;    from RulePeerCodec.json_packet import pack_json as pack&#10;ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'">self = &lt;tests.onto_live.TestLiveMakimonoSource testMethod=test_saved_social_evidence_through_installed_source_cli&gt;
+
+        def test_saved_social_evidence_through_installed_source_cli(self):
+            """Synthetic saved observations only; exercise the real specialist providers."""
+            import hashlib
+            import random
+            import string
+            from olnm import _STDLIB_TOOLS
+    
+            providers = {
+                "blueprobe": "1a855f50a1071e57a72fc363528b12be60c50172",
+                "ssis": "e717545c4ed4cc7477e9a01e64028b37d26217b9",
+                "talkcompress": "41bce2594d17a1212d4601557cd54d7e9fa08cc8",
+            }
+            checkouts = [ROOT / ".olnm-live" / name for name in providers]
+            for checkout, revision in zip(checkouts, providers.values()):
+                actual = cli_args.run_command(cli_args.Command(("git", "rev-parse", "HEAD")),
+                                              cwd=checkout, timeout=30, check=True)
+                self.assertEqual(actual.stdout.strip(), revision)
+            pin = _STDLIB_TOOLS["makimono"]["commit"]
+            origin = "https://github.com/myon-bioinformatics/MAKIMONO.git"
+            source = f"git+{origin}@{pin}"
+            with tempfile.TemporaryDirectory(prefix="olnm-media-") as directory:
+                root = Path(directory)
+                dial = root / "dial"
+                dial.write_text("3\n")
+                env = utf8_child_env(dict(os.environ, DIAL_FILE=str(dial),
+                    UV_CACHE_DIR=str(root / "uv-cache"), UV_TOOL_DIR=str(root / "uv-tools"),
+                    OLNM_HOME=str(root / "state"), PYTHONPATH=os.pathsep.join(map(str, checkouts))))
+                for key in ("GH_TOKEN", "GITHUB_TOKEN", "UV_OFFLINE", "VIRTUAL_ENV"):
+                    env.pop(key, None)
+    
+                def call(*args, code=0):
+                    result = run_cli(ROOT / "olnm.py", "makimono", "source", *args,
+                                     cwd=root, env=env, timeout=180)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    return result
+    
+                # Only installation may use the network. Provider observations are offline.
+                self.assertIn("--allow-network", call("--help").stdout)
+                dial.write_text("0\n")
+                # Fail on a socket attempt in the actual Python provider subprocesses.
+                guard = root / "sitecustomize.py"
+                guard.write_text("import socket\ndef blocked(*a, **kw):\n"
+                                 "    raise AssertionError('saved media must remain offline')\n"
+                                 "socket.socket.connect = blocked\nsocket.create_connection = blocked\n",
+                                 encoding="utf-8")
+                env["PYTHONPATH"] = os.pathsep.join([str(root), *map(str, checkouts)])
+    
+                def provider_python(script, stdin):
+                    result = cli_args.run_command(cli_args.Command((
+                        "uv", "--offline", "tool", "run", "--from", source,
+                        "python", "-c", script)), cwd=root, env=env, stdin=stdin, timeout=120)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    return result.stdout
+    
+                provenance = provider_python(
+                    "import importlib.metadata as m,json,sitecustomize; "
+                    "import socket; assert socket.create_connection is sitecustomize.blocked; "
+                    "print(m.distribution('makimono').read_text('direct_url.json'))", "")
+                installed = json.loads(provenance)
+                self.assertEqual(installed["url"], origin)
+                self.assertEqual(installed["vcs_info"]["commit_id"], pin)
+    
+                def snapshot(url, html):
+                    return json.loads(provider_python(
+                        "import json,sys; from makimonolib.source_access import make_snapshot; "
+                        "url,html=json.load(sys.stdin); "
+                        "print(json.dumps(make_snapshot(html,url,fetched_at='2026-12-12T18:00:00Z')))",
+                        json.dumps([url, html])))
+    
+                def invoke(arguments, code=0):
+                    request = root / "saved post.json"
+                    request.write_text(json.dumps({"provider": "media", "operation": "read",
+                        "arguments": arguments}, ensure_ascii=False), encoding="utf-8")
+                    before = request.read_bytes()
+                    result = call(request.name, code=code).json()
+                    self.assertEqual(request.read_bytes(), before)
+                    self.assertIs(result["ok"], code == 0)
+                    if code:
+                        self.assertNotIn("result", result)
+                        self.assertTrue(result["error"])
+                        return result
+                    self.assertEqual(result["result"]["provider"], "media")
+                    self.assertEqual(result["result"]["operation"], "read")
+                    return result["result"]["data"]
+    
+                def verify_restoration(report):
+                    # Call TalkCompress and the existing CCCC cache, not a local codec.
+                    provider_python("""
+    import hashlib,json,sys,tempfile
+    import talkcompress
+    from makimonolib._cacherecycle import BinaryCache, IntegrityError
+    from pathlib import Path
+    report=json.load(sys.stdin)
+    transport=report.pop("transport")
+    raw=json.dumps(report,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+    assert transport["raw_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert transport["raw_bytes"] == len(raw)
+    packet=transport["packet"]
+    selected=packet.encode("utf-8") if packet is not None else raw
+    if packet is not None:
+        assert talkcompress.unpack_json(selected) == raw
+    else:
+        assert transport["report"]["status"] == "no_saving"
+    with tempfile.TemporaryDirectory() as directory:
+        cache=BinaryCache(directory)
+        key=report["request_sha256"]
+        digest=hashlib.sha256(selected).hexdigest()
+        cache[key]=selected
+        restored=cache.restore_verified(key,sha256=digest,size=len(selected))
+        assert (talkcompress.unpack_json(restored) if packet is not None else restored) == raw
+        path=Path(directory)/(key+".ccz")
+        path.write_bytes(path.read_bytes()[:-1])
+        try:
+            cache.restore_verified(key,sha256=digest,size=len(selected))
+        except IntegrityError:
+            pass
+        else:
+            raise AssertionError("corrupt evidence restored")
+    """, json.dumps(report, ensure_ascii=False))
+    
+                urls = [
+                    ("x", "https://x.com/example/status/1234567890123456789?s=20", "1234567890123456789"),
+                    ("instagram", "https://www.instagram.com/p/AbCd_123-xy/", "AbCd_123-xy"),
+                    ("youtube", "https://www.youtube.com/shorts/AbCdEfGh_12", "AbCdEfGh_12"),
+                ]
+                for platform, url, post_id in urls:
+                    with self.subTest(platform=platform):
+                        html = ('&lt;article&gt;&lt;p&gt;100 mm、10 mmではない。&lt;/p&gt;'
+                                '&lt;img src="image.jpg" alt="提供された説明"&gt;'
+                                '&lt;p hidden&gt;観測対象外&lt;/p&gt;&lt;video src="clip.mp4"&gt;'
+                                '&lt;track kind="captions" src="clip.vtt"&gt;&lt;/video&gt;&lt;/article&gt;')
+                        saved = snapshot(url, html)
+                        args = {"url": url, "snapshot": saved, "pack": True,
+                                "items": [{"kind": "post_text", "text": "100 mm、10 mmではない。",
+                                           "ref": "saved-caption"}]}
+                        if platform == "youtube":
+                            channel = [0.0] * 10 + [0.5] * 10 + [0.0] * 10
+                            args["wave"] = {"samples": [channel, [-v for v in channel]], "sample_rate": 10}
+                            args["items"] += [{"kind": "image_text", "text": "無音中の注釈",
+                                               "start_s": 0, "end_s": 1, "ref": "frame-0"}]
+&gt;                       report = invoke(args)
+                                 ^^^^^^^^^^^^
+
+tests/onto_live.py:1242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:1176: in invoke
+    result = call(request.name, code=code).json()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/onto_live.py:1134: in call
+    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+E   AssertionError: 1 != 0 : Traceback (most recent call last):
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source", line 12, in &lt;module&gt;
+E       sys.exit(main())
+E                ~~~~^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 174, in main
+E       result = default_registry().invoke(**request, allow_network=args.allow_network)
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 39, in invoke
+E       return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}
+E                                                                     ~~~~~~~^^^^^^^^^^^^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py", line 259, in read_media
+E       measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)
+E                             ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py", line 75, in pack_json
+E       from RulePeerCodec.json_packet import pack_json as pack
+E   ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'</failure><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source&quot;, line 12, in &lt;module&gt;&#10;    sys.exit(main())&#10;             ~~~~^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 174, in main&#10;    result = default_registry().invoke(**request, allow_network=args.allow_network)&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 39, in invoke&#10;    return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}&#10;                                                                  ~~~~~~~^^^^^^^^^^^^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py&quot;, line 259, in read_media&#10;    measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)&#10;                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py&quot;, line 75, in pack_json&#10;    from RulePeerCodec.json_packet import pack_json as pack&#10;ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'">self = &lt;tests.onto_live.TestLiveMakimonoSource testMethod=test_saved_social_evidence_through_installed_source_cli&gt;
+
+        def test_saved_social_evidence_through_installed_source_cli(self):
+            """Synthetic saved observations only; exercise the real specialist providers."""
+            import hashlib
+            import random
+            import string
+            from olnm import _STDLIB_TOOLS
+    
+            providers = {
+                "blueprobe": "1a855f50a1071e57a72fc363528b12be60c50172",
+                "ssis": "e717545c4ed4cc7477e9a01e64028b37d26217b9",
+                "talkcompress": "41bce2594d17a1212d4601557cd54d7e9fa08cc8",
+            }
+            checkouts = [ROOT / ".olnm-live" / name for name in providers]
+            for checkout, revision in zip(checkouts, providers.values()):
+                actual = cli_args.run_command(cli_args.Command(("git", "rev-parse", "HEAD")),
+                                              cwd=checkout, timeout=30, check=True)
+                self.assertEqual(actual.stdout.strip(), revision)
+            pin = _STDLIB_TOOLS["makimono"]["commit"]
+            origin = "https://github.com/myon-bioinformatics/MAKIMONO.git"
+            source = f"git+{origin}@{pin}"
+            with tempfile.TemporaryDirectory(prefix="olnm-media-") as directory:
+                root = Path(directory)
+                dial = root / "dial"
+                dial.write_text("3\n")
+                env = utf8_child_env(dict(os.environ, DIAL_FILE=str(dial),
+                    UV_CACHE_DIR=str(root / "uv-cache"), UV_TOOL_DIR=str(root / "uv-tools"),
+                    OLNM_HOME=str(root / "state"), PYTHONPATH=os.pathsep.join(map(str, checkouts))))
+                for key in ("GH_TOKEN", "GITHUB_TOKEN", "UV_OFFLINE", "VIRTUAL_ENV"):
+                    env.pop(key, None)
+    
+                def call(*args, code=0):
+                    result = run_cli(ROOT / "olnm.py", "makimono", "source", *args,
+                                     cwd=root, env=env, timeout=180)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    return result
+    
+                # Only installation may use the network. Provider observations are offline.
+                self.assertIn("--allow-network", call("--help").stdout)
+                dial.write_text("0\n")
+                # Fail on a socket attempt in the actual Python provider subprocesses.
+                guard = root / "sitecustomize.py"
+                guard.write_text("import socket\ndef blocked(*a, **kw):\n"
+                                 "    raise AssertionError('saved media must remain offline')\n"
+                                 "socket.socket.connect = blocked\nsocket.create_connection = blocked\n",
+                                 encoding="utf-8")
+                env["PYTHONPATH"] = os.pathsep.join([str(root), *map(str, checkouts)])
+    
+                def provider_python(script, stdin):
+                    result = cli_args.run_command(cli_args.Command((
+                        "uv", "--offline", "tool", "run", "--from", source,
+                        "python", "-c", script)), cwd=root, env=env, stdin=stdin, timeout=120)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    return result.stdout
+    
+                provenance = provider_python(
+                    "import importlib.metadata as m,json,sitecustomize; "
+                    "import socket; assert socket.create_connection is sitecustomize.blocked; "
+                    "print(m.distribution('makimono').read_text('direct_url.json'))", "")
+                installed = json.loads(provenance)
+                self.assertEqual(installed["url"], origin)
+                self.assertEqual(installed["vcs_info"]["commit_id"], pin)
+    
+                def snapshot(url, html):
+                    return json.loads(provider_python(
+                        "import json,sys; from makimonolib.source_access import make_snapshot; "
+                        "url,html=json.load(sys.stdin); "
+                        "print(json.dumps(make_snapshot(html,url,fetched_at='2026-12-12T18:00:00Z')))",
+                        json.dumps([url, html])))
+    
+                def invoke(arguments, code=0):
+                    request = root / "saved post.json"
+                    request.write_text(json.dumps({"provider": "media", "operation": "read",
+                        "arguments": arguments}, ensure_ascii=False), encoding="utf-8")
+                    before = request.read_bytes()
+                    result = call(request.name, code=code).json()
+                    self.assertEqual(request.read_bytes(), before)
+                    self.assertIs(result["ok"], code == 0)
+                    if code:
+                        self.assertNotIn("result", result)
+                        self.assertTrue(result["error"])
+                        return result
+                    self.assertEqual(result["result"]["provider"], "media")
+                    self.assertEqual(result["result"]["operation"], "read")
+                    return result["result"]["data"]
+    
+                def verify_restoration(report):
+                    # Call TalkCompress and the existing CCCC cache, not a local codec.
+                    provider_python("""
+    import hashlib,json,sys,tempfile
+    import talkcompress
+    from makimonolib._cacherecycle import BinaryCache, IntegrityError
+    from pathlib import Path
+    report=json.load(sys.stdin)
+    transport=report.pop("transport")
+    raw=json.dumps(report,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+    assert transport["raw_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert transport["raw_bytes"] == len(raw)
+    packet=transport["packet"]
+    selected=packet.encode("utf-8") if packet is not None else raw
+    if packet is not None:
+        assert talkcompress.unpack_json(selected) == raw
+    else:
+        assert transport["report"]["status"] == "no_saving"
+    with tempfile.TemporaryDirectory() as directory:
+        cache=BinaryCache(directory)
+        key=report["request_sha256"]
+        digest=hashlib.sha256(selected).hexdigest()
+        cache[key]=selected
+        restored=cache.restore_verified(key,sha256=digest,size=len(selected))
+        assert (talkcompress.unpack_json(restored) if packet is not None else restored) == raw
+        path=Path(directory)/(key+".ccz")
+        path.write_bytes(path.read_bytes()[:-1])
+        try:
+            cache.restore_verified(key,sha256=digest,size=len(selected))
+        except IntegrityError:
+            pass
+        else:
+            raise AssertionError("corrupt evidence restored")
+    """, json.dumps(report, ensure_ascii=False))
+    
+                urls = [
+                    ("x", "https://x.com/example/status/1234567890123456789?s=20", "1234567890123456789"),
+                    ("instagram", "https://www.instagram.com/p/AbCd_123-xy/", "AbCd_123-xy"),
+                    ("youtube", "https://www.youtube.com/shorts/AbCdEfGh_12", "AbCdEfGh_12"),
+                ]
+                for platform, url, post_id in urls:
+                    with self.subTest(platform=platform):
+                        html = ('&lt;article&gt;&lt;p&gt;100 mm、10 mmではない。&lt;/p&gt;'
+                                '&lt;img src="image.jpg" alt="提供された説明"&gt;'
+                                '&lt;p hidden&gt;観測対象外&lt;/p&gt;&lt;video src="clip.mp4"&gt;'
+                                '&lt;track kind="captions" src="clip.vtt"&gt;&lt;/video&gt;&lt;/article&gt;')
+                        saved = snapshot(url, html)
+                        args = {"url": url, "snapshot": saved, "pack": True,
+                                "items": [{"kind": "post_text", "text": "100 mm、10 mmではない。",
+                                           "ref": "saved-caption"}]}
+                        if platform == "youtube":
+                            channel = [0.0] * 10 + [0.5] * 10 + [0.0] * 10
+                            args["wave"] = {"samples": [channel, [-v for v in channel]], "sample_rate": 10}
+                            args["items"] += [{"kind": "image_text", "text": "無音中の注釈",
+                                               "start_s": 0, "end_s": 1, "ref": "frame-0"}]
+&gt;                       report = invoke(args)
+                                 ^^^^^^^^^^^^
+
+tests/onto_live.py:1242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:1176: in invoke
+    result = call(request.name, code=code).json()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/onto_live.py:1134: in call
+    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+E   AssertionError: 1 != 0 : Traceback (most recent call last):
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source", line 12, in &lt;module&gt;
+E       sys.exit(main())
+E                ~~~~^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 174, in main
+E       result = default_registry().invoke(**request, allow_network=args.allow_network)
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 39, in invoke
+E       return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}
+E                                                                     ~~~~~~~^^^^^^^^^^^^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py", line 259, in read_media
+E       measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)
+E                             ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py", line 75, in pack_json
+E       from RulePeerCodec.json_packet import pack_json as pack
+E   ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'</failure><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source&quot;, line 12, in &lt;module&gt;&#10;    sys.exit(main())&#10;             ~~~~^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 174, in main&#10;    result = default_registry().invoke(**request, allow_network=args.allow_network)&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 39, in invoke&#10;    return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}&#10;                                                                  ~~~~~~~^^^^^^^^^^^^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py&quot;, line 259, in read_media&#10;    measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)&#10;                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py&quot;, line 75, in pack_json&#10;    from RulePeerCodec.json_packet import pack_json as pack&#10;ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'">self = &lt;tests.onto_live.TestLiveMakimonoSource testMethod=test_saved_social_evidence_through_installed_source_cli&gt;
+
+        def test_saved_social_evidence_through_installed_source_cli(self):
+            """Synthetic saved observations only; exercise the real specialist providers."""
+            import hashlib
+            import random
+            import string
+            from olnm import _STDLIB_TOOLS
+    
+            providers = {
+                "blueprobe": "1a855f50a1071e57a72fc363528b12be60c50172",
+                "ssis": "e717545c4ed4cc7477e9a01e64028b37d26217b9",
+                "talkcompress": "41bce2594d17a1212d4601557cd54d7e9fa08cc8",
+            }
+            checkouts = [ROOT / ".olnm-live" / name for name in providers]
+            for checkout, revision in zip(checkouts, providers.values()):
+                actual = cli_args.run_command(cli_args.Command(("git", "rev-parse", "HEAD")),
+                                              cwd=checkout, timeout=30, check=True)
+                self.assertEqual(actual.stdout.strip(), revision)
+            pin = _STDLIB_TOOLS["makimono"]["commit"]
+            origin = "https://github.com/myon-bioinformatics/MAKIMONO.git"
+            source = f"git+{origin}@{pin}"
+            with tempfile.TemporaryDirectory(prefix="olnm-media-") as directory:
+                root = Path(directory)
+                dial = root / "dial"
+                dial.write_text("3\n")
+                env = utf8_child_env(dict(os.environ, DIAL_FILE=str(dial),
+                    UV_CACHE_DIR=str(root / "uv-cache"), UV_TOOL_DIR=str(root / "uv-tools"),
+                    OLNM_HOME=str(root / "state"), PYTHONPATH=os.pathsep.join(map(str, checkouts))))
+                for key in ("GH_TOKEN", "GITHUB_TOKEN", "UV_OFFLINE", "VIRTUAL_ENV"):
+                    env.pop(key, None)
+    
+                def call(*args, code=0):
+                    result = run_cli(ROOT / "olnm.py", "makimono", "source", *args,
+                                     cwd=root, env=env, timeout=180)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    return result
+    
+                # Only installation may use the network. Provider observations are offline.
+                self.assertIn("--allow-network", call("--help").stdout)
+                dial.write_text("0\n")
+                # Fail on a socket attempt in the actual Python provider subprocesses.
+                guard = root / "sitecustomize.py"
+                guard.write_text("import socket\ndef blocked(*a, **kw):\n"
+                                 "    raise AssertionError('saved media must remain offline')\n"
+                                 "socket.socket.connect = blocked\nsocket.create_connection = blocked\n",
+                                 encoding="utf-8")
+                env["PYTHONPATH"] = os.pathsep.join([str(root), *map(str, checkouts)])
+    
+                def provider_python(script, stdin):
+                    result = cli_args.run_command(cli_args.Command((
+                        "uv", "--offline", "tool", "run", "--from", source,
+                        "python", "-c", script)), cwd=root, env=env, stdin=stdin, timeout=120)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    return result.stdout
+    
+                provenance = provider_python(
+                    "import importlib.metadata as m,json,sitecustomize; "
+                    "import socket; assert socket.create_connection is sitecustomize.blocked; "
+                    "print(m.distribution('makimono').read_text('direct_url.json'))", "")
+                installed = json.loads(provenance)
+                self.assertEqual(installed["url"], origin)
+                self.assertEqual(installed["vcs_info"]["commit_id"], pin)
+    
+                def snapshot(url, html):
+                    return json.loads(provider_python(
+                        "import json,sys; from makimonolib.source_access import make_snapshot; "
+                        "url,html=json.load(sys.stdin); "
+                        "print(json.dumps(make_snapshot(html,url,fetched_at='2026-12-12T18:00:00Z')))",
+                        json.dumps([url, html])))
+    
+                def invoke(arguments, code=0):
+                    request = root / "saved post.json"
+                    request.write_text(json.dumps({"provider": "media", "operation": "read",
+                        "arguments": arguments}, ensure_ascii=False), encoding="utf-8")
+                    before = request.read_bytes()
+                    result = call(request.name, code=code).json()
+                    self.assertEqual(request.read_bytes(), before)
+                    self.assertIs(result["ok"], code == 0)
+                    if code:
+                        self.assertNotIn("result", result)
+                        self.assertTrue(result["error"])
+                        return result
+                    self.assertEqual(result["result"]["provider"], "media")
+                    self.assertEqual(result["result"]["operation"], "read")
+                    return result["result"]["data"]
+    
+                def verify_restoration(report):
+                    # Call TalkCompress and the existing CCCC cache, not a local codec.
+                    provider_python("""
+    import hashlib,json,sys,tempfile
+    import talkcompress
+    from makimonolib._cacherecycle import BinaryCache, IntegrityError
+    from pathlib import Path
+    report=json.load(sys.stdin)
+    transport=report.pop("transport")
+    raw=json.dumps(report,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+    assert transport["raw_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert transport["raw_bytes"] == len(raw)
+    packet=transport["packet"]
+    selected=packet.encode("utf-8") if packet is not None else raw
+    if packet is not None:
+        assert talkcompress.unpack_json(selected) == raw
+    else:
+        assert transport["report"]["status"] == "no_saving"
+    with tempfile.TemporaryDirectory() as directory:
+        cache=BinaryCache(directory)
+        key=report["request_sha256"]
+        digest=hashlib.sha256(selected).hexdigest()
+        cache[key]=selected
+        restored=cache.restore_verified(key,sha256=digest,size=len(selected))
+        assert (talkcompress.unpack_json(restored) if packet is not None else restored) == raw
+        path=Path(directory)/(key+".ccz")
+        path.write_bytes(path.read_bytes()[:-1])
+        try:
+            cache.restore_verified(key,sha256=digest,size=len(selected))
+        except IntegrityError:
+            pass
+        else:
+            raise AssertionError("corrupt evidence restored")
+    """, json.dumps(report, ensure_ascii=False))
+    
+                urls = [
+                    ("x", "https://x.com/example/status/1234567890123456789?s=20", "1234567890123456789"),
+                    ("instagram", "https://www.instagram.com/p/AbCd_123-xy/", "AbCd_123-xy"),
+                    ("youtube", "https://www.youtube.com/shorts/AbCdEfGh_12", "AbCdEfGh_12"),
+                ]
+                for platform, url, post_id in urls:
+                    with self.subTest(platform=platform):
+                        html = ('&lt;article&gt;&lt;p&gt;100 mm、10 mmではない。&lt;/p&gt;'
+                                '&lt;img src="image.jpg" alt="提供された説明"&gt;'
+                                '&lt;p hidden&gt;観測対象外&lt;/p&gt;&lt;video src="clip.mp4"&gt;'
+                                '&lt;track kind="captions" src="clip.vtt"&gt;&lt;/video&gt;&lt;/article&gt;')
+                        saved = snapshot(url, html)
+                        args = {"url": url, "snapshot": saved, "pack": True,
+                                "items": [{"kind": "post_text", "text": "100 mm、10 mmではない。",
+                                           "ref": "saved-caption"}]}
+                        if platform == "youtube":
+                            channel = [0.0] * 10 + [0.5] * 10 + [0.0] * 10
+                            args["wave"] = {"samples": [channel, [-v for v in channel]], "sample_rate": 10}
+                            args["items"] += [{"kind": "image_text", "text": "無音中の注釈",
+                                               "start_s": 0, "end_s": 1, "ref": "frame-0"}]
+&gt;                       report = invoke(args)
+                                 ^^^^^^^^^^^^
+
+tests/onto_live.py:1242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:1176: in invoke
+    result = call(request.name, code=code).json()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/onto_live.py:1134: in call
+    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+E   AssertionError: 1 != 0 : Traceback (most recent call last):
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source", line 12, in &lt;module&gt;
+E       sys.exit(main())
+E                ~~~~^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 174, in main
+E       result = default_registry().invoke(**request, allow_network=args.allow_network)
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 39, in invoke
+E       return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}
+E                                                                     ~~~~~~~^^^^^^^^^^^^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py", line 259, in read_media
+E       measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)
+E                             ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py", line 75, in pack_json
+E       from RulePeerCodec.json_packet import pack_json as pack
+E   ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'</failure><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source&quot;, line 12, in &lt;module&gt;&#10;    sys.exit(main())&#10;             ~~~~^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 174, in main&#10;    result = default_registry().invoke(**request, allow_network=args.allow_network)&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py&quot;, line 39, in invoke&#10;    return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}&#10;                                                                  ~~~~~~~^^^^^^^^^^^^^&#10;  File &quot;/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py&quot;, line 259, in read_media&#10;    measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)&#10;                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py&quot;, line 75, in pack_json&#10;    from RulePeerCodec.json_packet import pack_json as pack&#10;ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'">self = &lt;tests.onto_live.TestLiveMakimonoSource testMethod=test_saved_social_evidence_through_installed_source_cli&gt;
+
+        def test_saved_social_evidence_through_installed_source_cli(self):
+            """Synthetic saved observations only; exercise the real specialist providers."""
+            import hashlib
+            import random
+            import string
+            from olnm import _STDLIB_TOOLS
+    
+            providers = {
+                "blueprobe": "1a855f50a1071e57a72fc363528b12be60c50172",
+                "ssis": "e717545c4ed4cc7477e9a01e64028b37d26217b9",
+                "talkcompress": "41bce2594d17a1212d4601557cd54d7e9fa08cc8",
+            }
+            checkouts = [ROOT / ".olnm-live" / name for name in providers]
+            for checkout, revision in zip(checkouts, providers.values()):
+                actual = cli_args.run_command(cli_args.Command(("git", "rev-parse", "HEAD")),
+                                              cwd=checkout, timeout=30, check=True)
+                self.assertEqual(actual.stdout.strip(), revision)
+            pin = _STDLIB_TOOLS["makimono"]["commit"]
+            origin = "https://github.com/myon-bioinformatics/MAKIMONO.git"
+            source = f"git+{origin}@{pin}"
+            with tempfile.TemporaryDirectory(prefix="olnm-media-") as directory:
+                root = Path(directory)
+                dial = root / "dial"
+                dial.write_text("3\n")
+                env = utf8_child_env(dict(os.environ, DIAL_FILE=str(dial),
+                    UV_CACHE_DIR=str(root / "uv-cache"), UV_TOOL_DIR=str(root / "uv-tools"),
+                    OLNM_HOME=str(root / "state"), PYTHONPATH=os.pathsep.join(map(str, checkouts))))
+                for key in ("GH_TOKEN", "GITHUB_TOKEN", "UV_OFFLINE", "VIRTUAL_ENV"):
+                    env.pop(key, None)
+    
+                def call(*args, code=0):
+                    result = run_cli(ROOT / "olnm.py", "makimono", "source", *args,
+                                     cwd=root, env=env, timeout=180)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    return result
+    
+                # Only installation may use the network. Provider observations are offline.
+                self.assertIn("--allow-network", call("--help").stdout)
+                dial.write_text("0\n")
+                # Fail on a socket attempt in the actual Python provider subprocesses.
+                guard = root / "sitecustomize.py"
+                guard.write_text("import socket\ndef blocked(*a, **kw):\n"
+                                 "    raise AssertionError('saved media must remain offline')\n"
+                                 "socket.socket.connect = blocked\nsocket.create_connection = blocked\n",
+                                 encoding="utf-8")
+                env["PYTHONPATH"] = os.pathsep.join([str(root), *map(str, checkouts)])
+    
+                def provider_python(script, stdin):
+                    result = cli_args.run_command(cli_args.Command((
+                        "uv", "--offline", "tool", "run", "--from", source,
+                        "python", "-c", script)), cwd=root, env=env, stdin=stdin, timeout=120)
+                    self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    return result.stdout
+    
+                provenance = provider_python(
+                    "import importlib.metadata as m,json,sitecustomize; "
+                    "import socket; assert socket.create_connection is sitecustomize.blocked; "
+                    "print(m.distribution('makimono').read_text('direct_url.json'))", "")
+                installed = json.loads(provenance)
+                self.assertEqual(installed["url"], origin)
+                self.assertEqual(installed["vcs_info"]["commit_id"], pin)
+    
+                def snapshot(url, html):
+                    return json.loads(provider_python(
+                        "import json,sys; from makimonolib.source_access import make_snapshot; "
+                        "url,html=json.load(sys.stdin); "
+                        "print(json.dumps(make_snapshot(html,url,fetched_at='2026-12-12T18:00:00Z')))",
+                        json.dumps([url, html])))
+    
+                def invoke(arguments, code=0):
+                    request = root / "saved post.json"
+                    request.write_text(json.dumps({"provider": "media", "operation": "read",
+                        "arguments": arguments}, ensure_ascii=False), encoding="utf-8")
+                    before = request.read_bytes()
+                    result = call(request.name, code=code).json()
+                    self.assertEqual(request.read_bytes(), before)
+                    self.assertIs(result["ok"], code == 0)
+                    if code:
+                        self.assertNotIn("result", result)
+                        self.assertTrue(result["error"])
+                        return result
+                    self.assertEqual(result["result"]["provider"], "media")
+                    self.assertEqual(result["result"]["operation"], "read")
+                    return result["result"]["data"]
+    
+                def verify_restoration(report):
+                    # Call TalkCompress and the existing CCCC cache, not a local codec.
+                    provider_python("""
+    import hashlib,json,sys,tempfile
+    import talkcompress
+    from makimonolib._cacherecycle import BinaryCache, IntegrityError
+    from pathlib import Path
+    report=json.load(sys.stdin)
+    transport=report.pop("transport")
+    raw=json.dumps(report,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+    assert transport["raw_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert transport["raw_bytes"] == len(raw)
+    packet=transport["packet"]
+    selected=packet.encode("utf-8") if packet is not None else raw
+    if packet is not None:
+        assert talkcompress.unpack_json(selected) == raw
+    else:
+        assert transport["report"]["status"] == "no_saving"
+    with tempfile.TemporaryDirectory() as directory:
+        cache=BinaryCache(directory)
+        key=report["request_sha256"]
+        digest=hashlib.sha256(selected).hexdigest()
+        cache[key]=selected
+        restored=cache.restore_verified(key,sha256=digest,size=len(selected))
+        assert (talkcompress.unpack_json(restored) if packet is not None else restored) == raw
+        path=Path(directory)/(key+".ccz")
+        path.write_bytes(path.read_bytes()[:-1])
+        try:
+            cache.restore_verified(key,sha256=digest,size=len(selected))
+        except IntegrityError:
+            pass
+        else:
+            raise AssertionError("corrupt evidence restored")
+    """, json.dumps(report, ensure_ascii=False))
+    
+                urls = [
+                    ("x", "https://x.com/example/status/1234567890123456789?s=20", "1234567890123456789"),
+                    ("instagram", "https://www.instagram.com/p/AbCd_123-xy/", "AbCd_123-xy"),
+                    ("youtube", "https://www.youtube.com/shorts/AbCdEfGh_12", "AbCdEfGh_12"),
+                ]
+                for platform, url, post_id in urls:
+                    with self.subTest(platform=platform):
+                        html = ('&lt;article&gt;&lt;p&gt;100 mm、10 mmではない。&lt;/p&gt;'
+                                '&lt;img src="image.jpg" alt="提供された説明"&gt;'
+                                '&lt;p hidden&gt;観測対象外&lt;/p&gt;&lt;video src="clip.mp4"&gt;'
+                                '&lt;track kind="captions" src="clip.vtt"&gt;&lt;/video&gt;&lt;/article&gt;')
+                        saved = snapshot(url, html)
+                        args = {"url": url, "snapshot": saved, "pack": True,
+                                "items": [{"kind": "post_text", "text": "100 mm、10 mmではない。",
+                                           "ref": "saved-caption"}]}
+                        if platform == "youtube":
+                            channel = [0.0] * 10 + [0.5] * 10 + [0.0] * 10
+                            args["wave"] = {"samples": [channel, [-v for v in channel]], "sample_rate": 10}
+                            args["items"] += [{"kind": "image_text", "text": "無音中の注釈",
+                                               "start_s": 0, "end_s": 1, "ref": "frame-0"}]
+                        report = invoke(args)
+                        self.assertEqual(report["schema"], "media-reading/1")
+                        self.assertEqual(report["source"]["url"], url)
+                        self.assertEqual(report["source"]["platform"], platform)
+                        self.assertEqual(report["source"]["post_id"], post_id)
+                        digest = hashlib.sha256(html.encode()).hexdigest()
+                        self.assertEqual(report["html_observation"]["source_sha256"], digest)
+                        self.assertEqual(report["html_observation"]["snapshot"]["fetched_at"], saved["fetched_at"])
+                        record = next(row for row in report["records"] if row["kind"] == "post_text")
+                        self.assertEqual(record["text"], "100 mm、10 mmではない。")
+                        self.assertEqual(len(record["references"]), 2)
+                        self.assertEqual(record["references"][0]["ref"], "saved-caption")
+                        self.assertEqual(record["references"][1]["snapshot_sha256"], digest)
+                        self.assertIn("node", record["references"][1])
+                        self.assertIn("scope", record["references"][1])
+                        self.assertNotIn("観測対象外", report["reading_text"])
+                        self.assertEqual(report["coverage"]["image_alt"], "observed")
+                        self.assertEqual(report["coverage"]["transcript"], "not_observed")
+                        self.assertEqual(report["coverage"]["visual_observation"], "not_observed")
+                        self.assertIs(report["model_inference_performed"], False)
+                        if platform == "youtube":
+                            audio = report["audio"]
+                            self.assertEqual(audio["sounding"], [
+                                {"start": 10, "end": 20, "start_s": 1.0, "end_s": 2.0}])
+                            self.assertEqual(audio["selected_frames"], 10)
+                            self.assertIs(audio["selection_only"], True)
+                            self.assertIn("無音中の注釈", report["reading_text"])
+                            image = next(row for row in report["records"] if row["kind"] == "image_text")
+                            self.assertEqual(image["references"][0]["ref"], "frame-0")
+                            self.assertEqual(image["references"][0]["start_s"], 0)
+                        else:
+                            self.assertEqual(report["coverage"]["image_text"], "not_observed")
+                        verify_restoration(report)
+                        missing = invoke({"url": url})
+                        self.assertEqual(missing["status"], "not_observed")
+                        self.assertEqual(missing["records"], [])
+                        self.assertEqual(set(missing["coverage"].values()), {"not_observed"})
+                        wrong = dict(saved, html="&lt;article&gt;改変&lt;/article&gt;")
+                        invoke({"url": url, "snapshot": wrong}, code=2)
+                        unselected = invoke({"url": url, "snapshot": saved, "selector": "#missing"})
+                        self.assertEqual(unselected["status"], "not_observed")
+                        self.assertEqual(unselected["records"], [])
+    
+                # Force both actual transport branches, following MAKIMONO's reviewed
+                # lexical repetition fixture (&gt; DEFLATE window) rather than assuming savings.
+                url = urls[-1][1]
+&gt;               small = invoke({"url": url, "items": [{"kind": "post_text", "text": "10 mg ではない。"}],
+                                "pack": True})
+
+tests/onto_live.py:1288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/onto_live.py:1176: in invoke
+    result = call(request.name, code=code).json()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/onto_live.py:1134: in call
+    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+E   AssertionError: 1 != 0 : Traceback (most recent call last):
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/bin/makimono-source", line 12, in &lt;module&gt;
+E       sys.exit(main())
+E                ~~~~^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 174, in main
+E       result = default_registry().invoke(**request, allow_network=args.allow_network)
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/source_access.py", line 39, in invoke
+E       return {'provider': provider, 'operation': operation, 'data': handler(**arguments)}
+E                                                                     ~~~~~~~^^^^^^^^^^^^^
+E     File "/tmp/olnm-media-i2631r49/uv-cache/archive-v0/RgInzXwwYMTC2ZO7/lib/python3.15/site-packages/makimonolib/adapters/media_reading.py", line 259, in read_media
+E       measurement, packet = compressor.pack_json(raw, require_zlib_saving=True)
+E                             ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     File "&lt;runner-work&gt;/.olnm-live/talkcompress/talkcompress.py", line 75, in pack_json
+E       from RulePeerCodec.json_packet import pack_json as pack
+E   ModuleNotFoundError: No module named 'RulePeerCodec.json_packet'</failure><system-out>--------------------------------- Captured Out ---------------------------------
+uuu
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="59" tests="953" time="70.988" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_rich_markdown_toon_uses_pinned_codec_and_live_providers" time="0.231"><failure message="assert 'class=&quot;ui-terminal&quot;' in '&lt;figure class=&quot;aa-term&quot;&gt;&lt;style&gt;\n.aa-term{--ui-bg:#0f1420;--ui-fg:#d6dbe6;--ui-muted:#9aa4b5;--ui-border:#3a4456;--ui...e tabindex=&quot;0&quot; aria-label=&quot;⏱️ 10分&quot;&gt;⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜  待ち 0人\n🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜  対応済み 6人\n受付 → 窓口  0.6人/分&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_rich_markdown_toon_uses_pinned_codec_and_live_providers(monkeypatch):
+        import ascii_artist as aa
+        import markdown as md
+    
+        rich = _front()._rich_markdown()
+        codec = rich._toon_codec()
+        assert Path(codec.__file__).resolve() == ROOT / 'vendor/toon_format/__init__.py'
+        monkeypatch.syspath_prepend(str(ROOT / 'vendor/dragowing'))
+        import dragowing as dw
+        monkeypatch.setattr(rich, '_drawn', lambda: {})
+        source = (ROOT / 'docs/rich-markdown.md').read_text(encoding='utf-8')
+        bodies = re.findall(r'^\x60\x60\x60toon\n(.*?)^\x60\x60\x60$', source, re.M | re.S)
+        assert len(bodies) == 17
+        render = rich._fence_renderers(md, ascii_artist=aa, dragowing=dw)['toon']
+        assert 'pswb-blocks' not in rich._fence_renderers(md, ascii_artist=aa, dragowing=dw)
+        for body in bodies:
+            document = codec.loads(body, strict=True)
+            assert len(document) == 1
+            assert not re.search(r'^\s*(?:renderer|schema|kind|data|args):', body, re.M)
+            rendered = render(body)
+            name = next(iter(document))
+            marker = ('&lt;mfrac&gt;' if name == 'math' else 'dragowing-figure' if name in ('graph', 'multi-series')
+                      else 'class="ui-terminal"' if name == 'terminal'      # 🖥️ PSWB's screens, stepped by hand
+                      else 'ascii-artist-' + ('card-diagram' if name == 'diagram' else name))
+&gt;           assert marker in rendered
+E           assert 'class="ui-terminal"' in '&lt;figure class="aa-term"&gt;&lt;style&gt;\n.aa-term{--ui-bg:#0f1420;--ui-fg:#d6dbe6;--ui-muted:#9aa4b5;--ui-border:#3a4456;--ui...e tabindex="0" aria-label="⏱️ 10分"&gt;⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜  待ち 0人\n🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜  対応済み 6人\n受付 → 窓口  0.6人/分&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;'
+
+tests/test_site.py:411: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_pocket_circuits_are_read_as_written_or_refused[as-written-text0]" time="0.137"><failure message="assert 0 == 1&#10; +  where 0 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('class=&quot;ui-terminal&quot;')&#10; +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;figure class=&quot;dragowing-figure&quot;&gt;&lt;img alt=&quot;体の量&quot; style=&quot;max-width:100%;height:auto&quot; src=&quot;data:image/svg+xml;base64,PHN...a-label=&quot;⏱️ 10&quot;&gt;⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜      0.67  体\n🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦     99.33  out\n体 → out  0.44 量/時間&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;\n\n'.count&#10; +  and   1 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('- label:')&#10;[+1 more line; full report in element text]">name = 'as-written'
+text = '```toon\nffss:\n  unit: 量\n  observe: body\n  node_labels:\n    body: 体\n  circuit:\n    dt: 1\n    t_end: 10\n    ta...inks[1]{law,src,dst,tau,delay}:\n      valve,body,out,2,0\n  cases[1]:\n    - label: case 0\n      openings[1]: 1\n```'
+
+    @pytest.mark.parametrize('name, text', [
+        ('as-written', _relaxation()),
+        ('several-cases', _relaxation(openings=(1, 0.5, 0.25, 0))),
+        ('observe-the-outlet', _relaxation(observe='out')),
+        ('unknown-observe', None),
+        ('key-too-many', None), ('key-missing', None), ('circuit-key-too-many', None),
+        ('label-for-no-tank', None), ('labels-twice', None), ('no-cases', None),
+        ('opening-missing', None), ('opening-above-one', None), ('opening-negative', None), ('opening-is-yes', None),
+    ])
+    def test_pocket_circuits_are_read_as_written_or_refused(name, text):
+        rich = _front()._rich_markdown()
+        base = _relaxation_raw()
+        broken = {
+            'unknown-observe': _relaxation_raw(observe='blood'),
+            'key-too-many': base.replace('unit: 量\n', 'unit: 量\ncolor: red\n'),
+            'key-missing': base.replace('unit: 量\n', ''),
+            'circuit-key-too-many': base.replace('  dt: 1\n', '  dt: 1\n  speed: 2\n'),
+            'label-for-no-tank': base.replace('  body: 体\n', '  body: 体\n  blood: 血液\n'),
+            'labels-twice': _relaxation_raw(openings=(1, 0.5), labels=['same', 'same']),
+            'no-cases': base.replace('cases[1]:\n  - label: case 0\n    openings[1]: 1\n', 'cases[0]:\n'),
+            'opening-missing': base.replace('openings[1]: 1', 'openings[0]:'),
+            'opening-above-one': _relaxation_raw(openings=(1.5,)),
+            'opening-negative': _relaxation_raw(openings=(-0.1,)),
+            'opening-is-yes': _relaxation_raw(openings=('true',)),
+        }
+        if text is None:
+            assert broken[name] != base, name
+            (block,) = rich.ffss_blocks(_ffss_fence(broken[name]))
+            with pytest.raises(ValueError):
+                rich.ffss_markdown(block)
+            return
+        (block,) = rich.ffss_blocks(text)
+        shown = rich.ffss_markdown(block)
+        assert shown.count('| 0 |') == text.count('- label:')
+        assert '## 🧪' in rich.pocket_markdown([('🧪 試し', 'docs/test.md', text)])
+        html = rich.render_fragment(text, build_time={})                                       # 📝 the same kind in any document
+        assert 'class="dragowing-figure"' in html and '総量の誤差' in html and 'language-toon' not in html
+&gt;       assert html.count('class="ui-terminal"') == text.count('- label:')                     # 🖥️ each case, stepped by hand
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 0 == 1
+E        +  where 0 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('class="ui-terminal"')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;figure class="dragowing-figure"&gt;&lt;img alt="体の量" style="max-width:100%;height:auto" src="data:image/svg+xml;base64,PHN...a-label="⏱️ 10"&gt;⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜      0.67  体\n🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦     99.33  out\n体 → out  0.44 量/時間&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;\n\n'.count
+E        +  and   1 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('- label:')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '```toon\nffss:\n  unit: 量\n  observe: body\n  node_labels:\n    body: 体\n  circuit:\n    dt: 1\n    t_end: 10\n    ta...inks[1]{law,src,dst,tau,delay}:\n      valve,body,out,2,0\n  cases[1]:\n    - label: case 0\n      openings[1]: 1\n```'.count
+
+tests/test_site.py:4533: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_pocket_circuits_are_read_as_written_or_refused[several-cases-text1]" time="0.139"><failure message="assert 0 == 4&#10; +  where 0 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('class=&quot;ui-terminal&quot;')&#10; +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;figure class=&quot;dragowing-figure&quot;&gt;&lt;img alt=&quot;体の量&quot; style=&quot;max-width:100%;height:auto&quot; src=&quot;data:image/svg+xml;base64,PHN...a-label=&quot;⏱️ 10&quot;&gt;🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦    100.00  体\n⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜      0.00  out\n体 → out  0.00 量/時間&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;\n\n'.count&#10; +  and   4 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('- label:')&#10;[+1 more line; full report in element text]">name = 'several-cases'
+text = '```toon\nffss:\n  unit: 量\n  observe: body\n  node_labels:\n    body: 体\n  circuit:\n    dt: 1\n    t_end: 10\n    ta...\n      openings[1]: 0.5\n    - label: case 2\n      openings[1]: 0.25\n    - label: case 3\n      openings[1]: 0\n```'
+
+    @pytest.mark.parametrize('name, text', [
+        ('as-written', _relaxation()),
+        ('several-cases', _relaxation(openings=(1, 0.5, 0.25, 0))),
+        ('observe-the-outlet', _relaxation(observe='out')),
+        ('unknown-observe', None),
+        ('key-too-many', None), ('key-missing', None), ('circuit-key-too-many', None),
+        ('label-for-no-tank', None), ('labels-twice', None), ('no-cases', None),
+        ('opening-missing', None), ('opening-above-one', None), ('opening-negative', None), ('opening-is-yes', None),
+    ])
+    def test_pocket_circuits_are_read_as_written_or_refused(name, text):
+        rich = _front()._rich_markdown()
+        base = _relaxation_raw()
+        broken = {
+            'unknown-observe': _relaxation_raw(observe='blood'),
+            'key-too-many': base.replace('unit: 量\n', 'unit: 量\ncolor: red\n'),
+            'key-missing': base.replace('unit: 量\n', ''),
+            'circuit-key-too-many': base.replace('  dt: 1\n', '  dt: 1\n  speed: 2\n'),
+            'label-for-no-tank': base.replace('  body: 体\n', '  body: 体\n  blood: 血液\n'),
+            'labels-twice': _relaxation_raw(openings=(1, 0.5), labels=['same', 'same']),
+            'no-cases': base.replace('cases[1]:\n  - label: case 0\n    openings[1]: 1\n', 'cases[0]:\n'),
+            'opening-missing': base.replace('openings[1]: 1', 'openings[0]:'),
+            'opening-above-one': _relaxation_raw(openings=(1.5,)),
+            'opening-negative': _relaxation_raw(openings=(-0.1,)),
+            'opening-is-yes': _relaxation_raw(openings=('true',)),
+        }
+        if text is None:
+            assert broken[name] != base, name
+            (block,) = rich.ffss_blocks(_ffss_fence(broken[name]))
+            with pytest.raises(ValueError):
+                rich.ffss_markdown(block)
+            return
+        (block,) = rich.ffss_blocks(text)
+        shown = rich.ffss_markdown(block)
+        assert shown.count('| 0 |') == text.count('- label:')
+        assert '## 🧪' in rich.pocket_markdown([('🧪 試し', 'docs/test.md', text)])
+        html = rich.render_fragment(text, build_time={})                                       # 📝 the same kind in any document
+        assert 'class="dragowing-figure"' in html and '総量の誤差' in html and 'language-toon' not in html
+&gt;       assert html.count('class="ui-terminal"') == text.count('- label:')                     # 🖥️ each case, stepped by hand
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 0 == 4
+E        +  where 0 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('class="ui-terminal"')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;figure class="dragowing-figure"&gt;&lt;img alt="体の量" style="max-width:100%;height:auto" src="data:image/svg+xml;base64,PHN...a-label="⏱️ 10"&gt;🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦    100.00  体\n⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜      0.00  out\n体 → out  0.00 量/時間&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;\n\n'.count
+E        +  and   4 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('- label:')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '```toon\nffss:\n  unit: 量\n  observe: body\n  node_labels:\n    body: 体\n  circuit:\n    dt: 1\n    t_end: 10\n    ta...\n      openings[1]: 0.5\n    - label: case 2\n      openings[1]: 0.25\n    - label: case 3\n      openings[1]: 0\n```'.count
+
+tests/test_site.py:4533: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_pocket_circuits_are_read_as_written_or_refused[observe-the-outlet-text2]" time="0.133"><failure message="assert 0 == 1&#10; +  where 0 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('class=&quot;ui-terminal&quot;')&#10; +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;figure class=&quot;dragowing-figure&quot;&gt;&lt;img alt=&quot;outの量&quot; style=&quot;max-width:100%;height:auto&quot; src=&quot;data:image/svg+xml;base64,P...a-label=&quot;⏱️ 10&quot;&gt;⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜      0.67  体\n🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦     99.33  out\n体 → out  0.44 量/時間&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;\n\n'.count&#10; +  and   1 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('- label:')&#10;[+1 more line; full report in element text]">name = 'observe-the-outlet'
+text = '```toon\nffss:\n  unit: 量\n  observe: out\n  node_labels:\n    body: 体\n  circuit:\n    dt: 1\n    t_end: 10\n    tan...inks[1]{law,src,dst,tau,delay}:\n      valve,body,out,2,0\n  cases[1]:\n    - label: case 0\n      openings[1]: 1\n```'
+
+    @pytest.mark.parametrize('name, text', [
+        ('as-written', _relaxation()),
+        ('several-cases', _relaxation(openings=(1, 0.5, 0.25, 0))),
+        ('observe-the-outlet', _relaxation(observe='out')),
+        ('unknown-observe', None),
+        ('key-too-many', None), ('key-missing', None), ('circuit-key-too-many', None),
+        ('label-for-no-tank', None), ('labels-twice', None), ('no-cases', None),
+        ('opening-missing', None), ('opening-above-one', None), ('opening-negative', None), ('opening-is-yes', None),
+    ])
+    def test_pocket_circuits_are_read_as_written_or_refused(name, text):
+        rich = _front()._rich_markdown()
+        base = _relaxation_raw()
+        broken = {
+            'unknown-observe': _relaxation_raw(observe='blood'),
+            'key-too-many': base.replace('unit: 量\n', 'unit: 量\ncolor: red\n'),
+            'key-missing': base.replace('unit: 量\n', ''),
+            'circuit-key-too-many': base.replace('  dt: 1\n', '  dt: 1\n  speed: 2\n'),
+            'label-for-no-tank': base.replace('  body: 体\n', '  body: 体\n  blood: 血液\n'),
+            'labels-twice': _relaxation_raw(openings=(1, 0.5), labels=['same', 'same']),
+            'no-cases': base.replace('cases[1]:\n  - label: case 0\n    openings[1]: 1\n', 'cases[0]:\n'),
+            'opening-missing': base.replace('openings[1]: 1', 'openings[0]:'),
+            'opening-above-one': _relaxation_raw(openings=(1.5,)),
+            'opening-negative': _relaxation_raw(openings=(-0.1,)),
+            'opening-is-yes': _relaxation_raw(openings=('true',)),
+        }
+        if text is None:
+            assert broken[name] != base, name
+            (block,) = rich.ffss_blocks(_ffss_fence(broken[name]))
+            with pytest.raises(ValueError):
+                rich.ffss_markdown(block)
+            return
+        (block,) = rich.ffss_blocks(text)
+        shown = rich.ffss_markdown(block)
+        assert shown.count('| 0 |') == text.count('- label:')
+        assert '## 🧪' in rich.pocket_markdown([('🧪 試し', 'docs/test.md', text)])
+        html = rich.render_fragment(text, build_time={})                                       # 📝 the same kind in any document
+        assert 'class="dragowing-figure"' in html and '総量の誤差' in html and 'language-toon' not in html
+&gt;       assert html.count('class="ui-terminal"') == text.count('- label:')                     # 🖥️ each case, stepped by hand
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 0 == 1
+E        +  where 0 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('class="ui-terminal"')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;figure class="dragowing-figure"&gt;&lt;img alt="outの量" style="max-width:100%;height:auto" src="data:image/svg+xml;base64,P...a-label="⏱️ 10"&gt;⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜      0.67  体\n🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦     99.33  out\n体 → out  0.44 量/時間&lt;/pre&gt;&lt;/form&gt;&lt;/div&gt;&lt;/figure&gt;\n\n'.count
+E        +  and   1 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('- label:')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '```toon\nffss:\n  unit: 量\n  observe: out\n  node_labels:\n    body: 体\n  circuit:\n    dt: 1\n    t_end: 10\n    tan...inks[1]{law,src,dst,tau,delay}:\n      valve,body,out,2,0\n  cases[1]:\n    - label: case 0\n      openings[1]: 1\n```'.count
+
+tests/test_site.py:4533: AssertionError</failure></testcase></testsuite></testsuites>

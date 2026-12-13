@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="25" tests="3381" time="400.284" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules" time="88.762"><failure message="NameError: name 'tool' is not defined">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0')
+
+    def test_real_browser_modules(tmp_path):
+        """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        tool = Path(tool).resolve()
+        def run(*argv, cwd=ROOT):
+            return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+                                   timeout=180, check=True, max_output_bytes=4_000_000).stdout
+        run("npm", "ci", "--prefix", BUILDER, "--ignore-scripts")
+        adopt = tmp_path / "adopt"
+        module = runpy.run_path(str(BUILDER / "build.py"))
+        for name in ("exceljs", "plotly", "mermaid"):
+            module["prepare_adopted"](name, adopt, tool)
+        # Build Tone with its recordings on the first pass; the second checks reproducibility without acquiring them again.
+        output = ROOT / "test-results/browser-modules"
+        repeat = tmp_path / "repeat"
+        module["main"](["tone", str(output), "--adopt-tool", str(tool)])
+        for out, names in ((output, ("shiki", "exceljs", "plotly", "mermaid")), (repeat, ("tone", "shiki", "exceljs", "plotly", "mermaid"))):
+            for name in names:
+                extra = ("--adopt-root", adopt, "--adopt-tool", tool) if name in ("exceljs", "plotly", "mermaid") else ()
+                run(sys.executable, "-S", BUILDER / "build.py", name, out, *extra)
+        for name in ("tone-studio.min.js", "tone-studio.LICENSE.txt", "tone-studio.build.json",
+                     "shiki.mjs", "shiki.LICENSE.txt", "shiki.build.json",
+                     "exceljs.mjs", "exceljs.LICENSE.txt", "exceljs.build.json",
+                     "plotly.min.mjs", "plotly.LICENSE.txt", "plotly.build.json",
+                     "mermaid.min.mjs", "mermaid.LICENSE.txt", "mermaid.build.json"):
+            assert (output / name).read_bytes() == (repeat / name).read_bytes(), name
+        for stem, filename, field in [
+            ("tone-studio", "tone-studio.min.js", "subset"), ("shiki", "shiki.mjs", "bundle"),
+            ("exceljs", "exceljs.mjs", "bundle"),
+            ("plotly", "plotly.min.mjs", "bundle"), ("mermaid", "mermaid.min.mjs", "bundle"),
+        ]:
+            receipt = json.loads((output / (stem + ".build.json")).read_text())
+            data = (output / filename).read_bytes()
+            assert receipt[field]["bytes"] == len(data)
+            assert receipt[field]["sha256"] == hashlib.sha256(data).hexdigest()
+            print(stem, json.dumps(receipt[field]))
+        # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
+        # Check Japanese text, numeric values, a formula, formatting and a merge.
+        source = entry_module({"sheet": "./exceljs.mjs", "__proto__": "./exceljs.mjs",
+                               "unused": "./not-requested.mjs"}, """
+    import assert from 'node:assert/strict';
+    const sheetModule = await load('sheet');
+    const {Workbook, default: ExcelJS} = sheetModule;
+    assert.equal(await load('__proto__'), sheetModule);
+    for (const name of ['constructor', 'missing', null, ['sheet']]) {
+        await assert.rejects(load(name), TypeError);
+    }
+    assert.equal(Workbook, ExcelJS.Workbook);
+    const book = new Workbook();
+    const sheet = book.addWorksheet(input.sheet);
+    sheet.addRow(input.row);
+    sheet.getCell('B1').numFmt = '0.00';
+    sheet.mergeCells('D1:E1');
+    const buffer = await book.xlsx.writeBuffer();
+    const restored = new Workbook();
+    await restored.xlsx.load(buffer);
+    const result = restored.getWorksheet('売上');
+    assert.equal(result.getCell('A1').value, '日本語');
+    assert.equal(result.getCell('B1').value, 42);
+    assert.equal(result.getCell('B1').numFmt, '0.00');
+    assert.equal(result.getCell('C1').value.formula, 'B1*2');
+    assert.equal(result.getCell('C1').value.result, 84);
+    assert.equal(result.getCell('E1').isMerged, true);
+    """, data={"sheet": "売上", "row": ["日本語", 42, {"formula": "B1*2", "result": 84}]})
+        entry = output / "exceljs-roundtrip.mjs"
+        entry.write_text(source, encoding="utf-8")
+        run("node", str(entry), cwd=output)
+        entry.unlink()
+        # 🎛 The registered voices: the emitted module carries the receipt's list, and each names a constructor it exports.
+        # 🎼 A sampled voice is a Sampler of its adopted recordings: `tone OUT --adopt-tool` delivers every folder beside
+        # the module, and each voice's urls are exactly the .mp3 files there (🎸 one whole octave, black keys too).
+        voices = json.loads((output / "tone-studio.build.json").read_text())["voices"]
+        stamped = module["STAMPED"]
+        assert voices["sine"]["instrument"] == "Synth" and len(voices) == 4 + len(RECORDINGS) + len(stamped) &gt;= 28
+        octave = ["C4", "Cs4", "D4", "Ds4", "E4", "F4", "Fs4", "G4", "Gs4", "A4", "As4", "B4"]
+        assert list(voices["guitar"]["options"]["urls"]) == [n.replace("s", "#") for n in octave]
+        assert list(voices["piano"]["options"]["urls"].values()) == [n + ".mp3" for n in octave]
+        served = dict(voices)
+        for voice, (_, folder, notes) in module["SAMPLED"].items():
+            options = voices[voice]["options"]
+            assert (voices[voice]["instrument"], options["baseUrl"]) == ("Sampler", f"./{folder}/")
+            receipt = json.loads((output / f"{folder}.build.json").read_text())
+            samples = sorted(name for name in receipt["files"] if name.endswith(".mp3"))
+            assert samples == sorted(options["urls"].values()) == sorted(note + ".mp3" for note in notes), voice
+            for name in samples:
+                data = (output / folder / name).read_bytes()
+                assert data[:3] == b"ID3" or (data[0] == 0xFF and data[1] &amp; 0xE0 == 0xE0), (voice, name)   # 🎵 MP3 bytes
+                assert hashlib.sha256(data).hexdigest() == receipt["files"][name]["sha256"]
+            assert "CC-BY 3.0" in (output / f"{folder}.LICENSE.txt").read_text()
+            sources = (output / folder / "sample-source-info.txt").read_text()                 # where each was recorded
+            assert "Iowa" in sources and "VSO2" in sources and "330410__donyaquick" in sources
+            served[voice] = {**voices[voice], "options": {**options, "baseUrl": (output / folder).as_uri() + "/"}}
+        # 🥁 💿 The drum kit and the effects: each is a Sampler of recordings its folder holds (FLAC / WAV bytes, as pinned),
+        # and the folder's licence statement is delivered beside it. The kit's keys are the General MIDI drum keys.
+        assert STAMPS == {"sonic-pi": "CC0-1.0", "esc-10": "CC-BY-3.0"} and sorted(STAMPS) == sorted({row[1] for row in stamped.values()})
+        assert list(voices["drums"]["options"]["urls"])[:3] == ["C2", "D2", "F#2"] and voices["scratch"]["options"]["urls"] == {"C4": "vinyl_scratch.flac"}
+        for voice, (_, folder, notes) in stamped.items():
+            options = voices[voice]["options"]
+            assert (voices[voice]["instrument"], options["baseUrl"], options["urls"]) == ("Sampler", f"./{folder}/", notes)
+            receipt = json.loads((output / f"{folder}.build.json").read_text())
+            for name in notes.values():
+                data = (output / folder / name).read_bytes()
+                assert data[:4] == (b"fLaC" if name.endswith(".flac") else b"RIFF"), (voice, name)
+                assert hashlib.sha256(data).hexdigest() == receipt["files"][name]["sha256"]
+            served[voice] = {**voices[voice], "options": {**options, "baseUrl": (output / folder).as_uri() + "/"}}
+        assert "Creative Commons 0" in (output / "sonic-pi.LICENSE.txt").read_text() and "vinyl_scratch" in (output / "sonic-pi.LICENSE.txt").read_text()
+        credit = (output / "esc-10.LICENSE.txt").read_text()
+        assert "ESC-10 subset is licensed as a Creative Commons Attribution 3.0" in credit
+        assert "[5-231762-A.ogg]: clip derived from FX_Dog Barking.wav" in credit and "[1-34119-A.ogg]: clip derived from cockeril.wav" in credit
+        assert sorted(json.loads((output / "tone-studio.build.json").read_text())["voices"]) == sorted(voices)
+        entry = output / "tone-voices.mjs"
+        entry.write_text(entry_module({"tone": "./tone-studio.min.js"}, """
+    import assert from 'node:assert/strict';
+    const tone = await load('tone');
+    assert.deepEqual(tone.voices, input);
+    for (const {instrument} of Object.values(tone.voices)) assert.equal(typeof tone[instrument], 'function');
+    assert.equal(typeof tone.loaded, 'function');
+    """, data=served), encoding="utf-8")
+        run("node", str(entry), cwd=output)
+        entry.unlink()
+        # The actual Plotly distribution requires a DOM. Do not pretend a Node
+        # import or a fake window validates rendering. Existing optional Playwright
+        # is enabled for this one CI lane; no browser runtime is imported by Python.
+        check_plotly_browser(output)
+&gt;       check_shiki(output)
+
+tests/test_browser_modules.py:450: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+output = PosixPath('&lt;runner-work&gt;/test-results/browser-modules')
+
+    def check_shiki(output):
+        """🎨 Build time (Python → Node) colors the code; the browser shows that HTML with no highlighter JS or CSS."""
+        receipt = json.loads((output / "shiki.build.json").read_text())
+        code = 'def 開く(巻物):\n    return "&lt;/script&gt;" + 巻物  # 🧬'
+        built = call_node(output / "shiki.mjs", "codeToHtml", [code, {"lang": "python"}])
+        assert built.startswith('&lt;pre class="shiki') and "&lt;/script&gt;" not in built and "開く" in built and "🧬" in built
+        assert "light-dark(#D73A49, #F97583)" in built                      # `def`/`return` in both themes, inline
+        assert call_node(output / "shiki.mjs", "codeToHtml", [code, {"lang": "py"}]) == built      # alias of python
+        plain = call_node(output / "shiki.mjs", "codeToHtml", ["&lt;b&gt;&amp;"])     # no language: escaped text, no colors inside
+        assert "&amp;#x3C;b&gt;&amp;#x26;" in plain and "&lt;b&gt;" not in plain
+        with pytest.raises(Exception):                                      # an unregistered grammar is refused, not guessed
+            call_node(output / "shiki.mjs", "codeToHtml", ["x", {"lang": "cobol"}])
+        source = entry_module({"./shiki.mjs": ("codeToHtml", "languages")}, """
+    root.innerHTML = input.built;
+    const keyword = [...root.querySelectorAll('span')].find(span =&gt; span.textContent === 'def');
+    const ink = scheme =&gt; { root.style.colorScheme = scheme; return getComputedStyle(keyword).color; };
+    window.receipt = {light: ink('light'), dark: ink('dark'), languages,
+        same: codeToHtml(input.code, {lang: 'python'}) === input.built,
+        block_width: root.querySelector('pre').getBoundingClientRect().width,
+        viewport: innerWidth, document_width: document.documentElement.scrollWidth};
+    """, data={"code": code, "built": built}, consts={"root": js.document.getElementById("code")})
+        cases = observe_module(output, "shiki.mjs", source, '&lt;main id="code" aria-label="Code"&gt;&lt;/main&gt;',
+                               "#code pre{overflow:auto;max-width:100%}")
+        for row in cases:
+            assert (row["light"], row["dark"]) == ("rgb(215, 58, 73)", "rgb(249, 117, 131)")   # #D73A49 / #F97583
+            assert row["same"]                                              # browser and Node: the same bytes, the same HTML
+            assert set(receipt["languages"]) &lt;= set(row.pop("languages"))
+            assert 0 &lt; row["block_width"] &lt;= row["viewport"] and row["document_width"] &lt;= row["viewport"]
+        (output / "shiki.browser.json").write_text(json.dumps({
+            "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
+            "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    
+    
+&gt;       check_design_modules(output / "design", tool)
+                                                ^^^^
+E       NameError: name 'tool' is not defined
+
+tests/test_browser_modules.py:653: NameError</failure></testcase></testsuite></testsuites>

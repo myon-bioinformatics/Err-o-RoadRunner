@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="14" tests="6972" time="154.351" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_host_delegates_to_markdown_and_supplies_only_selected_callbacks" time="0.001"><failure message="AssertionError: Items in the first set but not the second:&#10;'caption'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_host_delegates_to_markdown_and_supplies_only_selected_callbacks&gt;
+
+    def test_host_delegates_to_markdown_and_supplies_only_selected_callbacks(self):
+        self.assertNotIn("toon", market.fence_renderers())
+        codec = SimpleNamespace(loads=Mock())
+        callback = Mock(return_value="&lt;p&gt;from Markdown&lt;/p&gt;")
+        factory = Mock(return_value=callback)
+        markdown = SimpleNamespace(
+            toon_fence_renderer=factory,
+            markdown_to_html=lambda text, *, fence_renderers: fence_renderers["toon"](text),
+        )
+        with self.assertRaisesRegex(TypeError, "Markdown toon_fence_renderer"):
+            market.fence_renderers(toon=codec)
+        renderers = market.fence_renderers(markdown=markdown, toon=codec)
+        self.assertEqual(set(renderers), {"pswb-blocks", "mathml", "toon"})
+        self.assertIs(renderers["toon"], callback)
+        factory.assert_called_once()
+        self.assertEqual(factory.call_args.args, (codec,))
+        options = factory.call_args.kwargs
+        self.assertEqual(options["text_renderers"], {"blocks": renderers["pswb-blocks"]})
+&gt;       self.assertEqual(set(options["value_renderers"]), {"math"})
+E       AssertionError: Items in the first set but not the second:
+E       'caption'
+
+tests/test_render_market_toon.py:40: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,857 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="19" failures="4" skipped="53" tests="8985" time="172.749" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_guide" name="test_the_guide_is_json_on_the_exception_hierarchy_with_no_loop" time="0.015"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[No module named 'yaml'-import.third_party-uv add PyYAML]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[ModuleNotFoundError: No module named 'neighbors'-import.local-*neighbors*]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[E   ModuleNotFoundError: No module named 'queryu'-import.sibling-git+https://github.com/myon-bioinformatics/QueRyu@]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[ImportError: cannot import name 'xyz_figure' from 'dragowing' (unknown location)-import.shadow-dragowing/ \u3068\u3044\u3046\u30d5\u30a9\u30eb\u30c0]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[ImportError: cannot import name 'Query' from 'ask' (/x/ask/__init__.py)-import.name_gone-def Query]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[ImportError: cannot import name 'a' from partially initialized module 'b'-import.circular-2 \u56de]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[ImportError while importing test module '/w/tests/test_x.py'.-pytest.collection---collect-only]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[Error: Cannot find module './util'-node.module-npm ls ./util]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_pasted_line_finds_its_kind_and_fills_in_what_it_named[urllib.error.HTTPError: HTTP Error 429: Too Many Requests-HTTPError-429]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[ImportError-ImportError]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[importerror-ImportError]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[module not found-ModuleNotFoundError]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[\u30e2\u30b8\u30e5\u30fc\u30eb\u304c\u898b\u3064\u304b\u3089\u306a\u3044-ModuleNotFoundError]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[uv lock-uv.lock_stale]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[\u5faa\u74b0 import-import.circular]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_word_finds_its_kind_through_the_lexical_index[\u6a29\u9650-PermissionError]" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_a_broad_kind_shows_the_narrower_ones_the_corpus_has_seen" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_cases_come_from_the_corpus_by_most_specific_kind" time="0.015"><failure message="AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cases_come_from_the_corpu0')
+
+    def test_cases_come_from_the_corpus_by_most_specific_kind(tmp_path):
+        corpus = _corpus(tmp_path, {
+            "a": ("Aoi", "E   ModuleNotFoundError: No module named &amp;apos;yaml&amp;apos;"),          # XML escapes are read as text
+            "b": ("Aoi", "E   ModuleNotFoundError: No module named 'yaml'"),
+            "c": ("DRAgoWing", "E   ModuleNotFoundError: No module named 'yaml'"),
+            "d": ("Aoi", "E   ModuleNotFoundError: No module named 'gh_identity'"),
+            "e": ("Aoi", "E   AssertionError: assert 1 == 2"),
+            "g": ("Aoi", "E   AssertionError: assert &amp;quot;No module named &amp;apos;yaml&amp;apos;&amp;quot; in out"),   # a test asserting on an error's text
+            "f": ("Aoi", "nothing we know"),
+        })
+&gt;       built = G.build(corpus, siblings={"gh_identity"})
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</failure></testcase><testcase classname="tests.test_guide" name="test_the_real_corpus_gives_cases_to_the_import_kinds" time="0.000"><error message="failed on setup with &quot;AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'&quot;">@pytest.fixture(scope="module")
+    def real() -&gt; dict:
+&gt;       return G.build(CORPUS, siblings={"QueRyu", "gh_identity", "Aoi", "DRAgoWing"})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</error></testcase><testcase classname="tests.test_guide" name="test_the_command_builds_the_guide_and_answers_from_it" time="0.015"><failure message="AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_the_command_builds_the_gu0')
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    def test_the_command_builds_the_guide_and_answers_from_it(tmp_path, capsys):
+        (tmp_path / "c").mkdir()
+        corpus = _corpus(tmp_path / "c", {"a": ("Aoi", "E   ModuleNotFoundError: No module named 'yaml'")})
+        out = tmp_path / "guide.json"
+&gt;       assert main(["guide", "build", "--corpus", str(corpus), "--out", str(out)]) == 0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_guide.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+erroroadrunner.py:1998: in main
+    return run_guide(argv[1:])
+           ^^^^^^^^^^^^^^^^^^^
+errlib/guide.py:456: in run_guide
+    guide = build(args.corpus, siblings=siblings)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</failure></testcase><testcase classname="tests.test_patient_entrypoint" name="test_unquoted_guide" time="0.054"><failure message="AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'">capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    def test_unquoted_guide(capsys):
+&gt;       assert err.main(["guide", "No module named yaml", "--json"]) == 0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patient_entrypoint.py:8: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+erroroadrunner.py:1998: in main
+    return run_guide(argv[1:])
+           ^^^^^^^^^^^^^^^^^^^
+errlib/guide.py:460: in run_guide
+    guide = json.loads(args.guide.read_text(encoding="utf-8")) if args.guide else build()
+                                                                                  ^^^^^^^
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</failure></testcase><testcase classname="tests.test_patient_entrypoint" name="test_public_guide" time="0.054"><failure message="AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'">def test_public_guide():
+&gt;       graph = build()
+                ^^^^^^^
+
+tests/test_patient_entrypoint.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+errlib/guide.py:358: in build
+    guide = {"schema": SCHEMA, "siblings": siblings, "kinds": _rows(KINDS), "graph": _graph(KINDS), "distributions": DISTRIBUTIONS}
+                                                                                     ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kinds = (Kind(id='ImportError', label='🚫 import できない', is_a='Exception', words='ImportError import インポート できない 読み込めない', signals...=('uv run python -c "import {package}; print({package}.__file__, list(getattr({package}, \'__path__\', [])))"',)), ...)
+
+    def _graph(kinds: Sequence[Kind]) -&gt; dict:
+        """🕸️ Kinds and the exception classes under them, as nodes and is_a edges (each class up to Exception)."""
+        ids = {k.id for k in kinds}
+        nodes = {k.id: {"id": k.id, "type": "kind" if k.id not in _known_classes(kinds) else "exception", "label": k.label} for k in kinds}
+        edges = []
+        for k in kinds:
+            edges.append({"source": k.id, "target": k.is_a, "relation": "is_a"})
+        pending = [k.is_a for k in kinds if k.is_a not in ids]
+        while pending:
+            name = pending.pop()
+            if name in nodes:
+                continue
+            nodes[name] = {"id": name, "type": "exception", "label": name}
+            cls = _exception_class(name)
+            if cls is not None and name not in ("Exception", "BaseException"):
+                parent = next((b.__name__ for b in cls.__mro__[1:] if issubclass(b, BaseException)), "Exception")
+                edges.append({"source": name, "target": parent, "relation": "is_a"})
+                pending.append(parent)
+&gt;       cycles = knowledgegraph.relation_cycles(edges)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'errlib.knowledgegraph' has no attribute 'relation_cycles'
+
+errlib/guide.py:230: AttributeError</failure></testcase></testsuite></testsuites>

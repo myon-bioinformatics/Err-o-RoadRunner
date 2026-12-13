@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="12758" time="19.776" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_converters" name="test_markdown_to_terminal_plain_layout" time="0.001"><failure message="StopIteration">def test_markdown_to_terminal_plain_layout() -&gt; None:
+        out = md.markdown_to_terminal(TERMINAL_SOURCE, color=False)
+        assert "\x1b" not in out
+        lines = out.splitlines()
+        assert lines[0] == "Title"
+        assert set(lines[1]) == {"═"}
+        assert "Some bold and italic and code and docs &lt;https://example.com&gt;." in lines
+        assert "☑ done" in lines and "☐ todo" in lines
+        assert "1. first" in lines and "2. second" in lines
+        assert "▎ Warning" in lines
+        assert "│ careful here" in lines
+        assert "┌─ python" in lines and "│ print('hi')" in lines and "└─" in lines
+&gt;       start = next(i for i, line in enumerate(lines) if line.startswith("┌─") is False and line.startswith("┌"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_converters.py:1361: StopIteration</failure></testcase></testsuite></testsuites>

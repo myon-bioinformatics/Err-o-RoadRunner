@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="75" time="234.017" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.SchoolTests" name="test_side_menus_footer_pulldown_and_arrows" time="6.680"><failure message="AssertionError: Lists differ: ['📍', '⬇️', '⬇️', '↙️', '⬇️', '⬅️', '➡️'] != ['📍', '↙️', '⬇️', '↙️', '⬇️', '⬅️', '➡️']&#10;&#10;First differing element 1:&#10;'⬇️'&#10;'↙️'&#10;&#10;- ['📍', '⬇️', '⬇️', '↙️', '⬇️', '⬅️', '➡️']&#10;+ ['📍', '↙️', '⬇️', '↙️', '⬇️', '⬅️', '➡️']">self = &lt;world_browser.SchoolTests testMethod=test_side_menus_footer_pulldown_and_arrows&gt;
+
+    def test_side_menus_footer_pulldown_and_arrows(self):
+        """Header: the board. Side: ☰ places with arrows, ⋯ settings. Footer: the door-to-door pulldown. The page never grows taller."""
+        page = self.open(390, 844, True)
+        self.start(page)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollHeight - innerHeight"), 0)
+        self.assertFalse(page.is_visible(".ui-world-panel"))
+        self.assertFalse(page.is_visible(".ui-world-foot .ui-world-bar"))              # the pulldown replaces the floor labels
+        spots, more = '.ui-world-menu[data-menu="spots"]', '.ui-world-menu[data-menu="more"]'
+        arrows = lambda floor: page.eval_on_selector_all(f'.ui-world-spots[data-floor="{floor}"] .ui-world-arrow', "els =&gt; els.map(e =&gt; e.textContent)")
+        page.click(f"{spots} summary")
+        self.assertTrue(page.is_visible('.ui-world-spots[data-floor="classroom"]'))
+        self.assertFalse(page.is_visible('.ui-world-spots[data-floor="yard"]'))
+        page.wait_for_function("() =&gt; document.querySelector('.ui-world-arrow').textContent !== '📍'")
+        self.assertEqual(arrows("classroom"), [W.world_direction(page.evaluate(POS), [sp["x"], sp["y"]], 32) for sp in SPEC["floors"][0]["spots"]])
+        page.click(f"{more} summary")                                                  # one menu at a time
+        page.wait_for_function(f"() =&gt; !document.querySelector('{spots}').open")      # (the toggle event is queued)
+        page.keyboard.press("Escape")
+        self.assertFalse(page.evaluate(f"document.querySelector('{more}').open"))
+        page.click(f"{spots} summary")
+        page.click('.ui-world-spots a[href="#school-spot-classroom-board"]')          # a place in the list: walk there and read it
+        self.assertFalse(page.evaluate(f"document.querySelector('{spots}').open"))
+        page.wait_for_function("() =&gt; { const p = document.querySelector('.ui-floor[data-floor=\"classroom\"] .ui-player'); const s = p.style;"
+                               " return Math.abs(parseFloat(s.getPropertyValue('--py')) - +p.dataset.targetY) &lt; .01 }")
+        self.assertTrue(page.is_visible("#school-spot-classroom-board"))
+        page.click(".ui-sheet-close:visible")
+        page.click(f"{spots} summary")
+        page.wait_for_function("() =&gt; document.querySelector('.ui-world-arrow').textContent === '📍'")   # arrived: within a tile
+        player = page.evaluate(POS)                                                    # the page's arrows are the oracle's, point for point
+        want = [W.world_direction(player, [sp["x"], sp["y"]], 32) for sp in SPEC["floors"][0]["spots"]]
+&gt;       self.assertEqual(arrows("classroom"), want)
+E       AssertionError: Lists differ: ['📍', '⬇️', '⬇️', '↙️', '⬇️', '⬅️', '➡️'] != ['📍', '↙️', '⬇️', '↙️', '⬇️', '⬅️', '➡️']
+E       
+E       First differing element 1:
+E       '⬇️'
+E       '↙️'
+E       
+E       - ['📍', '⬇️', '⬇️', '↙️', '⬇️', '⬅️', '➡️']
+E       + ['📍', '↙️', '⬇️', '↙️', '⬇️', '⬅️', '➡️']
+
+tests/world_browser.py:416: AssertionError</failure></testcase></testsuite></testsuites>
