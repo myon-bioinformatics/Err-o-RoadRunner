@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="25" tests="3385" time="389.146" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_p2l_native_module" time="0.932"><failure message="AssertionError: assert '13ecab2d2ff8...bb21bf79a97e3' == 'd36e0bcf4648...ceffb86888402'&#10;  &#10;  - d36e0bcf4648dd95105223fbd5dceffb86888402&#10;  + 13ecab2d2ff8fdd50c75bccad63bb21bf79a97e3">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_p2l_native_module0')
+
+    def test_p2l_native_module(tmp_path):
+        """Import the real MIT player; the pinned WASM is a temporary test input only."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        tool = Path(tool).resolve()
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        provider = builder["ADOPTED"]["p2l"]
+        adopt, repeat = tmp_path / "adopt", tmp_path / "repeat"
+        output = ROOT / "test-results/browser-modules/p2l"
+        builder["prepare_adopted"]("p2l", adopt, tool)
+        receipt = builder["build_adopted"]("p2l", output, adopt, tool)
+        assert builder["build_adopted"]("p2l", repeat, adopt, tool) == receipt
+        assert {p.name for p in repeat.iterdir()} == {"p2l.mjs", "p2l.LICENSE.txt", "p2l.build.json"}
+        for p in repeat.iterdir():
+            assert p.read_bytes() == (output / p.name).read_bytes()
+        data = (output / "p2l.mjs").read_bytes()
+        assert data == (adopt / provider["files"]["p2l"][1]).read_bytes()
+        assert receipt["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+        assert receipt["module"]["bytes"] == len(data)
+        assert "PSD2Live contributors" in (output / "p2l.LICENSE.txt").read_text(encoding="utf-8")
+    
+        # Acquire the separate upstream MIT runtime only for the test, outside
+        # test-results (the CI publication directory). No model/artwork is needed.
+        wasm_path = "targets/web/src/main/resources/io/github/psd2live/targets/web/p2l_runtime.wasm"
+        origin = provider["origin"]
+        CLI.run_command(CLI.Command([sys.executable, "-S", str(tool), "--root", str(adopt),
+                                      "add", origin["repository"], origin["ref"], wasm_path,
+                                      "--name", "p2l-test-runtime", "--dest", "assets/p2l", "--license", "MIT"]),
+                        cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
+        wasm = (adopt / "assets/p2l/p2l_runtime.wasm").read_bytes()
+&gt;       assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\\0" + wasm).hexdigest() == (
+            "d36e0bcf4648dd95105223fbd5dceffb86888402")
+E       AssertionError: assert '13ecab2d2ff8...bb21bf79a97e3' == 'd36e0bcf4648...ceffb86888402'
+E         
+E         - d36e0bcf4648dd95105223fbd5dceffb86888402
+E         + 13ecab2d2ff8fdd50c75bccad63bb21bf79a97e3
+
+tests/test_browser_modules.py:685: AssertionError</failure></testcase></testsuite></testsuites>

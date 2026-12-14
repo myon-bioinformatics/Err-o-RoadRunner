@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="66" tests="977" time="56.510" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_a_document_table_draws_its_number_columns_as_bars" time="0.156"><failure message="assert (11 == 11 and '&lt;td&gt;11-' in '    &lt;section id=&quot;weekly&quot; class=&quot;container document&quot; aria-label=&quot;t&quot;&gt;\n      &lt;h2&gt;t&lt;/h2&gt;\n      &lt;article class=&quot;document...🤖 このノートは &lt;code&gt;scripts/repos_catalog.py --weekly&lt;/code&gt; が、毎週月曜に前の週の分を作り直します。&lt;/p&gt;\n&lt;/div&gt;&lt;/article&gt;\n    &lt;/section&gt;\n\n')&#10; +  where 11 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('document-number')&#10;[+2 more lines; full report in element text]">def test_a_document_table_draws_its_number_columns_as_bars():
+        """📊 table_bars: a column of numbers gets a bar per row against the column's largest; the .md itself is an ordinary table, and
+        the weekly note's counts add up to what its text says."""
+        import markdown as md_market
+        front = _front()
+        source = (ROOT / 'docs/weekly-view.md').read_text(encoding='utf-8')
+        counts = [int(row['PR']) for row in md_market.markdown_table_to_records(source)]           # the first table: a day a row
+        assert len(counts) == 7 and sum(counts) == int(re.search(r'マージした PR は (\d+) 本', source)[1]) and 'class=' not in source
+        weekly = front.documents_html(ROOT, [{'id': 'weekly', 'title': 't', 'source': 'docs/weekly-view.md'}])
+        levels = [int(level) for level in re.findall(r'&lt;td class="document-number" style="text-align:right"&gt;\d+&lt;span class="skill-bar-track" aria-hidden="true"&gt;'
+                                                     r'&lt;span class="skill-bar-fill" style="--level:(\d+)%"&gt;&lt;/span&gt;&lt;/span&gt;&lt;/td&gt;', weekly)]
+        assert levels[:7] == [round(count / max(counts) * 100) for count in counts] and levels.count(100) == weekly.count('&lt;table&gt;') == 2
+&gt;       assert weekly.count('document-number') == len(levels) and '&lt;td&gt;11-' in weekly                # the dates and labels keep their cells
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (11 == 11 and '&lt;td&gt;11-' in '    &lt;section id="weekly" class="container document" aria-label="t"&gt;\n      &lt;h2&gt;t&lt;/h2&gt;\n      &lt;article class="document...🤖 このノートは &lt;code&gt;scripts/repos_catalog.py --weekly&lt;/code&gt; が、毎週月曜に前の週の分を作り直します。&lt;/p&gt;\n&lt;/div&gt;&lt;/article&gt;\n    &lt;/section&gt;\n\n')
+E        +  where 11 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('document-number')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '    &lt;section id="weekly" class="container document" aria-label="t"&gt;\n      &lt;h2&gt;t&lt;/h2&gt;\n      &lt;article class="document...🤖 このノートは &lt;code&gt;scripts/repos_catalog.py --weekly&lt;/code&gt; が、毎週月曜に前の週の分を作り直します。&lt;/p&gt;\n&lt;/div&gt;&lt;/article&gt;\n    &lt;/section&gt;\n\n'.count
+E        +  and   11 = len([29, 43, 71, 86, 64, 36, ...])
+
+tests/test_site.py:3710: AssertionError</failure></testcase></testsuite></testsuites>
