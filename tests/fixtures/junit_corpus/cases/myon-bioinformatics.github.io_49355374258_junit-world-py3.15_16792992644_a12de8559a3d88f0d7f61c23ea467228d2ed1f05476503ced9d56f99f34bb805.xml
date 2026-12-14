@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="198" time="328.878" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.FakeParisHeroTests" name="test_ground_drop_and_chest_and_bag_sync" time="0.846"><failure message="AssertionError: None != 'true'">self = &lt;world_browser.FakeParisHeroTests testMethod=test_ground_drop_and_chest_and_bag_sync&gt;
+
+    def test_ground_drop_and_chest_and_bag_sync(self):
+        page = self.open(floor="paris")
+        # Collect drop-capsule via direct node click
+        page.click('.ui-rescue-node[data-rescue-id="drop-capsule"]')
+        page.wait_for_timeout(300)
+&gt;       self.assertEqual(page.get_attribute('.ui-rescue-node[data-rescue-id="drop-capsule"]', "data-rescue-collected"), "true")
+E       AssertionError: None != 'true'
+
+tests/world_browser.py:2560: AssertionError</failure></testcase></testsuite></testsuites>

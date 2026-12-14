@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="33" tests="1011" time="82.538" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_rich_markdown_static" name="test_every_catalogue_document_is_still_as_the_build_draws_it[docs/tools-rich-markdown.md]" time="0.000"><failure message="AssertionError: docs/tools-rich-markdown.md&#10;assert not &lt;re.Match object; span=(2624, 2634), match='gif-series'&gt;&#10; +  where &lt;re.Match object; span=(2624, 2634), match='gif-series'&gt; = &lt;built-in method search of re.Pattern object at 0x&lt;addr&gt;&gt;('# 🧰 ポートフォリオ ツールズ（Rich Markdown 統合ガイド）\n\nポートフォリオの各ツールは **「全体ナビ・集約機能は共通ヘッダー、入出力や固有操作（📂・💾・📋・パラメータ）はサイドバー、記述は Rich Markd...急変するフレームだけ進行方向へ残像トレイルとハイライト芯を重ねます。\n- 物理・生体モデル（単振り子・積層バネ・流動層・ヒートポンプなど）の解説ノートで、ファイルサイズを増やさず立ち上がりや衝撃を強調したい場面に適しています。\n\n')&#10;[+1 more line; full report in element text]">path = 'docs/tools-rich-markdown.md'
+
+    @pytest.mark.parametrize("path", [path for path, _ in ENTRIES])
+    def test_every_catalogue_document_is_still_as_the_build_draws_it(path):
+        source = (ROOT / path).read_text(encoding="utf-8")
+&gt;       assert not ANIMATED_SOURCE.search(source), path
+E       AssertionError: docs/tools-rich-markdown.md
+E       assert not &lt;re.Match object; span=(2624, 2634), match='gif-series'&gt;
+E        +  where &lt;re.Match object; span=(2624, 2634), match='gif-series'&gt; = &lt;built-in method search of re.Pattern object at 0x&lt;addr&gt;&gt;('# 🧰 ポートフォリオ ツールズ（Rich Markdown 統合ガイド）\n\nポートフォリオの各ツールは **「全体ナビ・集約機能は共通ヘッダー、入出力や固有操作（📂・💾・📋・パラメータ）はサイドバー、記述は Rich Markd...急変するフレームだけ進行方向へ残像トレイルとハイライト芯を重ねます。\n- 物理・生体モデル（単振り子・積層バネ・流動層・ヒートポンプなど）の解説ノートで、ファイルサイズを増やさず立ち上がりや衝撃を強調したい場面に適しています。\n\n')
+E        +    where &lt;built-in method search of re.Pattern object at 0x&lt;addr&gt;&gt; = re.compile('gif-series|"gif"\\s*:', re.IGNORECASE).search
+
+tests/test_rich_markdown_static.py:79: AssertionError</failure></testcase></testsuite></testsuites>

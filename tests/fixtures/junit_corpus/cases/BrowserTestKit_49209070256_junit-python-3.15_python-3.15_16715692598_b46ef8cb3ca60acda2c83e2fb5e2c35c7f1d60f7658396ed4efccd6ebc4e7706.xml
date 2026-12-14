@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="6" tests="1517" time="24.522" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_smoke" name="test_browserless_lanes_do_not_install_engines_and_gate_browser_work" time="0.019"><failure message="assert '-m &quot;not browser&quot;' in '\nexit 1\n\n\n\npython -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json\ngit diff --ex...python -S .vendor-sync-tools/tools/vendor_stage.py --manifest vendor.lock.json --output build/vendor-evidence-locked\n'">def test_browserless_lanes_do_not_install_engines_and_gate_browser_work():
+        jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
+        lightweight = {'python', 'vendor-locked', 'node-browserless'}
+        for name in lightweight:
+            commands = '\n'.join(step.get('run', '') for step in jobs[name]['steps'])
+            assert 'playwright install' not in commands, name
+        for name in ('python', 'vendor-locked'):
+            commands = '\n'.join(step.get('run', '') for step in jobs[name]['steps'])
+            assert 'uv run --locked' in commands
+            assert '--group browser' not in commands
+&gt;           assert '-m "not browser"' in commands
+E           assert '-m "not browser"' in '\nexit 1\n\n\n\npython -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json\ngit diff --ex...python -S .vendor-sync-tools/tools/vendor_stage.py --manifest vendor.lock.json --output build/vendor-evidence-locked\n'
+
+tests/python/test_smoke.py:187: AssertionError</failure></testcase></testsuite></testsuites>

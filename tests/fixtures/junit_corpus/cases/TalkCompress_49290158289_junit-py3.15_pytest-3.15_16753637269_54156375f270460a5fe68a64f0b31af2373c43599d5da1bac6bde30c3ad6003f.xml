@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="22" tests="10809" time="175.992" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_svg_l3_matrix_workflow" name="test_each_figure_requires_its_own_request_evidence[extra1]" time="0.000"><failure message="AssertionError: assert ['model reque...ere recorded'] == ['b.svg: no m...ere recorded']&#10;  &#10;  At index 0 diff: 'model requests reference undeclared SVG figures' != 'b.svg: no model requests were recorded'&#10;  Left contains one more item: 'b.svg: no model requests were recorded'&#10;  &#10;  Full diff:&#10;    [&#10;  +     'model requests reference undeclared SVG figures',&#10;        'b.svg: no model requests were recorded',&#10;    ]">extra = [{'figure': 'wrong.svg', 'answer_completed': True, 'phase': 'roundtrip', 'response': {}, ...}]
+
+    @pytest.mark.parametrize("extra", [[], [_req("wrong.svg")], [{"response": {}, "usage": {"prompt_tokens": 1, "completion_tokens": 1}}]])
+    def test_each_figure_requires_its_own_request_evidence(extra):
+        report = {"reports": [
+            {"figure": "a.svg", "dsl_ok": False},
+            {"figure": "b.svg", "dsl_ok": True, "status": "scored"},
+        ]}
+        result = bench.summarize(report, [_req("a.svg")] + extra, ["a.svg", "b.svg"])
+        assert result["measurement_complete"] is False
+&gt;       assert result["problems"] == ["b.svg: no model requests were recorded"]
+E       AssertionError: assert ['model reque...ere recorded'] == ['b.svg: no m...ere recorded']
+E         
+E         At index 0 diff: 'model requests reference undeclared SVG figures' != 'b.svg: no model requests were recorded'
+E         Left contains one more item: 'b.svg: no model requests were recorded'
+E         
+E         Full diff:
+E           [
+E         +     'model requests reference undeclared SVG figures',
+E               'b.svg: no model requests were recorded',
+E           ]
+
+tests/test_svg_l3_matrix_workflow.py:286: AssertionError</failure></testcase><testcase classname="tests.test_svg_l3_matrix_workflow" name="test_each_figure_requires_its_own_request_evidence[extra2]" time="0.000"><failure message="AssertionError: assert ['model reque...ere recorded'] == ['b.svg: no m...ere recorded']&#10;  &#10;  At index 0 diff: 'model requests reference undeclared SVG figures' != 'b.svg: no model requests were recorded'&#10;  Left contains one more item: 'b.svg: no model requests were recorded'&#10;  &#10;  Full diff:&#10;    [&#10;  +     'model requests reference undeclared SVG figures',&#10;        'b.svg: no model requests were recorded',&#10;    ]">extra = [{'response': {}, 'usage': {'prompt_tokens': 1, 'completion_tokens': 1}}]
+
+    @pytest.mark.parametrize("extra", [[], [_req("wrong.svg")], [{"response": {}, "usage": {"prompt_tokens": 1, "completion_tokens": 1}}]])
+    def test_each_figure_requires_its_own_request_evidence(extra):
+        report = {"reports": [
+            {"figure": "a.svg", "dsl_ok": False},
+            {"figure": "b.svg", "dsl_ok": True, "status": "scored"},
+        ]}
+        result = bench.summarize(report, [_req("a.svg")] + extra, ["a.svg", "b.svg"])
+        assert result["measurement_complete"] is False
+&gt;       assert result["problems"] == ["b.svg: no model requests were recorded"]
+E       AssertionError: assert ['model reque...ere recorded'] == ['b.svg: no m...ere recorded']
+E         
+E         At index 0 diff: 'model requests reference undeclared SVG figures' != 'b.svg: no model requests were recorded'
+E         Left contains one more item: 'b.svg: no model requests were recorded'
+E         
+E         Full diff:
+E           [
+E         +     'model requests reference undeclared SVG figures',
+E               'b.svg: no model requests were recorded',
+E           ]
+
+tests/test_svg_l3_matrix_workflow.py:286: AssertionError</failure></testcase></testsuite></testsuites>
