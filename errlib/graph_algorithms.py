@@ -872,12 +872,21 @@ def transitive_reduction(graph, predicate):
     """Unique DAG reduction pairs; never delete original assertions or evidence."""
     adj = _adjacency(graph, (predicate,), "out")
     from onto import dependency_order
-    dependency_order(adj)  # canonical cycle check; either orientation is a DAG iff the other is
-    reachable = {node: set() for node in adj}
-    for s, t in transitive_closure(graph, predicate):
-        reachable[s].add(t)
-    return [(s, t) for s in adj for t in adj[s]
-            if not any(t in reachable[other] for other in adj[s] if other != t)]
+    order = dependency_order(adj)  # prerequisites first; rejects cycles
+    rank = {node: i for i, node in enumerate(order)}
+    reachable, retained = {}, {}
+    for node in order:
+        covered, direct = set(), set()
+        # A nearer prerequisite precedes its own prerequisites in reverse
+        # topological order. Its reachability already covers redundant edges.
+        for other in sorted(adj[node], key=rank.__getitem__, reverse=True):
+            if other in covered:
+                continue
+            direct.add(other)
+            covered.add(other)
+            covered.update(reachable[other])
+        reachable[node], retained[node] = covered, direct
+    return [(s, t) for s in adj for t in adj[s] if t in retained[s]]
 
 
 def common_ancestors(graph, nodes, *, predicate, parent_direction="out"):
@@ -2181,12 +2190,28 @@ def _match_graphs(pattern, target, *, predicates, induced, match_types, max_stat
 
     lo, li = signatures(pattern.nodes, left)
     ro, ri = signatures(target.nodes, right)
-    candidates = {a: [x for x in target.nodes
-                      if (not match_types or pattern.nodes[a]["type"] == target.nodes[x]["type"])
-                      and ((lo[a] == ro[x] and li[a] == ri[x]) if full
-                           else (lo[a] <= ro[x] and li[a] <= ri[x]))
-                      and pair_matches(a, a, x, x)]
-                  for a in pattern.nodes}
+    if full:
+        # A bijection preserves the multiplicity of each exact signature.
+        # Group candidates once, rather than comparing every node pair.
+        def signature(nodes, outgoing, incoming, pairs, n):
+            return (nodes[n]["type"] if match_types else None,
+                    frozenset(outgoing[n].items()), frozenset(incoming[n].items()),
+                    frozenset(pairs.get((n, n), empty)))
+
+        groups = {}
+        for x in target.nodes:
+            key = signature(target.nodes, ro, ri, right, x)
+            groups.setdefault(key, []).append(x)
+        keys = {a: signature(pattern.nodes, lo, li, left, a) for a in pattern.nodes}
+        if Counter(keys.values()) != {key: len(group) for key, group in groups.items()}:
+            return None
+        candidates = {a: groups[key] for a, key in keys.items()}
+    else:
+        candidates = {a: [x for x in target.nodes
+                          if (not match_types or pattern.nodes[a]["type"] == target.nodes[x]["type"])
+                          and lo[a] <= ro[x] and li[a] <= ri[x]
+                          and pair_matches(a, a, x, x)]
+                      for a in pattern.nodes}
     order = sorted(pattern.nodes, key=lambda n: (len(candidates[n]), -lo[n].total()-li[n].total()))
     mapping, used, states = {}, set(), 0
     stack = [iter(candidates[order[0]])]
