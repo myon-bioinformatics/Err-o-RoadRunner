@@ -406,11 +406,13 @@ def test_history_corpus_matches_earlier_aoi_runs() -> None:
         corpus_dirs=(corpus,),
         offline=True,
         web_endpoints=(),
-        squad_timeout=5.0,
-        squad_budget=10.0,
+        # The product defaults: a cold index of the whole corpus must fit them, not a warm cache from an earlier test.
+        squad_timeout=squad.DEFAULT_SQUAD_TIMEOUT,
+        squad_budget=squad.DEFAULT_SQUAD_BUDGET,
         squad_workers=1,
     )
     hist = pack["squads"][0]
+    assert hist["status"] == "ok", hist
     run_hits = {
         rid
         for finding in hist.get("findings") or []

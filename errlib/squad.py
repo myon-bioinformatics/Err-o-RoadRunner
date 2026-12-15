@@ -1835,7 +1835,8 @@ def run_history_squad(ctx: SquadContext) -> dict[str, Any]:
             if blame:
                 findings.append({"file": source, "line": line, "blame": blame})
 
-    corpus_sig, corpus_mod = _corpus_indexes(ctx.corpus_dirs)
+    # No failure record to look up: do not parse the whole corpus for an index nobody reads.
+    corpus_sig, corpus_mod = _corpus_indexes(ctx.corpus_dirs) if ctx.records else ({}, {})
     for rec in ctx.records[:20]:
         sig = str(rec.get("signature") or "")
         module = _test_module_from_test_id(str(rec.get("test_id") or ""))
