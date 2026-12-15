@@ -1,0 +1,465 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="9" skipped="0" tests="95" time="67.665" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules" time="55.740"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/tools/build/browser-modules/build.py', 'exceljs', '&lt;runner-work&gt;/test-results/browser-modules', '--adopt-root', '&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0/adopt', '--adopt-tool', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py') returned non-zero exit status 1.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0')
+
+    def test_real_browser_modules(tmp_path):
+        """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        tool = Path(tool).resolve()
+        def run(*argv, cwd=ROOT):
+            return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+                                   timeout=180, check=True, max_output_bytes=4_000_000).stdout
+        run("npm", "ci", "--prefix", BUILDER, "--ignore-scripts")
+        adopt = tmp_path / "adopt"
+        module = runpy.run_path(str(BUILDER / "build.py"))
+        for name in ("exceljs", "plotly", "mermaid"):
+            module["prepare_adopted"](name, adopt, tool)
+        # Build Tone with its recordings on the first pass; the second checks reproducibility without acquiring them again.
+        output = ROOT / "test-results/browser-modules"
+        repeat = tmp_path / "repeat"
+        module["main"](["tone", str(output), "--adopt-tool", str(tool)])
+        for out, names in ((output, ("shiki", "exceljs", "plotly", "mermaid")), (repeat, ("tone", "shiki", "exceljs", "plotly", "mermaid"))):
+            for name in names:
+                extra = ("--adopt-root", adopt, "--adopt-tool", tool) if name in ("exceljs", "plotly", "mermaid") else ()
+&gt;               run(sys.executable, "-S", BUILDER / "build.py", name, out, *extra)
+
+tests/test_browser_modules.py:422: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:408: in run
+    return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+vendor/cli_args.py:632: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; exceljs adoption differs from the declared release\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = ''
+stderr = 'Traceback (most recent call last):\n  File "&lt;runner-work&gt;/tools/build/browser-modules/build.py"..."{name} adoption differs from the declared release")\nValueError: exceljs adoption differs from the declared release\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/tools/build/browser-modules/build.py', 'exceljs', '&lt;runner-work&gt;/test-results/browser-modules', '--adopt-root', '&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0/adopt', '--adopt-tool', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py') returned non-zero exit status 1.
+
+vendor/cli_args.py:644: CalledProcessError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[fflate-fflate-0.8.3-esm/browser.js-MIT]" time="0.406"><failure message="ValueError: fflate adoption differs from the declared release">name = 'fflate', package = 'fflate', version = '0.8.3'
+member = 'esm/browser.js', license_id = 'MIT'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'fflate'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'fflate', 'source': 'npm', 'package': 'fflate', 'version': '0.8.3', ...}, {'name': 'fflate-license', 'source': 'npm', 'package': 'fflate', 'version': '0.8.3', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: fflate adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[wavesurfer-wavesurfer.js-8.1.2-dist/wavesurfer.esm.js-BSD-3-Clause]" time="0.473"><failure message="ValueError: wavesurfer adoption differs from the declared release">name = 'wavesurfer', package = 'wavesurfer.js', version = '8.1.2'
+member = 'dist/wavesurfer.esm.js', license_id = 'BSD-3-Clause'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'wavesurfer'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'wavesurfer', 'source': 'npm', 'package': 'wavesurfer.js', 'version': '8.1.2', ...}, {'name': 'wavesurfer-license', 'source': 'npm', 'package': 'wavesurfer.js', 'version': '8.1.2', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: wavesurfer adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[3dmol-3dmol-2.5.5-build/3Dmol.es6-min.js-BSD-3-Clause]" time="0.696"><failure message="ValueError: 3dmol adoption differs from the declared release">name = '3dmol', package = '3dmol', version = '2.5.5'
+member = 'build/3Dmol.es6-min.js', license_id = 'BSD-3-Clause'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '3dmol'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': '3dmol', 'source': 'npm', 'package': '3dmol', 'version': '2.5.5', ...}, {'name': '3dmol-license', 'source': 'npm', 'package': '3dmol', 'version': '2.5.5', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: 3dmol adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[temml-temml-0.14.0-dist/temml.mjs-MIT]" time="0.493"><failure message="ValueError: temml adoption differs from the declared release">name = 'temml', package = 'temml', version = '0.14.0', member = 'dist/temml.mjs'
+license_id = 'MIT'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'temml'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'temml', 'source': 'npm', 'package': 'temml', 'version': '0.14.0', ...}, {'name': 'temml-license', 'source': 'npm', 'package': 'temml', 'version': '0.14.0', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: temml adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[flechette-@uwdata/flechette-2.8.1-dist/flechette.mjs-BSD-3-Clause]" time="0.526"><failure message="ValueError: flechette adoption differs from the declared release">name = 'flechette', package = '@uwdata/flechette', version = '2.8.1'
+member = 'dist/flechette.mjs', license_id = 'BSD-3-Clause'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'flechette'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'flechette', 'source': 'npm', 'package': '@uwdata/flechette', 'version': '2.8.1', ...}, {'name': 'flechette-license', 'source': 'npm', 'package': '@uwdata/flechette', 'version': '2.8.1', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: flechette adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[numpy-ts-numpy-ts-1.8.0-dist/numpy-ts.browser.js-MIT]" time="0.610"><failure message="ValueError: numpy-ts adoption differs from the declared release">name = 'numpy-ts', package = 'numpy-ts', version = '1.8.0'
+member = 'dist/numpy-ts.browser.js', license_id = 'MIT'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'numpy-ts'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'numpy-ts', 'source': 'npm', 'package': 'numpy-ts', 'version': '1.8.0', ...}, {'name': 'numpy-ts-license', 'source': 'npm', 'package': 'numpy-ts', 'version': '1.8.0', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: numpy-ts adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[transformers-@huggingface/transformers-4.3.2-dist/transformers.min.js-Apache-2.0]" time="0.670"><failure message="ValueError: transformers adoption differs from the declared release">name = 'transformers', package = '@huggingface/transformers', version = '4.3.2'
+member = 'dist/transformers.min.js', license_id = 'Apache-2.0'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+&gt;           built = builder["build_adopted"](name, output / "site", output, tool)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:961: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'transformers'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'transformers', 'source': 'npm', 'package': '@huggingface/transformers', '...}, {'name': 'transformers-license', 'source': 'npm', 'package': '@huggingface/transformers', 'version': '4.3.2', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: transformers adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_browser_engines" time="2.968"><failure message="ValueError: duckdb adoption differs from the declared release">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_browser_engines0')
+
+    def test_browser_engines(tmp_path):
+        """🦆🤗 The two .wasm engines run for real in Chromium, from exactly the delivered files."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                        timeout=180, check=True, max_output_bytes=4_000_000)
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        output, adopt = tmp_path / "site", tmp_path / "adopt"     # 64 MB of .wasm: only the receipt is kept as evidence
+        from time import perf_counter
+    
+        names = ("duckdb", "duckdb-eh", "flechette", "transformers", "onnxruntime-web")
+        built, adoption_seconds = {}, {}
+        for name in names:
+            started = perf_counter()
+            builder["prepare_adopted"](name, adopt, tool)
+            adoption_seconds[name] = perf_counter() - started
+&gt;           built[name] = builder["build_adopted"](name, output, adopt, tool)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:875: in build_adopted
+    sources = adopted_sources(name, json.loads((adopt_root / "js.lock.json").read_text(encoding="utf-8")))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'duckdb'
+lock = {'schema': 'js-adopt/1', 'files': [{'name': 'duckdb', 'source': 'npm', 'package': '@duckdb/duckdb-wasm', 'version': '1...ense', 'repository': 'duckdb/duckdb-wasm', 'ref': 'ef8a4f8912b6e7f62bc0cc490145ebd391b79e1f', 'path': 'LICENSE', ...}]}
+
+    def adopted_sources(name, lock):
+        """Select exact declared upstream files from a canonical js-adopt receipt."""
+        provider = ADOPTED[name]
+        expected = provider["files"]
+        if lock.get("schema") != "js-adopt/1" or not isinstance(lock.get("files"), list):
+            raise ValueError("expected js-adopt/1")
+        selected = {}
+        for row in lock["files"]:
+            key = row.get("name")
+            if key not in expected:
+                continue
+            if (key in selected or any(row.get(k) != v for k, v in file_origin(provider, key).items())
+                    or (row.get("path"), row.get("destination")) != expected[key]):
+&gt;               raise ValueError(f"{name} adoption differs from the declared release")
+E               ValueError: duckdb adoption differs from the declared release
+
+tools/build/browser-modules/build.py:840: ValueError</failure></testcase></testsuite></testsuites>

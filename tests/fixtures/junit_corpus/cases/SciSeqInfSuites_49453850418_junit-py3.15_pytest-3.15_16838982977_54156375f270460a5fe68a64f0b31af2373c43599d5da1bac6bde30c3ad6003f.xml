@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6077" time="68.952" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.UnifiedCIProducerTests" name="test_native_junit_is_preserved_beside_independent_stdlib_gate" time="0.001"><failure message="AssertionError: 4 != 3">self = &lt;test_fleet.UnifiedCIProducerTests testMethod=test_native_junit_is_preserved_beside_independent_stdlib_gate&gt;
+
+    def test_native_junit_is_preserved_beside_independent_stdlib_gate(self):
+        # 🧵 pytest and the stdlib suite share one native parallel group (independent writers, one runner);
+        # the group joins both, then the receipts are uploaded whatever either member concluded.
+        job = fleet.workflow_job(ROOT, "test", "ci.yml")
+        self.assertEqual(job.count("      - parallel:\n"), 1)
+        group = job.index("      - parallel:\n")
+        receipt = job.index("\n      - name: Preserve raw JUnit\n")
+        observations = job.index("\n      - name: Preserve native observations\n")
+        self.assertLess(group, observations)
+        self.assertLess(observations, receipt)
+        members = job[group:observations]
+        self.assertIn("          - name: Record native pytest outcomes and JUnit\n            env:\n", members)
+        self.assertIn("          - name: Run unit tests without site-packages\n"
+                      "            if: matrix.os == 'ubuntu-latest'\n", members)
+        self.assertIn("          - name: Exercise runtime behavior without site-packages\n"
+                      "            if: matrix.os != 'ubuntu-latest'\n", members)
+&gt;       self.assertEqual(members.count("          - name: "), 3)
+E       AssertionError: 4 != 3
+
+tests/test_fleet.py:150: AssertionError</failure></testcase></testsuite></testsuites>

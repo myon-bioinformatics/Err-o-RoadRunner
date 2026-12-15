@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="2919" time="120.404" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_junit_identity_labels_the_event_commit_checked_out_by_both_producers" time="0.001"><failure message="assert '\'[&quot;junit-py3.15/pytest-3.15.xml&quot;{0}{1}]\'' in '    needs: [changes, vendor-dispatch, test, vacuum-real-integration, lab-integration, actionlint, research-digest, ch...-py3.15/c004-3.15.xml&quot;\' || \'\') }}\n      artifact-pattern: &quot;junit-*&quot;\n      output-artifact: &quot;failure-identity&quot;\n\n'">def test_junit_identity_labels_the_event_commit_checked_out_by_both_producers():
+        workflow = (WORKFLOWS_ROOT / '.github/workflows/ci.yml').read_text()
+        jobs = dict(re.findall(r'^  ([a-z][\w-]*):\n(.*?)(?=^  [a-z][\w-]*:\n|\Z)',
+                               workflow, flags=re.MULTILINE | re.DOTALL))
+        collector = jobs['failure-identity']
+        _assert_aoi_repair_handoff(collector)
+        assert re.findall(r'^      commit-sha: (.+)$', collector, re.MULTILINE) == ['${{ github.sha }}']
+&gt;       assert '\'["junit-py3.15/pytest-3.15.xml"{0}{1}]\'' in collector
+E       assert '\'["junit-py3.15/pytest-3.15.xml"{0}{1}]\'' in '    needs: [changes, vendor-dispatch, test, vacuum-real-integration, lab-integration, actionlint, research-digest, ch...-py3.15/c004-3.15.xml"\' || \'\') }}\n      artifact-pattern: "junit-*"\n      output-artifact: "failure-identity"\n\n'
+
+tests/test_workflows.py:256: AssertionError</failure></testcase></testsuite></testsuites>

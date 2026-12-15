@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="634" time="13.495" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_figure_text.FigureTextTests" name="test_every_kind_has_a_text_form_within_the_width" time="0.000"><failure message="AssertionError: Items in the second set but not the first:&#10;'gif-chain'">self = &lt;test_figure_text.FigureTextTests testMethod=test_every_kind_has_a_text_form_within_the_width&gt;
+
+    def test_every_kind_has_a_text_form_within_the_width(self):
+&gt;       self.assertEqual(set(CASES), set(FIGURE_KINDS))
+E       AssertionError: Items in the second set but not the first:
+E       'gif-chain'
+
+tests/test_figure_text.py:31: AssertionError</failure></testcase><testcase classname="tests.test_gif_figure" name="test_figure_kinds_is_the_read_only_list_the_fence_accepts" time="0.001"><failure message="AssertionError: assert ('bar', 'stac...f-chain', ...) == ('bar', 'stac...'needle', ...)&#10;  &#10;  At index 5 diff: 'gif-chain' != 'needle'&#10;  Left contains one more item: 'grid-height'&#10;  &#10;  Full diff:&#10;    (&#10;        'bar',&#10;        'stacked-bar',&#10;        'series',&#10;        'multi-series',&#10;        'gif-series',&#10;  +     'gif-chain',&#10;        'needle',&#10;        'clock',&#10;        'matrix',&#10;        'graph',&#10;        'grid-height',&#10;    )">def test_figure_kinds_is_the_read_only_list_the_fence_accepts():
+        import pytest
+        from dragowing import FIGURE_KINDS
+&gt;       assert tuple(FIGURE_KINDS) == ("bar", "stacked-bar", "series", "multi-series", "gif-series",
+                                       "needle", "clock", "matrix", "graph", "grid-height")
+E       AssertionError: assert ('bar', 'stac...f-chain', ...) == ('bar', 'stac...'needle', ...)
+E         
+E         At index 5 diff: 'gif-chain' != 'needle'
+E         Left contains one more item: 'grid-height'
+E         
+E         Full diff:
+E           (
+E               'bar',
+E               'stacked-bar',
+E               'series',
+E               'multi-series',
+E               'gif-series',
+E         +     'gif-chain',
+E               'needle',
+E               'clock',
+E               'matrix',
+E               'graph',
+E               'grid-height',
+E           )
+
+tests/test_gif_figure.py:261: AssertionError</failure></testcase></testsuite></testsuites>

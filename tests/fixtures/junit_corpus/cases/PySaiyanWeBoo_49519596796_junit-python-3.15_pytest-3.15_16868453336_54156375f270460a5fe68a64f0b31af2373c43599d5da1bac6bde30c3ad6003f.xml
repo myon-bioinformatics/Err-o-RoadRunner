@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="16" tests="7025" time="139.207" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_browser_fixture_server_uses_verified_shared_checkout" time="0.039"><failure message="AssertionError: assert 2 == 1&#10; +  where 2 = len({'5bbe7399a50ae9b903e679b12159c966de0964a8', 'a225371d4a7b70f50cc0d445122080aef595dd0c'})">def test_browser_fixture_server_uses_verified_shared_checkout():
+        """Static HTTP fixtures use the same pinned BTK source in all existing lanes."""
+        pins = set()
+        for filename, job, command in (
+            ("ui-smoke.yml", "screenshot", "scripts/ci_checks.py capture-ui"),
+            ("platform-matrix.yml", "lane", "scripts/ci_checks.py platform-probe"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/pages_browser.py"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/pylab_bfcache.py"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/pylab_retention.py"),
+            ("gradio-dom.yml", "gradio-dom", "tests/integration/hosted_modules_browser.py"),
+            ("successor-studios.yml", "successor", "tests/integration/flutter_browser.py"),
+        ):
+            lane = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text(encoding="utf-8"))["jobs"][job]
+            steps = lane["steps"]
+            checkout, = [step for step in steps if step.get("with", {}).get("repository") == "myon-bioinformatics/BrowserTestKit"]
+            run, = [step for step in steps if command in step.get("run", "")]
+            assert steps.index(checkout) &lt; steps.index(run)
+            ref = checkout["with"]["ref"]
+            assert re.fullmatch(r"[0-9a-f]{40}", ref)
+            pins.add(ref)
+            env = {**lane.get("env", {}), **run.get("env", {})}
+            assert env["PYTHONPATH"] == "${{ github.workspace }}/" + checkout["with"]["path"]
+            assert checkout["with"]["persist-credentials"] is False
+            if command.endswith("/pylab_retention.py"):
+                ready, = [step for step in steps if step.get("id") == "pylab_ready"]
+                assert "build.py plotly" in ready["run"] and steps.index(ready) &lt; steps.index(run)
+                assert run["if"] == ("${{ !cancelled() &amp;&amp; matrix.lane == 'retention' &amp;&amp; steps.pylab_ready.outcome == 'success' &amp;&amp; ("
+                                     + ready["if"] + ") }}")
+                strategy = lane["strategy"]
+                assert strategy["fail-fast"] is False
+                assert strategy["matrix"]["lane"] == (
+                    "${{ fromJSON((" + ready["if"] + """) &amp;&amp; '["browser","retention"]' || '["browser"]') }}""")
+                upload, = [s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@")]
+                assert upload["with"]["name"] == (
+                    "${{ matrix.lane == 'retention' &amp;&amp; 'pylab-retention-evidence' || 'gradio-dom-evidence' }}")
+            elif job == "gradio-dom":
+                assert run["if"].startswith("matrix.lane == 'browser' &amp;&amp; (")
+&gt;       assert len(pins) == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = len({'5bbe7399a50ae9b903e679b12159c966de0964a8', 'a225371d4a7b70f50cc0d445122080aef595dd0c'})
+
+tests/test_tooling.py:145: AssertionError</failure></testcase></testsuite></testsuites>
