@@ -33,6 +33,7 @@ class WatchState:
     stderr_tail: "RingBuffer" = field(default_factory=lambda: RingBuffer(DEFAULT_RING_BYTES))
     command_argv: list[str] = field(default_factory=list)
     cwd: str | None = None
+    launch_environment_names: tuple[str, ...] | None = None
 
 
 @dataclass
@@ -178,9 +179,13 @@ def run_wrapped_command(
             exception_message="empty command",
         )
 
+    # Retain only names from the exact mapping handed to Popen. No child
+    # runtime or subsequent environment mutation is inferred from it.
+    launch_environment = dict(os.environ if env is None else env)
+    state.launch_environment_names = tuple(sorted(launch_environment))
     popen_kwargs: dict[str, Any] = {
         "cwd": cwd,
-        "env": env,
+        "env": launch_environment,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "bufsize": 0,

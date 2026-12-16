@@ -918,3 +918,31 @@ def test_enrich_drops_missing_command_when_dart_import_added() -> None:
     kinds = {c.get("kind") for c in out}
     assert "dart_import" in kinds
     assert "missing_command" not in kinds
+
+
+@pytest.mark.sentinel
+def test_environment_receipt_distinguishes_launch_and_diagnostic_scope(monkeypatch):
+    from errlib import triage as triage_module
+    from errlib.sentinel import WatchState
+    env = {"LAUNCH_ONLY": "value"}
+    state, outcome = run_wrapped_command(
+        [sys.executable, "-c", "import sys; sys.exit(7)"], cwd=None,
+        timeout=5, env=env)
+    assert outcome.exit_code == 7
+    monkeypatch.setenv("DIAGNOSTIC_ONLY", "different")
+    with mock.patch.object(triage_module, "collect_runtime_facts",
+                           wraps=triage_module.collect_runtime_facts) as collect:
+        doc = build_escalation_report(state, outcome, project_root=None, junit_paths=[],
+                                      actions_log_path=None, hooks=[], hook_timeout=5)
+    assert collect.call_count == 1
+    receipt = doc["environment"]
+    assert receipt["scope"] == "diagnostic_process_at_escalation"
+    assert receipt["wrapped_launch"]["variable_names"] == ["LAUNCH_ONLY"]
+    assert "DIAGNOSTIC_ONLY" in receipt["values_redacted"]
+    assert "LAUNCH_ONLY" not in receipt["values_redacted"]
+    assert f"environment variable count: {receipt['variable_count']}" in doc["triage"]["found"]
+    archived = build_escalation_report(WatchState(), RunOutcome(exit_code=None), project_root=None,
+                                      junit_paths=[], actions_log_path=None, hooks=[], hook_timeout=5,
+                                      evidence_only=True)
+    assert archived["environment"]["wrapped_launch"] is None
+    assert archived["environment"]["scope"] == "diagnostic_process_at_escalation"
