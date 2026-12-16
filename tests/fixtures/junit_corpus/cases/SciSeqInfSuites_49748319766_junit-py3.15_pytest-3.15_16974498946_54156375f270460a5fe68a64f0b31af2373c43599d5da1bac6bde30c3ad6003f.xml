@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="50" tests="3073" time="42.378" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_collision_primitives.CollisionPrimitivesTests" name="test_dragowing_spatial_figure_projection" time="0.068"><failure message="subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfrom xml.etree import ElementTree\nsys.path.insert(0, sys.argv[1])\nimport dragowing\npayload = json.load(sys.stdin)\nspec = dragowing.spatial_figure(**payload)\nsvg = ElementTree.fromstring(dragowing.figure_svg(spec))\nassert svg.tag.endswith(&quot;svg&quot;)\nfence = dragowing.figure_markdown(&quot;spatial&quot;, **payload)\nbody = &quot;\\n&quot;.join(fence.splitlines()[1:-1])\ntext = dragowing.figure_fence_text(body)\nassert &quot;衝突軌道&quot; in text and &quot;peg&quot; in text\n', '&lt;runner-work&gt;/.test-deps/structure/DRAgoWing'] returned non-zero exit status 1.">self = &lt;test_collision_primitives.CollisionPrimitivesTests testMethod=test_dragowing_spatial_figure_projection&gt;
+
+        @unittest.skipUnless(os.getenv("SSIS_STRUCTURE_PROVIDER_ROOT"), "DRAgoWing provider not staged")
+        def test_dragowing_spatial_figure_projection(self):
+            root = Path(os.environ["SSIS_STRUCTURE_PROVIDER_ROOT"]) / "DRAgoWing"
+            pit = cp.trace_bounces(
+                (2.0, 1.0),
+                (1.5, 2.5),
+                [
+                    *cp.box_walls((0.0, 0.0), (6.0, 6.0), open_faces=("+y",)),
+                    {"kind": "sphere", "id": "peg", "center": (3.0, 3.0), "radius": 0.6},
+                ],
+                radius=0.2,
+                restitution=0.9,
+                max_bounces=12,
+            )
+            anchors = {f"B{i}": list(ev["position"]) for i, ev in enumerate(pit["events"])}
+            anchors["start"] = list(pit["initial_position"])
+            anchors["peg"] = [3.0, 3.0]
+            payload = {
+                "anchors": anchors,
+                "elements": [
+                    {"type": "polyline", "points": [list(p) for p in pit["waypoints"]], "name": "軌道"},
+                    {"type": "circle", "center": "peg", "rx": 0.6, "name": "ペグ", "fill": True},
+                ],
+                "title": "衝突軌道",
+            }
+&gt;           subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    "-S",
+                    "-c",
+                    """
+    import json, sys
+    from xml.etree import ElementTree
+    sys.path.insert(0, sys.argv[1])
+    import dragowing
+    payload = json.load(sys.stdin)
+    spec = dragowing.spatial_figure(**payload)
+    svg = ElementTree.fromstring(dragowing.figure_svg(spec))
+    assert svg.tag.endswith("svg")
+    fence = dragowing.figure_markdown("spatial", **payload)
+    body = "\\n".join(fence.splitlines()[1:-1])
+    text = dragowing.figure_fence_text(body)
+    assert "衝突軌道" in text and "peg" in text
+    """,
+                    str(root.resolve()),
+                ],
+                input=json.dumps(payload, allow_nan=False),
+                text=True,
+                check=True,
+                timeout=30,
+            )
+
+tests/test_collision_primitives.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = '{"anchors": {"B0": [2.745031091180193, 2.2417184853003222], "B1": [2.5707036107215417, 0.20000000000000018], "B2": [2...ircle", "center": "peg", "rx": 0.6, "name": "\\u30da\\u30b0", "fill": true}], "title": "\\u885d\\u7a81\\u8ecc\\u9053"}'
+capture_output = False, timeout = 30, check = True
+popenargs = (['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfrom xm...軌道" in text and "peg" in text\n', '&lt;runner-work&gt;/.test-deps/structure/DRAgoWing'],)
+kwargs = {'text': True, 'stdin': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfrom xml.etree import ElementTree\nsys.path.insert(0, sys.argv[1])\nimport dragowing\npayload = json.load(sys.stdin)\nspec = dragowing.spatial_figure(**payload)\nsvg = ElementTree.fromstring(dragowing.figure_svg(spec))\nassert svg.tag.endswith("svg")\nfence = dragowing.figure_markdown("spatial", **payload)\nbody = "\\n".join(fence.splitlines()[1:-1])\ntext = dragowing.figure_fence_text(body)\nassert "衝突軌道" in text and "peg" in text\n', '&lt;runner-work&gt;/.test-deps/structure/DRAgoWing'] returned non-zero exit status 1.
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/subprocess.py:722: CalledProcessError</failure></testcase><testcase classname="tests.test_optimization_primitives.OptimizationPrimitivesTests" name="test_dragowing_visualization_for_annealing_and_routing" time="0.063"><failure message="subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfrom xml.etree import ElementTree\nsys.path.insert(0, sys.argv[1])\nimport dragowing\npayload = json.load(sys.stdin)\nfor ctor, args in ((dragowing.series_figure, payload[&quot;series&quot;]), (dragowing.spatial_figure, payload[&quot;spatial&quot;])):\n    svg = ElementTree.fromstring(dragowing.figure_svg(ctor(**args)))\n    assert svg.tag.endswith(&quot;svg&quot;)\n', '&lt;runner-work&gt;/.test-deps/structure/DRAgoWing'] returned non-zero exit status 1.">self = &lt;test_optimization_primitives.OptimizationPrimitivesTests testMethod=test_dragowing_visualization_for_annealing_and_routing&gt;
+
+        @unittest.skipUnless(os.getenv("SSIS_STRUCTURE_PROVIDER_ROOT"), "DRAgoWing provider not staged")
+        def test_dragowing_visualization_for_annealing_and_routing(self):
+            root = Path(os.environ["SSIS_STRUCTURE_PROVIDER_ROOT"]) / "DRAgoWing"
+            sa = opt.simulated_annealing(
+                10.0,
+                lambda x: (x - 2.0) ** 2,
+                lambda x, rng: x + rng.uniform(-1.0, 1.0),
+                steps=40,
+                t_initial=2.0,
+                t_final=0.05,
+                seed=3,
+                record_history=True,
+            )
+            g = opt.grid_graph(5, 5)
+            routed = opt.negotiated_congestion_route(
+                g["adjacency"],
+                [
+                    {"id": "net_a", "source": (0, 2), "target": (4, 2)},
+                    {"id": "net_b", "source": (2, 1), "target": (2, 3)},
+                ],
+                max_iterations=20,
+            )
+            self.assertTrue(routed["converged"])
+    
+            payload = {
+                "series": {
+                    "x": [row["step"] for row in sa["history"]],
+                    "y": [row["best_energy"] for row in sa["history"]],
+                    "title": "焼きなまし収束",
+                    "x_title": "step",
+                    "y_title": "best_energy",
+                },
+                "spatial": {
+                    "anchors": {
+                        "A_src": [0, 2],
+                        "A_dst": [4, 2],
+                        "B_src": [2, 1],
+                        "B_dst": [2, 3],
+                    },
+                    "elements": [
+                        {"type": "polyline", "points": [list(p) for p in routed["paths"]["net_a"]], "name": "net_a"},
+                        {"type": "polyline", "points": [list(p) for p in routed["paths"]["net_b"]], "name": "net_b"},
+                    ],
+                    "title": "PathFinder配線",
+                },
+            }
+    
+&gt;           subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    "-S",
+                    "-c",
+                    """
+    import json, sys
+    from xml.etree import ElementTree
+    sys.path.insert(0, sys.argv[1])
+    import dragowing
+    payload = json.load(sys.stdin)
+    for ctor, args in ((dragowing.series_figure, payload["series"]), (dragowing.spatial_figure, payload["spatial"])):
+        svg = ElementTree.fromstring(dragowing.figure_svg(ctor(**args)))
+        assert svg.tag.endswith("svg")
+    """,
+                    str(root.resolve()),
+                ],
+                input=json.dumps(payload, allow_nan=False),
+                text=True,
+                check=True,
+                timeout=30,
+            )
+
+tests/test_optimization_primitives.py:248: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = '{"series": {"x": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 2...a"}, {"type": "polyline", "points": [[2, 1], [2, 2], [2, 3]], "name": "net_b"}], "title": "PathFinder\\u914d\\u7dda"}}'
+capture_output = False, timeout = 30, check = True
+popenargs = (['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfrom xm...ssert svg.tag.endswith("svg")\n', '&lt;runner-work&gt;/.test-deps/structure/DRAgoWing'],)
+kwargs = {'text': True, 'stdin': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfrom xml.etree import ElementTree\nsys.path.insert(0, sys.argv[1])\nimport dragowing\npayload = json.load(sys.stdin)\nfor ctor, args in ((dragowing.series_figure, payload["series"]), (dragowing.spatial_figure, payload["spatial"])):\n    svg = ElementTree.fromstring(dragowing.figure_svg(ctor(**args)))\n    assert svg.tag.endswith("svg")\n', '&lt;runner-work&gt;/.test-deps/structure/DRAgoWing'] returned non-zero exit status 1.
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/subprocess.py:722: CalledProcessError</failure></testcase></testsuite></testsuites>

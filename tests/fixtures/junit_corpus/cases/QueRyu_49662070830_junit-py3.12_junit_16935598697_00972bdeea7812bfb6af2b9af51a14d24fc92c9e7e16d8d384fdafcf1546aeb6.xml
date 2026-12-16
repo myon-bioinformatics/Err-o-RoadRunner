@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="15" tests="337" time="10.148" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_declarations" time="0.001"><failure message="assert 'needs: [follow-main]' in &quot;    # The candidate is another checkout: its JUnit keeps its own scope, attempt and commit.\n    needs: [resolve-vend...github.run_attempt) }}\n\n  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main\n&quot;">def test_shared_failure_handoff_declarations():
+        # Repository-specific expectations using the existing shared job reader.
+        job = fleet.workflow_job(ROOT, "failure-identity")
+        assert "    needs: [changes, resolve-vendor, test, actionlint, python-result-parity, follow-main]" in job
+        assert "    if: ${{ !cancelled() &amp;&amp; ((needs.changes.outputs.product_changed == 'true' || github.event_name == 'schedule') &amp;&amp; github.event.schedule != '30 0-6,8-23 * * *' || contains(needs.*.result, 'failure')) }}" in job
+        assert "      producer-failed: ${{ contains(needs.*.result, 'failure') }}" in job
+        assert "      contents: read" in job
+        assert "      actions: read" in job
+        assert '      artifact-pattern: "junit-py*"' in job
+        assert "      commit-sha: ${{ github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.result-commit-sha || (github.event_name != 'schedule' &amp;&amp; (github.event.pull_request.head.sha || github.sha)) || '' }}" in job
+        assert "junit-follow-main-" not in job
+        candidate = fleet.workflow_job(ROOT, "follow-main-failure-identity")
+        for expected in (
+            "needs: [follow-main]",
+            "if: ${{ !cancelled() &amp;&amp; contains(needs.*.result, 'failure') }}",
+            "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+            "commit-sha: ${{ needs.follow-main.outputs.tested-commit-sha }}",
+            'junit-follow-main-{0}/follow-main-junit.xml',
+            "artifact-pattern: ${{ format('junit-follow-main-{0}', github.run_attempt) }}",
+            "output-artifact: ${{ format('follow-main-failure-identity-{0}', github.run_attempt) }}",
+            "reusable-junit-identity.yml@main", "contents: read", "actions: read",
+        ):
+&gt;           assert expected in candidate
+E           assert 'needs: [follow-main]' in "    # The candidate is another checkout: its JUnit keeps its own scope, attempt and commit.\n    needs: [resolve-vend...github.run_attempt) }}\n\n  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main\n"
+
+tests/test_fleet.py:188: AssertionError</failure></testcase></testsuite></testsuites>

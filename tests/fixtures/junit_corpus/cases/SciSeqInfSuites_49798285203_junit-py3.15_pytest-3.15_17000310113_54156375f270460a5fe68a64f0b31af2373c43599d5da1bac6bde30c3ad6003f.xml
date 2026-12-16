@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="50" tests="3081" time="54.504" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.FleetTests" name="test_vendor_lock_matches_checked_in_bytes_accepted_commits_and_sources" time="0.002"><failure message="AssertionError: '54bafcac12719440bb72f1c20b0b6874d6556056' != '180c5bbc33cb0959dded32315bbd62845ca33653'&#10;- 54bafcac12719440bb72f1c20b0b6874d6556056&#10;+ 180c5bbc33cb0959dded32315bbd62845ca33653">self = &lt;test_fleet.FleetTests testMethod=test_vendor_lock_matches_checked_in_bytes_accepted_commits_and_sources&gt;
+
+    def test_vendor_lock_matches_checked_in_bytes_accepted_commits_and_sources(self):
+        # check_lock verifies ref == commit, the placed bytes against blob_sha / sha256, and each row's origin.
+        rows = fleet.check_lock(ROOT, sources={
+            "vendor/xprobe.py": ("myon-bioinformatics/xprobe", "xprobe.py"),
+            "vendor/xprobe_pytest.py": ("myon-bioinformatics/xprobe", "scripts/xprobe_pytest.py"),
+            "vendor/xprobe-LICENSE": ("myon-bioinformatics/xprobe", "LICENSE"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/agents/SciSeqInfSuites.md"),
+            "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/ffss_rk4.py": ("myon-bioinformatics/FluidFullSpeedSimulation", "fluidlib/rk4.py"),
+            "vendor/ffss-LICENSE": ("myon-bioinformatics/FluidFullSpeedSimulation", "LICENSE"),
+            "vendor/saka_metrics.py": ("myon-bioinformatics/SakAnalytics", "sakalib/metrics.py"),
+            "vendor/sakanalytics-LICENSE": ("myon-bioinformatics/SakAnalytics", "LICENSE"),
+            "vendor/yourself.py": ("myon-bioinformatics/yourself", "yourself.py"),
+            "vendor/yourself-LICENSE": ("myon-bioinformatics/yourself", "LICENSE"),
+            "vendor/pyth_conditions.py": ("myon-bioinformatics/PythDRagoras", "pythlib/conditions.py"),
+            "vendor/pythdragoras.py": ("myon-bioinformatics/PythDRagoras", "pythdragoras.py"),
+            "vendor/pythdragoras-LICENSE": ("myon-bioinformatics/PythDRagoras", "LICENSE"),
+            "vendor/xml_structure.py": ("myon-bioinformatics/Ironmate", "ironlib/xml_structure.py"),
+            "vendor/ironmate-LICENSE": ("myon-bioinformatics/Ironmate", "LICENSE"),
+        })
+        for name in ("vendor/xprobe.py", "vendor/xprobe_pytest.py", "vendor/xprobe-LICENSE"):
+            self.assertEqual(rows[name]["ref"], "main")  # 🔁 own sources follow main
+&gt;           self.assertEqual(rows[name]["commit"], rows["vendor/xprobe.py"]["commit"])
+E           AssertionError: '54bafcac12719440bb72f1c20b0b6874d6556056' != '180c5bbc33cb0959dded32315bbd62845ca33653'
+E           - 54bafcac12719440bb72f1c20b0b6874d6556056
+E           + 180c5bbc33cb0959dded32315bbd62845ca33653
+
+tests/test_fleet.py:49: AssertionError</failure></testcase></testsuite></testsuites>

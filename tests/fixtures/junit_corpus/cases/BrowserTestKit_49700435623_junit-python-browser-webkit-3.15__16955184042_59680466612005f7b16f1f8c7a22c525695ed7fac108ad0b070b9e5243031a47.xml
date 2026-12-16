@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="124" time="160.684" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_native_pointer_action_observes_real_button_reaction[webkit]" time="6.319"><failure message="KeyError: 'pointer'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_native_pointer_action_obs0')
+browser_name = 'webkit'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
+    def test_native_pointer_action_observes_real_button_reaction(tmp_path, browser_name, monkeypatch):
+        pytest.importorskip("pysaiyanweboo")
+        (tmp_path / "index.html").write_text(
+            """&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content="width=device-width,initial-scale=1"&gt;
+            &lt;style&gt;body{margin:0}button{margin:60px;width:100px;height:48px;cursor:pointer}
+            button:hover{background:lime}button:active{background:orange}
+            button[aria-pressed=true]{background:blue;color:white}&lt;/style&gt;
+            &lt;button id=save aria-pressed=false&gt;保存&lt;/button&gt;&lt;output id=result&gt;0&lt;/output&gt;
+            &lt;script&gt;save.addEventListener('click', e =&gt; {
+                if (e.isTrusted) { save.setAttribute('aria-pressed', 'true'); result.textContent = '1'; }
+            });&lt;/script&gt;""", encoding="utf-8")
+        # The capture pipeline keeps the unmodified screenshot; only GIF metadata
+        # contains the actual pointer position and preset.
+        original_send = eg.send
+        def inspect(kernel, items, transfer):
+            assert items[1]["pointer"]["preset"] == "arrow"
+            assert items[2]["pointer"]["preset"] == "finger"
+            assert "pointer" not in items[3]
+            original_send(kernel, items, transfer)
+        monkeypatch.setattr(eg, "send", inspect)
+        states = _mounted_hud_states(monkeypatch)
+        for width, height, action in ((1280, 800, "click"), (320, 640, "tap")):
+            if action == "tap" and browser_name == "firefox":
+                # Firefox Playwright mobile emulation is not supported by the recorder.
+                continue
+            states.clear()
+            steps = [
+                {"pointer": "#save"},
+                {"pointer": {"selector": "#save", "action": action}},
+                {"eval": "(() =&gt; {if (result.textContent !== '1' || save.getAttribute('aria-pressed') !== 'true') throw Error('button did not react');})()"},
+            ]
+            out = tmp_path / f"{width}.gif"
+            raw = [{"url": "/index.html", "viewport": f"{width}x{height}", "steps": steps}]
+&gt;           assert eg.main([str(out), "--browser", browser_name, "--serve", str(tmp_path),
+                            "--input-hud", "--width", "480", "--height", "480", "--plan", str(_plan(tmp_path, raw))]) == 0
+
+tests/python/test_evidence.py:932: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+btklib/evidence_gif.py:1235: in main
+    return _run(parser, args, stack)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+btklib/evidence_gif.py:1269: in _run
+    receipt = record(out, shots, serve_dir=args.serve, width=args.width, height=args.height, sha=args.sha, plan=raw, maps=maps,
+btklib/evidence_gif.py:1119: in record
+    send(kernel, captures.items, transfer)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kernel = &lt;Page url='about:blank'&gt;
+items = [{'delay': 1200, 'group': 0, 'cssWidth': 320, 'png': b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x01@\x00\x00\x02\x8...\x00\x14\x04!k\x89\x00(\x08B\xd6\x12\x01P\x10\x84\xac\xf5_B&amp;t\xad\x0e\xf5\xc1\xb6\x00\x00\x00\x00IEND\xaeB`\x82', ...}]
+transfer = {'screenshots': 4, 'png_bytes': 64291, 'identical': 0, 'patches': 0, ...}
+
+    def inspect(kernel, items, transfer):
+        assert items[1]["pointer"]["preset"] == "arrow"
+&gt;       assert items[2]["pointer"]["preset"] == "finger"
+               ^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'pointer'
+
+tests/python/test_evidence.py:915: KeyError</failure></testcase></testsuite></testsuites>

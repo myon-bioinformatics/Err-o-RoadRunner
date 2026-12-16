@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="7095" time="102.963" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages" name="test_css_variables_are_defined_or_generated" time="0.002"><failure message="AssertionError: ['--ui-gantt-days']&#10;assert {'--ui-gantt-days'} == set()&#10;  &#10;  Extra items in the left set:&#10;  '--ui-gantt-days'&#10;  &#10;  Full diff:&#10;  - set()&#10;  + {&#10;  +     '--ui-gantt-days',&#10;  + }">def test_css_variables_are_defined_or_generated():
+        css = {name: _css_text(name) for name in _css_sources()}
+        defined = {name for text in css.values() for name in re.findall(r"(--ui-[a-z0-9-]+)\s*:", text)}
+        used = {name for text in css.values() for name in re.findall(r"var\((--ui-[a-z0-9-]+)", text)}
+        # layout presets (tools/layout_presets.py) set the matrix ones; dial.js sets --ui-dial-angle on each dial; the stylesheets carry the fallbacks.
+        generated = {"--ui-matrix-col", "--ui-matrix-gap", "--ui-matrix-pad", "--ui-dial-angle"}
+&gt;       assert used - defined - generated == set(), sorted(used - defined - generated)   # 🎨 the diagnostics card too (--ui-panel / --ui-fg)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['--ui-gantt-days']
+E       assert {'--ui-gantt-days'} == set()
+E         
+E         Extra items in the left set:
+E         '--ui-gantt-days'
+E         
+E         Full diff:
+E         - set()
+E         + {
+E         +     '--ui-gantt-days',
+E         + }
+
+tests/test_pages.py:6835: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="36" tests="3404" time="130.430" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_portable_summary.PortableSummaryBuildTests" name="test_owned_server_cleanup_and_no_environment_recipe_override" time="0.002"><failure message="AssertionError: &quot;inside&quot; does not match &quot;Local server model path does not match the verified launch.&quot;">makimonolib.model_runtime.ModelRuntimeError: Local server model path does not match the verified launch.
+
+During handling of the above exception, another exception occurred:
+
+self = &lt;tests.test_portable_summary.PortableSummaryBuildTests testMethod=test_owned_server_cleanup_and_no_environment_recipe_override&gt;
+
+    def test_owned_server_cleanup_and_no_environment_recipe_override(self):
+        root = Path(tempfile.mkdtemp())
+        binary, model = root / 'llama-server', root / 'model.gguf'
+        binary.touch(); model.touch()
+        process = Mock()
+        process.poll.return_value = None
+        client = Mock()
+        client.request.side_effect = [{'status': 'ok'}, {'model_path': str(model), 'default_generation_settings': {'params': {'top_k': 40}}}]
+        reservation = Mock()
+        reservation.getsockname.return_value = ('127.0.0.1', 12345)
+        socket_context = Mock()
+        socket_context.__enter__ = Mock(return_value=reservation)
+        socket_context.__exit__ = Mock(return_value=False)
+        with patch.object(model_runtime, 'verify_model_file'), patch.object(model_runtime, 'verify_model_runtime', return_value=copy.deepcopy(TEST_RUNTIME)), \
+             patch.object(model_runtime.socket, 'socket', return_value=socket_context), \
+             patch.object(model_runtime.subprocess, 'Popen', return_value=process) as launch, \
+             patch.dict(model_runtime.os.environ, {'LLAMA_ARG_HOST': '0.0.0.0', 'LLAMA_ARG_MODEL': 'wrong'}):
+&gt;           with self.assertRaisesRegex(RuntimeError, 'inside'):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: "inside" does not match "Local server model path does not match the verified launch."
+
+tests/test_portable_summary.py:555: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="53" tests="9656" time="162.359" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_root_scripts_import_only_the_standard_library" time="0.213"><failure message="AssertionError: 🔍 third-party imports reached from erroroadrunner.py: {'ontolib': ['errlib/graph_algorithms.py:901']}">self = &lt;test_fleet.ScriptsDescribeThemselves testMethod=test_root_scripts_import_only_the_standard_library&gt;
+
+    def test_root_scripts_import_only_the_standard_library(self):
+        root = fleet.repo_root(__file__)
+        for path in sorted(root.glob("*.py")):
+            if path.name != "conftest.py":
+                # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
+                # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, other functions reach onto lazily.
+&gt;               fleet.check_imports(root, path.name, allow=("ironlib", "onto"))
+
+tests/test_fleet.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+entry = 'erroroadrunner.py', allow = {'ironlib', 'onto'}, paths = ('.',)
+
+    def check_imports(root, entry, allow=(), paths=(".",)) -&gt; dict:
+        """🔍 Follow ``entry``'s imports through this repository (best effort, read without running) and fail on any
+        third-party import that is not in ``allow``.
+    
+        Same-repository modules are looked up next to the importing file and under ``paths`` (relative to ``root``).
+        Not counted: imports in the true body of a syntactically exact ``TYPE_CHECKING``, ``typing.TYPE_CHECKING``,
+        or ``__name__ == "__main__"`` guard (best effort, not binding resolution), and in a ``try``
+        whose handlers catch ``ImportError`` (optional). ``importlib.import_module("literal")`` is followed; a non-literal
+        one or ``__import__`` is only listed. Returns ``{"modules": [...], "external": {name: ["file:line"]}, "dynamic": [...]}``.
+        """
+        root = Path(root).resolve()
+        stdlib, allow = _stdlib_names(), set(allow)
+        modules, external, dynamic, queue = set(), {}, [], [root / entry]
+    
+        def find(name, near):
+            parts = name.split(".")
+            for base in (near, *(root / p for p in paths)):
+                for cand in (base.joinpath(*parts[:-1], parts[-1] + ".py"), base.joinpath(*parts, "__init__.py")):
+                    if cand.is_file():
+                        return cand
+            return None
+    
+        def nonruntime_guard(test):
+            # Match the guard itself, not a substring in a negation or compound expression.
+            if isinstance(test, ast.Name) and test.id == "TYPE_CHECKING":
+                return True
+            if (isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+                    and isinstance(test.value, ast.Name) and test.value.id == "typing"):
+                return True
+            if (isinstance(test, ast.Compare) and len(test.ops) == 1
+                    and isinstance(test.ops[0], ast.Eq)):
+                left, right = test.left, test.comparators[0]
+                return any(isinstance(name, ast.Name) and name.id == "__name__"
+                           and isinstance(value, ast.Constant) and value.value == "__main__"
+                           for name, value in ((left, right), (right, left)))
+            return False
+    
+        while queue:
+            path = queue.pop()
+            rel = path.relative_to(root).as_posix()
+            if rel in modules:
+                continue
+            modules.add(rel)
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+            nodes = deque([(tree, False)])
+            while nodes:
+                node, excluded = nodes.popleft()
+                guarded_body = ()
+                if not excluded:
+                    if isinstance(node, ast.If) and nonruntime_guard(node.test):
+                        guarded_body = set(node.body)
+                    elif isinstance(node, ast.Try) and any(
+                            h.type is None or re.search(r"\b(ImportError|ModuleNotFoundError)\b", ast.unparse(h.type)) for h in node.handlers):
+                        guarded_body = set(node.body)
+                nodes.extend((child, excluded or child in guarded_body) for child in ast.iter_child_nodes(node))
+                near, names = path.parent, []
+                if isinstance(node, ast.Import):
+                    names = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    for _ in range(max(node.level - 1, 0)):   # relative: resolve against the package directory
+                        near = near.parent
+                    head = node.module or ""
+                    names = [head] * bool(head) + [f"{head}.{a.name}".lstrip(".") for a in node.names]
+                elif isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) in ("import_module", "__import__"):
+                    arg = node.args[0] if node.args else None
+                    if getattr(node.func, "attr", getattr(node.func, "id", "")) == "import_module" and isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                        names = [arg.value]
+                    else:
+                        dynamic.append(f"{rel}:{node.lineno}")
+                for name in names:
+                    hit = find(name, near) or find(name.split(".")[0], near)
+                    if hit:
+                        queue.append(hit)
+                    elif getattr(node, "level", 0) == 0 and name.split(".")[0] not in stdlib | allow and not excluded:
+                        external.setdefault(name.split(".")[0], []).append(f"{rel}:{node.lineno}")
+        found = {"modules": sorted(modules), "external": {k: sorted(set(v)) for k, v in sorted(external.items())}, "dynamic": sorted(dynamic)}
+&gt;       assert not found["external"], f"🔍 third-party imports reached from {entry}: {found['external']}"
+               ^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 🔍 third-party imports reached from erroroadrunner.py: {'ontolib': ['errlib/graph_algorithms.py:901']}
+
+vendor/fleet_check.py:177: AssertionError</failure></testcase></testsuite></testsuites>

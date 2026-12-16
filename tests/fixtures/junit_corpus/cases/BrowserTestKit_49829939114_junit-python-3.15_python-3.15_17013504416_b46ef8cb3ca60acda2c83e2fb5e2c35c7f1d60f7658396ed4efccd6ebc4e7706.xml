@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="6" tests="1601" time="36.449" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_tooling" name="test_failure_evidence_contract_rejects_unsafe_mutations" time="0.031"><failure message="ValueError: not enough values to unpack (expected 5, got 0)">def test_failure_evidence_contract_rejects_unsafe_mutations():
+        workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        _assert_contract(workflow)  # A broken baseline must not make all mutants pass.
+        producer = workflow["jobs"]["python"]
+        run_index = producer["steps"].index(_step(producer, "Run Python tests with JUnit"))
+        job_path = ("jobs", "python")
+        run_path = job_path + ("steps", run_index)
+        collector_path = ("jobs", "failure-identity")
+        mutations = [
+            ("job masks failure", job_path + ("continue-on-error",), True),
+            ("step masks failure", run_path + ("continue-on-error",), True),
+            ("shell masks failure", run_path + ("run",), COMMAND + " || true"),
+            ("shell disables fail-fast", run_path + ("run",), "set +e\n" + COMMAND),
+            ("collector skips failed producer", collector_path + ("if",), "success()"),
+            ("collector loses dependency", collector_path + ("needs",), []),
+            ("collector loses node setup failure", collector_path + ("needs",),
+             ["changes", "python", "node-browserless", "vendor-locked",
+              "python-browser", "python-browser-optional"]),
+            ("collector loses vendor failure", collector_path + ("needs",),
+             ["changes", "python", "node-browserless", "node",
+              "python-browser", "python-browser-optional"]),
+            ("collector ignores changedetection failure", collector_path + ("if",),
+             "${{ !cancelled() &amp;&amp; needs.changes.outputs.product_changed == 'true' }}"),
+            ("collector hides upstream failures", collector_path + ("with", "producer-failed"), False),
+            ("collector loses upstream failure input", collector_path + ("with", "producer-failed"), None),
+            ("collector adds write permission", collector_path + ("permissions",),
+             {"contents": "write", "actions": "read"}),
+            ("collector missing report", collector_path + ("with", "expected-reports"), "[]"),
+            ("collector forgets successful candidate", collector_path + ("with", "expected-reports"),
+             workflow["jobs"]["failure-identity"]["with"]["expected-reports"].replace(
+                 ',\"junit-follow-main-{0}/follow-main-junit.xml\"', "")),
+            ("collector loses failed candidate identity", collector_path + ("with", "commit-sha"),
+             workflow["jobs"]["failure-identity"]["with"]["commit-sha"].replace(
+                 " || needs.follow-main.outputs.tested-commit-sha", "")),
+            ("collector unexpected report", collector_path + ("with", "expected-reports"),
+             json.dumps(["junit-python-3.15/python-3.15.xml",
+                         "junit-controlled-python-3.15/junit.xml", "unexpected/report.xml"])),
+        ]
+        for name in ("junit-python-3.15", "junit-controlled-python-3.15"):
+            index = producer["steps"].index(_upload(producer, name))
+            path = job_path + ("steps", index)
+            mutations.extend([
+                (name + " loses always", path + ("if",), None),
+                (name + " ignores missing XML", path + ("with", "if-no-files-found"), "ignore"),
+                (name + " retains raw for 90 days", path + ("with", "retention-days"), 90),
+            ])
+        browser_job = workflow["jobs"]["python-browser"]
+        browser_index = browser_job["steps"].index(_upload(browser_job, "python-browser-evidence"))
+        mutations.extend([
+            ("raw JUnit duplicated", ("jobs", "python-browser", "steps", browser_index, "with", "path"),
+             "test-results\n!test-results/controlled-failure/**\n"),
+            ("controlled evidence duplicated", ("jobs", "python-browser", "steps", browser_index, "with", "path"),
+             "test-results\n!test-results/junit/**\n"),
+        ])
+        for label, path, value in mutations:
+            mutated = deepcopy(workflow)
+            target = mutated
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            try:
+&gt;               _assert_contract(mutated)
+
+tests/python/test_tooling.py:274: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'pull_request': None, 'push': {'branches': ['main']}, 'schedule': [{'cron': '15 21 * * *'}, {'cr...= 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true')) }}", ...}, ...}}
+
+    def _assert_contract(workflow):
+        producer = workflow["jobs"]["python"]
+        run = _step(producer, "Run Python tests with JUnit")
+        assert producer.get("continue-on-error", False) is False
+        assert run.get("continue-on-error", False) is False
+        assert run.get("if") is None
+        # The exact normalized command rejects || true, set +e and trailing exit 0.
+        assert " ".join(run["run"].split()) == COMMAND
+        assert run["env"]["FAILURE_EVIDENCE_DIR"] == "test-results/controlled-failure"
+        for name, path in (
+            ("junit-python-3.15", "test-results/junit/python-3.15.xml"),
+            ("junit-controlled-python-3.15", "test-results/controlled-failure/"),
+        ):
+            upload = _upload(producer, name)
+            assert producer["steps"].index(run) &lt; producer["steps"].index(upload)
+            assert upload.get("if") == "always()"
+            assert upload.get("continue-on-error", False) is False
+            assert upload["with"]["path"].strip() == path
+            assert upload["with"]["if-no-files-found"] == "error"
+            assert upload["with"]["retention-days"] == 14
+        collector = workflow["jobs"]["failure-identity"]
+        assert collector["needs"] == [
+            "changes", "python", "node-browserless", "node", "vendor-locked",
+            "python-browser", "python-browser-optional", "python-browser-optional-gate", "python-result-parity", "actionlint",
+            "stdlib", "development-floor", "follow-main",
+        ]
+        assert collector["if"] == "${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '') || contains(needs.*.result, 'failure')) }}"
+        assert collector["with"]["log-only"] == "${{ !((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.outputs.result-commit-sha != github.sha || needs.follow-main.outputs.result-tree-sha == '')) || (github.event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true') || (github.event_name == 'schedule' &amp;&amp; needs.follow-main.outputs.tested-commit-sha != '')) }}"
+        assert collector["with"]["commit-sha"] == "${{ github.event_name != 'schedule' &amp;&amp; (github.event.pull_request.head.sha || github.sha) || needs.follow-main.outputs.result-commit-sha || needs.follow-main.outputs.tested-commit-sha }}"
+        assert workflow["jobs"]["python-result-parity"]["steps"][-1]["with"]["case"] == '{"script":"btk.py","args":["check-png","fixtures/icons/favicon-32.png"]}'
+        assert workflow["jobs"]["actionlint"]["uses"].endswith("/reusable-actionlint.yml@main")
+        assert "workflow_changed" in workflow["jobs"]["actionlint"]["if"]
+        assert collector["with"]["producer-failed"] == "${{ contains(needs.*.result, 'failure') }}"
+        assert collector["permissions"] == {"contents": "read", "actions": "read"}
+        assert collector.get("continue-on-error", False) is False
+        assert collector["uses"] == COLLECTOR
+        expression = collector["with"]["expected-reports"]
+&gt;       scheduled, pr, full, follow, empty = [
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            json.loads(value) for value in re.findall(r"'(\[.*?\])'", expression)
+        ]
+E       ValueError: not enough values to unpack (expected 5, got 0)
+
+tests/python/test_tooling.py:192: ValueError</failure></testcase></testsuite></testsuites>

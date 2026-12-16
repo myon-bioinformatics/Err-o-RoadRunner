@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="21" tests="1004" time="72.622" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_the_side_door_lists_the_oss_behind_the_modules_the_site_delivers" time="0.159"><failure message="ValueError: substring not found">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_the_side_door_lists_the_o0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_the_side_door_lists_the_oss_behind_the_modules_the_site_delivers(tmp_path, monkeypatch):
+        """📜 🚪 in the side lists the OSS behind the browser modules (MAKIMONO's builder, ``oss()``): those
+        pipelines/pages-browser-modules.toml builds into {documents} on every page (the rich Markdown's), and into {assets} too on the
+        🧰 screen. Without the builder's checkout there are none."""
+        (tmp_path / 'pipelines').mkdir()
+        (tmp_path / 'pipelines/pages-browser-modules.toml').write_text((ROOT / 'pipelines/pages-browser-modules.toml').read_text(encoding='utf-8'), encoding='utf-8')
+        monkeypatch.setattr(PAGES, 'ROOT', tmp_path)
+        PAGES.oss_doors.cache_clear()
+        assert PAGES.oss_doors('{documents}') == ()                                           # no checkout: nothing to list
+        builder = tmp_path / '.test-deps/makimono/tools/build/browser-modules'
+        builder.mkdir(parents=True)
+        (builder / 'build.py').write_text(                                                     # the builder's oss(): a row per name, as asked
+            'def oss(*names):\n    return [{"name": "owner/" + n, "version": "1", "license": "MIT", "href": "https://github.com/owner/" + n} for n in names]\n',
+            encoding='utf-8')
+        PAGES.oss_doors.cache_clear()
+        try:
+            assert PAGES.oss_doors('{documents}') == ({'label': '📜 shiki', 'href': 'https://github.com/owner/shiki'},
+                                                     {'label': '📜 temml', 'href': 'https://github.com/owner/temml'})
+            screen = [row['label'] for row in PAGES.oss_doors('{documents}', '{assets}')]
+            assert screen[:2] == ['📜 shiki', '📜 temml'] and {'📜 tone', '📜 3dmol', '📜 plotly'} &lt;= set(screen)
+            rows = PAGES.oss_doors('{documents}')
+            monkeypatch.undo()                                                                 # 🧰 the real site, told those rows
+            site = PAGES.tools_site('./', oss=rows)
+            assert site['doors'] == list(rows) and 'doors' not in PAGES.tools_site('./')
+            page = '&lt;!doctype html&gt;&lt;html lang="ja"&gt;&lt;head&gt;&lt;title&gt;T&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;p&gt;本文&lt;/p&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;'
+            built = PAGES.add_site_chrome(page, 'index.html', home=False, oss=rows)
+            side = built[built.index('&lt;div class="ui-world-side"&gt;'):]
+&gt;           assert '&lt;a href="https://github.com/owner/temml"&gt;📜 temml&lt;/a&gt;' in side and side.index('data-menu="share"') &lt; side.index('data-menu="door"')
+                                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: substring not found
+
+tests/test_site.py:3875: ValueError</failure></testcase><testcase classname="tests.test_tooling" name="test_generator_follows_main_through_uv_lock" time="0.001"><failure message="AssertionError: assert {'git': 'http...ca52e247b42e'} == {'git': 'http...anch': 'main'}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'rev': '7e89fa5fd95c0d06ac1116eaa2f8ca52e247b42e'}&#10;  Right contains 1 more item:&#10;  {'branch': 'main'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    {&#10;        'git': 'https://github.com/myon-bioinformatics/PySaiyanWeBoo',&#10;  -     'branch': 'main',&#10;  +     'rev': '7e89fa5fd95c0d06ac1116eaa2f8ca52e247b42e',&#10;[+1 more line; full report in element text]">def test_generator_follows_main_through_uv_lock():
+        import tomllib
+        source = tomllib.loads((ROOT / 'pyproject.toml').read_text())['tool']['uv']['sources'][assets.DISTRIBUTION]
+&gt;       assert source == {'git': 'https://github.com/myon-bioinformatics/PySaiyanWeBoo', 'branch': 'main'}
+E       AssertionError: assert {'git': 'http...ca52e247b42e'} == {'git': 'http...anch': 'main'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'rev': '7e89fa5fd95c0d06ac1116eaa2f8ca52e247b42e'}
+E         Right contains 1 more item:
+E         {'branch': 'main'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'git': 'https://github.com/myon-bioinformatics/PySaiyanWeBoo',
+E         -     'branch': 'main',
+E         +     'rev': '7e89fa5fd95c0d06ac1116eaa2f8ca52e247b42e',
+E           }
+
+tests/test_tooling.py:336: AssertionError</failure></testcase></testsuite></testsuites>

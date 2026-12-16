@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="36" tests="3421" time="191.439" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_stub_pages" name="test_installed_layout_preserves_markdown_and_browser_tools" time="0.654"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 72, in &lt;module&gt;&#10;      frontends, = (ep for ep in distribution.entry_points if ep.name == &quot;makimono-frontends&quot;)&#10;      ^^^^^^^^^^&#10;  ValueError: too many values to unpack (expected 1)&#10;  &#10;assert 1 == 0&#10; +  where 1 = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfro...^^^^^^^^^\nValueError: too many values to unpack (expected 1)\n', executed=True, timed_out=False, output_limited=False).returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_installed_layout_preserve0')
+
+    def test_installed_layout_preserves_markdown_and_browser_tools(tmp_path) -&gt; None:
+        import tomllib
+    
+        config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        includes = config["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
+        assert includes["makimono.py"] == "makimono.py"
+        for rel in ("vendor/cli_args.py", "vendor/markdown.py", "vendor/markdown-LICENSE", "vendor.lock.json"):
+            expected = "makimonolib/cli_args.py" if rel == "vendor/cli_args.py" else "makimonolib/" + rel
+            assert includes[rel] == expected
+        dist = tmp_path / "dist"
+        installed = tmp_path / "installed"
+        run_command(Command(["uv", "build", "--wheel", "--out-dir", str(dist)]),
+                    cwd=ROOT, timeout=180, check=True)
+        wheel, = dist.glob("*.whl")
+        catalog_path = "deploy/wikipedia-mcp/catalog.generated.json"
+        with ZipFile(wheel) as archive:
+            assert archive.read(catalog_path) == (ROOT / catalog_path).read_bytes()
+        run_command(Command(["uv", "pip", "install", "--offline", "--target", str(installed),
+                             "--python", sys.executable, str(wheel)]),
+                    cwd=tmp_path, timeout=120, check=True)
+        code = """
+    import json, sys
+    from importlib.metadata import distributions
+    from pathlib import Path
+    from types import SimpleNamespace
+    sys.path.insert(0, sys.argv[1])
+    distribution, = distributions(path=[sys.argv[1]])
+    assert distribution.metadata["Name"] == "makimono"
+    from makimonolib import markdown_lib
+    from makimonolib.vendor_support import REPO_ROOT, load_cli_args
+    import makimono
+    root = Path(sys.argv[1]) / "makimonolib"
+    assert Path(makimono.__file__).resolve() == root.parent / "makimono.py"
+    assert makimono.load_markdown is markdown_lib.load_markdown
+    assert REPO_ROOT == root
+    assert Path(load_cli_args().__file__).resolve() == root / "cli_args.py"
+    assert markdown_lib.load_markdown() is markdown_lib.load_markdown()
+    assert markdown_lib.assert_markdown_provenance() == json.loads(sys.argv[2])
+    assert markdown_lib.parse_sections("# Title\\nbody\\n")[0].body == "body"
+    md = markdown_lib.load_markdown()
+    assert callable(md.toon_fence_renderer)
+    assert not (root / "rich_markdown.py").exists()
+    source = '&lt;section class="ui-card" markdown="1"&gt;\\n' + md.section("Installed card", [
+        md.table(["Item", "Count"], [["Example", 2]]),
+        md.code_block("a/b", "custom-math"),
+        md.details("Notes", "Built by Markdown.py"),
+    ], level=3) + '\\n&lt;/section&gt;\\n'
+    native = '&lt;math&gt;&lt;mi&gt;&amp;lt;script&amp;gt; &amp;amp; value&lt;/mi&gt;&lt;/math&gt;'
+    calls = []
+    def equation(body):
+        calls.append(body)
+        return native
+    fragment = md.markdown_to_html(source, raw_html=True,
+                                   fence_renderers={"custom-math": equation})
+    assert calls == ["a/b"]
+    assert '&lt;section class="ui-card"&gt;' in fragment and '&lt;h3&gt;Installed card&lt;/h3&gt;' in fragment
+    assert '&lt;td&gt;Example&lt;/td&gt;' in fragment and '&lt;summary&gt;Notes&lt;/summary&gt;' in fragment
+    assert native in fragment and '&amp;amp;lt;script' not in fragment
+    assert 'markdown="1"' not in fragment and '&lt;script&gt;' not in fragment
+    # Exercise the installed dispatch contract with a controlled codec fixture;
+    # the official TOON codec is optional and is not a MAKIMONO dependency.
+    def decode_fixture(source, *, strict, object_hook):
+        assert strict is True
+        return json.loads(source, object_hook=object_hook)
+    def formula(value):
+        assert value == {"frac": ["x", 2]}
+        return native
+    toon = md.toon_fence_renderer(SimpleNamespace(loads=decode_fixture),
+                                  value_renderers={"math": formula})
+    source = md.code_block(json.dumps({"math": {"frac": ["x", 2]}}), "toon")
+    assert md.markdown_to_html(source, fence_renderers={"toon": toon}).strip() == native
+    try:
+        toon(json.dumps({"renderer": "math", "value": {"frac": ["x", 2]}}))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("retired renderer/value envelope was accepted")
+    requests = []
+    def get(url):
+        requests.append(url)
+        return json.dumps({"query": {"pages": {"41": {
+            "title": "Installed wheel fixture", "extract": "Fixture body.",
+        }}}})
+    browser = makimono.browser_tools(get)
+    assert not requests
+    assert "title" in browser["tools"]["fetch_wikipedia_article"]["inputSchema"]["required"]
+    text, article = browser["run"]("fetch_wikipedia_article", {"title": "Installed wheel fixture"})
+    assert article["canonical_title"] == "Installed wheel fixture" and "Fixture body." in text
+    assert len(requests) == 1 and requests[0].startswith("https://en.wikipedia.org/")
+    assert "export function pythonRoom" in makimono.python_room_source()
+    assert makimono.invoke_json("math", "dist", '{"args":[[0,0],[3,4]]}') == "5.0"
+    frontends, = (ep for ep in distribution.entry_points if ep.name == "makimono-frontends")
+    assert frontends.load()(["--help"]) == 0
+    assert not any(name.split(".", 1)[0] in {"fastmcp", "mcp", "pydantic"}
+                   for name in sys.modules)
+    assert "makimonolib.server" not in sys.modules
+    """
+        result = run_command(Command([sys.executable, "-I", "-S", "-c", code, str(installed),
+                                      json.dumps(assert_markdown_provenance())]), cwd=tmp_path)
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 72, in &lt;module&gt;
+E             frontends, = (ep for ep in distribution.entry_points if ep.name == "makimono-frontends")
+E             ^^^^^^^^^^
+E         ValueError: too many values to unpack (expected 1)
+E         
+E       assert 1 == 0
+E        +  where 1 = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport json, sys\nfro...^^^^^^^^^\nValueError: too many values to unpack (expected 1)\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_stub_pages.py:162: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1069" time="41.979" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_git" name="test_ssh_failure_kills_children_and_hides_stderr" time="0.597"><failure message="AssertionError: assert (not True or 'R' == 'Z'&#10; +  where True = &lt;function exists at 0x&lt;addr&gt;&gt;('/proc/18481/stat')&#10; +    where &lt;function exists at 0x&lt;addr&gt;&gt; = &lt;module 'posixpath' (frozen)&gt;.exists&#10; +      where &lt;module 'posixpath' (frozen)&gt; = os.path&#10;  &#10;  - Z&#10;  + R)">clones = {'bare': PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_ssh_failure_kills_childre0/remote.git'), 'work': PosixPath('/t...ytest-of-runner/pytest-1/test_ssh_failure_kills_childre0/work'), 'feature': 'ae6e96c941823f515ea6d8afe88c498ae31e56f6'}
+isolated = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_ssh_failure_kills_childre0/global')
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_ssh_failure_kills_childre0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.skipif(os.name != 'posix', reason='controlled POSIX transport wrappers')
+    @pytest.mark.usefixtures('isolated')
+    def test_ssh_failure_kills_children_and_hides_stderr(clones, isolated, tmp_path, monkeypatch):
+        pidfile = tmp_path / 'child-pid'
+        wrapper = script(tmp_path / 'ssh',
+            'echo FAKE_SECRET_SSH &gt;&amp;2\nsleep 30 &amp;\necho $! &gt; ' + shlex.quote(str(pidfile)) + '\nwait\n')
+        monkeypatch.setenv('GIT_SSH_COMMAND', wrapper)
+        monkeypatch.setenv('GIT_SSH_VARIANT', 'ssh')
+        monkeypatch.setenv('GIT_TRACE', str(tmp_path / 'trace'))
+        monkeypatch.setenv('GIT_TRACE_CURL', str(tmp_path / 'curl-trace'))
+        _git_tester(clones['work'], 'remote', 'set-url', 'origin', 'ssh://test.invalid' + str(clones['bare']))
+        # Remove trace output from test setup itself; only production behavior is checked.
+        for path in (tmp_path / 'trace', tmp_path / 'curl-trace'):
+            path.unlink(missing_ok=True)
+        out = g.git_work(clones['work'], 'feature', 'auth-work', write=True, fetch_timeout=0.5)
+        assert out['status'] == 'mutation_failed' and 'timed out' in out['error']
+        assert 'FAKE_SECRET_SSH' not in json.dumps(out)
+        assert not (tmp_path / 'trace').exists() and not (tmp_path / 'curl-trace').exists()
+        if os.path.exists('/proc'):
+            stat = '/proc/' + pidfile.read_text().strip() + '/stat'
+            # A reparented zombie is dead and cannot keep transfer pipes open.
+&gt;           assert not os.path.exists(stat) or open(stat).read().split()[2] == 'Z'
+E           AssertionError: assert (not True or 'R' == 'Z'
+E            +  where True = &lt;function exists at 0x&lt;addr&gt;&gt;('/proc/18481/stat')
+E            +    where &lt;function exists at 0x&lt;addr&gt;&gt; = &lt;module 'posixpath' (frozen)&gt;.exists
+E            +      where &lt;module 'posixpath' (frozen)&gt; = os.path
+E             
+E             - Z
+E             + R)
+
+tests/test_git.py:498: AssertionError</failure></testcase></testsuite></testsuites>
