@@ -938,7 +938,7 @@ def test_environment_receipt_distinguishes_launch_and_diagnostic_scope(monkeypat
     receipt = doc["environment"]
     assert receipt["scope"] == "diagnostic_process_at_escalation"
     assert receipt["wrapped_launch"]["variable_names"] == ["LAUNCH_ONLY"]
-    assert "DIAGNOSTIC_ONLY" in receipt["values_redacted"]
+    assert receipt["values_redacted"]["DIAGNOSTIC_ONLY"] == "<redacted>"
     assert "LAUNCH_ONLY" not in receipt["values_redacted"]
     assert f"environment variable count: {receipt['variable_count']}" in doc["triage"]["found"]
     archived = build_escalation_report(WatchState(), RunOutcome(exit_code=None), project_root=None,
@@ -946,3 +946,27 @@ def test_environment_receipt_distinguishes_launch_and_diagnostic_scope(monkeypat
                                       evidence_only=True)
     assert archived["environment"]["wrapped_launch"] is None
     assert archived["environment"]["scope"] == "diagnostic_process_at_escalation"
+
+
+@pytest.mark.sentinel
+def test_environment_summary_never_reads_values():
+    from erroroadrunner import summarize_environment
+
+    class NamesOnly:
+        def __iter__(self):
+            return iter(names)
+
+        def keys(self):
+            return names
+
+        def __getitem__(self, name):
+            raise AssertionError("environment values must not be read")
+
+    names = ["UNRELATED_SETTING", "TOKEN", *(f"VAR_{i:02d}" for i in range(41))]
+    with mock.patch("erroroadrunner.os", mock.Mock(environ=NamesOnly())):
+        receipt = summarize_environment()
+
+    assert receipt["variable_count"] == len(names)
+    assert receipt["variable_names"] == sorted(names)[:40]
+    assert receipt["variable_names_truncated"] is True
+    assert receipt["values_redacted"] == dict.fromkeys(sorted(names), "<redacted>")

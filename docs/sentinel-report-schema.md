@@ -37,7 +37,7 @@ Log evidence does not invent a child exit code or JUnit records.
 | `outcome` | object | `exit_code` (normalized, `124` on timeout), `raw_exit_code`, `timed_out`, `signal` (child), `termination_signal` (sentinel kill), `junit_failure`. Evidence-only reports have null `exit_code` and `raw_exit_code`; JUnit failures remain evidence. |
 | `capture` | object | Redacted `stdout_tail` and `stderr_tail` from ring buffers. Empty for an evidence-only investigation. |
 | `evidence` | object | Present in evidence mode; `junit_paths` lists the redacted source paths (possibly empty); `actions_log_path` is present when a saved Actions log was supplied. |
-| `environment` | object | Redacted diagnostic-process env summary (`variable_names`, `values_redacted`, …); `scope` identifies the observer at escalation, not the failed process. `wrapped_launch` records only bounded names/count from the exact Popen environment, or null for saved evidence. Child runtime and subsequent environment changes remain unobserved. |
+| `environment` | object | Diagnostic-process environment names/count only (`variable_names`, `values_redacted`, …); all entries in `values_redacted` are fixed `<redacted>` markers, and no variable values are read by this summary; `scope` identifies the observer at escalation, not the failed process. `wrapped_launch` records only bounded names/count from the exact Popen environment, or null for saved evidence. Child runtime and subsequent environment changes remain unobserved. |
 | `triage` | object | `found`, `not_found`, `hints` lists (same semantics as CLI triage lines). |
 | `locations` | object[] | Parsed file/line hints from FOUND lines. |
 | `next_investigation_steps` | string[] | Suggested follow-ups for humans/agents. |

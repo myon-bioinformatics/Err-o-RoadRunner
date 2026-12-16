@@ -33,7 +33,6 @@ DEFAULT_HOOK_TIMEOUT = 30
 DEFAULT_MAX_FIXES = 5
 DEFAULT_MAX_RECORDS = 200
 OUTPUT_LINE_MAX = 200
-ENV_VALUE_MAX = 200
 FORMAT_FULL = "full"
 FORMAT_SHORT = "short"
 FORMAT_PORCELAIN = "porcelain"
@@ -75,9 +74,6 @@ DEFAULT_SQUAD_WORKERS = 3
 DEFAULT_SQUADS = ("code", "history")
 _SQUAD_NAMES = frozenset({"web", "code", "history"})
 _TRIAGE_PER_FILE_SOURCE_RE = re.compile(r" \([^)]+\)(?=:)")
-_SENSITIVE_ENV_RE = re.compile(
-    r"(?i)(secret|token|password|passwd|credential|api[_-]?key|private[_-]?key|authorization)"
-)
 
 
 def shell_join(argv: Sequence[str]) -> str:
@@ -153,22 +149,13 @@ def _redact_fix_candidates(candidates: Sequence[dict[str, Any]]) -> list[dict[st
 
 
 def summarize_environment() -> dict[str, Any]:
-    observed = dict(os.environ)
-    names = sorted(observed)
-    redacted_values: dict[str, str] = {}
-    for name in names:
-        if _SENSITIVE_ENV_RE.search(name):
-            redacted_values[name] = "<redacted>"
-            continue
-        raw = observed[name]
-        if len(raw) > ENV_VALUE_MAX:
-            raw = raw[: ENV_VALUE_MAX - 1] + "…"
-        redacted_values[name] = _redact_text(raw)
+    """Snapshot environment names once without reading any variable values."""
+    names = sorted(os.environ)
     return {
         "variable_count": len(names),
         "variable_names": names[:40],
         "variable_names_truncated": len(names) > 40,
-        "values_redacted": redacted_values,
+        "values_redacted": dict.fromkeys(names, "<redacted>"),
     }
 
 
