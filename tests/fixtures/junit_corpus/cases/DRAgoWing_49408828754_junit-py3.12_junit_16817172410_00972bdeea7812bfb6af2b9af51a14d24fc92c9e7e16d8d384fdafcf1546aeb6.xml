@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="618" time="16.173" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_gif_figure.GifFigureTests" name="test_invalid_highlights_rejected_before_rasterization" time="0.022"><failure message="AssertionError: ValueError not raised">self = &lt;test_gif_figure.GifFigureTests testMethod=test_invalid_highlights_rejected_before_rasterization&gt;
+
+    def test_invalid_highlights_rejected_before_rasterization(self) -&gt; None:
+        data = [{"x": [0, 1], "y": [1, 0]}]
+        mark = {"series": 0, "point": 1, "style": "ring", "label": "重要"}
+        bad = [
+            {}, [dict(mark, series=True)], [dict(mark, series=1)],
+            [dict(mark, point=-1)], [dict(mark, point=2)], [dict(mark, point=True)],
+            [dict(mark, style="arrow")], [dict(mark, label="")],
+            [dict(mark, label="\\x1b[31m")], [dict(mark, label="x" * 121)],
+            [mark, mark], [dict(mark, extra=1)], [mark] * 65,
+        ]
+        with patch("draglib.gif._draw_line", side_effect=AssertionError("unexpected rasterization")):
+            for marks in bad:
+                with self.subTest(marks=marks):
+&gt;                   with self.assertRaises(ValueError):
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                   AssertionError: ValueError not raised
+
+tests/test_gif_figure.py:225: AssertionError</failure></testcase></testsuite></testsuites>

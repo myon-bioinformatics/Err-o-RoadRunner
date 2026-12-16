@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="22" tests="3261" time="133.583" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_plotly_min_shapes" name="test_pixel_circle_and_box_follow_observations_without_rescaling" time="0.002"><failure message="xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 2966">def test_pixel_circle_and_box_follow_observations_without_rescaling():
+        data = [dict(type="scatter", mode="lines+markers",
+                     x=[100, 200, 300], y=[1000, 3000, 2000], marker=dict(color="#123456"))]
+        centers = _centers(_render(data))
+        assert len(centers) == 3
+        shapes = [
+            dict(type="circle", xref="x", yref="y", xsizemode="pixel", ysizemode="pixel",
+                 xanchor=200, yanchor=3000, x0=-8, x1=8, y0=-8, y1=8,
+                 fillcolor="none", line=dict(color="#abcdef", width=2)),
+            dict(type="rect", xref="x", yref="y", xsizemode="pixel", ysizemode="pixel",
+                 xanchor=300, yanchor=2000, x0=-7, x1=7, y0=-7, y1=7,
+                 fillcolor="none", line=dict(color="#abcdef", width=2)),
+        ]
+        for size in ({}, dict(width=360, height=240), dict(width=800, height=400)):
+&gt;           root = _render(data, shapes=shapes, **size)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_plotly_min_shapes.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plotly_min_shapes.py:21: in _render
+    root = ET.fromstring(fig.to_image("svg"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = b'&lt;svg xmlns="http://www.w3.org/2000/svg" width="700" height="500" viewBox="0 0 700 500"&gt;&lt;rect width="700" height="500...ct x="588.45" y="253" width="14" height="14" fill="none" fill-opacity="1" stroke="#abcdef" stroke-width="2""/&gt;&lt;/svg&gt;\n'
+parser = &lt;xml.etree.ElementTree.XMLParser object at 0x&lt;addr&gt;&gt;
+
+    def XML(text, parser=None):
+        """Parse XML document from string constant.
+    
+        This function can be used to embed "XML Literals" in Python code.
+    
+        *text* is a string containing XML data, *parser* is an
+        optional parser instance, defaulting to the standard XMLParser.
+    
+        Returns an Element instance.
+    
+        """
+        if not parser:
+            parser = XMLParser(target=TreeBuilder())
+&gt;       parser.feed(text)
+E       xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 2966
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/xml/etree/ElementTree.py:1369: ParseError</failure></testcase><testcase classname="tests.test_plotly_min_shapes" name="test_scaled_circle_and_mixed_size_modes_use_the_same_axes" time="0.001"><failure message="xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 2766">def test_scaled_circle_and_mixed_size_modes_use_the_same_axes():
+        data = [dict(type="scatter", mode="markers", x=[0, 1, 2], y=[0, 1, 2],
+                     marker=dict(color="#123456"))]
+        shapes = [
+            dict(type="circle", x0=0, x1=2, y0=0, y1=2,
+                 fillcolor="none", line=dict(color="#abcdef")),
+            dict(type="rect", xsizemode="pixel", xanchor=1, x0=-5, x1=5, y0=0, y1=2,
+                 fillcolor="none", line=dict(color="#abcdef")),
+        ]
+&gt;       root = _render(data, shapes=shapes, xaxis=dict(range=[0, 2]), yaxis=dict(range=[0, 2]))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_plotly_min_shapes.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plotly_min_shapes.py:21: in _render
+    root = ET.fromstring(fig.to_image("svg"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = b'&lt;svg xmlns="http://www.w3.org/2000/svg" width="700" height="500" viewBox="0 0 700 500"&gt;&lt;rect width="700" height="500...rect x="345" y="100" width="10" height="320" fill="none" fill-opacity="1" stroke="#abcdef" stroke-width="2""/&gt;&lt;/svg&gt;\n'
+parser = &lt;xml.etree.ElementTree.XMLParser object at 0x&lt;addr&gt;&gt;
+
+    def XML(text, parser=None):
+        """Parse XML document from string constant.
+    
+        This function can be used to embed "XML Literals" in Python code.
+    
+        *text* is a string containing XML data, *parser* is an
+        optional parser instance, defaulting to the standard XMLParser.
+    
+        Returns an Element instance.
+    
+        """
+        if not parser:
+            parser = XMLParser(target=TreeBuilder())
+&gt;       parser.feed(text)
+E       xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 2766
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/xml/etree/ElementTree.py:1369: ParseError</failure></testcase><testcase classname="tests.test_unified_operations.DashboardTests" name="test_focus_view_uses_shared_plotly_svg_and_keeps_observed_fields" time="0.002"><failure message="xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 2188">self = &lt;test_unified_operations.DashboardTests testMethod=test_focus_view_uses_shared_plotly_svg_and_keeps_observed_fields&gt;
+
+    def test_focus_view_uses_shared_plotly_svg_and_keeps_observed_fields(self):
+        import base64
+        import xml.etree.ElementTree as ET
+        from scripts.unified_operations import _focus_figure, _focus_graph
+        from tools.stdlib_min.plotly_min import Figure
+        from copy import deepcopy
+        item = {'label': '&lt;script&gt;label&lt;/script&gt;', 'row': {'state': '調査中'}}
+        facts = [('Job', 'hasJob', '&lt;script&gt;unsafe&lt;/script&gt;', None)] * 15
+        original = deepcopy((item, facts))
+        spec = _focus_figure(item, facts)
+        self.assertEqual(len(spec['layout']['annotations']), 30)
+        self.assertEqual(len(spec['layout']['shapes']), 29)
+        self.assertEqual((item, facts), original)
+        html = _focus_graph(item, facts)
+        self.assertNotIn('&lt;svg', html)
+        self.assertNotIn('&lt;script', html)
+        payload = html.split('base64,', 1)[1].split('"', 1)[0]
+        raw = base64.b64decode(payload, validate=True)
+        self.assertEqual(raw, Figure(spec).to_image('svg'))
+&gt;       root = ET.fromstring(raw)
+               ^^^^^^^^^^^^^^^^^^
+
+tests/test_unified_operations.py:571: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = b'&lt;svg xmlns="http://www.w3.org/2000/svg" width="1000" height="544" viewBox="0 0 1000 544"&gt;&lt;rect width="1000" height="...4\xe3\x83\xaa\xe3\x82\xaa, sans-serif" font-size="12" fill="#ffffff"&gt;&amp;lt;script&amp;gt;label&amp;lt;/script&amp;gt;&lt;/text&gt;&lt;/svg&gt;\n'
+parser = &lt;xml.etree.ElementTree.XMLParser object at 0x&lt;addr&gt;&gt;
+
+    def XML(text, parser=None):
+        """Parse XML document from string constant.
+    
+        This function can be used to embed "XML Literals" in Python code.
+    
+        *text* is a string containing XML data, *parser* is an
+        optional parser instance, defaulting to the standard XMLParser.
+    
+        Returns an Element instance.
+    
+        """
+        if not parser:
+            parser = XMLParser(target=TreeBuilder())
+&gt;       parser.feed(text)
+E       xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 2188
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/xml/etree/ElementTree.py:1369: ParseError</failure></testcase></testsuite></testsuites>

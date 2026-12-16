@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="39" tests="6011" time="79.629" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.UnifiedCIProducerTests" name="test_matrix_reports_match_collector_exactly" time="0.002"><failure message="AssertionError: Lists differ: [('ubuntu-latest', '3.15'), ('ubuntu-latest', '3.12')] != [('ubuntu-latest', '3.15')]&#10;&#10;First list contains 1 additional elements.&#10;First extra element 1:&#10;('ubuntu-latest', '3.12')&#10;&#10;- [('ubuntu-latest', '3.15'), ('ubuntu-latest', '3.12')]&#10;+ [('ubuntu-latest', '3.15')]">self = &lt;test_fleet.UnifiedCIProducerTests testMethod=test_matrix_reports_match_collector_exactly&gt;
+
+    def test_matrix_reports_match_collector_exactly(self):
+        job = fleet.workflow_job(ROOT, "test", "ci.yml")
+        collector = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
+        matrix_line = next(line for line in job.splitlines() if "include: ${{" in line)
+        report_line = next(line for line in collector.splitlines() if "expected-reports:" in line)
+        pr, full = map(json.loads, re.findall(r"'(\[.*?\])'", matrix_line))
+        pr_reports, full_reports = map(json.loads, re.findall(r"'(\[.*?\])'", report_line))
+&gt;       self.assertEqual([(row["os"], row["python-version"]) for row in pr],
+                         [("ubuntu-latest", "3.15")])
+E       AssertionError: Lists differ: [('ubuntu-latest', '3.15'), ('ubuntu-latest', '3.12')] != [('ubuntu-latest', '3.15')]
+E       
+E       First list contains 1 additional elements.
+E       First extra element 1:
+E       ('ubuntu-latest', '3.12')
+E       
+E       - [('ubuntu-latest', '3.15'), ('ubuntu-latest', '3.12')]
+E       + [('ubuntu-latest', '3.15')]
+
+tests/test_fleet.py:166: AssertionError</failure></testcase></testsuite></testsuites>
