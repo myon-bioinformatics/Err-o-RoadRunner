@@ -869,6 +869,9 @@ def _dart_error_locations(
 ) -> tuple[tuple[str, int | None], tuple[str, int | None]]:
     primary: tuple[str, int | None] = ("", None)
     secondary: tuple[str, int | None] = ("", None)
+    # ⏱ Both patterns need a literal ".dart": other failure text skips the three per-line scans.
+    if ".dart" not in blob.lower():
+        return primary, secondary
     for line in blob.splitlines():
         site = _DART_IMPORT_SITE_RE.search(line)
         if site and not primary[0]:

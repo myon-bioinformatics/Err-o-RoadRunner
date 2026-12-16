@@ -95,6 +95,15 @@ def test_merge_hypotheses_assigns_unique_ids_for_multiple_cascades() -> None:
     assert set(ids) == {"H1", "H2"}
 
 
+def test_traceback_location_shortcut_keeps_dart_and_python_locations() -> None:
+    # Text without ".dart" skips the Dart scans; the import-site pattern ignores case, so the shortcut must too.
+    assert squad._traceback_location("tests/test_a.py:12: \nE   AssertionError") == ("tests/test_a.py", 12, "", None)
+    assert squad._traceback_location("LIB/APP.DART:3:8: Error: Error when reading 'x'") == ("LIB/APP.DART", 3, "", None)
+    assert squad._traceback_location(
+        "lib/a.dart:3:8: Error: Error when reading 'x'\nlib/b.dart:7:1: Error: Type 'T' not found."
+    ) == ("lib/a.dart", 3, "lib/b.dart", 7)
+
+
 @pytest.mark.sentinel
 def test_normalize_signature_strips_did_you_mean() -> None:
     a = squad.normalize_signature("No module named 'sets'")
