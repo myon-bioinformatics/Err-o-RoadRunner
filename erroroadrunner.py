@@ -93,6 +93,7 @@ def triage(
     junit_paths: Sequence[str] = (),
     project_root: Path | None = None,
     test_events_paths: Sequence[str] = (),
+    runtime_facts: Report | None = None,
 ) -> Report:
     """Diagnose only the evidence supplied through the public API."""
     from errlib.triage import triage as triage_fn
@@ -100,7 +101,7 @@ def triage(
     return triage_fn(
         exit_code=exit_code, stderr_text=stderr_text, log_text=log_text,
         actions_log_text=actions_log_text, junit_paths=junit_paths,
-        project_root=project_root, test_events_paths=test_events_paths,
+        project_root=project_root, test_events_paths=test_events_paths, runtime_facts=runtime_facts,
     )
 
 
@@ -152,13 +153,14 @@ def _redact_fix_candidates(candidates: Sequence[dict[str, Any]]) -> list[dict[st
 
 
 def summarize_environment() -> dict[str, Any]:
-    names = sorted(os.environ)
+    observed = dict(os.environ)
+    names = sorted(observed)
     redacted_values: dict[str, str] = {}
     for name in names:
         if _SENSITIVE_ENV_RE.search(name):
             redacted_values[name] = "<redacted>"
             continue
-        raw = os.environ.get(name, "")
+        raw = observed[name]
         if len(raw) > ENV_VALUE_MAX:
             raw = raw[: ENV_VALUE_MAX - 1] + "…"
         redacted_values[name] = _redact_text(raw)
@@ -1224,6 +1226,19 @@ def build_escalation_report(
     if outcome.junit_failure and exit_code == 0:
         exit_code = 1
 
+    from errlib.triage import Report, collect_runtime_facts
+
+    environment = summarize_environment()
+    environment["scope"] = "diagnostic_process_at_escalation"
+    launch_names = None if evidence_only else state.launch_environment_names
+    environment["wrapped_launch"] = (None if launch_names is None else {
+        "scope": "popen_environment", "variable_count": len(launch_names),
+        "variable_names": list(launch_names[:40]),
+        "variable_names_truncated": len(launch_names) > 40,
+    })
+    runtime_facts = Report()
+    collect_runtime_facts(runtime_facts, project_root,
+                          environment_names=tuple(environment["values_redacted"]))
     report = _call_triage(
         exit_code=exit_code,
         stderr_text=stderr_text if stderr_text.strip() else None,
@@ -1231,6 +1246,7 @@ def build_escalation_report(
         actions_log_text=actions_log_text,
         junit_paths=junit_paths,
         project_root=project_root,
+        runtime_facts=runtime_facts,
     )
     for problem in junit_validation_errors:
         report.add_not_found(f"junit evidence validation: {problem}")
@@ -1345,7 +1361,7 @@ def build_escalation_report(
             "stdout_tail": _redact_text(stdout_text),
             "stderr_tail": _redact_text(stderr_text),
         },
-        "environment": summarize_environment(),
+        "environment": environment,
         "triage": structured,
         "locations": _extract_locations(structured["found"]),
         "next_investigation_steps": _next_investigation_steps(report, outcome),

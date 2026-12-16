@@ -1716,7 +1716,7 @@ def detect_and_parse_log(text: str, report: Report, label_suffix: str = "") -> N
 
 
 
-def collect_runtime_facts(report: Report, root: Path | None) -> None:
+def collect_runtime_facts(report: Report, root: Path | None, *, environment_names=None) -> None:
     report.add_found(f"python version: {sys.version.split()[0]} ({sys.implementation.name})")
 
     node = shutil.which("node")
@@ -1766,7 +1766,7 @@ def collect_runtime_facts(report: Report, root: Path | None) -> None:
     else:
         report.add_not_found("lock files in project root")
 
-    names = sorted(os.environ)
+    names = sorted(os.environ) if environment_names is None else environment_names
     report.add_found(f"environment variable count: {len(names)}")
     if names:
         sample = names[:MAX_ENV_NAMES_LISTED]
