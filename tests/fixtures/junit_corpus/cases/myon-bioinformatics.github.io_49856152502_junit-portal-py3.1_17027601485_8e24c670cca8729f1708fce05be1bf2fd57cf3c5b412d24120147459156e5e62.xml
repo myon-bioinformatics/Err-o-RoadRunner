@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="21" tests="1016" time="102.874" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_placeholders" name="test_text_fields_have_placeholders" time="0.003"><failure message="AssertionError: ['front_page.py:666 &lt;input type=&quot;search&quot; class=&quot;ui-input&quot; id=&quot;project-search-input&quot; autocomplete=&quot;of']&#10;assert not ['front_page.py:666 &lt;input type=&quot;search&quot; class=&quot;ui-input&quot; id=&quot;project-search-input&quot; autocomplete=&quot;of']">def test_text_fields_have_placeholders():
+        missing = []
+        for path in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "tools").glob("*.py")]:
+            src = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"&lt;(?:input|textarea)\b[^&gt;]*?&gt;", src, re.S):
+                tag = m.group(0)
+                if "placeholder" not in tag and not SKIP.search(tag):
+                    missing.append(f"{path.name}:{src[:m.start()].count(chr(10)) + 1} {tag[:80]}")
+&gt;       assert not missing, missing
+E       AssertionError: ['front_page.py:666 &lt;input type="search" class="ui-input" id="project-search-input" autocomplete="of']
+E       assert not ['front_page.py:666 &lt;input type="search" class="ui-input" id="project-search-input" autocomplete="of']
+
+tests/test_placeholders.py:17: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_a_tools_card_shows_its_moving_sample_and_the_picture_opens_the_tool" time="0.147"><failure message="AssertionError: assert not {'Weekly / 週次差分'}">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_a_tools_card_shows_its_mo0')
+
+    def test_a_tools_card_shows_its_moving_sample_and_the_picture_opens_the_tool(tmp_path):
+        """🎥 A 🧰 Tools console shows its tool's sample on its screen only when the deploy recorded it (media/pages/tools/&lt;id&gt;.gif), and
+        the console opens the tool. Every card has an id, so every card can have one (🧭 the dashboard on another repository's Pages too).
+        A tool that leads to several places (🪐 the areas of the world) gives each place a console of its own, and no place is there twice."""
+        front = _front()
+        ids = [card["id"] for card in front.PORTAL]
+        assert len(ids) == len(set(ids)) and all(re.fullmatch(r"[a-z][a-z0-9-]*", key) for key in ids)
+        assert not any("src" in console for console in front.tool_consoles()) and "media/pages/tools/" not in (SITE / "index.html").read_text(encoding="utf-8")
+        hrefs = [console["href"] for console in front.tool_consoles()]
+        assert len(hrefs) == len(set(hrefs)) and set(hrefs) == {href for card in front.PORTAL for _, href in card["links"]}
+        cards = front.tool_consoles(frozenset({"tools/gif", "tools/molecule", "tools/maps", "gif", "tools/no-such-tool"}))
+        assert sum("src" in console for console in cards) == 3
+        assert {"title": "地図URL・座標ピン留め", "href": "./tools/#maps", "emoji": "📍", "src": "./media/pages/tools/maps.gif"} in cards   # 📍 real coordinates
+        consoles = front.tool_consoles(frozenset({"tools/worlds"}))                                            # 🪐 walked places: a console each, side by side
+        spaces = PAGES.load_module('world_shell', 'scripts/world_shell.py').SPACES                             # every space of the world, as it names them
+        assert {'world', 'school', 'tokyo', 'london', 'paris', 'osaka', 'nagoya'} == set(spaces) and next(iter(spaces)) == 'world'
+        places = {name: label for name, (_, label) in spaces.items()} | {'overworld-spot-real-gate': '📷 実空間×仮想'}   # 📷 the camera floor, by its first spot
+        at = next(i for i, console in enumerate(consoles) if console["href"] == "./tools/#worlds")
+        assert consoles[at] == {"title": "仮想・拡張エリア", "href": "./tools/#worlds", "emoji": "🪐", "src": "./media/pages/tools/worlds.gif"}
+        assert [(f'{c["emoji"]} {c["title"]}', c["href"]) for c in consoles[at + 1:at + len(places)]] == [
+            (label, f"./tools/#{name}") for name, label in list(places.items())[1:]]
+        area = next(card for card in front.PORTAL if card['id'] == 'worlds')                                    # nothing of it is written by hand:
+        assert area['text'].endswith(' '.join(label.split(' ')[0] for label in places.values()))               # its emoji are the places'
+        names = PAGES._world().WORLD_TEXT.values()                                                              # 🌐 and their names world.py's
+        assert all(area['words'][ja] == list(row) for ja, *row in names if ja in {'パラレル東京', '実空間×仮想'})
+        assert all(area['words'][name] == [english] * 10 for name, english in (
+            ('Quiz School', 'Quiz School'), ('せやかて大阪', 'Seyakate Osaka'), ('世界の尾張', 'World of Owari')))   # proper names: the world's label_en
+        said, written = PAGES.tools_words(), re.compile(r'[\u3040-\u30ff\u4e00-\u9fff]')                       # 🚪 no row or heading is left in Japanese
+&gt;       assert not {name for door in PAGES.front_doors() for name in (*(h.partition(' ')[2] for h in door.get('path', [])), door['label'])
+                    if written.search(name) and name not in said and not re.match(r'#\d+ ', name)}    # a merged PR: its title as GitHub has it
+E       AssertionError: assert not {'Weekly / 週次差分'}
+
+tests/test_site.py:1057: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_the_screen_carries_the_site_chrome_once_and_every_door_is_a_panel" time="0.307"><failure message="AssertionError: tools/index.html&#10;assert (('../index.ht...'', '🏠 Tools') == ('../index.ht...'', '🏠 Tools')&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    (&#10;        '../index.html#tools',&#10;        '',&#10;        '🏠 Tools',&#10;    ) and ['https://git...io/Aoi/', ...] == ['https://git...io/Aoi/', ...]&#10;  &#10;  At index 64 diff: '../media/guide-demos/ascii_artist/01.gif' != 'https://github.com/ollama/ollama'&#10;  Left contains 8 more items, first extra item: '../tools/#slide-studio'&#10;  &#10;[+99 more lines; full report in element text]">def test_the_screen_carries_the_site_chrome_once_and_every_door_is_a_panel():
+        """🧰 PySaiyanWeBoo's add_site_chrome told what the site is (tools_site) on the screen: the board with the clock, 🏠, ⭐ ⚙️ and ☰ ⋯
+        for its own (☰ lists nothing of other pages); and 🚪 PySaiyanWeBoo's Door-to-Door with 🏠 and every 🧰 Tools link, each a #panel of it.
+        Its panels' own headers (🌍) are theirs: the site's parts come once."""
+        import html
+        import re
+        import pysaiyanweboo as ui
+        chrome = ui.component_parts('chrome', {'tools': PAGES.chat_tool()})['js']   # 💬 the chat's script first; 🌐 a page keeps, of the body's words, only those it holds
+        module = (re.compile(re.escape('&lt;script type="module"&gt;' + chrome[:chrome.index('CHROME_TEXT=')]) + '.*?' + re.escape(chrome[-64:] + '&lt;/script&gt;&lt;div class="ui-door-foot"&gt;&lt;div class="ui-door ui-door-compact" id="door" data-ui-door '), re.S),
+                  '&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;/div&gt;&lt;script type="module"&gt;' + ui.js_source('door.js') + '&lt;/script&gt;' + ui.module_script(PAGES._SKIP_JS) + '&lt;script type="application/json" id="chat-config"&gt;')   # 🐦 the foot ends on its card; ⌨️ the site's skip link follows it, then 💬 what answers in the header's chat
+        assert 'addEventListener("pageshow",fill)' in module[1]                                   # PySaiyanWeBoo's door.js alone
+        cards = [html.escape(card['title']) for card in PAGES.load_module('front_page', 'scripts/front_page.py').PORTAL]
+        published_html = []
+        for directory, subdirs, files in walk(SITE):
+            subdirs[:] = [name for name in subdirs if name != 'media']
+            published_html.extend((Path(directory) / name).relative_to(SITE).as_posix()
+                                  for name in subdirs + files if fnmatch(name, '*.html'))
+        assert sorted(published_html) == ['index.html', PAGES.SHELL_PAGE]   # 🧰 two pages
+        for name in (PAGES.SHELL_PAGE,):
+            page = full = (SITE / name).read_text(encoding='utf-8')
+            first = page.index('data-ui-view', page.index('&lt;section id="home"') + 32)   # 🧰 the screen's own chrome, not what its panels hold
+            page = page[:page.rindex('&lt;section id="', 0, first)] + page[page.index('&lt;script type="module"&gt;/* PSWB views:'):]   # up to the screen's own script
+            prefix = '../' * name.count('/')
+            body = re.search(r'&lt;body[^&gt;]*&gt;', page)
+            assert '&lt;div class="ui-board"' in page and page.count('&lt;div class="ui-door-foot"&gt;') == 1, name   # 📟 🚪
+            lang = 'ja' if '&lt;html lang="ja"' in page else 'en'                          # 🌐 the chrome starts in the page's own language
+            assert page[body.end():].startswith(f'&lt;div class="ui-chrome ui-world-head" id="tools-chrome" data-ui-chrome lang="{lang}" data-words="'), name
+            assert all(card['words'].keys() &lt;= set(json.loads(html.unescape(re.search(r'data-words="([^"]*)"', page)[1]))) for card in PAGES._front_module().PORTAL if 'words' in card), name
+            assert page.count('&lt;div class="ui-chrome') == 1 and '&lt;span class="ui-board-clock" data-clock&gt;--:--:--&lt;/span&gt;' in page, name
+            assert len(module[0].findall(page)) == 1 and page.count(module[1]) == 1 and page.count('&lt;div class="ui-door-foot"&gt;') == 1, name
+            foot = re.search(r'&lt;p class="ui-door-extras"&gt;&lt;button type="button" class="ui-door-card-open" popovertarget="ui-door-card-0" title="About" '
+                             r'aria-label="About"&gt;🐦&lt;/button&gt;&lt;span class="ui-door-size"[^&gt;]*&gt;📦 (\d+) KB&lt;/span&gt;&lt;/p&gt;'
+                             r'&lt;div class="ui-door-card" id="ui-door-card-0" popover aria-label="About"&gt;(.*?)&lt;/div&gt;&lt;/div&gt;', page)
+            assert foot and abs(int(foot[1]) - len(full.encode('utf-8')) / 1024) &lt;= 1, name                     # 🐦 who made it and 📦 this page's own size
+            assert all(f'href="{row["href"]}"' in foot[2] for row in PAGES._front_module().about()['links']), name
+            assert f'&lt;a class="ui-world-home" href="{prefix}index.html#tools"' in page, name
+            chrome = page[body.end():page.index('&lt;div class="ui-world-side"&gt;', body.end())]          # the board and the header's tools; ☰ follows
+            assert '&lt;img' not in chrome and 'lab-execution-link' not in chrome, name   # 🔌 the lab's logo and links go to the lab's own &lt;header&gt;
+            assert page.count('&lt;button type="button" class="ui-gaze"') == 1 and '&lt;/div&gt;&lt;button type="button" class="ui-gaze"' in chrome, name   # 🫧 after the board
+            items = re.findall(r'&lt;span class="ui-board-item"[^&gt;]*&gt;(.*?)&lt;/span&gt;', chrome)
+            half = len(items) // 2
+            assert 1 &lt;= half &lt;= 12 and items[:half] == items[half:], name         # the board says its items (up to 12) twice (the loop)
+            about = [item for item in items[:half] if item not in cards]          # 📝 what this page is: its description, a sentence per item
+            assert 1 &lt;= len(about) &lt;= 3 and items[:half] == about + cards[:12 - len(about)], name
+            assert '&lt;ul class="ui-world-rows ui-world-spots"&gt;&lt;/ul&gt;' in page and 'data-fav' not in page, name   # ☰ this page's own: the script lists it
+            assert page.count('data-scroll="top"') == page.count('data-scroll="bottom"') == 1, name            # ⋯ 🔝 🔚
+            rows = [(place['href'], place['id']) for place in PAGES.tools_places(prefix)]                      # 🚪 every tool
+            assert len(rows) == len({fav for _, fav in rows}) &gt;= len(cards), name
+            for href, fav in rows:
+                path = urlparse(href).path
+                target = (SITE / name).parent / path
+                assert (target / 'index.html' if path.endswith('/') else target).resolve().is_file(), (name, href)
+            doors = re.findall(r'&lt;option value="([^"]+)"( selected disabled)?&gt;([^&lt;]+)&lt;/option&gt;', page[page.index('&lt;div class="ui-door-foot"&gt;'):page.index(module[1])])
+            front = [prefix + door['href'][2:] if door['href'].startswith('./') else door['href'] for door in PAGES.front_doors()]
+&gt;           assert doors[0] == (f'{prefix}index.html#tools', '', '🏠 Tools') and [href for href, _, _ in doors[1:]] == front, name   # 🚪 = 🏠 + every page one step from the front page
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: tools/index.html
+E           assert (('../index.ht...'', '🏠 Tools') == ('../index.ht...'', '🏠 Tools')
+E             
+E             Full diff: (-: missing in left side, +: extra in left side)
+E               (
+E                   '../index.html#tools',
+E                   '',
+E                   '🏠 Tools',
+E               ) and ['https://git...io/Aoi/', ...] == ['https://git...io/Aoi/', ...]
+E             
+E             At index 64 diff: '../media/guide-demos/ascii_artist/01.gif' != 'https://github.com/ollama/ollama'
+E             Left contains 8 more items, first extra item: '../tools/#slide-studio'
+E             
+E             Full diff: (-: missing in left side, +: extra in left side)
+E               [
+E                   'https://github.com/myon-bioinformatics',
+E                   'https://twitter.com/myonitbusiness',
+E                   'https://lit.link/myon123',
+E                   'https://linktr.ee/myon123',
+E                   'https://myon-bioinformatics.github.io/',
+E                   'https://myon-bioinformatics.github.io/Aoi/',
+E                   'https://myon-bioinformatics.github.io/ascii_artist/',
+E                   'https://myon-bioinformatics.github.io/BlueProbe/',
+E                   'https://myon-bioinformatics.github.io/BrowserTestKit/',
+E                   'https://myon-bioinformatics.github.io/CaChereCyCle/',
+E                   'https://myon-bioinformatics.github.io/cli_args/',
+E                   'https://myon-bioinformatics.github.io/DRAgoWing/',
+E                   'https://myon-bioinformatics.github.io/Err-o-RoadRunner/',
+E                   'https://myon-bioinformatics.github.io/FluidFullSpeedSimulation/',
+E                   'https://myon-bioinformatics.github.io/gh_identity/',
+E                   'https://myon-bioinformatics.github.io/Ironmate/',
+E                   'https://myon-bioinformatics.github.io/MAKIMONO/',
+E                   'https://myon-bioinformatics.github.io/markdown/',
+E                   'https://myon-bioinformatics.github.io/myon-bioinformatics/',
+E                   'https://myon-bioinformatics.github.io/NagoyAction/',
+E                   'https://myon-bioinformatics.github.io/nvd_nist_known_vulns/',
+E                   'https://myon-bioinformatics.github.io/OneLaunchNumerousModules/',
+E                   'https://myon-bioinformatics.github.io/OnTautoLogy/',
+E                   'https://myon-bioinformatics.github.io/ONTO/',
+E                   'https://myon-bioinformatics.github.io/PySaiyanWeBoo/',
+E                   'https://myon-bioinformatics.github.io/PythDRagoras/',
+E                   'https://myon-bioinformatics.github.io/QueRyu/',
+E                   'https://myon-bioinformatics.github.io/SakAnalytics/',
+E                   'https://myon-bioinformatics.github.io/SciSeqInfSuites/',
+E                   'https://myon-bioinformatics.github.io/TalkCompress/',
+E                   'https://myon-bioinformatics.github.io/TaxOntOy/',
+E                   'https://myon-bioinformatics.github.io/TopOntoLogy/',
+E                   'https://myon-bioinformatics.github.io/xprobe/',
+E                   'https://myon-bioinformatics.github.io/yourself/',
+E                   'https://github.com/myon-bioinformatics/Aoi',
+E                   'https://github.com/myon-bioinformatics/ascii_artist',
+E                   'https://github.com/myon-bioinformatics/BlueProbe',
+E                   'https://github.com/myon-bioinformatics/BrowserTestKit',
+E                   'https://github.com/myon-bioinformatics/CaChereCyCle',
+E                   'https://github.com/myon-bioinformatics/cli_args',
+E                   'https://github.com/myon-bioinformatics/DRAgoWing',
+E                   'https://github.com/myon-bioinformatics/Err-o-RoadRunner',
+E                   'https://github.com/myon-bioinformatics/FluidFullSpeedSimulation',
+E                   'https://github.com/myon-bioinformatics/gh_identity',
+E                   'https://github.com/myon-bioinformatics/Ironmate',
+E                   'https://github.com/myon-bioinformatics/MAKIMONO',
+E                   'https://github.com/myon-bioinformatics/markdown',
+E                   'https://github.com/myon-bioinformatics/myon-bioinformatics',
+E                   'https://github.com/myon-bioinformatics/myon-bioinformatics.github.io',
+E                   'https://github.com/myon-bioinformatics/NagoyAction',
+E                   'https://github.com/myon-bioinformatics/nvd_nist_known_vulns',
+E                   'https://github.com/myon-bioinformatics/OneLaunchNumerousModules',
+E                   'https://github.com/myon-bioinformatics/OnTautoLogy',
+E                   'https://github.com/myon-bioinformatics/ONTO',
+E                   'https://github.com/myon-bioinformatics/PySaiyanWeBoo',
+E                   'https://github.com/myon-bioinformatics/PythDRagoras',
+E                   'https://github.com/myon-bioinformatics/QueRyu',
+E                   'https://github.com/myon-bioinformatics/SakAnalytics',
+E                   'https://github.com/myon-bioinformatics/SciSeqInfSuites',
+E                   'https://github.com/myon-bioinformatics/TalkCompress',
+E                   'https://github.com/myon-bioinformatics/TaxOntOy',
+E                   'https://github.com/myon-bioinformatics/TopOntoLogy',
+E                   'https://github.com/myon-bioinformatics/xprobe',
+E                   'https://github.com/myon-bioinformatics/yourself',
+E             +     '../media/guide-demos/ascii_artist/01.gif',
+E             +     '../media/guide-demos/browsertestkit/01.gif',
+E             +     '../media/guide-demos/cacherecycle/01.gif',
+E             +     '../media/guide-demos/dragowing/01.gif',
+E             +     '../media/guide-demos/markdown/01.gif',
+E             +     '../media/guide-demos/ontautology/01.gif',
+E             +     '../media/guide-demos/onto/01.gif',
+E             +     '../media/guide-demos/talkcompress/01.gif',
+E                   'https://github.com/ollama/ollama',
+E                   'https://github.com/vllm-project/vllm',
+E                   'https://github.com/langchain-ai/langchain',
+E                   'https://github.com/huggingface/transformers',
+E                   'https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/docs/weekly-view.md',
+E                   '../tools/#better-than-word',
+E                   '../tools/#handbook',
+E                   '../tools/#maps',
+E                   '../tools/#worlds',
+E                   '../tools/#school',
+E                   '../tools/#tokyo',
+E                   '../tools/#london',
+E                   '../tools/#paris',
+E                   '../tools/#osaka',
+E                   '../tools/#nagoya',
+E                   '../tools/#overworld-spot-real-gate',
+E                   '../tools/#slide-studio',
+E                   '../tools/#heatmap',
+E                   '../tools/#chat',
+E                   '../tools/#gif',
+E                   '../tools/#video',
+E                   '../tools/#simulation',
+E                   '../tools/#listen',
+E                   '../tools/#molecule',
+E               ])
+
+tests/test_site.py:1396: AssertionError</failure></testcase></testsuite></testsuites>

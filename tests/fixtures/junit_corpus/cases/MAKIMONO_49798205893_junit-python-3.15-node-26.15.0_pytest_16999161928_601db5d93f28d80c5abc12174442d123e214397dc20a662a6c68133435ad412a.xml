@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="36" tests="3413" time="195.022" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_render_sources.RenderSourceDefinitionTests" name="test_adopted_source_receipts_match_and_retired_api_is_absent" time="0.156"><failure message="AssertionError: 'cc797e335fd8a5588b73ad0f7b4582015aa708a0' != '111caa1f3f500ce202a045bcad9f8ed1a01eaeef'&#10;- cc797e335fd8a5588b73ad0f7b4582015aa708a0&#10;+ 111caa1f3f500ce202a045bcad9f8ed1a01eaeef">self = &lt;tests.test_render_sources.RenderSourceDefinitionTests testMethod=test_adopted_source_receipts_match_and_retired_api_is_absent&gt;
+
+    def test_adopted_source_receipts_match_and_retired_api_is_absent(self):
+        import ast
+        import hashlib
+    
+        manifest = json.loads((ROOT / "makimonolib/render_sources.json").read_text(encoding="utf-8"))
+        lock = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
+        for name in ("ascii_artist", "markdown"):
+            with self.subTest(provider=name):
+                provider = manifest["providers"][name]
+                rows = [row for row in lock["files"] if row["repository"] == provider["repository"]
+                        and row["source"] == name + ".py"]
+                row, = rows
+&gt;               self.assertEqual(provider["commit"], row["commit"])
+E               AssertionError: 'cc797e335fd8a5588b73ad0f7b4582015aa708a0' != '111caa1f3f500ce202a045bcad9f8ed1a01eaeef'
+E               - cc797e335fd8a5588b73ad0f7b4582015aa708a0
+E               + 111caa1f3f500ce202a045bcad9f8ed1a01eaeef
+
+tests/test_render_sources.py:95: AssertionError</failure></testcase></testsuite></testsuites>

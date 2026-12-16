@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="1014" time="88.801" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_molecule_measure_runs_the_shipped_bundle_as_the_page_does" time="0.055"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 5, in &lt;module&gt;&#10;      from ssislib.structure_tools import CONTACT_LABELS&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_molecule_measure_runs_the0/ssislib/structure_tools.py&quot;, line 5, in &lt;module&gt;&#10;      from ssislib.centroid import centroid as point_centroid&#10;[+4 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_molecule_measure_runs_the0')
+
+    def test_molecule_measure_runs_the_shipped_bundle_as_the_page_does(tmp_path):
+        """The shipped bundle runs the canonical provider calls with no consumer adapter."""
+        sources = assets.molecule_python_sources()
+        assert set(sources) == {'makimono_pyodide.py', 'dragowing.py', 'vendor/tools/stdlib_min/plotly_min.py',
+                                'ssislib/__init__.py', 'ssislib/result_summary.py', 'ssislib/structure_tools.py'}
+        for name, text in sources.items():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text(text, encoding='utf-8')
+        pdb = ('HETATM    1  C1  LIG A   1       0.125   1.250   2.500  1.00  0.00           C  \n'
+               'HETATM    2  O1  LIG B   1       1.375   1.250   2.500  1.00  0.00           O  \n')
+        code = """import json, sys
+    sys.path.insert(0, sys.argv[1])
+    from makimono_pyodide import invoke_json
+    labels = json.loads(sys.argv[4])
+    from ssislib.structure_tools import CONTACT_LABELS
+    assert len(labels) == len(CONTACT_LABELS)
+    assert {key for key, _, _ in labels} == set(CONTACT_LABELS)
+    analysis = json.loads(invoke_json('ssislib.structure_tools', 'structure_analysis', json.dumps({
+        'args': [sys.argv[2]], 'kwargs': {'format': sys.argv[3], 'distance_bin': 0.1,
+                                         'labels': [key for key, _, color in labels if color],
+                                         'top': 300, 'include_connections': True}})))
+    composition, report, connections = analysis['composition'], analysis['geometry'], analysis['connections']
+    figures = json.loads(invoke_json('dragowing', 'contact_report_svgs', json.dumps({
+        'args': [{key: report[key] for key in ('schema', 'contact_count', 'distance_histogram', 'contact_types')}, labels]})))
+    bins = [json.loads(invoke_json('ssislib.structure_tools', 'geometry', json.dumps({
+        'args': [sys.argv[2]], 'kwargs': {'format': sys.argv[3], 'distance_bin': 0.1, 'bin_index': int(index), 'top': 300}})))
+        for index in sys.argv[5:]]
+    print(json.dumps({'report': report, 'figures': figures, 'bins': bins, 'composition': composition, 'connections': connections}))
+    """
+        run = lambda text, fmt, *bins: subprocess.run(
+            [sys.executable, '-S', '-c', code, str(tmp_path), text, fmt, json.dumps(assets.MOLECULE_LABELS), *map(str, bins)],
+            capture_output=True, text=True, timeout=120)
+        done = run(pdb, 'pdb')
+&gt;       assert done.returncode == 0, done.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 5, in &lt;module&gt;
+E             from ssislib.structure_tools import CONTACT_LABELS
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_molecule_measure_runs_the0/ssislib/structure_tools.py", line 5, in &lt;module&gt;
+E             from ssislib.centroid import centroid as point_centroid
+E         ModuleNotFoundError: No module named 'ssislib.centroid'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python...n is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?\n').returncode
+
+tests/test_tooling.py:412: AssertionError</failure></testcase></testsuite></testsuites>

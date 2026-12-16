@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="50" tests="3073" time="49.113" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_phylogeny.ONTOPhylogenyTests" name="test_linked_tree_storage_provider_roundtrip" time="0.004"><failure message="ModuleNotFoundError: No module named 'cacherecycle'">self = &lt;test_phylogeny.ONTOPhylogenyTests testMethod=test_linked_tree_storage_provider_roundtrip&gt;
+
+    def test_linked_tree_storage_provider_roundtrip(self):
+        from hashlib import sha256
+        provider_root = Path(os.environ["SSIS_STRUCTURE_PROVIDER_ROOT"]).resolve(strict=True)
+        talk_root = (provider_root / "TalkCompress").resolve(strict=True)
+        ccc_root = (provider_root / "CaChereCyCle").resolve(strict=True)
+        sys.path[:0] = [str(talk_root), str(ccc_root)]
+        try:
+            talk = importlib.import_module("talkcompress")
+            delta = importlib.import_module("RulePeerCodec.snapshot_delta")
+&gt;           ccc = importlib.import_module("cacherecycle")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_phylogeny.py:414: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap&gt;:1394: in _gcd_import
+    ???
+&lt;frozen importlib._bootstrap&gt;:1358: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'cacherecycle', import_ = &lt;function _gcd_import at 0x&lt;addr&gt;&gt;
+lazy_submodule = False
+
+&gt;   ???
+E   ModuleNotFoundError: No module named 'cacherecycle'
+
+&lt;frozen importlib._bootstrap&gt;:1247: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_signal_spectrum.IntegerWaveletTests" name="test_integer_wavelets_with_existing_storage_providers" time="0.004"><failure message="ModuleNotFoundError: No module named 'cacherecycle'">self = &lt;test_signal_spectrum.IntegerWaveletTests testMethod=test_integer_wavelets_with_existing_storage_providers&gt;
+
+    def test_integer_wavelets_with_existing_storage_providers(self):
+        import importlib
+        import os
+        from hashlib import sha256
+    
+        staged = os.environ.get("SSIS_STRUCTURE_PROVIDER_ROOT")
+        if not staged:
+            self.skipTest("sibling providers not staged")
+        root = Path(staged).resolve(strict=True)
+        talk_root = (root / "TalkCompress").resolve(strict=True)
+        ccc_root = (root / "CaChereCyCle").resolve(strict=True)
+        sys.path[:0] = [str(talk_root), str(ccc_root)]
+        try:
+            talk = importlib.import_module("talkcompress")
+            codec = importlib.import_module("RulePeerCodec.numeric_rows")
+&gt;           ccc = importlib.import_module("cacherecycle")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_signal_spectrum.py:834: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap&gt;:1394: in _gcd_import
+    ???
+&lt;frozen importlib._bootstrap&gt;:1358: in _find_and_load
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'cacherecycle', import_ = &lt;function _gcd_import at 0x&lt;addr&gt;&gt;
+lazy_submodule = False
+
+&gt;   ???
+E   ModuleNotFoundError: No module named 'cacherecycle'
+
+&lt;frozen importlib._bootstrap&gt;:1247: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

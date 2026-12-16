@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="225" time="290.673" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_chrome_cli" name="test_chrome_cdp_slices_with_real_chromium" time="9.940"><failure message="OSError: [Errno 39] Directory not empty: '/tmp/btk-cdp-9d9p61uo/Default'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_chrome_cdp_slices_with_re0')
+
+    @pytest.mark.browser
+    def test_chrome_cdp_slices_with_real_chromium(tmp_path: Path) -&gt; None:
+        """Exercise the stdlib WebSocket/CDP path, not the FakeCdp unit seam."""
+        page = tmp_path / "cdp.html"
+        page.write_text(
+            """&lt;!doctype html&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;style&gt;html, body { margin: 0 } #wide { width: 900px; height: 40px }&lt;/style&gt;
+    &lt;div id="wide"&gt;ready&lt;/div&gt;
+    &lt;script&gt;console.log("ready-log"); console.error("expected-error")&lt;/script&gt;
+    """,
+            encoding="utf-8",
+        )
+    
+        evaluated = btk.chrome_eval(str(page), "document.querySelector('#wide').textContent")
+        assert evaluated["value"] == "ready"
+    
+        console = btk.chrome_console(str(page), budget_ms=300)
+        assert any(msg["text"] == "ready-log" for msg in console["messages"])
+        assert any("expected-error" in msg["text"] for msg in console["errors"])
+    
+&gt;       layout = btk.chrome_layout(str(page), width=390, height=844)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_chrome_cli.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+btk.py:5052: in chrome_layout
+    with _open_cdp_page(executable=executable, no_sandbox=no_sandbox, timeout_s=timeout_s) as (resolved, client):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/contextlib.py:210: in __exit__
+    next(self.gen)
+btk.py:4911: in _open_cdp_page
+    with tempfile.TemporaryDirectory(prefix="btk-cdp-") as profile_dir:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/tempfile.py:1054: in __exit__
+    self.cleanup()
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/tempfile.py:1058: in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/tempfile.py:1038: in _rmtree
+    _shutil.rmtree(name, onexc=onexc, dir_fd=dir_fd, _onexc_kwargs=True)
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/shutil.py:859: in rmtree
+    _rmtree_impl(path, dir_fd, onexc)
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/shutil.py:721: in _rmtree_safe_fd
+    _rmtree_safe_fd_step(stack, onexc)
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/shutil.py:803: in _rmtree_safe_fd_step
+    onexc(func, path, err, direntry=orig_entry, dir_fd=parent_fd)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stack = []
+onexc = &lt;function TemporaryDirectory._rmtree.&lt;locals&gt;.onexc at 0x&lt;addr&gt;&gt;
+
+    def _rmtree_safe_fd_step(stack, onexc):
+        # Each stack item has four elements:
+        # * func: The first operation to perform: os.lstat, os.close or os.rmdir.
+        #   Walking a directory starts with an os.lstat() to detect symlinks; in
+        #   this case, func is updated before subsequent operations and passed to
+        #   onexc() if an error occurs.
+        # * dirfd: Open file descriptor, or None if we're processing the top-level
+        #   directory given to rmtree() and the user didn't supply dir_fd.
+        # * path: Path of file to operate upon. This is passed to onexc() if an
+        #   error occurs.
+        # * orig_entry: os.DirEntry, or None if we're processing the top-level
+        #   directory given to rmtree(). We used the cached stat() of the entry to
+        #   save a call to os.lstat() when walking subdirectories.
+        func, dirfd, path, orig_entry = stack.pop()
+        name = path if orig_entry is None else orig_entry.name
+        parent_fd = None if func is os.close else dirfd
+        try:
+            if func is os.close:
+                os.close(dirfd)
+                return
+            if func is os.rmdir:
+&gt;               os.rmdir(name, dir_fd=dirfd)
+E               OSError: [Errno 39] Directory not empty: '/tmp/btk-cdp-9d9p61uo/Default'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/shutil.py:754: OSError</failure></testcase></testsuite></testsuites>

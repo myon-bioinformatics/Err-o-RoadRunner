@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="7" tests="12829" time="15.725" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_sources" time="0.002"><failure message="AssertionError: wrong vendor binding: tests/fixtures/rich-markdown.md&#10;assert ('myon-bioinf.../handbook.md') == ('myon-bioinf...-markdown.md')&#10;  &#10;  At index 1 diff: 'docs/handbook.md' != 'docs/rich-markdown.md'&#10;  &#10;  Full diff:&#10;    (&#10;        'myon-bioinformatics/myon-bioinformatics.github.io',&#10;  -     'docs/rich-markdown.md',&#10;  +     'docs/handbook.md',&#10;    )">def test_vendor_lock_matches_checked_in_bytes_and_sources():
+&gt;       _check_vendor_contract(ROOT)
+
+tests/test_fleet.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+
+    def _check_vendor_contract(root):
+        raw_rows = json.loads((root / "vendor.lock.json").read_text(encoding="utf-8"))["files"]
+        assert len({row["destination"].casefold() for row in raw_rows}) == len(raw_rows), "duplicate vendor lock destination"
+        rows = fleet.check_lock(root)
+        for where, origin in REQUIRED_BINDINGS.items():
+            assert where in rows, f"missing required vendor binding: {where}"
+&gt;           assert (rows[where]["repository"], rows[where]["source"]) == origin, f"wrong vendor binding: {where}"
+E           AssertionError: wrong vendor binding: tests/fixtures/rich-markdown.md
+E           assert ('myon-bioinf.../handbook.md') == ('myon-bioinf...-markdown.md')
+E             
+E             At index 1 diff: 'docs/handbook.md' != 'docs/rich-markdown.md'
+E             
+E             Full diff:
+E               (
+E                   'myon-bioinformatics/myon-bioinformatics.github.io',
+E             -     'docs/rich-markdown.md',
+E             +     'docs/handbook.md',
+E               )
+
+tests/test_fleet.py:44: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_vendor_bindings_are_required_without_freezing_the_inventory[extra-None]" time="0.003"><failure message="AssertionError: wrong vendor binding: tests/fixtures/rich-markdown.md&#10;assert ('myon-bioinf.../handbook.md') == ('myon-bioinf...-markdown.md')&#10;  &#10;  At index 1 diff: 'docs/handbook.md' != 'docs/rich-markdown.md'&#10;  &#10;  Full diff:&#10;    (&#10;        'myon-bioinformatics/myon-bioinformatics.github.io',&#10;  -     'docs/rich-markdown.md',&#10;  +     'docs/handbook.md',&#10;    )">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_vendor_bindings_are_requi0')
+change = 'extra', error = None
+
+    @pytest.mark.parametrize(("change", "error"), [
+        ("extra", None),
+        ("missing", "missing required vendor binding"),
+        ("repointed", "wrong vendor binding"),
+        ("duplicate", "duplicate vendor lock destination"),
+        ("casefold-duplicate", "duplicate vendor lock destination"),
+        ("drift", "vendor/extra-LICENSE"),
+    ])
+    def test_vendor_bindings_are_required_without_freezing_the_inventory(tmp_path, change, error):
+        data = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
+        rows = data["files"]
+        license_path = "vendor/MAKIMONO-LICENSE"
+        original = next(row for row in rows if row["destination"] == license_path)
+        if change == "missing":
+            rows.remove(original)
+        elif change == "repointed":
+            original["source"] = "NOTICE"
+        elif change in ("duplicate", "casefold-duplicate"):
+            duplicate = original.copy()
+            if change == "casefold-duplicate":
+                duplicate["destination"] = "vendor/MAKIMONO-license"
+            rows.append(duplicate)
+        elif change in ("extra", "drift"):
+            # A second valid destination from an already named repository used to fail.
+            rows.append(dict(original, destination="vendor/extra-LICENSE"))
+        for row in rows:
+            path = row["destination"]
+            source = license_path if path in ("vendor/extra-LICENSE", "vendor/MAKIMONO-license") else path
+            body = (ROOT / source).read_bytes()
+            target = tmp_path / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(body + b"drift" if change == "drift" and path == "vendor/extra-LICENSE" else body)
+        (tmp_path / "vendor.lock.json").write_text(json.dumps(data), encoding="utf-8")
+        if error is None:
+&gt;           _check_vendor_contract(tmp_path)
+
+tests/test_fleet.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_vendor_bindings_are_requi0')
+
+    def _check_vendor_contract(root):
+        raw_rows = json.loads((root / "vendor.lock.json").read_text(encoding="utf-8"))["files"]
+        assert len({row["destination"].casefold() for row in raw_rows}) == len(raw_rows), "duplicate vendor lock destination"
+        rows = fleet.check_lock(root)
+        for where, origin in REQUIRED_BINDINGS.items():
+            assert where in rows, f"missing required vendor binding: {where}"
+&gt;           assert (rows[where]["repository"], rows[where]["source"]) == origin, f"wrong vendor binding: {where}"
+E           AssertionError: wrong vendor binding: tests/fixtures/rich-markdown.md
+E           assert ('myon-bioinf.../handbook.md') == ('myon-bioinf...-markdown.md')
+E             
+E             At index 1 diff: 'docs/handbook.md' != 'docs/rich-markdown.md'
+E             
+E             Full diff:
+E               (
+E                   'myon-bioinformatics/myon-bioinformatics.github.io',
+E             -     'docs/rich-markdown.md',
+E             +     'docs/handbook.md',
+E               )
+
+tests/test_fleet.py:44: AssertionError</failure></testcase><testcase classname="tests.test_heading_ids" name="test_rich_markdown_gets_its_sixteen_ids" time="0.008"><failure message="AssertionError: assert 44 == 16&#10; +  where 44 = len(['-書き方の手引き', '️-どこを直すと何が変わるか', '-道具のページを足す作り直す', '-図表数式の書き方', 'markdown-と-toon-で書く', '手順と状態を並べる', ...])">def test_rich_markdown_gets_its_sixteen_ids():
+        source = (ROOT / "tests/fixtures/rich-markdown.md").read_text(encoding="utf-8")
+        ids = heading_ids(md.markdown_to_html(source, heading_ids=True))
+&gt;       assert len(ids) == 16
+E       AssertionError: assert 44 == 16
+E        +  where 44 = len(['-書き方の手引き', '️-どこを直すと何が変わるか', '-道具のページを足す作り直す', '-図表数式の書き方', 'markdown-と-toon-で書く', '手順と状態を並べる', ...])
+
+tests/test_heading_ids.py:71: AssertionError</failure></testcase><testcase classname="tests.test_heading_ids" name="test_raw_html_rich_markdown_fixture" time="0.011"><failure message="assert 44 == 16&#10; +  where 44 = len(['-書き方の手引き', '️-どこを直すと何が変わるか', '-道具のページを足す作り直す', '-図表数式の書き方', 'markdown-と-toon-で書く', '手順と状態を並べる', ...])&#10; +    where ['-書き方の手引き', '️-どこを直すと何が変わるか', '-道具のページを足す作り直す', '-図表数式の書き方', 'markdown-と-toon-で書く', '手順と状態を並べる', ...] = heading_ids('&lt;h1 id=&quot;-書き方の手引き&quot;&gt;📗 書き方の手引き&lt;/h1&gt;\n&lt;p&gt;このポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは &lt;....ascii-artist-checklist&quot;,道具を足す,カード・ページ・原稿の順に1行ずつ足します。\n  &quot;#handbook pre&quot;,原稿の例,この形で書くと、すぐ下の出来上がりになります。\n&lt;/code&gt;&lt;/pre&gt;\n')">def test_raw_html_rich_markdown_fixture():
+        source = (ROOT / "tests/fixtures/rich-markdown.md").read_text(encoding="utf-8")
+        rendered = md.markdown_to_html(source, raw_html=True, heading_ids=True)
+        assert heading_ids(rendered) == toc_targets(md.table_of_contents(source, raw_html=True))
+&gt;       assert len(heading_ids(rendered)) == 16
+E       assert 44 == 16
+E        +  where 44 = len(['-書き方の手引き', '️-どこを直すと何が変わるか', '-道具のページを足す作り直す', '-図表数式の書き方', 'markdown-と-toon-で書く', '手順と状態を並べる', ...])
+E        +    where ['-書き方の手引き', '️-どこを直すと何が変わるか', '-道具のページを足す作り直す', '-図表数式の書き方', 'markdown-と-toon-で書く', '手順と状態を並べる', ...] = heading_ids('&lt;h1 id="-書き方の手引き"&gt;📗 書き方の手引き&lt;/h1&gt;\n&lt;p&gt;このポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは &lt;....ascii-artist-checklist",道具を足す,カード・ページ・原稿の順に1行ずつ足します。\n  "#handbook pre",原稿の例,この形で書くと、すぐ下の出来上がりになります。\n&lt;/code&gt;&lt;/pre&gt;\n')
+
+tests/test_heading_ids.py:152: AssertionError</failure></testcase></testsuite></testsuites>
