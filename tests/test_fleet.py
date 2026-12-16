@@ -6,6 +6,7 @@
 """
 
 from __future__ import annotations
+import ast
 import sys
 from pathlib import Path
 import unittest
@@ -134,8 +135,20 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         for path in sorted(root.glob("*.py")):
             if path.name != "conftest.py":
                 # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
-                # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, other functions reach onto lazily.
-                fleet.check_imports(root, path.name, allow=("ironlib", "onto"))
+                # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, only dependency_report imports ontolib.knowledgegraph lazily.
+                fleet.check_imports(root, path.name, allow=("ironlib", "onto", "ontolib"))
+
+    def test_ontolib_import_is_local_to_unused_dependency_report(self):
+        tree = ast.parse((ROOT / "errlib/graph_algorithms.py").read_text(encoding="utf-8"))
+        report, = (node for node in tree.body if isinstance(node, ast.FunctionDef)
+                   and node.name == "dependency_report")
+        imports = [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+                   and (node.module or "").split(".")[0] == "ontolib"]
+        self.assertEqual(len(imports), 1)
+        self.assertIn(imports[0], report.body)
+        self.assertEqual(imports[0].module, "ontolib.knowledgegraph")
+        self.assertFalse(any(alias.name.split(".")[0] == "ontolib" for node in ast.walk(tree)
+                             if isinstance(node, ast.Import) for alias in node.names))
 
 
 class SharedFailureHandoffTests(unittest.TestCase):
