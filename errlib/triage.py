@@ -1729,9 +1729,9 @@ def collect_runtime_facts(report: Report, root: Path | None, *, environment_name
                 timeout=5,
                 check=False,
             )
-            ver = (out.stdout or out.stderr or "").strip()
-            if ver:
-                report.add_found(f"node version: {ver}")
+            ver = re.fullmatch(r"v[0-9]+(?:\.[0-9]+){1,3}", (out.stdout or "").strip())
+            if out.returncode == 0 and ver:
+                report.add_found(f"node version: {ver.group()}")
             else:
                 report.add_not_found("node version")
         except (OSError, subprocess.TimeoutExpired):
@@ -1750,8 +1750,10 @@ def collect_runtime_facts(report: Report, root: Path | None, *, environment_name
                 check=False,
             )
             first = (out.stdout or "").splitlines()
-            if first:
-                report.add_found(f"gh version: {first[0].strip()}")
+            ver = re.fullmatch(r"gh version ([0-9]+(?:\.[0-9]+){1,3})(?: \([0-9]{4}-[0-9]{2}-[0-9]{2}\))?",
+                               first[0].strip()) if first else None
+            if out.returncode == 0 and ver:
+                report.add_found(f"gh version: gh version {ver.group(1)}")
             else:
                 report.add_not_found("gh version")
         except (OSError, subprocess.TimeoutExpired):

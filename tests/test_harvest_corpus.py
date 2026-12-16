@@ -203,6 +203,13 @@ def test_download_failure_recorded() -> None:
 def test_all_public_repos_and_result_artifact_names_are_covered() -> None:
     mod = _load_harvest_module()
     assert len(mod.REPOS) == len(set(mod.REPOS)) >= 18
+    assert "CaChereCyCle" in mod.harvest_sources()["repos"]
+    assert "flutter_navigation_basic" in mod.REPOS  # historical corpus source
+    coverage = {}
+    with mock.patch.object(mod, "list_failed_runs", return_value=[]) as list_runs:
+        assert mod.harvest(coverage=coverage) == ([], [], [])
+    assert [call.args[0] for call in list_runs.call_args_list] == mod.REPOS
+    assert coverage["CaChereCyCle"]["no_failed_runs"] is True
     assert "MAKIMONO" in mod.REPOS and "mcp-toolcall-lab" not in mod.REPOS and "xprobe" in mod.REPOS
     for name in ("junit-py3.12", "python-failure-identity", "test-report-ubuntu-latest-py3.12", "locked-junit-py3.10", "galleria-junit", "playwright-report"):
         assert mod.is_result_artifact(name), name

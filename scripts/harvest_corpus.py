@@ -40,14 +40,15 @@ from errlib.junit_redact import find_corpus_leaks, redact_attribute, redact_text
 from errlib.triage import parse_junit_document, parse_junit_file
 
 # Explicit collection policy, not a general fleet inventory or a live API result.
-# CaChereCyCle previously had no workflow; retain archived flutter_navigation_basic
-# for corpus history. Update this reviewed allowlist when collection coverage changes.
+# Retain archived flutter_navigation_basic for corpus history. CaChereCyCle now
+# has active CI. Update this reviewed allowlist when collection coverage changes.
 ORG = "myon-bioinformatics"
 REPOS: list[str] = [
     "Aoi",
     "ascii_artist",
     "BlueProbe",
     "BrowserTestKit",
+    "CaChereCyCle",
     "cli_args",
     "DRAgoWing",
     "Err-o-RoadRunner",

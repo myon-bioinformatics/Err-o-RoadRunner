@@ -159,6 +159,36 @@ def test_failure_runtime_facts_present() -> None:
     assert "FOUND: environment variable count:" in joined
 
 
+@pytest.mark.adversarial
+@pytest.mark.parametrize("returncode,node_output,gh_output,expected", [
+    (0, "v24.1.0\n", "gh version 2.104.0 (2026-12-15)\nhttps://example.invalid/path", True),
+    (1, "v24.1.0", "gh version 2.104.0", False),
+    (0, "diagnostic-marker", "gh version 2.104.0 diagnostic-marker", False),
+    (0, "", "", False),
+])
+def test_runtime_version_evidence_rejects_diagnostics(
+    tmp_path, returncode, node_output, gh_output, expected,
+):
+    from subprocess import CompletedProcess
+
+    def run(argv, **kwargs):
+        output = node_output if argv[0] == "node" else gh_output
+        return CompletedProcess(argv, returncode, output, "diagnostic-marker")
+
+    report = Report()
+    with mock.patch.object(triage_module.shutil, "which", side_effect=lambda name: name), \
+         mock.patch.object(triage_module.subprocess, "run", side_effect=run) as probe:
+        triage_module.collect_runtime_facts(report, tmp_path, environment_names=())
+    assert probe.call_count == 2
+    joined = "\n".join(report.lines())
+    assert "diagnostic-marker" not in joined
+    assert "example.invalid" not in joined
+    assert ("FOUND: node version: v24.1.0" in joined) == expected
+    assert ("FOUND: gh version: gh version 2.104.0" in joined) == expected
+    assert ("NOT FOUND: node version" in joined) != expected
+    assert ("NOT FOUND: gh version" in joined) != expected
+
+
 # --- adversarial ---
 
 
