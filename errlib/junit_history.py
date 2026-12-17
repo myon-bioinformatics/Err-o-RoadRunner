@@ -54,11 +54,11 @@ def compare_junit(previous: Path, current: Path) -> list[dict]:
     return rows
 
 
-def main() -> None:
+def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path)
     parser.add_argument("current", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         rows = compare_junit(args.previous, args.current)
     except (OSError, ValueError) as exc:
