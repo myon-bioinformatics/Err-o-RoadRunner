@@ -10,6 +10,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
+from erroroadrunner import main as cli
 from errlib.junit_history import compare_junit, main
 
 
@@ -39,6 +40,10 @@ class HistoryTests(unittest.TestCase):
             ("new", None), ("repeated", 1), ("repeated", 1),
             ("new", None), ("unclassified", None), ("new", None),
         ]
+        self.output.seek(0)
+        self.output.truncate()
+        assert cli(["junit-history", str(old), str(new)]) == 0
+        assert json.loads(self.output.getvalue()) == rows
         assert rows[0]["scope"] == "testsuite"
         assert [r["event"] for r in rows] == list(range(1, 7))
 
