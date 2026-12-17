@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="1026" time="78.506" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_pages_browser_modules_use_one_nagoyaction_pipeline" time="0.001"><failure message="AssertionError: assert ['install-bui... '3dmol', ...] == ['install-bui... '3dmol', ...]&#10;  &#10;  Left contains one more item: 'archify-viewer'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        'install-builder',&#10;        'shiki',&#10;        'temml',&#10;        'tone',&#10;        'publish-composition',&#10;        '3dmol',&#10;        'plotly',&#10;  +     'archify-viewer',&#10;    ]">def test_pages_browser_modules_use_one_nagoyaction_pipeline():
+        plan = tomllib.loads((ROOT / "pipelines/pages-browser-modules.toml").read_text(encoding="utf-8"))
+        assert plan["root"] == ".."
+        steps = plan["step"]
+&gt;       assert [s["name"] for s in steps] == ["install-builder", "shiki", "temml", "tone", "publish-composition", "3dmol", "plotly"]
+E       AssertionError: assert ['install-bui... '3dmol', ...] == ['install-bui... '3dmol', ...]
+E         
+E         Left contains one more item: 'archify-viewer'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'install-builder',
+E               'shiki',
+E               'temml',
+E               'tone',
+E               'publish-composition',
+E               '3dmol',
+E               'plotly',
+E         +     'archify-viewer',
+E           ]
+
+tests/test_fleet.py:220: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="328" time="7.132" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_zip_verification.ZipVerificationTests" name="test_unsafe_and_ambiguous_members" time="0.032"><failure message="AssertionError: IntegrityError not raised">self = &lt;test_zip_verification.ZipVerificationTests testMethod=test_unsafe_and_ambiguous_members&gt;
+
+    def test_unsafe_and_ambiguous_members(self):
+        link = zipfile.ZipInfo("link")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) &lt;&lt; 16
+        for entries in ([("../a", b"x")], [("./a", b"x")], [("a\\b", b"x")],
+                        [("a", b"x"), ("a", b"y")],
+                        [("a", b"x"), ("a/b", b"y")], [(link, b"target")]):
+            with self.subTest(entries=entries):
+                self.write(entries)
+&gt;               with self.assertRaises(IntegrityError):
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               AssertionError: IntegrityError not raised
+
+tests\test_zip_verification.py:60: AssertionError</failure></testcase></testsuite></testsuites>

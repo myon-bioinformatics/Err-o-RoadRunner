@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="4" tests="404" time="10.619" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_cacherecycle.SharedJUnitHandoffTests" name="test_native_junit_runs_each_suite_once_and_forwards_all_failures" time="0.013"><failure message="AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [nano-apt, actionlint, test, node, python-result-parity]\n    if: ${{ (!cancelled()) &amp;&amp; github.event.schedule != \'49 0-19,21-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'[&quot;junit-nano-apt-py3.12/nano-apt.xml&quot;,&quot;junit-nano-apt-py3.15/nano-apt.xml&quot;,&quot;junit-ubuntu-latest-py3.x/junit.xml&quot;,&quot;junit-windows-latest-py3.x/junit.xml&quot;,&quot;junit-macos-latest-py3.x/junit.xml&quot;,&quot;junit-node/node-junit.xml&quot;]\'\n      artifact-pattern: &quot;junit-*&quot;\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main'">self = &lt;test_cacherecycle.SharedJUnitHandoffTests testMethod=test_native_junit_runs_each_suite_once_and_forwards_all_failures&gt;
+
+    def test_native_junit_runs_each_suite_once_and_forwards_all_failures(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        for job_id, stop, stdlib, cmd, artifact, path in (
+            ("nano-apt", "actionlint", "python -I -S ci/nano_apt.py --help",
+             "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml", "junit-nano-apt-py${{ matrix.python }}", "reports/nano-apt.xml"),
+            ("test", "node", "python -I -S cacherecycle.py --help",
+             "uv run --no-project --python \"${{ matrix.python == '3.x' &amp;&amp; '3' || matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-${{ matrix.os }}-py${{ matrix.python }}", "reports/junit.xml"),
+        ):
+            with self.subTest(job=job_id):
+                body = workflow.split(f"\n  {job_id}:\n", 1)[1].split(f"\n  {stop}:\n", 1)[0]
+                for expected in (stdlib, cmd,
+                                 "if: ${{ !cancelled() }}", f"name: {artifact}", f"path: {path}",
+                                 "if-no-files-found: error", "retention-days: 14"):
+                    self.assertIn(expected, body)
+                self.assertNotIn("continue-on-error: true", body)
+                self.assertNotIn("unittest discover", body)
+                self.assertEqual(body.count(cmd), 1)
+        collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
+        for expected in ("needs: [nano-apt, actionlint, test, node, python-result-parity]", "if: ${{ !cancelled() }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "commit-sha: ${{ github.sha }}",
+                         "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: 'if: ${{ !cancelled() }}' not found in '    needs: [nano-apt, actionlint, test, node, python-result-parity]\n    if: ${{ (!cancelled()) &amp;&amp; github.event.schedule != \'49 0-19,21-23 * * *\' }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ github.sha }}\n      expected-reports: \'["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml","junit-node/node-junit.xml"]\'\n      artifact-pattern: "junit-*"\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main'
+
+tests/test_cacherecycle.py:623: AssertionError</failure></testcase></testsuite></testsuites>

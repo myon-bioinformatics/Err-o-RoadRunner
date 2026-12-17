@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="50" tests="3081" time="44.226" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.UnifiedCIProducerTests" name="test_matrix_reports_match_collector_exactly" time="0.001"><failure message="ValueError: too many values to unpack (expected 2)">self = &lt;test_fleet.UnifiedCIProducerTests testMethod=test_matrix_reports_match_collector_exactly&gt;
+
+    def test_matrix_reports_match_collector_exactly(self):
+        job = fleet.workflow_job(ROOT, "test", "ci.yml")
+        collector = fleet.workflow_job(ROOT, "failure-identity", "ci.yml")
+        matrix_line = next(line for line in job.splitlines() if "include: ${{" in line)
+        report_line = next(line for line in collector.splitlines() if "expected-reports:" in line)
+&gt;       pr, full = map(json.loads, re.findall(r"'(\[.*?\])'", matrix_line))
+        ^^^^^^^^
+E       ValueError: too many values to unpack (expected 2)
+
+tests/test_fleet.py:181: ValueError</failure></testcase></testsuite></testsuites>

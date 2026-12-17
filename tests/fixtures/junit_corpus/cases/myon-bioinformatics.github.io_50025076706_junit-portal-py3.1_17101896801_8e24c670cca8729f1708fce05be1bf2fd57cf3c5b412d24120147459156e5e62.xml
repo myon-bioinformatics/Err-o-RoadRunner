@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="1023" time="76.669" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_the_skip_link_is_added_once_and_only_to_a_page_with_the_header" time="0.026"><failure message="assert ('Go &amp;lt;note&amp;gt; &amp;amp; &amp;quot;read&amp;quot;' + '&lt;/button&gt;') in '&lt;!doctype html&gt;\n&lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initia...]\'))target.tabIndex=-1;\n target.focus();\n target.scrollIntoView({block:\'start\'});\n});\n&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'&#10; +  where 'Go &amp;lt;note&amp;gt; &amp;amp; &amp;quot;read&amp;quot;' = &lt;function escape at 0x&lt;addr&gt;&gt;('Go &lt;note&gt; &amp; &quot;read&quot;')&#10; +    where &lt;function escape at 0x&lt;addr&gt;&gt; = html.escape">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_the_skip_link_is_added_once_and_only_to_a_page_with_the_header(monkeypatch):
+        """⌨️ 本文へ移動 comes with the site's header once: a page that has it keeps it, a page without a header gets nothing."""
+        import pysaiyanweboo as ui
+        plain = ui.render_document(title='plain', theme='modern', trusted_html='&lt;main&gt;本文&lt;/main&gt;')
+        assert PAGES.add_skip_link(plain) == plain                                       # no header: nothing to put it in
+        site = PAGES._site()
+        text = 'Go &lt;note&gt; &amp; "read"'
+        words = {**site['words'], '本文へ移動': [text] * len(PAGES._front_module().LANGUAGES)}
+        monkeypatch.setattr(PAGES, '_site', lambda: {**site, 'words': words})
+        built = PAGES.add_site_chrome(plain, 'tools/index.html', title='MYON')
+&gt;       assert html.escape(text) + '&lt;/button&gt;' in built                               # translated content, not raw HTML
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert ('Go &amp;lt;note&amp;gt; &amp;amp; &amp;quot;read&amp;quot;' + '&lt;/button&gt;') in '&lt;!doctype html&gt;\n&lt;html lang="ja"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...]\'))target.tabIndex=-1;\n target.focus();\n target.scrollIntoView({block:\'start\'});\n});\n&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+E        +  where 'Go &amp;lt;note&amp;gt; &amp;amp; &amp;quot;read&amp;quot;' = &lt;function escape at 0x&lt;addr&gt;&gt;('Go &lt;note&gt; &amp; "read"')
+E        +    where &lt;function escape at 0x&lt;addr&gt;&gt; = html.escape
+
+tests/test_site.py:4347: AssertionError</failure></testcase></testsuite></testsuites>

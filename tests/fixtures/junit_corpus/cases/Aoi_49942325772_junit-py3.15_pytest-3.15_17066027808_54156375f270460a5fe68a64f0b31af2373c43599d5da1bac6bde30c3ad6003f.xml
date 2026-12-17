@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="14" tests="2946" time="190.881" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_every_script_has_a_description_and_declared_arguments" time="0.110"><failure message="AssertionError: 📝 no docstring / leading comment: ['scripts/workshop_benchmark_runner.mjs']">self = &lt;test_fleet.ScriptsDescribeThemselves testMethod=test_every_script_has_a_description_and_declared_arguments&gt;
+
+    def test_every_script_has_a_description_and_declared_arguments(self):
+        # aoi.py は子へ、aoi_paths.py の ask は ask.py へ引数をそのまま渡す（自分では解釈しない）
+&gt;       fleet.check_scripts(ROOT, passthrough=('aoi.py', 'aoi_paths.py'))
+
+tests/test_fleet.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;runner-work&gt;')
+patterns = ('*.py', '*.mjs', '*.cjs', 'scripts/*', 'tools/*', 'examples/*')
+passthrough = ('aoi.py', 'aoi_paths.py')
+
+    def check_scripts(root, patterns=("*.py", "*.mjs", "*.cjs", "scripts/*", "tools/*", "examples/*"), passthrough=()) -&gt; dict:
+        """📝 Every script the globs match (.py / .mjs / .cjs) describes itself, and ⌨️ one that reads ``sys.argv``
+        declares its arguments with argparse or cli_args, except ``passthrough`` launchers that hand argv on untouched.
+    
+        ``script_catalog`` turns the same facts into a table. Returns ``script_facts`` by path.
+        """
+        root = Path(root)
+        found = {p.relative_to(root).as_posix(): script_facts(p) for pattern in patterns for p in sorted(root.glob(pattern))
+                 if p.is_file() and p.suffix in (".py", ".mjs", ".cjs") and p.name not in ("conftest.py", "__init__.py")}
+        found = dict(sorted(found.items()))
+        undescribed = [path for path, facts in found.items() if not facts["summary"]]
+        undeclared = [path for path, facts in found.items() if facts["argv"] and not facts["argparse"] and path not in passthrough]
+&gt;       assert not undescribed, f"📝 no docstring / leading comment: {undescribed}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: 📝 no docstring / leading comment: ['scripts/workshop_benchmark_runner.mjs']
+
+vendor/fleet_check.py:92: AssertionError</failure></testcase></testsuite></testsuites>

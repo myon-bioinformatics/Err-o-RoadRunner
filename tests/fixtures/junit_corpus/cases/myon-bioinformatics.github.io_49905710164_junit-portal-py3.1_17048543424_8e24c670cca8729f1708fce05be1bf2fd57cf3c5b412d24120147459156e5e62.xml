@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="1016" time="80.176" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_public_guide_demos_reuse_original_bytes_and_tabs" time="0.100"><failure message="AssertionError: assert [{'title': 'E...mple/01.gif'}] == [{'title': 'E...mple/01.gif'}]&#10;  &#10;  At index 0 diff: {'title': 'Example', 'href': 'https://myon-bioinformatics.github.io/Example/', 'src': './media/guide-demos/example/01.gif'} != {'title': 'Example', 'href': 'https://myon-bioinformatics.github.io/Example/', 'text': 'a · b', 'src': './media/guide-demos/example/01.gif'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        {&#10;            'title': 'Example',&#10;[+5 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_public_guide_demos_reuse_0')
+
+    def test_public_guide_demos_reuse_original_bytes_and_tabs(tmp_path):
+        import hashlib
+        import pysaiyanweboo as ui
+        source = tmp_path / "source"
+        (source / "docs").mkdir(parents=True)
+        (source / "api").mkdir()
+        name, revision = "Example", "a" * 40
+        pages = "https://myon-bioinformatics.github.io/Example/"
+        (source / "api/repos.json").write_text(json.dumps({"repos": [{"name": name, "pages": pages}]}))
+        (source / PAGES.GUIDE_DEMO_SOURCES).write_text(json.dumps(
+            {"repository": name, "revision": revision, "published_prefix": "demos/",
+             "source_prefix": "docs/evidence/", "count": 2}) + "\n")
+        gif = b"GIF89a" + b"\x01\x00\x01\x00\x00\x00\x00"
+        spec = {"blocks": [{"type": "tabs", "id": "guide", "tabs": [
+            {"label": "🎞 GIF デモ", "blocks": [{"type": "card", "blocks": [
+                {"type": "image", "src": "./demos/first.gif", "alt": "First &lt;demo&gt;"},
+                {"type": "image", "src": "./demos/second.gif", "alt": "Second"}]}]},
+            {"label": "🔬 検証ガイド", "blocks": [{"type": "image", "src": "./demos/ignored.gif"}]}]}]}
+        fetched = []
+        def fetch(url, limit, mime):
+            fetched.append(url)
+            assert url.startswith(f"https://raw.githubusercontent.com/myon-bioinformatics/{name}/{revision}/")
+            return json.dumps(spec).encode() if mime == "application/json" else gif
+        output = tmp_path / "site"
+        assert PAGES.record_guide_demos(output, source, fetch=fetch) == ["🎞 Example: 2 original GIFs @ aaaaaaa"]
+        rows = PAGES.recorded_guide_demos(output)
+        assert len(rows) == 2 and len(fetched) == 3
+        assert all(row["sha256"] == hashlib.sha256(gif).hexdigest() for row in rows)
+        assert fetched[1].endswith("/docs/evidence/first.gif")
+        assert (output / rows[0]["file"]).read_bytes() == gif
+        project = {"name": name, "pages": pages, "url": f"https://github.com/myon-bioinformatics/{name}", "topics": ["a", "b", "c"]}
+&gt;       assert _front().project_consoles([project], rows) == [                                   # 🎮 its first original GIF is its console's screen
+            {"title": name, "href": pages, "text": "a · b", "src": f"./{rows[0]['file']}"}]
+E       AssertionError: assert [{'title': 'E...mple/01.gif'}] == [{'title': 'E...mple/01.gif'}]
+E         
+E         At index 0 diff: {'title': 'Example', 'href': 'https://myon-bioinformatics.github.io/Example/', 'src': './media/guide-demos/example/01.gif'} != {'title': 'Example', 'href': 'https://myon-bioinformatics.github.io/Example/', 'text': 'a · b', 'src': './media/guide-demos/example/01.gif'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               {
+E                   'title': 'Example',
+E                   'href': 'https://myon-bioinformatics.github.io/Example/',
+E         -         'text': 'a · b',
+E                   'src': './media/guide-demos/example/01.gif',
+E               },
+E           ]
+
+tests/test_site.py:945: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="3835" time="58.214" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_stdlib_runtime_and_os_test_matrix_use_python_315" time="0.018"><failure message="assert {'os': '${{ f...on': ['3.15']} == {'os': ['ubun...on': ['3.15']}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Differing items:&#10;  {'os': '${{ fromJSON(github.event_name == \'schedule\' &amp;&amp; github.event.schedule == \'49 21 * * *\' &amp;&amp; \'[&quot;ubuntu-latest&quot;,&quot;windows-latest&quot;,&quot;macos-latest&quot;]\' || \'[&quot;ubuntu-latest&quot;,&quot;windows-latest&quot;]\') }}'} != {'os': ['ubuntu-latest', 'windows-latest', 'macos-latest']}&#10;  &#10;  Full diff:&#10;    {&#10;  +     'os': &quot;${{ fromJSON(github.event_name == 'schedule' &amp;&amp; github.event.schedule == &quot;&#10;  +     '\'49 21 * * *\' &amp;&amp; \'[&quot;ubuntu-latest&quot;,&quot;windows-latest&quot;,&quot;macos-latest&quot;]\' '&#10;  +     '|| \'[&quot;ubuntu-latest&quot;,&quot;windows-latest&quot;]\') }}',&#10;  -     'os': [&#10;  -         'ubuntu-latest',&#10;  -         'windows-latest',&#10;  -         'macos-latest',&#10;  -     ],&#10;        'python': [&#10;            '3.15',&#10;        ],&#10;    }">def test_stdlib_runtime_and_os_test_matrix_use_python_315():
+        assert fleet.python_floor(ROOT, job='test', workflow='ci.yml') == ('3.12', ['3.15'])
+        assert ('python -S -m unittest discover -s tests -p test_xprobe.py -v'
+                in fleet.workflow_job(ROOT, 'test', 'ci.yml'))
+        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+&gt;       assert workflow["jobs"]["test"]["strategy"]["matrix"] == {
+            "os": ["ubuntu-latest", "windows-latest", "macos-latest"], "python": ["3.15"],
+        }
+E       assert {'os': '${{ f...on': ['3.15']} == {'os': ['ubun...on': ['3.15']}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'os': '${{ fromJSON(github.event_name == \'schedule\' &amp;&amp; github.event.schedule == \'49 21 * * *\' &amp;&amp; \'["ubuntu-latest","windows-latest","macos-latest"]\' || \'["ubuntu-latest","windows-latest"]\') }}'} != {'os': ['ubuntu-latest', 'windows-latest', 'macos-latest']}
+E         
+E         Full diff:
+E           {
+E         +     'os': "${{ fromJSON(github.event_name == 'schedule' &amp;&amp; github.event.schedule == "
+E         +     '\'49 21 * * *\' &amp;&amp; \'["ubuntu-latest","windows-latest","macos-latest"]\' '
+E         +     '|| \'["ubuntu-latest","windows-latest"]\') }}',
+E         -     'os': [
+E         -         'ubuntu-latest',
+E         -         'windows-latest',
+E         -         'macos-latest',
+E         -     ],
+E               'python': [
+E                   '3.15',
+E               ],
+E           }
+
+tests\test_fleet.py:99: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_shared_failure_handoff_reuses_actual_test_report_matrix" time="0.011"><failure message="json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)">def test_shared_failure_handoff_reuses_actual_test_report_matrix():
+        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+        collector = jobs["failure-identity"]
+        assert collector["needs"] == ["changes", "node", "vendor-locked", "actionlint", "test", "python-result-parity"]
+        assert collector["if"] == "${{ !cancelled() &amp;&amp; (github.event.schedule != '49 0-20,22-23 * * *' || contains(needs.*.result, 'failure')) }}"
+        assert collector["permissions"] == {"contents": "read", "actions": "read"}
+        assert collector["uses"] == fleet.PARENT + "/.github/workflows/reusable-junit-identity.yml@main"
+        inputs = collector["with"]
+        assert inputs["producer-failed"] == "${{ contains(needs.*.result, 'failure') }}"
+        assert inputs["commit-sha"] == "${{ github.sha }}"
+        assert inputs["artifact-pattern"] == "test-report-*"
+        matrix = jobs["test"]["strategy"]["matrix"]
+        expected = [
+            f"test-report-{os_name}-py{version}/junit.xml"
+            for os_name in matrix["os"] for version in matrix["python"]
+        ]
+        parity = jobs["python-result-parity"]
+        # The collector always expects this report, including the daily scheduled CI; the hourly
+        # AGENTS.md check skips both the report and the collector (unless something failed).
+        assert parity["if"] == "github.event.schedule != '49 0-20,22-23 * * *'"
+        relocation = next(step for step in parity["steps"]
+                          if step.get("name") == "Relocation acceptance (Python 3.12)")
+        upload = next(step for step in parity["steps"]
+                      if step.get("name") == "Preserve relocation acceptance JUnit")
+        assert relocation["if"] == "${{ !cancelled() }}"
+        assert "--python 3.12" in relocation["run"]
+        assert "tests/test_relocation_probe.py" in relocation["run"]
+        assert upload["if"] == "always()"
+        assert upload["uses"].startswith("actions/upload-artifact@")
+        assert upload["with"]["if-no-files-found"] == "error"
+        report_path = upload["with"]["path"]
+        assert "--junitxml " + report_path in relocation["run"]
+        assert upload["with"]["name"].startswith(inputs["artifact-pattern"].removesuffix("*"))
+        expected.append(upload["with"]["name"] + "/" + Path(report_path).name)
+&gt;       assert json.loads(inputs["expected-reports"]) == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_fleet.py:272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\hostedtoolcache\windows\Python\3.15.3\x64\Lib\json\__init__.py:371: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\hostedtoolcache\windows\Python\3.15.3\x64\Lib\json\decoder.py:358: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;json.decoder.JSONDecoder object at 0x&lt;addr&gt;&gt;
+s = '${{ github.event_name == \'schedule\' &amp;&amp; github.event.schedule == \'49 21 * * *\' &amp;&amp; \'["test-report-ubuntu-latest-py....15/junit.xml","test-report-windows-latest-py3.15/junit.xml","test-report-relocation-py3.12/relocation-3.12.xml"]\' }}'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+&gt;           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+C:\hostedtoolcache\windows\Python\3.15.3\x64\Lib\json\decoder.py:376: JSONDecodeError</failure></testcase></testsuite></testsuites>
