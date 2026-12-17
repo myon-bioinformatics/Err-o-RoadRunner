@@ -1726,6 +1726,8 @@ def collect_runtime_facts(report: Report, root: Path | None, *, environment_name
                 [node, "-v"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=5,
                 check=False,
             )
@@ -1746,6 +1748,8 @@ def collect_runtime_facts(report: Report, root: Path | None, *, environment_name
                 [gh, "--version"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=5,
                 check=False,
             )

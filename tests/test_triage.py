@@ -189,6 +189,39 @@ def test_runtime_version_evidence_rejects_diagnostics(
     assert ("NOT FOUND: gh version" in joined) != expected
 
 
+@pytest.mark.adversarial
+@pytest.mark.parametrize("bad_stdout", [False, True])
+def test_runtime_version_evidence_survives_invalid_bytes(tmp_path, bad_stdout):
+    # Run real children with deliberately invalid UTF-8, preserving the actual
+    # decoding options of the diagnostic probe instead of mocking decoded text.
+    import subprocess
+
+    real_run = subprocess.run
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append(argv[0])
+        output = (b"v24.1.0\n" if argv[0] == "node"
+                  else b"gh version 2.104.0\n")
+        if bad_stdout:
+            output = b"\xff" + output
+        script = ("import sys; sys.stdout.buffer.write(" + repr(output)
+                  + "); sys.stderr.buffer.write(b'\\xffdiagnostic-marker')")
+        return real_run([sys.executable, "-S", "-c", script], **kwargs)
+
+    report = Report()
+    with mock.patch.object(triage_module.shutil, "which", side_effect=lambda name: name), \
+         mock.patch.object(triage_module.subprocess, "run", side_effect=run):
+        triage_module.collect_runtime_facts(report, tmp_path, environment_names=())
+    assert calls == ["node", "gh"]
+    joined = "\n".join(report.lines())
+    assert "diagnostic-marker" not in joined
+    assert (("FOUND: node version: v24.1.0" in joined) is not bad_stdout)
+    assert (("FOUND: gh version: gh version 2.104.0" in joined) is not bad_stdout)
+    assert (("NOT FOUND: node version" in joined) is bad_stdout)
+    assert (("NOT FOUND: gh version" in joined) is bad_stdout)
+
+
 # --- adversarial ---
 
 
