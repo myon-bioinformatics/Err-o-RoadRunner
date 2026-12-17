@@ -1981,6 +1981,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
                     "  squad    Investigate saved JUnit/logs/checkpoint/pipeline/role-test/parent-audit evidence without rerunning tests.\n"
+                    "  junit-history  Compare previous and current JUnit failure patterns.\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
@@ -1999,6 +2000,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         from errlib.guide import run_guide
 
         return run_guide(argv[1:])
+    if argv and argv[0] == "junit-history":
+        from errlib.junit_history import main as compare_reports
+
+        try:
+            compare_reports(argv[1:])
+        except SystemExit as exc:
+            return 0 if exc.code in (0, None) else EXIT_USAGE
+        return 0
     if argv and argv[0] == "digest":
         from errlib.triage import run_digest
 
