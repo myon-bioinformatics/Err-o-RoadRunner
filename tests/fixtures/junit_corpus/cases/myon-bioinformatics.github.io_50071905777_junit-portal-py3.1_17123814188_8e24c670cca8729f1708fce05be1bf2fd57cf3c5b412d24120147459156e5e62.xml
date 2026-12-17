@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="1025" time="104.048" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_a_tools_own_formats_are_rows_of_the_headers_save_and_ironmate_writes_office" time="0.000"><failure message="ValueError: save lists 0..16 {label, href}, {label, key} or {label, key, options}">def test_a_tools_own_formats_are_rows_of_the_headers_save_and_ironmate_writes_office():
+        """💾 A card says what its tool also leaves as a file (``saves``); the screen gives that tool those rows of the header's 💾 and
+        answers them: CSV from the tool's own table or the blocks PySaiyanWeBoo hands over, Excel (and Word) by Ironmate's page writer
+        (vendored), which takes PySaiyanWeBoo's blocks as they are. No Office XML is written here."""
+        import base64, io, random, zipfile
+        import pysaiyanweboo as ui
+        front = PAGES._front_module()
+        saves = {tool['id']: tool['saves'] for tool in front.portal_tools() if 'saves' in tool}
+        assert saves == {'simplex-cells': ('csv', 'xlsx')}   # 📝 Better than Word brings its own rows, the same formats as its 📂
+        assert PAGES.SAVES == {'csv': '🧮 CSV', 'xlsx': '📊 Excel'}
+        page = lambda body: f'&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;T&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;{body}&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;'
+        documents, answered = PAGES.save_rows(ui, {'simplex-cells': page('&lt;p&gt;a&lt;/p&gt;'), 'gif': page('&lt;p&gt;c&lt;/p&gt;')})
+        assert answered == {'simplex-cells': ['csv', 'xlsx']} and documents['gif'] == page('&lt;p&gt;c&lt;/p&gt;')
+        assert ui.chrome_rows_of(documents['simplex-cells'])['save'] == [{'label': '🧮 CSV', 'key': 'csv'}, {'label': '📊 Excel', 'key': 'xlsx'}]
+        own_rows = [{'label': '📊 Excel'}, {'label': '行列 JSON（元の順序・数式付き）'}]
+&gt;       own = ui.chrome_rows_script({'save': own_rows, 'settings': [{'label': '🎚 x', 'key': 'x'}]})
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:4279: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/pysaiyanweboo.py:12397: in chrome_rows_script
+    _chrome_view(rows, "ui-chrome-rows")
+.venv/lib/python3.15/site-packages/pysaiyanweboo.py:12377: in _chrome_view
+    "save": _chrome_rows(rows.get("save", []), "save", 16, 0),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'label': '📊 Excel'}, {'label': '行列 JSON（元の順序・数式付き）'}], name = 'save'
+limit = 16, least = 0
+
+    def _chrome_rows(rows: Any, name: str, limit: int = 16, least: int = 1) -&gt; list[dict[str, Any]]:
+        """The rows of a panel, each ``{label, href}`` (a link), ``{label, key}`` (an action: pressing it sends ``ui-chrome-action`` with
+        ``detail.key`` from the chrome, and the page does the rest: save as this format, open that panel) or ``{label, key, options}`` (a
+        choice, as 🌐 and 🎨 are: a pull-down of 2..24 ``{label, value}``; picking one sends ``detail.key`` and ``detail.value``, and the
+        page shows what is in effect by setting the pull-down's value: ``[data-chrome-choice=key]``)."""
+        fields = ({"label", "href"}, {"label", "key"}, {"label", "key", "options"}, {"label", "key", "native"})
+        if name == "home":
+            fields += ({"label", "href", "labels"},)
+        if (not isinstance(rows, list) or not least &lt;= len(rows) &lt;= limit
+                or any(not isinstance(r, dict) or set(r) not in fields for r in rows)):
+&gt;           raise ValueError(f"{name} lists {least}..{limit} {{label, href}}, {{label, key}} or {{label, key, options}}")
+E           ValueError: save lists 0..16 {label, href}, {label, key} or {label, key, options}
+
+.venv/lib/python3.15/site-packages/pysaiyanweboo.py:12108: ValueError</failure></testcase></testsuite></testsuites>

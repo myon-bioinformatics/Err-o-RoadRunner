@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="21" tests="1026" time="105.286" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_a_tools_own_formats_are_rows_of_the_headers_save_and_ironmate_writes_office" time="0.001"><failure message="assert '&lt;button type=&quot;button&quot; class=&quot;ui-button&quot; id=&quot;xlsx-save&quot; data-chrome-io=&quot;📊 Excel&quot; disabled&gt;Excel を保存&lt;/button&gt;' in '&lt;script type=&quot;application/json&quot; id=&quot;ui-chrome-rows&quot;&gt;{&quot;save&quot;:[{&quot;label&quot;:&quot;🧮 CSV&quot;,&quot;key&quot;:&quot;csv&quot;}]}&lt;/script&gt;'">def test_a_tools_own_formats_are_rows_of_the_headers_save_and_ironmate_writes_office():
+        """💾 A card says what its tool also leaves as a file (``saves``); the screen gives that tool those rows of the header's 💾 and
+        answers them: CSV from the tool's own table or the blocks PySaiyanWeBoo hands over, Excel (and Word) by Ironmate's page writer
+        (vendored), which takes PySaiyanWeBoo's blocks as they are. No Office XML is written here."""
+        import base64, io, random, zipfile
+        import pysaiyanweboo as ui
+        front = PAGES._front_module()
+        saves = {tool['id']: tool['saves'] for tool in front.portal_tools() if 'saves' in tool}
+        assert saves == {'simplex-cells': ('csv', 'xlsx')}   # 📝 Better than Word brings its own rows, the same formats as its 📂
+        assert PAGES.SAVES == {'csv': '🧮 CSV', 'xlsx': '📊 Excel'}
+        page = lambda body: f'&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;T&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;{body}&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;'
+        documents, answered = PAGES.save_rows(ui, {'simplex-cells': page('&lt;p&gt;a&lt;/p&gt;'), 'gif': page('&lt;p&gt;c&lt;/p&gt;')})
+        assert answered == {'simplex-cells': ['csv', 'xlsx']} and documents['gif'] == page('&lt;p&gt;c&lt;/p&gt;')
+        assert ui.chrome_rows_of(documents['simplex-cells'])['save'] == [{'label': '🧮 CSV', 'key': 'csv'}, {'label': '📊 Excel', 'key': 'xlsx'}]
+        own_rows = [{'label': '📊 Excel', 'href': '#excel'}, {'label': '行列 JSON（元の順序・数式付き）', 'href': '#matrix'}]
+        own = ui.chrome_rows_script({'save': own_rows, 'settings': [{'label': '🎚 x', 'key': 'x'}]})
+        kept = ui.chrome_rows_of(PAGES.save_rows(ui, {'simplex-cells': page('&lt;p&gt;b&lt;/p&gt;' + own)})[0]['simplex-cells'])   # a view's own declaration stays, not doubled
+        assert kept['save'] == [*own_rows, {'label': '🧮 CSV', 'key': 'csv'}] and kept['settings'][0]['key'] == 'x'
+        provider = '&lt;button type="button" class="ui-button" id="xlsx-save" data-chrome-io="📊 Excel" disabled&gt;Excel を保存&lt;/button&gt;'
+        native, answered = PAGES.save_rows(ui, {'simplex-cells': page(provider)})
+        assert answered == {'simplex-cells': ['csv']}
+        assert ui.chrome_rows_of(native['simplex-cells'])['save'] == [{'label': '🧮 CSV', 'key': 'csv'}]
+&gt;       assert provider in native['simplex-cells']
+E       assert '&lt;button type="button" class="ui-button" id="xlsx-save" data-chrome-io="📊 Excel" disabled&gt;Excel を保存&lt;/button&gt;' in '&lt;script type="application/json" id="ui-chrome-rows"&gt;{"save":[{"label":"🧮 CSV","key":"csv"}]}&lt;/script&gt;'
+
+tests/test_site.py:4286: AssertionError</failure></testcase></testsuite></testsuites>

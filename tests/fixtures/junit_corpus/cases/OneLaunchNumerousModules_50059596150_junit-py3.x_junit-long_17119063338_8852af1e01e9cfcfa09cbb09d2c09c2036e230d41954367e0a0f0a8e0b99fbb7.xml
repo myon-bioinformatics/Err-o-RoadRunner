@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="202" time="34.702" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_input_assistance.TestInputAssistance" name="test_completion_context_and_prefix" time="0.941"><failure message="AssertionError: Lists differ: ['run', 'rust'] != ['run']&#10;&#10;First list contains 1 additional elements.&#10;First extra element 1:&#10;'rust'&#10;&#10;- ['run', 'rust']&#10;+ ['run']">self = &lt;tests.test_input_assistance.TestInputAssistance testMethod=test_completion_context_and_prefix&gt;
+
+    def test_completion_context_and_prefix(self):
+        cases = [
+            (("olnm", "ru"), ["run"]),
+            (("olnm", "run", "pyc"), ["pyclean", "pycsv"]),
+            (("olnm", "hub", "i"), ["init", "install", "issue"]),  # NagoyAction owns everything after SUB
+            (("hubdial", "s"), ["status", "sync"]),
+            (("olnm", "dial", "m"), ["mirror"]),
+            (("olnm_dial", ""), ["0", "1", "2", "3", "github", "local", "mirror", "offline"]),
+            (("olnm_offline", "py"), ["python"]),
+            (("olnm_like", "pyc"), ["pyclean", "pycsv"]),
+            (("olnm", "tools", "ru"), ["rust", "rustc", "rustup"]),
+            (("olnm", "call", "read_"), ["read_dial"]),
+        ]
+        for words, expected in cases:
+            with self.subTest(words=words):
+                with mock.patch.object(olnm.subprocess, "run", side_effect=AssertionError("completion executed a command")):
+&gt;                   self.assertEqual(olnm._completion(list(words)), expected)
+E                   AssertionError: Lists differ: ['run', 'rust'] != ['run']
+E                   
+E                   First list contains 1 additional elements.
+E                   First extra element 1:
+E                   'rust'
+E                   
+E                   - ['run', 'rust']
+E                   + ['run']
+
+tests/test_input_assistance.py:117: AssertionError</failure></testcase></testsuite></testsuites>
