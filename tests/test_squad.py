@@ -732,10 +732,12 @@ def test_shared_failure_remains_invariant_without_exposing_private_cells(tmp_pat
     assert not any(key.startswith("matrix_") for record in report["records"] for key in record)
 
 # Synthetic producer receipts model the already integrated follow-main/1 fields.
-def _follow_main_audit(*exits, status="failed", phase=None):
+def _follow_main_audit(*exits, status="failed", phase=None, superseded_by=None):
     history = [{"commit_sha": "a" * 40, "tree_sha": "b" * 40,
                 "exit_code": code, "elapsed_ms": 1000 * i}
                for i, code in enumerate(exits, 1)]
+    if superseded_by:
+        history[-1]["superseded_by"] = superseded_by
     return {"schema": "follow-main/1", "status": status, "pushed": status == "pushed",
             "check_runs": len(history), "check_history": history,
             "check_elapsed_ms": sum(row["elapsed_ms"] for row in history),
@@ -748,9 +750,11 @@ def _follow_main_audit(*exits, status="failed", phase=None):
     ((0,), "after_check", "post_check_gate_failure"),
     ((0, 7), "after_check", "check_failed"),
     ((None,), None, "check_outcome_unobserved"),
+    ((None,), "during_check", "check_superseded"),
 ])
 def test_follow_main_checkpoint_triage_distinguishes_boundaries(exits, phase, expected):
-    audit = _follow_main_audit(*exits, phase=phase)
+    audit = _follow_main_audit(*exits, phase=phase,
+                               superseded_by="c" * 40 if phase == "during_check" else None)
     observed = squad.observe_follow_main_audit(audit)
     assert observed["diagnosis"] == expected
     assert observed["conflict_phase"] == phase
@@ -777,6 +781,11 @@ def test_follow_main_missing_history_is_unknown_not_pass():
 @pytest.mark.parametrize("change", [
     {"check_runs": 2}, {"check_runs": True}, {"check_elapsed_ms": 0},
     {"check_history": [{"commit_sha": "bad"}]}, {"pushed": True},
+    {"conflict_phase": "mid_check"},
+    {"check_history": [{"commit_sha": "a" * 40, "tree_sha": "b" * 40, "exit_code": 0,
+                        "elapsed_ms": 1000, "superseded_by": "c" * 40}]},
+    {"check_history": [{"commit_sha": "a" * 40, "tree_sha": "b" * 40, "exit_code": None,
+                        "elapsed_ms": 1000, "superseded_by": "short"}]},
 ])
 def test_follow_main_rejects_inconsistent_evidence(change):
     audit = _follow_main_audit(0)

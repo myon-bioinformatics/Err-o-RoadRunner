@@ -100,7 +100,8 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
     """Read the existing follow-main/1 receipt without promoting it to CI proof.
 
     The producer owns commit/tree identity and history. Here we only distinguish
-    a check failure, interrupted check, and a failure of the surrounding gate.
+    a check failure, interrupted check, a check stopped because main moved
+    (``superseded_by``, phase ``during_check``) and a failure of the surrounding gate.
     Missing historical fields stay unknown; no commands or retries are run.
     """
     if not isinstance(audit, dict) or audit.get("schema") != "follow-main/1":
@@ -112,7 +113,7 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("inconsistent follow-main publication status")
     count = audit.get("check_runs")
     phase = audit.get("conflict_phase")
-    if type(count) is not int or count < 0 or phase not in (None, "before_check", "after_check"):
+    if type(count) is not int or count < 0 or phase not in (None, "before_check", "during_check", "after_check"):
         raise ValueError("invalid follow-main check count or conflict phase")
 
     history = audit.get("check_history")
@@ -126,10 +127,14 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
                            or re.fullmatch(r"[0-9a-f]{40}", row[key]) is None
                            for key in ("commit_sha", "tree_sha"))
                     or (row["exit_code"] is not None and type(row["exit_code"]) is not int)
-                    or type(row.get("elapsed_ms")) is not int or row["elapsed_ms"] < 0):
+                    or type(row.get("elapsed_ms")) is not int or row["elapsed_ms"] < 0
+                    or ("superseded_by" in row and (
+                        row["exit_code"] is not None or not isinstance(row["superseded_by"], str)
+                        or re.fullmatch(r"[0-9a-f]{40}", row["superseded_by"]) is None))):
                 raise ValueError("invalid follow-main check observation")
             observed.append({"index": index, **{key: row[key] for key in
-                             ("commit_sha", "tree_sha", "exit_code", "elapsed_ms")}})
+                             ("commit_sha", "tree_sha", "exit_code", "elapsed_ms")},
+                             "superseded_by": row.get("superseded_by")})
         if "check_elapsed_ms" in audit and (
                 type(audit["check_elapsed_ms"]) is not int
                 or audit["check_elapsed_ms"] != sum(row["elapsed_ms"] for row in observed)):
@@ -140,6 +145,8 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
             diagnosis = "needs_evidence"
         elif not observed:
             diagnosis = "before_check_gate_failure"
+        elif observed[-1]["superseded_by"]:
+            diagnosis = "check_superseded"
         elif last_exit is None:
             diagnosis = "check_outcome_unobserved"
         elif last_exit != 0:
