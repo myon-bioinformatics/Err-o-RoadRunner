@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="21" tests="1016" time="149.034" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_portfolio_ci_selects_only_mapped_suites_and_keeps_the_python_baseline" time="0.001"><failure message="json.decoder.JSONDecodeError: Extra data: line 15 column 7 (char 1322)">def test_portfolio_ci_selects_only_mapped_suites_and_keeps_the_python_baseline():
+        changes = fleet.workflow_job(ROOT, "changes")
+        assert f"uses: {fleet.PARENT}/.github/actions/classify-changes@{PARENT_SUITE_SELECTION_PIN}" in changes
+        assert "select_push: true" in changes
+        assert "actions: read" in changes and "fetch-depth: 0" in changes
+        assert "GH_TOKEN: ${{ github.event_name == 'push' &amp;&amp; github.token || '' }}" in changes
+        # 🧭 The plan runs in changes, so browser never waits for static's own checks.
+        assert "id: plan" in changes and "python3 -S .github/scripts/test-plan.py" in changes
+        assert 'paths: "*"' in fleet.workflow_job(ROOT, "actionlint")
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        assert "github.event_name != 'schedule'" in workflow and "  schedule:" in workflow
+        assert "group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}" in workflow
+&gt;       mapping = json.loads(changes.split("suite_paths: &gt;-", 1)[1])
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fleet.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/json/__init__.py:371: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;json.decoder.JSONDecoder object at 0x&lt;addr&gt;&gt;
+s = '\n            {\n              "assets": ["tests/test_assets.py"],\n              "catalog": ["scripts/repos_catalog_...S: ${{ steps.classify.outputs.selected_suites }}\n        run: python3 -S .github/scripts/test-plan.py\n            \n'
+_w = &lt;built-in method match of re.Pattern object at 0x&lt;addr&gt;&gt;
+
+    def decode(self, s, _w=WHITESPACE.match):
+        """Return the Python representation of ``s`` (a ``str`` instance
+        containing a JSON document).
+    
+        """
+        obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+        end = _w(s, end).end()
+        if end != len(s):
+&gt;           raise JSONDecodeError("Extra data", s, end)
+E           json.decoder.JSONDecodeError: Extra data: line 15 column 7 (char 1322)
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/json/decoder.py:361: JSONDecodeError</failure></testcase><testcase classname="tests.test_repos_catalog_delta" name="test_workflows_use_the_same_codec_and_preserve_original_publication" time="0.000"><failure message="assert &quot;steps.plan.outputs.full == 'true' || steps.plan.outputs.catalog == 'true'&quot; in &quot;name: CI\n\non:\n  schedule:\n    - cron: '17 18 * * 0'\n  pull_request:\n  push:\n    branches: [main]\n\npermission... commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}\n      output-artifact: portal-failure-identity\n&quot;">def test_workflows_use_the_same_codec_and_preserve_original_publication():
+        workflow = (ROOT / ".github/workflows/repos-api.yml").read_text()
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        for text in (workflow, ci):
+            assert text.count("python -S -m scripts.ci_checks prepare-catalog-codec") == 1
+            assert "repository: myon-bioinformatics/TalkCompress" not in text
+&gt;       assert "steps.plan.outputs.full == 'true' || steps.plan.outputs.catalog == 'true'" in ci
+E       assert "steps.plan.outputs.full == 'true' || steps.plan.outputs.catalog == 'true'" in "name: CI\n\non:\n  schedule:\n    - cron: '17 18 * * 0'\n  pull_request:\n  push:\n    branches: [main]\n\npermission... commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}\n      output-artifact: portal-failure-identity\n"
+
+tests/test_repos_catalog_delta.py:87: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="19" tests="2961" time="116.250" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_survey_third_party" name="test_committed_inventory_matches_the_tree" time="7.741"><failure message="AssertionError: first 80 inventory diff lines:&#10;  --- committed&#10;  +++ generated&#10;  @@ -38,7 +38,7 @@&#10;       },&#10;       {&#10;         &quot;file&quot;: &quot;scripts/math_buff.py&quot;,&#10;  -      &quot;line&quot;: 371&#10;  +      &quot;line&quot;: 398&#10;       }&#10;     ],&#10;     &quot;packages&quot;: {&#10;assert '{\n  &quot;declar...sed&quot;: []\n}\n' == '{\n  &quot;declar...sed&quot;: []\n}\n'&#10;  &#10;  Skipping 749 identical leading characters in diff, use -v to show&#10;  Skipping 85778 identical trailing characters in diff, use -v to show&#10;  -  &quot;line&quot;: 398&#10;  ?           ^^&#10;  +  &quot;line&quot;: 371&#10;  ?           ^^&#10;        }">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_committed_inventory_matches_the_tree(monkeypatch):
+        monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+        import stdlib_min as survey
+    
+        # One canonical live observation; compare exact serialization and use
+        # the same result for the retired-package contract. CLI stale/refresh
+        # and no-write behavior are independently covered by the fixture tests.
+        actual = survey.survey_survey(ROOT)
+        saved = (ROOT / "docs/evidence/third-party-survey.json").read_text(encoding="utf-8")
+        generated = survey.dumps(actual)
+&gt;       assert saved == generated, "first 80 inventory diff lines:\n" + "\n".join(islice(
+            unified_diff(saved.splitlines(), generated.splitlines(),
+                         fromfile="committed", tofile="generated", lineterm=""), 80))
+E       AssertionError: first 80 inventory diff lines:
+E         --- committed
+E         +++ generated
+E         @@ -38,7 +38,7 @@
+E              },
+E              {
+E                "file": "scripts/math_buff.py",
+E         -      "line": 371
+E         +      "line": 398
+E              }
+E            ],
+E            "packages": {
+E       assert '{\n  "declar...sed": []\n}\n' == '{\n  "declar...sed": []\n}\n'
+E         
+E         Skipping 749 identical leading characters in diff, use -v to show
+E         Skipping 85778 identical trailing characters in diff, use -v to show
+E         -  "line": 398
+E         ?           ^^
+E         +  "line": 371
+E         ?           ^^
+E               }
+
+tests/test_survey_third_party.py:409: AssertionError</failure></testcase></testsuite></testsuites>
