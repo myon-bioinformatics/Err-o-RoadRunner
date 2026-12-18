@@ -1882,8 +1882,11 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
             _read_boundary_json(args.role_test_report, args),
             expected_scope=args.role_test_scope, expected_plan_sha256=args.role_test_plan_sha256)
             if args.role_test_report is not None else None)
+        # Validate saved JUnit once before the checkpoint reads its checkout-scope receipt.
+        junit_failure = validate_junit_paths(args.junit) if args.junit else False
         checkpoint = (_squad_module().observe_follow_main_audit(
-            _read_boundary_json(args.follow_main_audit, args))
+            _read_boundary_json(args.follow_main_audit, args),
+            _squad_module().follow_main_checkout_scope(args.junit))
             if args.follow_main_audit else None)
         if args.pipeline_plan and not args.pipeline_receipt:
             raise ValueError("--pipeline-plan requires --pipeline-receipt")
@@ -1895,7 +1898,6 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
         pipeline = (_squad_module().observe_pipeline_receipts(
             _read_boundary_evidence(args.pipeline_receipt, args), plan=plan)
             if args.pipeline_receipt else None)
-        junit_failure = validate_junit_paths(args.junit) if args.junit else False
         actions_text = None
         if args.actions_log:
             read_report = Report()
@@ -1916,6 +1918,8 @@ def run_squad(argv: Sequence[str] | None = None) -> int:
             finding = "follow-main checkpoint: " + checkpoint["diagnosis"]
             if checkpoint["conflict_phase"] is not None:
                 finding += " (" + checkpoint["conflict_phase"] + ")"
+            if checkpoint["checkout_scope"] is not None:
+                finding += "; checkout scope gate=" + checkpoint["checkout_scope"]["gate"]
             doc["triage"]["found"].append(finding)
             doc["human_summary"] += "\n- " + finding + "\n"
             if not args.junit and not args.actions_log:
