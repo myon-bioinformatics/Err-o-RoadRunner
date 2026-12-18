@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="1024" time="170.225" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="3.356"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 2103, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 2093, in main&#10;      build(args.output)&#10;      ~~~~~^^^^^^^^^^^^^&#10;[+19 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        import subprocess
+        import sys
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'uv.lock', 'vendor.lock.json', 'profile.json', 'services.json', 'projects.json',
+            'api/repos.json',
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py',
+            'tools/rich_markdown.py', 'docs/better-than-word-presets.toon', 'docs/site.md', 'docs/intro.ja.md',
+            *(path for path, _ in load_module('fixture_rich_markdown_presets', 'tools/rich_markdown.py').preset_entries() if '#' not in path),
+            'scripts/london-dragon.json', 'scripts/chat.py', 'scripts/publish_composition.py',   # 💬 the chat (its commands: a page of docs/site.md)
+            'tools/vendor/lab/mcp_inprocess.py', 'tools/vendor/lab/LICENSE',                    # the chat's required stdlib provider
+            'vendor/xprobe.py', 'vendor/xprobe-LICENSE',                                      # the chat's canonical search provider
+            'scripts/listen_lab.py', 'vendor/ssislib/__init__.py', 'vendor/ssislib/wave.py', 'vendor/ssislib/result_summary.py', 'vendor/ssislib/signal.py',   # 🎧 the listen card's maker and what it loads
+            'scripts/motion_lab.py', 'scripts/model_studio.py', 'scripts/pocket_lab.py',                                                               # 🎬 the video &amp; GIF workshop panel
+            *(row['destination'] for row in json.loads((ROOT / 'vendor.lock.json').read_text())['files']
+              if row['destination'].startswith('vendor/dragowing/')),  # same locked drawing layout as the editor room
+            'vendor/fluidlib/moniac_engine.py', 'vendor/fluidlib/fixedq.py', 'vendor/fluidlib/fluids.py',   # 🪄 FFSS's circuit engine
+            'vendor/ssislib/centroid.py', 'vendor/ssislib/structure_tools.py',                        # 📏 the molecule viewer's Python (python.json)
+            'vendor/browser_entry.py',                                                             # ⚛️ the molecule viewer's entry (MAKIMONO)
+            'vendor/queryu.py', 'vendor/ironlib/music_xml.py', 'vendor/ironlib/xml_structure.py',  # 🎵 the composer's row ordering and MusicXML (python.json)
+            'vendor/ironlib/page_ooxml.py', 'vendor/ironlib/xlsx_ooxml.py', 'vendor/ironlib/xlsx_spec.py',   # 💾 Ironmate's page writer (tools/save/python.json)
+            'vendor/ironlib/pptx_mapping.py', 'vendor/ironlib/slide_shell.json',                  # 📝 and its slide writer (tools/rich-markdown/python.json)
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))),
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'docs').glob('world-*.md'))),   # 📝 the worlds' manuscripts
+            'docs/icons.md',                                                                       # 🛖 the world's own icon registry (scripts/world.py)
+            'pipelines/pages-browser-modules.toml',                                                # 📜 which modules' OSS the side's 🚪 lists
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / relative, directory)
+        # The isolated build must load the same pinned TOON package as the full checkout.
+        shutil.copytree(ROOT / 'vendor/toon_format', root / 'vendor/toon_format',
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        if (ROOT / '.test-deps/makimono').is_dir():        # 🎨🧮 the same build-time renderers for both builds, when this checkout has them
+            (root / '.test-deps').mkdir()
+            (root / '.test-deps/makimono').symlink_to(ROOT / '.test-deps/makimono', target_is_directory=True)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-lock', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2103, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2093, in main
+E             build(args.output)
+E             ~~~~~^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1943, in build
+E             _write_site(output, root, generate(root))
+E                                       ~~~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1932, in generate
+E             return {**result, **render_pages(ui, root)}   # 🧰 this site's own parts: built from its source, which git already holds
+E                                 ~~~~~~~~~~~~^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1732, in render_pages
+E             return card_parts(ui)
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1713, in card_parts
+E             make = _named(card['make'])
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 1701, in _named
+E             return getattr(load_module(Path(path).stem, path), function) if path else globals()[function]
+E                            ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 163, in load_module
+E             raise FileNotFoundError(f"Vendor module file not found: {path}")
+E         FileNotFoundError: Vendor module file not found: &lt;pytest-tmp&gt;/pytest-0/test_refresh_and_cli_output_ar0/source/scripts/sort_wave_lab.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...st_refresh_and_cli_output_ar0/source/scripts/sort_wave_lab.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:566: AssertionError</failure></testcase></testsuite></testsuites>

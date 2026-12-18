@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="5" tests="7241" time="89.910" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.Fleet" name="test_vendored_files_match_the_lock" time="0.001"><failure message="AssertionError: Items in the first set but not the second:&#10;'vendor/ssis_einstein_gr_reference.py'">self = &lt;test_fleet.Fleet testMethod=test_vendored_files_match_the_lock&gt;
+
+    def test_vendored_files_match_the_lock(self):
+        rows = fleet.check_lock(ROOT)
+&gt;       self.assertEqual({w for w in rows if not w.endswith("-LICENSE")}, set(ACCEPTED))
+E       AssertionError: Items in the first set but not the second:
+E       'vendor/ssis_einstein_gr_reference.py'
+
+tests/test_fleet.py:38: AssertionError</failure></testcase><testcase classname="tests.test_measure_space_guide.MeasureSpaceGuideTests" name="test_published_markdown_matches_generator" time="0.001"><failure message="AssertionError: '# 測度空間をつくる（静止ガイド）\n\n&gt; **数学命題の正本は [Aoi `research/measure-space[6024 chars]``\n' != '# 測度空間をつくる（静止ガイド）\n\n素朴な測度から測度空間 `(X, F, μ)` までを、手送りの `guide` [5867 chars]``\n'&#10;Diff is 5704 characters long. Set self.maxDiff to None to see it.">self = &lt;test_measure_space_guide.MeasureSpaceGuideTests testMethod=test_published_markdown_matches_generator&gt;
+
+    def test_published_markdown_matches_generator(self):
+        source = DOC.read_text(encoding="utf-8")
+&gt;       self.assertEqual(source, markdown(toon=__import__("json")))
+E       AssertionError: '# 測度空間をつくる（静止ガイド）\n\n&gt; **数学命題の正本は [Aoi `research/measure-space[6024 chars]``\n' != '# 測度空間をつくる（静止ガイド）\n\n素朴な測度から測度空間 `(X, F, μ)` までを、手送りの `guide` [5867 chars]``\n'
+E       Diff is 5704 characters long. Set self.maxDiff to None to see it.
+
+tests/test_measure_space_guide.py:62: AssertionError</failure></testcase></testsuite></testsuites>

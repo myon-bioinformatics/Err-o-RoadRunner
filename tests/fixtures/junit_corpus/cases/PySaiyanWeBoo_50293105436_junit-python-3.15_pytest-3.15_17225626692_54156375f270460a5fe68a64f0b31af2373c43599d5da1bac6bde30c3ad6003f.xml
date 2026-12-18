@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="20" tests="7114" time="121.160" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_the_only_committed_html_is_the_front_page" time="0.002"><failure message="AssertionError: assert ['pyramid_sor...l', 'ui.html'] == ['ui.html']&#10;  &#10;  At index 0 diff: 'pyramid_sort_wave.html' != 'ui.html'&#10;  Left contains one more item: 'ui.html'&#10;  &#10;  Full diff:&#10;    [&#10;  +     'pyramid_sort_wave.html',&#10;        'ui.html',&#10;    ]">def test_the_only_committed_html_is_the_front_page():
+        """HTML is built from Python, not committed: ui.html (the front) is the one page in git; the usage guide becomes index.html; pages.yml builds examples/ at deploy time."""
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "*.html"], capture_output=True, text=True)
+        if tracked.returncode == 0 and tracked.stdout:   # a checkout; an sdist has no index to ask
+&gt;           assert tracked.stdout.split() == ["ui.html"]
+E           AssertionError: assert ['pyramid_sor...l', 'ui.html'] == ['ui.html']
+E             
+E             At index 0 diff: 'pyramid_sort_wave.html' != 'ui.html'
+E             Left contains one more item: 'ui.html'
+E             
+E             Full diff:
+E               [
+E             +     'pyramid_sort_wave.html',
+E                   'ui.html',
+E               ]
+
+tests/test_tooling.py:194: AssertionError</failure></testcase></testsuite></testsuites>
