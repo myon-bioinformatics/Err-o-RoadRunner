@@ -794,6 +794,109 @@ def test_follow_main_rejects_inconsistent_evidence(change):
         squad.observe_follow_main_audit(audit)
 
 
+# Models TopOntoLogy's merged candidate receipt: NagoyAction checkout_scope_report plus run/attempt.
+def _checkout_scope(gate="passed", commit="a" * 40, run="49390120449", attempt="1"):
+    verdicts = {"NagoyAction": True, "ONTO": {"passed": True, "failed": False, "incomplete": None}[gate]}
+    scope = "follow-main-check/" + commit + (f"/run-{run}/attempt-{attempt}" if run else "")
+    return {"report": {"schema": "nagoyaction-checkout-scope-report/1", "scope": scope, "gate": gate,
+                       "verdicts": verdicts, "inventory": {"complete": gate != "incomplete"}},
+            "selection": [], **({"run_id": run, "run_attempt": attempt} if run else {})}
+
+
+def _scoped_audit(*exits):
+    audit = _follow_main_audit(*exits)
+    audit.update(last_check_commit_sha="a" * 40, junit_commit_sha="a" * 40)
+    return audit
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("gate,expected", [
+    ("passed", "check_failed"),
+    ("failed", "dependency_scope_mismatch"),
+    ("incomplete", "dependency_observation_missing"),
+])
+def test_follow_main_checkout_scope_separates_candidate_and_dependency_failures(gate, expected):
+    observed = squad.observe_follow_main_audit(_scoped_audit(1), _checkout_scope(gate))
+    assert observed["diagnosis"] == expected
+    assert observed["checkout_scope"] == {
+        "scope": "follow-main-check/" + "a" * 40 + "/run-49390120449/attempt-1",
+        "commit_sha": "a" * 40, "run_id": "49390120449", "run_attempt": "1", "gate": gate,
+        "unmatched": [] if gate == "passed" else ["ONTO"], "inventory_complete": gate != "incomplete"}
+    assert not observed["provenance_verified"]
+    local = squad.observe_follow_main_audit(_scoped_audit(0, 1), _checkout_scope(gate, run=None))
+    assert local["diagnosis"] == expected and local["checkout_scope"]["run_id"] is None
+    assert squad.observe_follow_main_audit(_scoped_audit(1))["checkout_scope"] is None
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("audit_change,scope_change", [
+    ({}, {"commit": "c" * 40}),
+    ({"junit_commit_sha": "c" * 40}, {}),
+    ({"last_check_commit_sha": None, "junit_commit_sha": None, "check_history": None}, {}),
+    ({}, {"attempt": "2", "report_scope": "1"}),
+    ({}, {"gate": "failed", "exit": 0}),
+    ({}, {"superseded": True}),
+    ({}, {"verdict": 0}),
+    ({}, {"verdict": False}),
+    ({}, {"scope": "follow-main-check/" + "a" * 40 + "/run-1"}),
+    ({}, {"schema": "nagoyaction-role-test-report/1"}),
+])
+def test_follow_main_checkout_scope_rejects_reuse_and_contradiction(audit_change, scope_change):
+    exit_code = scope_change.get("exit", 1)
+    audit = _scoped_audit(exit_code)
+    audit.update(audit_change)
+    if audit.get("check_history") is None:
+        audit.pop("check_history")
+    if scope_change.get("superseded"):
+        audit["check_history"][-1].update(exit_code=None, superseded_by="c" * 40)
+    evidence = _checkout_scope(scope_change.get("gate", "passed"), scope_change.get("commit", "a" * 40),
+                               attempt=scope_change.get("attempt", "1"))
+    report = evidence["report"]
+    if "report_scope" in scope_change:
+        report["scope"] = report["scope"].rsplit("-", 1)[0] + "-" + scope_change["report_scope"]
+    if "verdict" in scope_change:
+        report["verdicts"]["ONTO"] = scope_change["verdict"]
+    report.update({key: scope_change[key] for key in ("scope", "schema") if key in scope_change})
+    with pytest.raises(ValueError):
+        squad.observe_follow_main_audit(audit, evidence)
+
+
+def _candidate_junit(path, *receipts, failed=True):
+    cases = "".join(f'<testcase classname="topontology.follow_main" name="checkout_scope" time="0">'
+                    f'{"<failure message=\"checkout scope gate\"/>" if failed else ""}'
+                    f'<system-out>{json.dumps(receipt)}</system-out></testcase>' for receipt in receipts)
+    path.write_text(f'<testsuites><testsuite name="candidate" tests="{len(receipts) + 1}">'
+                    f'<testcase classname="ordinary" name="test_ok" time="0"><system-out>{{"report": 1}}</system-out>'
+                    f'</testcase>{cases}</testsuite></testsuites>', encoding="utf-8")
+
+
+@pytest.mark.sentinel
+def test_squad_binds_candidate_junit_checkout_scope_to_follow_main_audit(tmp_path, capsys):
+    from erroroadrunner import run_squad
+    source = tmp_path / "follow-main-audit.json"
+    source.write_text(json.dumps(_scoped_audit(1)), encoding="utf-8")
+    junit = tmp_path / "follow-main-junit.xml"
+    _candidate_junit(junit, _checkout_scope("incomplete"))
+    output = tmp_path / "report.json"
+    assert run_squad(["--follow-main-audit", str(source), "--junit", str(junit), "--offline",
+                      "--squads", "none", "--report-json", str(output)]) == 0
+    doc = json.loads(output.read_text(encoding="utf-8"))
+    assert doc["checkpoint_observation"]["diagnosis"] == "dependency_observation_missing"
+    assert doc["checkpoint_observation"]["checkout_scope"]["unmatched"] == ["ONTO"]
+    assert "checkout scope gate=incomplete" in capsys.readouterr().out
+    plain = tmp_path / "main-junit.xml"
+    _candidate_junit(plain)
+    assert run_squad(["--follow-main-audit", str(source), "--junit", str(plain), "--offline",
+                      "--squads", "none", "--report-json", str(output)]) == 0
+    assert json.loads(output.read_text(encoding="utf-8"))["checkpoint_observation"]["checkout_scope"] is None
+    _candidate_junit(junit, _checkout_scope("failed"), _checkout_scope("passed"))
+    assert run_squad(["--follow-main-audit", str(source), "--junit", str(junit), "--offline",
+                      "--squads", "none", "--report-json", str(output)]) == 2
+    _candidate_junit(junit, _checkout_scope("passed", commit="c" * 40), failed=False)
+    assert run_squad(["--follow-main-audit", str(source), "--junit", str(junit), "--offline",
+                      "--squads", "none", "--report-json", str(output)]) == 2
+
+
 @pytest.mark.sentinel
 def test_squad_reads_follow_main_audit_without_running_or_relabeling(tmp_path, capsys):
     from erroroadrunner import run_squad

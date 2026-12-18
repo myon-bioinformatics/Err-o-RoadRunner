@@ -24,9 +24,16 @@ accepts the existing parent follow-main/1 audit alone or with JUnit/Actions
 logs. The optional checkpoint observation distinguishes failed checks,
 unobserved check outcomes, and failures before or after a check. It preserves
 the observed check commit/tree IDs, exit codes and elapsed times; conflict phase
-is separate. Missing history is unknown, not a successful test. It does not
-verify the receipt's origin or authorize a retry, cache reuse, or publication.
-No new executor or workflow is involved.
+is separate. Missing history is unknown, not a successful test. When a saved
+candidate JUnit carries NagoyAction's `checkout_scope` receipt
+(`nagoyaction-checkout-scope-report/1` in system-out), it is bound to the last
+recorded check: its scope commit, run and attempt must match, and a receipt for
+another commit or a superseded check is rejected. A failed check is then split
+into a candidate test failure, `dependency_scope_mismatch` or
+`dependency_observation_missing`; ordinary main JUnit carries no receipt and
+leaves `checkout_scope` null. It does not verify the receipt's origin or
+authorize a retry, cache reuse, or publication. No new executor or workflow is
+involved.
 
 ## Pipeline boundary evidence
 

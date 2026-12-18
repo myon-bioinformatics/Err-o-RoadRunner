@@ -96,12 +96,84 @@ def observe_parent_audit(snapshot: Mapping[str, Any], repository: str) -> dict[s
             "provenance_verified": False, "rerun_performed": False, "current_ci_failed": None}
 
 
-def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
+def follow_main_checkout_scope(paths: Sequence[str]) -> dict[str, Any] | None:
+    """Return the one NagoyAction checkout-scope receipt carried by saved candidate JUnit.
+
+    The candidate check attaches it as testcase ``checkout_scope`` with the JSON
+    receipt in system-out. Ordinary main JUnit has none, so None is not a pass.
+    Several receipts are ambiguous and rejected rather than picked from.
+    """
+    found = []
+    for raw in paths:
+        for case in parse_junit_file(Path(raw)).iter():
+            if case.tag.split("}")[-1] != "testcase" or case.get("name") != "checkout_scope":
+                continue
+            for child in case:
+                if child.tag.split("}")[-1] != "system-out" or not (child.text or "").strip():
+                    continue
+                try:
+                    value = json.loads(child.text)
+                except ValueError:
+                    continue
+                if (isinstance(value, dict) and isinstance(value.get("report"), dict)
+                        and value["report"].get("schema") == "nagoyaction-checkout-scope-report/1"):
+                    found.append(value)
+    if len(found) > 1:
+        raise ValueError("ambiguous checkout scope evidence in candidate JUnit")
+    return found[0] if found else None
+
+
+def _bind_checkout_scope(evidence: Any, observed: list[dict[str, Any]],
+                         audit: Mapping[str, Any]) -> dict[str, Any]:
+    """Bind a checkout-scope receipt to the last recorded check, or reject it.
+
+    The scope names the checked candidate commit and, in Actions, run/attempt.
+    A receipt for another commit, a superseded check or a different attempt is
+    never reused. Equality only: provenance stays unverified.
+    """
+    report = evidence.get("report") if isinstance(evidence, dict) else None
+    verdicts = report.get("verdicts") if isinstance(report, dict) else None
+    if (not isinstance(report, dict) or report.get("schema") != "nagoyaction-checkout-scope-report/1"
+            or report.get("gate") not in ("passed", "failed", "incomplete")
+            or not isinstance(report.get("scope"), str) or not isinstance(verdicts, dict)
+            or any(value is not True and value is not False and value is not None
+                   for value in verdicts.values())):
+        raise ValueError("expected nagoyaction-checkout-scope-report/1")
+    unmatched = sorted(name for name, value in verdicts.items() if value is not True)
+    if (report["gate"] == "passed" and unmatched) or (report["gate"] == "failed") != any(
+            value is False for value in verdicts.values()):
+        raise ValueError("checkout scope gate contradicts its verdicts")
+    match = re.fullmatch(r"follow-main-check/([0-9a-f]{40})(?:/run-([1-9][0-9]*)/attempt-([1-9][0-9]*))?",
+                         report["scope"])
+    if match is None:
+        raise ValueError("unrecognized follow-main checkout scope")
+    commit, run, attempt = match.groups()
+    if (evidence.get("run_id"), evidence.get("run_attempt")) != (run, attempt):
+        raise ValueError("checkout scope run/attempt mismatch")
+    checked = {audit.get(key) for key in ("last_check_commit_sha", "junit_commit_sha")} - {None}
+    if observed:
+        checked.add(observed[-1]["commit_sha"])
+        if observed[-1]["superseded_by"]:
+            raise ValueError("superseded check left no candidate evidence")
+    if checked != {commit}:
+        raise ValueError("checkout scope belongs to a different or unrecorded check")
+    if report["gate"] != "passed" and observed and observed[-1]["exit_code"] == 0:
+        raise ValueError("check exited 0 with an unpassed checkout scope gate")
+    inventory = report.get("inventory")
+    return {"scope": report["scope"], "commit_sha": commit, "run_id": run, "run_attempt": attempt,
+            "gate": report["gate"], "unmatched": unmatched,
+            "inventory_complete": inventory.get("complete") if isinstance(inventory, dict) else None}
+
+
+def observe_follow_main_audit(audit: Mapping[str, Any],
+                              checkout_scope: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Read the existing follow-main/1 receipt without promoting it to CI proof.
 
     The producer owns commit/tree identity and history. Here we only distinguish
     a check failure, interrupted check, a check stopped because main moved
     (``superseded_by``, phase ``during_check``) and a failure of the surrounding gate.
+    An optional checkout-scope receipt from the candidate JUnit separates a candidate
+    test failure from a dependency mismatch or missing dependency observation.
     Missing historical fields stay unknown; no commands or retries are run.
     """
     if not isinstance(audit, dict) or audit.get("schema") != "follow-main/1":
@@ -140,6 +212,7 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
                 or audit["check_elapsed_ms"] != sum(row["elapsed_ms"] for row in observed)):
             raise ValueError("follow-main check elapsed time mismatch")
     last_exit = observed[-1]["exit_code"] if observed else None
+    scope = None if checkout_scope is None else _bind_checkout_scope(checkout_scope, observed, audit)
     if status == "failed":
         if history is None:
             diagnosis = "needs_evidence"
@@ -150,7 +223,9 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
         elif last_exit is None:
             diagnosis = "check_outcome_unobserved"
         elif last_exit != 0:
-            diagnosis = "check_failed"
+            diagnosis = {"failed": "dependency_scope_mismatch",
+                         "incomplete": "dependency_observation_missing"}.get(
+                             scope and scope["gate"], "check_failed")
         else:
             diagnosis = "post_check_gate_failure"
     else:
@@ -158,6 +233,7 @@ def observe_follow_main_audit(audit: Mapping[str, Any]) -> dict[str, Any]:
     return {"schema": "errorr-follow-main-observation/1", "status": status,
             "diagnosis": diagnosis, "conflict_phase": phase, "check_runs": count,
             "check_history_available": history is not None, "checks": observed,
+            "checkout_scope": scope,
             "check_elapsed_ms": sum(row["elapsed_ms"] for row in observed) if history is not None else None,
             "provenance_verified": False, "rerun_performed": False}
 
