@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="1031" time="147.179" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ScriptsDescribeThemselves" name="test_no_top_level_vendor_package_imports" time="1.871"><failure message="AssertionError: Lists differ: ['scripts/song_toon.py:5: from vendor.iron[44 chars]oon'] != []&#10;&#10;First list contains 1 additional elements.&#10;First extra element 0:&#10;'scripts/song_toon.py:5: from vendor.ironlib.json_structure import dump_toon, parse_toon'&#10;&#10;+ []&#10;- ['scripts/song_toon.py:5: from vendor.ironlib.json_structure import dump_toon, '&#10;-  'parse_toon']">self = &lt;test_fleet.ScriptsDescribeThemselves testMethod=test_no_top_level_vendor_package_imports&gt;
+
+    def test_no_top_level_vendor_package_imports(self):
+        # 📦 vendored modules load by path under a repo-unique name (cli_args README: Loading a vendored copy)
+&gt;       self.assertEqual(fleet.check_no_vendor_package_imports(ROOT), [])
+E       AssertionError: Lists differ: ['scripts/song_toon.py:5: from vendor.iron[44 chars]oon'] != []
+E       
+E       First list contains 1 additional elements.
+E       First extra element 0:
+E       'scripts/song_toon.py:5: from vendor.ironlib.json_structure import dump_toon, parse_toon'
+E       
+E       + []
+E       - ['scripts/song_toon.py:5: from vendor.ironlib.json_structure import dump_toon, '
+E       -  'parse_toon']
+
+tests/test_fleet.py:288: AssertionError</failure></testcase></testsuite></testsuites>

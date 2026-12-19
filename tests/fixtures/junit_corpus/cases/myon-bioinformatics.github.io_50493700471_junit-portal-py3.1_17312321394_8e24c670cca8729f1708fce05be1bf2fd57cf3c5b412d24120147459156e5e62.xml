@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="1040" time="183.379" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_the_composer_mounts_with_the_python_song_model_and_pswb_player" time="0.008"><failure message="assert 'track.id || before || allocateTrackId()' in 'import {setCurrentItem} from &quot;../vendor/pswb/js/current-item.js&quot;;\nimport &quot;../vendor/pswb/js/records.js&quot;;\nimport {py...-song-tracks]&quot;) || [&quot;song-key&quot;, &quot;song-bpm&quot;, &quot;song-order&quot;, &quot;song-lyrics&quot;].includes(target.id)) keepDraft();\n  });\n}\n'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_the_composer_mounts_with_0')
+
+    def test_the_composer_mounts_with_the_python_song_model_and_pswb_player(tmp_path):
+        """🎵 Tracks play together: QueRyu orders a track's parts, SSIS gives pitch and time, Ironmate keeps the song as MusicXML
+        (Python, in a Pyodide room); PSWB owns playback. No Slide Studio page."""
+        import pysaiyanweboo as ui
+        from scripts.publish_composition import attach_music_view, audition_js, python_sources
+    
+        music = "tools/#listen"
+        panel = b'&lt;details class="ui-panel listen-preview"&gt;&lt;/details&gt;'
+        panels = {music: (b'&lt;body&gt;' + panel + b'&lt;/body&gt;', None)}
+        assert attach_music_view(panels) and set(panels) == {music}
+        lab = panels[music][0]
+        assert lab.index(b'id="song-play"') &lt; lab.index(panel) &lt; lab.index(b'/tools/listen/audition.mjs') &lt; lab.index(b'&lt;/body&gt;')
+        assert b'model.js' not in lab and b'workbench-shell' not in lab and b'data-ui-draft="portfolio-song-' not in lab.replace(b'portfolio-song-octave', b'').replace(b'portfolio-song-mark', b'').replace(b'portfolio-song-loop"', b'')
+        assert not attach_music_view(panels)
+        player = audition_js('https://runtime.example/pyodide/')
+        assert 'import {pythonRoom} from "../vendor/pswb/js/async-task.js";' in player and '.mjs"' not in player.replace('audition.mjs', '')
+        assert 'portfolio-studio-appearance.js' in player
+&gt;       assert 'track.id || before || allocateTrackId()' in player
+E       assert 'track.id || before || allocateTrackId()' in 'import {setCurrentItem} from "../vendor/pswb/js/current-item.js";\nimport "../vendor/pswb/js/records.js";\nimport {py...-song-tracks]") || ["song-key", "song-bpm", "song-order", "song-lyrics"].includes(target.id)) keepDraft();\n  });\n}\n'
+
+tests/test_tooling.py:802: AssertionError</failure></testcase></testsuite></testsuites>
