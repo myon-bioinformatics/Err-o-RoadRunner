@@ -1037,7 +1037,13 @@ def _traceback_location(blob: str) -> tuple[str, int | None, str, int | None]:
     return py_file, py_line, "", None
 
 
-def parse_junit_failure_records(path: Path) -> list[dict[str, Any]]:
+def parse_junit_failure_records(path: Path, *, identity_only: bool = False) -> list[dict[str, Any]]:
+    """Failure records of one JUnit file.
+
+    ``identity_only`` keeps what identifies a failure (error type, message, signature,
+    test id, variant, artifact) and skips the per-line scans for assert operands,
+    traceback locations, variant axes and language; the identity fields are the same.
+    """
     try:
         root = parse_junit_file(path)
     except (OSError, ValueError):
@@ -1079,6 +1085,16 @@ def parse_junit_failure_records(path: Path) -> list[dict[str, Any]]:
                     else message_attr
                 )
             signature = normalize_signature(message or error_type)
+            if identity_only:
+                records.append({
+                    "error_type": error_type,
+                    "message": message[:500],
+                    "signature": signature,
+                    "test_id": _junit_case_label(testcase),
+                    "variant": variant,
+                    "artifact": artifact,
+                })
+                continue
             assert_left, assert_right = extract_assert_operands(message_attr, blob, first_line)
             source_file, line_no, source_file_secondary, line_no_secondary = (
                 _traceback_location(blob)
@@ -1872,7 +1888,8 @@ def _build_corpus_indexes(base: Path) -> _CorpusIndexes:
     for xml in sorted(base.glob("*.xml")):
         run_match = _CORPUS_RUN_ID_RE.search(xml.name)
         run_id = run_match.group(1) if run_match else ""
-        for rec in parse_junit_failure_records(xml):
+        # The indexes read only signature, variant and test id of each record.
+        for rec in parse_junit_failure_records(xml, identity_only=True):
             sig = str(rec.get("signature") or "")
             if sig:
                 entry = sig_index.setdefault(

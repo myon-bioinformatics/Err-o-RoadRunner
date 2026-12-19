@@ -403,6 +403,20 @@ def test_code_squad_aoi_does_not_flag_err_o_roadrunner_tests() -> None:
 
 
 @pytest.mark.sentinel
+def test_identity_only_records_keep_the_fields_the_history_indexes_read() -> None:
+    """The corpus indexes skip per-line detail scans; what they read must not change."""
+    identity = ("error_type", "message", "signature", "test_id", "variant", "artifact")
+    compared = 0
+    for path in AOI_CASES:
+        full = squad.parse_junit_failure_records(path)
+        assert squad.parse_junit_failure_records(path, identity_only=True) == [
+            {key: record[key] for key in identity} for record in full
+        ]
+        compared += len(full)
+    assert compared > 0
+    assert any("source_file" in record for record in squad.parse_junit_failure_records(AOI_CASES[0]))
+
+
 def test_history_corpus_matches_earlier_aoi_runs() -> None:
     corpus = str(ROOT / "tests/fixtures/junit_corpus/cases")
     records = squad.load_failure_records_for_escalation(corpus_cases(AOI_GLOB))
