@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="7" tests="1660" time="81.576" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_page_inspect" name="test_colon_step_publication_hides_urls_without_changing_navigation" time="0.001"><failure message="assert 'private-query-42' not in '{&quot;index&quot;: 1...ragment-73&quot;}'&#10;  &#10;  'private-query-42' is contained here:&#10;    65/path?q=private-query-42#private-fragment-73&quot;}&#10;  ?           ++++++++++++++++">def test_colon_step_publication_hides_urls_without_changing_navigation():
+        url = "http://127.0.0.1:8765/path" + SUFFIX
+        step = btk.parse_step("goto:" + url)
+        assert step["url"] == url
+        public = btk.publish_step(step, {"status": "done"}, url_before=url, url_after=url, index=1)
+&gt;       assert_private_absent(json.dumps(public))
+
+tests/python/test_page_inspect.py:2246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '{"index": 1, "action": "goto", "status": "done", "locator": "", "url_before": "http://127.0.0.1:8765/path", "url_afte...d": false, "support": {}, "input": "none", "url": "http://127.0.0.1:8765/path?q=private-query-42#private-fragment-73"}'
+
+    def assert_private_absent(text):
+&gt;       assert QUERY not in text
+E       assert 'private-query-42' not in '{"index": 1...ragment-73"}'
+E         
+E         'private-query-42' is contained here:
+E           65/path?q=private-query-42#private-fragment-73"}
+E         ?           ++++++++++++++++
+
+tests/python/test_page_inspect.py:2048: AssertionError</failure></testcase></testsuite></testsuites>
