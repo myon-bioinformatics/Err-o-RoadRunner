@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast, json, os, re, subprocess, threading, time, xml.etree.ElementTree as ET
 from concurrent.futures import as_completed, ThreadPoolExecutor; from dataclasses import dataclass; from pathlib import Path; from typing import Any, Callable, Mapping, Sequence
 
+from functools import lru_cache
+
 from errlib.junit_redact import redact_text
 from errlib.triage import _junit_case_label, parse_junit_file
 
@@ -1037,18 +1039,23 @@ def _traceback_location(blob: str) -> tuple[str, int | None, str, int | None]:
     return py_file, py_line, "", None
 
 
-def parse_junit_failure_records(path: Path, *, identity_only: bool = False) -> list[dict[str, Any]]:
+def parse_junit_failure_records(
+    path: Path, *, identity_only: bool = False,
+    _signature_for: Callable[[str], str] | None = None,
+) -> list[dict[str, Any]]:
     """Failure records of one JUnit file.
 
     ``identity_only`` keeps what identifies a failure (error type, message, signature,
     test id, variant, artifact) and skips the per-line scans for assert operands,
     traceback locations, variant axes and language; the identity fields are the same.
+    The internal signature callback is for scan-local reuse of this same normalizer.
     """
     try:
         root = parse_junit_file(path)
     except (OSError, ValueError):
         return []
 
+    signature_for = _signature_for if _signature_for is not None else normalize_signature
     artifact = _artifact_label(path)
     variant = variant_from_artifact(artifact)
     records: list[dict[str, Any]] = []
@@ -1084,7 +1091,7 @@ def parse_junit_failure_records(path: Path, *, identity_only: bool = False) -> l
                     if match and ":" in message_attr
                     else message_attr
                 )
-            signature = normalize_signature(message or error_type)
+            signature = signature_for(message or error_type)
             if identity_only:
                 records.append({
                     "error_type": error_type,
@@ -1885,11 +1892,19 @@ def _corpus_indexes(corpus_dirs: Sequence[str]) -> _CorpusIndexes:
 def _build_corpus_indexes(base: Path) -> _CorpusIndexes:
     sig_index: dict[str, dict[str, Any]] = {}
     mod_index: dict[str, dict[str, Any]] = {}
+    # The same failure message may recur across matrix variants. Reuse only
+    # exact inputs to the pure normalizer, bounded to this scan. Large inputs
+    # are normalized normally but not retained in the cache.
+    cached_signature = lru_cache(maxsize=128)(normalize_signature)
+
+    def signature_for(message: str) -> str:
+        return cached_signature(message) if len(message) <= 1024 else normalize_signature(message)
+
     for xml in sorted(base.glob("*.xml")):
         run_match = _CORPUS_RUN_ID_RE.search(xml.name)
         run_id = run_match.group(1) if run_match else ""
         # The indexes read only signature, variant and test id of each record.
-        for rec in parse_junit_failure_records(xml, identity_only=True):
+        for rec in parse_junit_failure_records(xml, identity_only=True, _signature_for=signature_for):
             sig = str(rec.get("signature") or "")
             if sig:
                 entry = sig_index.setdefault(
