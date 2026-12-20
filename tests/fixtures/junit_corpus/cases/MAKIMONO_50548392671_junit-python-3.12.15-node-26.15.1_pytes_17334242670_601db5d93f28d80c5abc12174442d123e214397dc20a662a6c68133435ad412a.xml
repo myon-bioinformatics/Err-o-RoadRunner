@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="38" tests="3447" time="157.696" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_budget" name="test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports" time="0.030"><failure message="AssertionError: assert [{'python-ver...ser_modules'}] == [{'python-ver...ser_modules'}]&#10;  &#10;  At index 0 diff: {'python-version': '3.12.15', 'node-version': '26.15.1'} != {'python-version': '3.12.15', 'node-version': '26.15.0'}&#10;  &#10;  Full diff:&#10;    [&#10;        {&#10;            'python-version': '3.12.15',&#10;  -         'node-version': '26.15.0',&#10;  ?                                ^&#10;  +         'node-version': '26.15.1',&#10;  ?                                ^&#10;        },&#10;        {&#10;            'python-version': '3.15',&#10;  -         'node-version': '26.15.0',&#10;  ?                                ^&#10;  +         'node-version': '26.15.1',&#10;  ?                                ^&#10;        },&#10;        {&#10;            'python-version': '3.15',&#10;  -         'node-version': '26.15.0',&#10;  ?                                ^&#10;  +         'node-version': '26.15.1',&#10;  ?                                ^&#10;            'lane': 'browser_modules',&#10;        },&#10;    ]">def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
+        workflows = _workflows()
+        job = workflows["ci.yml"]["jobs"]["test"]
+        setup_index = next(i for i, step in enumerate(job["steps"])
+                           if step.get("uses", "").startswith("astral-sh/setup-uv@"))
+        setup = job["steps"][setup_index]["with"]
+        assert setup["version"] == "latest"
+        assert setup["activate-environment"] is True
+        assert setup["enable-cache"] is True
+        assert setup["save-cache"] == "${{ github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main' }}"  # only main writes
+        assert setup["prune-cache"] is True
+        for index, step in enumerate(job["steps"]):
+            if step.get("run", "").lstrip().startswith("python "):
+                assert setup_index &lt; index
+&gt;       assert job["strategy"]["matrix"]["include"] == [
+            {"python-version": "3.12.15", "node-version": "26.15.0"},
+            {"python-version": "3.15", "node-version": "26.15.0"},
+            {"python-version": "3.15", "node-version": "26.15.0", "lane": "browser_modules"},
+        ]
+E       AssertionError: assert [{'python-ver...ser_modules'}] == [{'python-ver...ser_modules'}]
+E         
+E         At index 0 diff: {'python-version': '3.12.15', 'node-version': '26.15.1'} != {'python-version': '3.12.15', 'node-version': '26.15.0'}
+E         
+E         Full diff:
+E           [
+E               {
+E                   'python-version': '3.12.15',
+E         -         'node-version': '26.15.0',
+E         ?                                ^
+E         +         'node-version': '26.15.1',
+E         ?                                ^
+E               },
+E               {
+E                   'python-version': '3.15',
+E         -         'node-version': '26.15.0',
+E         ?                                ^
+E         +         'node-version': '26.15.1',
+E         ?                                ^
+E               },
+E               {
+E                   'python-version': '3.15',
+E         -         'node-version': '26.15.0',
+E         ?                                ^
+E         +         'node-version': '26.15.1',
+E         ?                                ^
+E                   'lane': 'browser_modules',
+E               },
+E           ]
+
+tests/test_budget.py:819: AssertionError</failure></testcase></testsuite></testsuites>

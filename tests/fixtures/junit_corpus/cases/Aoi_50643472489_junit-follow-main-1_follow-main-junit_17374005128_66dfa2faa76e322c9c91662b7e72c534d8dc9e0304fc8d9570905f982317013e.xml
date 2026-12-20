@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="36" tests="3749" time="168.358" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_physics_root_identities_3.PhysicsRootIdentities3Tests" name="test_ssis_crosscheck_passes" time="0.001"><failure message="AssertionError: False is not true : required SSIS checkout missing">self = &lt;test_physics_root_identities_3.PhysicsRootIdentities3Tests testMethod=test_ssis_crosscheck_passes&gt;
+
+    @unittest.skipUnless(
+        os.environ.get("AOI_C004_REAL_INTEGRATION") == "1" or _real_ssis_ready(),
+        "SSIS physics-root-3 reference modules not checked out",
+    )
+    def test_ssis_crosscheck_passes(self):
+&gt;       self.assertTrue(_real_ssis_ready(), "required SSIS checkout missing")
+E       AssertionError: False is not true : required SSIS checkout missing
+
+tests/test_physics_root_identities_3.py:350: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

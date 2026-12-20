@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="23" tests="1043" time="123.055" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_world_shards_keep_one_partition_and_require_every_report" time="0.002"><failure message="AssertionError: assert [['python', '...]', ...], ...] == [['python', '...]', ...], ...]&#10;  &#10;  At index 0 diff: ['python', '-m', 'pytest', '-p', 'no:cacheprovider', 'tests/test_front_page.py', '-q', '--durations=0', '-k', 'not every_tool_page_holds_at_each_level and not rich_markdown'] != ['python', '-m', 'pytest', '-p', 'no:cacheprovider', 'tests/test_front_page.py', '-q', '--durations=10', '-k', 'not every_tool_page_holds_at_each_level']&#10;[+93 more lines; full report in element text]">def test_world_shards_keep_one_partition_and_require_every_report():
+        browser = fleet.workflow_job(ROOT, "browser")
+        commands = [shlex.split(line.partition("run:")[2]) for line in browser.splitlines()
+                    if line.lstrip().startswith("run:") and "tests/world_browser.py" in line]
+        expected = [
+            ["python", "-m", "pytest", "-p", "nagoyaction", "-p", "no:cacheprovider",
+             "tests/world_browser.py", "-q", "--localci-repeat", "4", "--localci-round", str(i),
+             "--localci-seed", "94", "--localci-preserve-order", f"--junitxml=reports/world-{i}.xml"]
+            for i in range(1, 5)
+        ]
+        # One copy of every round, with identical collection inputs and distinct outputs.
+        assert commands == expected
+        provider = browser.index("name: Checkout verified NagoyAction pytest partitioner")
+        group = browser.rindex("- parallel:")
+        upload = browser.index("name: Preserve all World shard JUnit reports")
+        assert provider &lt; group &lt; upload &lt; browser.index("name: Preserve screenshots and generated evidence")
+        members = browser[group:upload]
+        assert members.count("if: matrix.lane == 'world' &amp;&amp; needs.changes.outputs.world == 'true'") == 4
+        assert members.count('WORLD_SHOTS: ""') == 4
+        assert members.count("PYTHONPATH: ${{ github.workspace }}/.test-deps/world-nagoyaction") == 4
+        assert "continue-on-error" not in members
+        # 🧵 Two lanes on two runners: every browser check names its lane, the World rounds are alone in their group,
+        # and one lane's failure does not cancel the other (its evidence and JUnit still arrive).
+        assert "    strategy:\n      fail-fast: false\n      matrix:\n        lane: ${{ fromJSON(needs.changes.outputs.lanes) }}\n" in browser
+        assert "tests/test_front_page.py" not in members
+        checks = [step for step in browser.split("\n      - ")[1:] if "python -m pytest" in step and "parallel:" not in step]
+        assert len(checks) == 6 and all("if: matrix.lane == 'front' &amp;&amp; needs.changes.outputs." in step for step in checks)
+        # 🧵 The front page and the maps are the front lane's own group: each a separate process with its own staged site and
+        # no shared pytest cache; all run to the end before the World group and the uploads. 📶 Each manuscript level is its
+        # own process of the front page's module, named by explicit nodeid: with the front page's -k complement every test
+        # of the module runs exactly once, and the maps run whole.
+        front = browser.index("- parallel:")
+        assert front &lt; provider and browser.count("- parallel:") == 2
+        pair = browser[front:provider].partition("\n      - ")[0]
+        levels = "every_tool_page_holds_at_each_level"
+        graded = f"tests/test_front_page.py::test_{levels}_of_its_manuscript_in_each_language_and_width"
+&gt;       assert [shlex.split(line.partition("run:")[2]) for line in pair.splitlines() if line.lstrip().startswith("run:")] == [
+            ["python", "-m", "pytest", "-p", "no:cacheprovider", module, "-q", "--durations=10", *selection]
+            for module, selection in (("tests/test_front_page.py", ["-k", f"not {levels}"]),
+                                      *((f"{graded}[{level}]", [])
+                                        for level in ("bare", "prose", "manual", "as-written", "everything")),
+                                      ("tests/test_maps.py", []))]
+E       AssertionError: assert [['python', '...]', ...], ...] == [['python', '...]', ...], ...]
+E         
+E         At index 0 diff: ['python', '-m', 'pytest', '-p', 'no:cacheprovider', 'tests/test_front_page.py', '-q', '--durations=0', '-k', 'not every_tool_page_holds_at_each_level and not rich_markdown'] != ['python', '-m', 'pytest', '-p', 'no:cacheprovider', 'tests/test_front_page.py', '-q', '--durations=10', '-k', 'not every_tool_page_holds_at_each_level']
+E         Left contains one more item: ['python', '-m', 'pytest', '-p', 'no:cacheprovider', 'tests/test_maps.py', ...]
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_front_page.py',
+E                   '-q',
+E         -         '--durations=10',
+E         ?                      -
+E         +         '--durations=0',
+E                   '-k',
+E         -         'not every_tool_page_holds_at_each_level',
+E         +         'not every_tool_page_holds_at_each_level and not rich_markdown',
+E         ?                                                 ++++++++++++++++++++++
+E         +     ],
+E         +     [
+E         +         'python',
+E         +         '-m',
+E         +         'pytest',
+E         +         '-p',
+E         +         'no:cacheprovider',
+E         +         'tests/test_front_page.py',
+E         +         '-q',
+E         +         '--durations=0',
+E         +         '-k',
+E         +         'not every_tool_page_holds_at_each_level and rich_markdown',
+E               ],
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_front_page.py::test_every_tool_page_holds_at_each_level_of_its_manuscript_in_each_language_and_width[bare]',
+E                   '-q',
+E                   '--durations=10',
+E               ],
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_front_page.py::test_every_tool_page_holds_at_each_level_of_its_manuscript_in_each_language_and_width[prose]',
+E                   '-q',
+E                   '--durations=10',
+E               ],
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_front_page.py::test_every_tool_page_holds_at_each_level_of_its_manuscript_in_each_language_and_width[manual]',
+E                   '-q',
+E                   '--durations=10',
+E               ],
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_front_page.py::test_every_tool_page_holds_at_each_level_of_its_manuscript_in_each_language_and_width[as-written]',
+E                   '-q',
+E                   '--durations=10',
+E               ],
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_front_page.py::test_every_tool_page_holds_at_each_level_of_its_manuscript_in_each_language_and_width[everything]',
+E                   '-q',
+E                   '--durations=10',
+E               ],
+E               [
+E                   'python',
+E                   '-m',
+E                   'pytest',
+E                   '-p',
+E                   'no:cacheprovider',
+E                   'tests/test_maps.py',
+E                   '-q',
+E                   '--durations=10',
+E               ],
+E           ]
+
+tests/test_fleet.py:195: AssertionError</failure></testcase></testsuite></testsuites>

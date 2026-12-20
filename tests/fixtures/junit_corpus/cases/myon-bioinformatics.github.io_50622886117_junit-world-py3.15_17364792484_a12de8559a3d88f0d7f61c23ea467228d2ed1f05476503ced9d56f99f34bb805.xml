@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="198" time="324.488" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.FakeParisHeroTests" name="test_ground_drop_and_chest_and_bag_sync" time="5.491"><failure message="AssertionError: Locator expected to have attribute 'true'&#10;Actual value: None &#10;Call log:&#10;  - Expect &quot;to_have_attribute&quot; locator(&quot;.ui-rescue-node[data-rescue-id=\&quot;drop-capsule\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;.ui-rescue-node[data-rescue-id=\&quot;drop-capsule\&quot;]&quot;)&#10;    14 × locator resolved to &lt;button data-x=&quot;784&quot; data-y=&quot;208&quot; type=&quot;button&quot; class=&quot;ui-rescue-node&quot; aria-label=&quot;🧯 消火カプセル&quot; data-rescue-kind=&quot;drop&quot; data-rescue-id=&quot;drop-capsule&quot;&gt;…&lt;/button&gt;&#10;       - unexpected value &quot;null&quot;&#10;&#10;[+2 more lines; full report in element text]">self = &lt;world_browser.FakeParisHeroTests testMethod=test_ground_drop_and_chest_and_bag_sync&gt;
+
+    def test_ground_drop_and_chest_and_bag_sync(self):
+        page = self.open(floor="paris")
+        # Collect drop-capsule via direct node click
+        drop = page.locator('.ui-rescue-node[data-rescue-id="drop-capsule"]')
+        drop.click()
+&gt;       expect(drop).to_have_attribute("data-rescue-collected", "true")
+E       AssertionError: Locator expected to have attribute 'true'
+E       Actual value: None 
+E       Call log:
+E         - Expect "to_have_attribute" locator(".ui-rescue-node[data-rescue-id=\"drop-capsule\"]") with timeout 5000ms
+E         - waiting for locator(".ui-rescue-node[data-rescue-id=\"drop-capsule\"]")
+E           14 × locator resolved to &lt;button data-x="784" data-y="208" type="button" class="ui-rescue-node" aria-label="🧯 消火カプセル" data-rescue-kind="drop" data-rescue-id="drop-capsule"&gt;…&lt;/button&gt;
+E              - unexpected value "null"
+E       
+E       Aria snapshot:
+E       - button "🧯 消火カプセル"
+
+tests/world_browser.py:2556: AssertionError</failure></testcase></testsuite></testsuites>
