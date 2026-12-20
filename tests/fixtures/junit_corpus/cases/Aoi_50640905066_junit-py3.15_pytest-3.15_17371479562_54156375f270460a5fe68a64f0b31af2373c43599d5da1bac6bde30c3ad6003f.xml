@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="38" tests="3163" time="118.010" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_main_python_lane_selects_diff_suites_and_compares_older_commands" time="0.001"><failure message="assert (15 == 12)&#10; +  where 15 = len([&quot;matrix.lane == 'main' &amp;&amp; needs.changes.outputs.run_all != 'false'&quot;, &quot;matrix.lane == 'main' &amp;&amp; needs.changes.outputs....lane == 'heavy' &amp;&amp; github.event_name == 'pull_request' &amp;&amp; github.head_ref == 'perf/c003-four-factor-measurement'&quot;, ...])">def test_main_python_lane_selects_diff_suites_and_compares_older_commands():
+        job = _job('test')
+        assert 'name: pytest (Python 3.15, ${{ matrix.lane }})' in job
+        # One full run, two runners: both lanes keep their own raw JUnit and the heavy lane never runs a subset.
+        assert ("        include:\n          - lane: main\n            suffix: ''\n"
+                "          - lane: heavy\n            suffix: '-heavy'\n") in job
+        assert 'fail-fast: false' in job
+        ran = "matrix.lane == 'main' || needs.changes.outputs.run_all != 'false'"
+        assert f"      - name: Test with JUnit\n        if: {ran}\n" in job
+        assert f"      - name: Preserve raw JUnit\n        if: ${{{{ always() &amp;&amp; ({ran}) }}}}\n" in job
+        assert ('          name: junit-py3.15${{ matrix.suffix }}\n'
+                "          path: ${{ matrix.lane == 'heavy' &amp;&amp; 'build/test-results/pytest-3.15-heavy-*.xml' "
+                "|| 'build/test-results/pytest-3.15.xml' }}\n"
+                '          if-no-files-found: error\n') in job
+        # Every other full-run check stays once, in the main lane.
+        conditions = re.findall(r"^        if: (.+)$", job, re.MULTILINE)
+        provider_gate = "matrix.lane == 'main'"
+&gt;       assert len(conditions) == 12 and sum(ran in condition for condition in conditions) == 2
+E       assert (15 == 12)
+E        +  where 15 = len(["matrix.lane == 'main' &amp;&amp; needs.changes.outputs.run_all != 'false'", "matrix.lane == 'main' &amp;&amp; needs.changes.outputs....lane == 'heavy' &amp;&amp; github.event_name == 'pull_request' &amp;&amp; github.head_ref == 'perf/c003-four-factor-measurement'", ...])
+
+tests/test_workflows.py:317: AssertionError</failure></testcase></testsuite></testsuites>

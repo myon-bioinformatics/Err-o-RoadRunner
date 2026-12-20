@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="18" tests="12829" time="13.852" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_heading_ids" name="test_rich_markdown_handbook_heading_ids" time="0.028"><failure message="AssertionError: assert 153 == 44&#10; +  where 153 = len(['-hello', '️-page', '-about', '-profile', '-projects', '-tools', ...])">def test_rich_markdown_handbook_heading_ids():
+        source = (ROOT / "tests/fixtures/rich-markdown.md").read_text(encoding="utf-8")
+        ids = heading_ids(md.markdown_to_html(source, heading_ids=True))
+&gt;       assert len(ids) == 44
+E       AssertionError: assert 153 == 44
+E        +  where 153 = len(['-hello', '️-page', '-about', '-profile', '-projects', '-tools', ...])
+
+tests/test_heading_ids.py:71: AssertionError</failure></testcase><testcase classname="tests.test_heading_ids" name="test_raw_html_rich_markdown_fixture" time="0.036"><failure message="assert 153 == 44&#10; +  where 153 = len(['-hello', '️-page', '-about', '-profile', '-projects', '-tools', ...])&#10; +    where ['-hello', '️-page', '-about', '-profile', '-projects', '-tools', ...] = heading_ids('&lt;h2 id=&quot;-hello&quot;&gt;👋 Hello&lt;/h2&gt;\n&lt;p&gt;I started in bioinformatics and moved into security and backend development. I build...📇 索引のコマンドは scripts/chat.py でも試せる。&quot;\n  - name: &quot;page_asleep&quot;\n    text: &quot;💤 🐍 開くと Python（Pyodide）を読み込む&quot;\n&lt;/code&gt;&lt;/pre&gt;\n')">def test_raw_html_rich_markdown_fixture():
+        source = (ROOT / "tests/fixtures/rich-markdown.md").read_text(encoding="utf-8")
+        rendered = md.markdown_to_html(source, raw_html=True, heading_ids=True)
+        assert heading_ids(rendered) == toc_targets(md.table_of_contents(source, raw_html=True))
+&gt;       assert len(heading_ids(rendered)) == 44
+E       assert 153 == 44
+E        +  where 153 = len(['-hello', '️-page', '-about', '-profile', '-projects', '-tools', ...])
+E        +    where ['-hello', '️-page', '-about', '-profile', '-projects', '-tools', ...] = heading_ids('&lt;h2 id="-hello"&gt;👋 Hello&lt;/h2&gt;\n&lt;p&gt;I started in bioinformatics and moved into security and backend development. I build...📇 索引のコマンドは scripts/chat.py でも試せる。"\n  - name: "page_asleep"\n    text: "💤 🐍 開くと Python（Pyodide）を読み込む"\n&lt;/code&gt;&lt;/pre&gt;\n')
+
+tests/test_heading_ids.py:152: AssertionError</failure></testcase></testsuite></testsuites>

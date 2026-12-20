@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="7" tests="1747" time="72.215" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_tooling" name="test_browser_lanes_include_pinned_page_renderer" time="0.031"><failure message="AssertionError: assert {'tests/pytho...tion.py', ...} == {'tests/pytho...tion.py', ...}&#10;  &#10;  Extra items in the right set:&#10;  'tests/python/test_tooling.py'&#10;  &#10;  Full diff:&#10;    {&#10;        'tests/python/test_browser_parity.py',&#10;        'tests/python/test_chrome_cli.py',&#10;        'tests/python/test_evidence.py',&#10;        'tests/python/test_input_hud.py',&#10;        'tests/python/test_layout_checkpoint.py',&#10;        'tests/python/test_layout_permutation.py',&#10;        'tests/python/test_mechanical_evidence.py',&#10;        'tests/python/test_overlay_zones.py',&#10;        'tests/python/test_page_inspect.py',&#10;        'tests/python/test_page_inspect_scenarios.py',&#10;        'tests/python/test_page_text.py',&#10;        'tests/python/test_platform.py',&#10;        'tests/python/test_route_trail.py',&#10;        'tests/python/test_smoke.py',&#10;        'tests/python/test_svg_text.py',&#10;  -     'tests/python/test_tooling.py',&#10;        'tests/python/test_ui_contracts.py',&#10;        'tests/python/test_ui_contracts_run.py',&#10;        'tests/python/test_ui_quality_contracts.py',&#10;    }">def test_browser_lanes_include_pinned_page_renderer():
+&gt;       _assert_browser_groups(yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text()))
+
+tests/python/test_tooling.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'pull_request': None, 'push': {'branches': ['main']}, 'schedule': [{'cron': '15 21 * * *'}, {'cr...= 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true')) }}", ...}, ...}}
+
+    def _assert_browser_groups(workflow):
+        for name in ("python-browser", "python-browser-optional"):
+            job = workflow["jobs"][name]
+            runs = [s["run"] for s in job["steps"] if "run" in s]
+            commands = [line.strip() for run in runs for line in run.splitlines()
+                        if "uv run " in line]
+            assert commands, name
+            for command in commands:
+                assert "--locked --no-dev --group browser-test --group pages python" in command
+            tests = [s for s in job["steps"] if "python -m pytest" in s.get("run", "")]
+            assert len(tests) == 1
+            step = tests[0]
+            assert not job.get("continue-on-error") and not step.get("continue-on-error")
+            assert not step.get("if")
+            target = "${{ matrix.files }}" if name == "python-browser" else "tests/python"
+            suffix = ('-m browser --junitxml=test-results/junit/python-browser-shard${{ matrix.shard }}-3.15.xml'
+                      if name == "python-browser" else
+                      '-m browser -k "firefox or webkit" --junitxml=test-results/junit/python-browser-${{ matrix.engine }}-3.15.xml')
+            assert shlex.split(step["run"]) == shlex.split(
+                "uv run --locked --no-dev --group browser-test --group pages python -m pytest " + target + " -q " + suffix)
+        chromium = workflow["jobs"]["python-browser"]
+        assert chromium["strategy"]["fail-fast"] is False
+        shards = chromium["strategy"]["matrix"]["include"]
+        assert [entry["shard"] for entry in shards] == [1, 2]
+        shard_files = [entry["files"].split() for entry in shards]
+        assert not set(shard_files[0]) &amp; set(shard_files[1])
+        marked = {f"tests/python/{path.name}" for path in (ROOT / "tests/python").glob("test_*.py")
+                  if "mark.browser" in path.read_text(encoding="utf-8")}
+&gt;       assert set(shard_files[0]) | set(shard_files[1]) == marked
+E       AssertionError: assert {'tests/pytho...tion.py', ...} == {'tests/pytho...tion.py', ...}
+E         
+E         Extra items in the right set:
+E         'tests/python/test_tooling.py'
+E         
+E         Full diff:
+E           {
+E               'tests/python/test_browser_parity.py',
+E               'tests/python/test_chrome_cli.py',
+E               'tests/python/test_evidence.py',
+E               'tests/python/test_input_hud.py',
+E               'tests/python/test_layout_checkpoint.py',
+E               'tests/python/test_layout_permutation.py',
+E               'tests/python/test_mechanical_evidence.py',
+E               'tests/python/test_overlay_zones.py',
+E               'tests/python/test_page_inspect.py',
+E               'tests/python/test_page_inspect_scenarios.py',
+E               'tests/python/test_page_text.py',
+E               'tests/python/test_platform.py',
+E               'tests/python/test_route_trail.py',
+E               'tests/python/test_smoke.py',
+E               'tests/python/test_svg_text.py',
+E         -     'tests/python/test_tooling.py',
+E               'tests/python/test_ui_contracts.py',
+E               'tests/python/test_ui_contracts_run.py',
+E               'tests/python/test_ui_quality_contracts.py',
+E           }
+
+tests/python/test_tooling.py:77: AssertionError</failure></testcase><testcase classname="tests.python.test_tooling" name="test_browser_contract_rejects_missing_pages_or_masked_tests" time="0.031"><failure message="AssertionError: assert {'tests/pytho...tion.py', ...} == {'tests/pytho...tion.py', ...}&#10;  &#10;  Extra items in the right set:&#10;  'tests/python/test_tooling.py'&#10;  &#10;  Full diff:&#10;    {&#10;        'tests/python/test_browser_parity.py',&#10;        'tests/python/test_chrome_cli.py',&#10;        'tests/python/test_evidence.py',&#10;        'tests/python/test_input_hud.py',&#10;        'tests/python/test_layout_checkpoint.py',&#10;        'tests/python/test_layout_permutation.py',&#10;        'tests/python/test_mechanical_evidence.py',&#10;        'tests/python/test_overlay_zones.py',&#10;        'tests/python/test_page_inspect.py',&#10;        'tests/python/test_page_inspect_scenarios.py',&#10;        'tests/python/test_page_text.py',&#10;        'tests/python/test_platform.py',&#10;        'tests/python/test_route_trail.py',&#10;        'tests/python/test_smoke.py',&#10;        'tests/python/test_svg_text.py',&#10;  -     'tests/python/test_tooling.py',&#10;        'tests/python/test_ui_contracts.py',&#10;        'tests/python/test_ui_contracts_run.py',&#10;        'tests/python/test_ui_quality_contracts.py',&#10;    }">def test_browser_contract_rejects_missing_pages_or_masked_tests():
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+&gt;       _assert_browser_groups(workflow)
+
+tests/python/test_tooling.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workflow = {'name': 'CI', True: {'pull_request': None, 'push': {'branches': ['main']}, 'schedule': [{'cron': '15 21 * * *'}, {'cr...= 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true')) }}", ...}, ...}}
+
+    def _assert_browser_groups(workflow):
+        for name in ("python-browser", "python-browser-optional"):
+            job = workflow["jobs"][name]
+            runs = [s["run"] for s in job["steps"] if "run" in s]
+            commands = [line.strip() for run in runs for line in run.splitlines()
+                        if "uv run " in line]
+            assert commands, name
+            for command in commands:
+                assert "--locked --no-dev --group browser-test --group pages python" in command
+            tests = [s for s in job["steps"] if "python -m pytest" in s.get("run", "")]
+            assert len(tests) == 1
+            step = tests[0]
+            assert not job.get("continue-on-error") and not step.get("continue-on-error")
+            assert not step.get("if")
+            target = "${{ matrix.files }}" if name == "python-browser" else "tests/python"
+            suffix = ('-m browser --junitxml=test-results/junit/python-browser-shard${{ matrix.shard }}-3.15.xml'
+                      if name == "python-browser" else
+                      '-m browser -k "firefox or webkit" --junitxml=test-results/junit/python-browser-${{ matrix.engine }}-3.15.xml')
+            assert shlex.split(step["run"]) == shlex.split(
+                "uv run --locked --no-dev --group browser-test --group pages python -m pytest " + target + " -q " + suffix)
+        chromium = workflow["jobs"]["python-browser"]
+        assert chromium["strategy"]["fail-fast"] is False
+        shards = chromium["strategy"]["matrix"]["include"]
+        assert [entry["shard"] for entry in shards] == [1, 2]
+        shard_files = [entry["files"].split() for entry in shards]
+        assert not set(shard_files[0]) &amp; set(shard_files[1])
+        marked = {f"tests/python/{path.name}" for path in (ROOT / "tests/python").glob("test_*.py")
+                  if "mark.browser" in path.read_text(encoding="utf-8")}
+&gt;       assert set(shard_files[0]) | set(shard_files[1]) == marked
+E       AssertionError: assert {'tests/pytho...tion.py', ...} == {'tests/pytho...tion.py', ...}
+E         
+E         Extra items in the right set:
+E         'tests/python/test_tooling.py'
+E         
+E         Full diff:
+E           {
+E               'tests/python/test_browser_parity.py',
+E               'tests/python/test_chrome_cli.py',
+E               'tests/python/test_evidence.py',
+E               'tests/python/test_input_hud.py',
+E               'tests/python/test_layout_checkpoint.py',
+E               'tests/python/test_layout_permutation.py',
+E               'tests/python/test_mechanical_evidence.py',
+E               'tests/python/test_overlay_zones.py',
+E               'tests/python/test_page_inspect.py',
+E               'tests/python/test_page_inspect_scenarios.py',
+E               'tests/python/test_page_text.py',
+E               'tests/python/test_platform.py',
+E               'tests/python/test_route_trail.py',
+E               'tests/python/test_smoke.py',
+E               'tests/python/test_svg_text.py',
+E         -     'tests/python/test_tooling.py',
+E               'tests/python/test_ui_contracts.py',
+E               'tests/python/test_ui_contracts_run.py',
+E               'tests/python/test_ui_quality_contracts.py',
+E           }
+
+tests/python/test_tooling.py:77: AssertionError</failure></testcase><testcase classname="tests.python.test_tooling" name="test_scheduled_revision_is_shared_by_all_existing_ci_producers" time="0.030"><failure message="assert &quot;needs.python.result == 'success'&quot; in &quot;${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.....event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true')) }}&quot;">def test_scheduled_revision_is_shared_by_all_existing_ci_producers():
+        jobs = _workflow()["jobs"]
+        ref = "${{ github.event_name != 'schedule' &amp;&amp; github.sha || needs.follow-main.outputs.result-commit-sha }}"
+        for name in ("python-result-parity", "node-browserless", "node", "python",
+                     "python-browser", "python-browser-optional", "vendor-locked",
+                     "stdlib", "development-floor"):
+            producer = jobs[name]
+            assert "follow-main" in producer["needs"]
+            reject = _step(producer, "Reject missing or mismatched scheduled checkout")
+            assert "needs.follow-main.outputs.result-commit-sha == ''" in reject["if"]
+            assert "steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha" in reject["if"]
+            assert reject["run"] == "exit 1"
+            actual = next(step for step in producer["steps"] if step.get("id") == "checkout")
+            assert actual["with"]["ref"] == ref
+        for name in ("python", "stdlib"):
+            tree = _step(jobs[name], "Verify scheduled checkout tree")
+            assert tree["env"]["EXPECTED_TREE"] == "${{ needs.follow-main.outputs.result-tree-sha }}"
+            assert tree["run"] == """git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'"""
+        for name in ("python", "vendor-locked", "python-browser", "python-browser-optional", "node-browserless", "node"):
+            assert "needs.follow-main.outputs.result-commit-sha != github.sha" in jobs[name]["if"]
+        for name in ("python-browser", "python-browser-optional", "node"):
+            for prerequisite in ("python", "node-browserless", "vendor-locked"):
+&gt;               assert f"needs.{prerequisite}.result == 'success'" in jobs[name]["if"]
+E               assert "needs.python.result == 'success'" in "${{ !cancelled() &amp;&amp; ((github.event_name == 'schedule' &amp;&amp; needs.follow-main.result == 'success' &amp;&amp; (needs.follow-main.....event_name != 'schedule' &amp;&amp; needs.changes.result == 'success' &amp;&amp; needs.changes.outputs.product_changed == 'true')) }}"
+
+tests/python/test_tooling.py:941: AssertionError</failure></testcase></testsuite></testsuites>

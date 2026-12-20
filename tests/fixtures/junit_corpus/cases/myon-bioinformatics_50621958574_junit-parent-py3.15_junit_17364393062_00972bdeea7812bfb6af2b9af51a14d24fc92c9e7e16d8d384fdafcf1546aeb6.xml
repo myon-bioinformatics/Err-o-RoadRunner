@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="20" tests="2919" time="78.621" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_parent_audit_dashboard_does_not_render_a_guide_page" time="0.004"><failure message="KeyError: 'on'">def test_parent_audit_dashboard_does_not_render_a_guide_page():
+        doc = yaml.safe_load((ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8"))
+        for event in ("pull_request", "push"):
+&gt;           assert "docs/audit-pages.md" in doc["on"][event]["paths"]
+                                            ^^^^^^^^^
+E           KeyError: 'on'
+
+tests/test_workflows.py:1539: KeyError</failure></testcase></testsuite></testsuites>
