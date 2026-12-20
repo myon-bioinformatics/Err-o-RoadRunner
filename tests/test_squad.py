@@ -417,6 +417,57 @@ def test_identity_only_records_keep_the_fields_the_history_indexes_read() -> Non
     assert any("source_file" in record for record in squad.parse_junit_failure_records(AOI_CASES[0]))
 
 
+@pytest.mark.sentinel
+def test_corpus_index_normalizes_exact_repeated_messages_once_per_scan(tmp_path: Path) -> None:
+    for source in AOI_CASES:
+        (tmp_path / source.name).write_bytes(source.read_bytes())
+    # Keep malformed evidence in the scan: it must still be ignored by the parser.
+    (tmp_path / "broken.xml").write_text("<testsuite>", encoding="utf-8")
+
+    parse = squad.parse_junit_failure_records
+
+    def uncached(path, *, identity_only=False, _signature_for=None):
+        return parse(path, identity_only=identity_only)
+
+    with mock.patch.object(squad, "parse_junit_failure_records", side_effect=uncached):
+        with mock.patch.object(squad, "normalize_signature", wraps=squad.normalize_signature) as baseline:
+            expected = squad._build_corpus_indexes(tmp_path)
+    inputs = [call.args[0] for call in baseline.call_args_list]
+    assert 0 < len(set(inputs)) < len(inputs)
+    assert max(map(len, inputs)) <= 1024
+    assert len(set(inputs)) <= 128
+
+    with mock.patch.object(squad, "normalize_signature", wraps=squad.normalize_signature) as observed:
+        assert squad._build_corpus_indexes(tmp_path) == expected
+        assert observed.call_count == len(set(inputs))
+        # An independent scan starts with an empty normalization cache.
+        assert squad._build_corpus_indexes(tmp_path) == expected
+        assert observed.call_count == 2 * len(set(inputs))
+
+
+@pytest.mark.sentinel
+def test_corpus_index_does_not_retain_oversized_or_evicted_messages(tmp_path: Path) -> None:
+    root = ET.Element("testsuite")
+    small = "repeat exact message"
+    large = "long " + "x" * 1024
+    messages = [small, *[f"unique {i}" for i in range(128)], small, large, large]
+    for i, message in enumerate(messages):
+        case = ET.SubElement(root, "testcase", classname="test_example", name=f"test_{i}")
+        ET.SubElement(case, "failure", message=message).text = message
+    ET.ElementTree(root).write(tmp_path / "example.xml", encoding="utf-8")
+    parse = squad.parse_junit_failure_records
+
+    def uncached(path, *, identity_only=False, _signature_for=None):
+        return parse(path, identity_only=identity_only)
+
+    with mock.patch.object(squad, "parse_junit_failure_records", side_effect=uncached):
+        expected = squad._build_corpus_indexes(tmp_path)
+    with mock.patch.object(squad, "normalize_signature", wraps=squad.normalize_signature) as observed:
+        assert squad._build_corpus_indexes(tmp_path) == expected
+        assert observed.call_count == len(messages)
+        assert [call.args[0] for call in observed.call_args_list] == messages
+
+
 def test_history_corpus_matches_earlier_aoi_runs() -> None:
     corpus = str(ROOT / "tests/fixtures/junit_corpus/cases")
     records = squad.load_failure_records_for_escalation(corpus_cases(AOI_GLOB))
