@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="7" tests="1760" time="62.734" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_tooling" name="test_platform_matrix_keeps_the_unflagged_install" time="0.003"><failure message="AssertionError: assert 1 == 0&#10; +  where 1 = &lt;function plan_cli at 0x&lt;addr&gt;&gt;(['&lt;runner-work&gt;'])&#10; +    where &lt;function plan_cli at 0x&lt;addr&gt;&gt; = pip.plan_cli">capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    def test_platform_matrix_keeps_the_unflagged_install(capsys):
+        workflow = (ROOT / ".github" / "workflows" / "platform-matrix.yml").read_text()
+        install = "python -m playwright install chromium firefox webkit"
+&gt;       assert pip.plan_cli([str(ROOT)]) == 0
+E       AssertionError: assert 1 == 0
+E        +  where 1 = &lt;function plan_cli at 0x&lt;addr&gt;&gt;(['&lt;runner-work&gt;'])
+E        +    where &lt;function plan_cli at 0x&lt;addr&gt;&gt; = pip.plan_cli
+
+tests/python/test_tooling.py:757: AssertionError</failure></testcase></testsuite></testsuites>

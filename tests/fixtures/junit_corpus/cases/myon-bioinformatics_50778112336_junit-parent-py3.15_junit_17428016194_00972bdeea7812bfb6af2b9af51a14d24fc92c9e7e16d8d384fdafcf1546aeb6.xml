@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="20" tests="2948" time="84.649" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_reusable_evidence_commit_writes_only_through_gh_ops_on_the_default_branch" time="0.008"><failure message="assert &quot;format('{0}={0} {1}={1}', inputs.gif, inputs.receipt)&quot; in '${{ inputs.files }}'">def test_reusable_evidence_commit_writes_only_through_gh_ops_on_the_default_branch():
+        doc = yaml.safe_load((ROOT / ".github/workflows/reusable-evidence-commit.yml").read_text(encoding="utf-8"))
+        assert doc["permissions"] == {}
+        assert set(doc[True]["workflow_call"]["inputs"]) == {"artifact", "files", "gif", "receipt", "record", "prepare", "node", "message"}
+        record, job = doc["jobs"]["record"], doc["jobs"]["commit"]
+        # 🎞️ Recording runs the caller's code read-only; only the commit job can write, and never on a pull request.
+        assert record["permissions"] == {"contents": "read"} and job["permissions"] == {"contents": "write"}
+        for gate in (record["if"], job["if"]):
+            assert "default_branch" in gate and "github.event_name != 'pull_request'" in gate
+        assert job["needs"] == "record" and "inputs.gif == ''" in job["if"]
+        shot = record["steps"][-2]["run"]
+        assert "evidence-gif" in shot and '--plan "$RECEIPT"' in shot and "git push" not in shot
+        assert record["steps"][-1]["with"]["path"] == "${{ runner.temp }}/evidence/"
+        tools = job["steps"][0]["with"]
+        assert tools["ref"] == "${{ job.workflow_sha }}" and tools["persist-credentials"] is False
+        assert set(tools["sparse-checkout"].split()) == {"tools/gh_ops.py", "vendor/cli_args.py", "vendor/gh_identity.py"}
+&gt;       assert "format('{0}={0} {1}={1}', inputs.gif, inputs.receipt)" in job["steps"][-1]["env"]["FILES"]
+E       assert "format('{0}={0} {1}={1}', inputs.gif, inputs.receipt)" in '${{ inputs.files }}'
+
+tests/test_workflows.py:2296: AssertionError</failure></testcase></testsuite></testsuites>

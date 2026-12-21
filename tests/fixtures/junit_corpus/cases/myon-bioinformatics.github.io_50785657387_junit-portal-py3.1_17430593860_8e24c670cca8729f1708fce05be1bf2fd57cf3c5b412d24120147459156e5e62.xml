@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="1060" time="201.064" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_placeholders" name="test_text_fields_have_placeholders" time="0.003"><failure message="AssertionError: ['rich_markdown.py:1464 &lt;input class=&quot;ui-input&quot; name=&quot;{row[&quot;name&quot;]}&quot;\'&#10;          f\' data-ontology=&quot;{row[&quot;on']&#10;assert not ['rich_markdown.py:1464 &lt;input class=&quot;ui-input&quot; name=&quot;{row[&quot;name&quot;]}&quot;\'\n        f\' data-ontology=&quot;{row[&quot;on']">def test_text_fields_have_placeholders():
+        missing = []
+        for path in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "tools").glob("*.py")]:
+            src = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"&lt;(?:input|textarea)\b[^&gt;]*?&gt;", src, re.S):
+                tag = m.group(0)
+                if "placeholder" not in tag and not SKIP.search(tag):
+                    missing.append(f"{path.name}:{src[:m.start()].count(chr(10)) + 1} {tag[:80]}")
+&gt;       assert not missing, missing
+E       AssertionError: ['rich_markdown.py:1464 &lt;input class="ui-input" name="{row["name"]}"\'
+E                 f\' data-ontology="{row["on']
+E       assert not ['rich_markdown.py:1464 &lt;input class="ui-input" name="{row["name"]}"\'\n        f\' data-ontology="{row["on']
+
+tests/test_placeholders.py:17: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="75" time="249.913" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.OsakaDetectiveBrowserTests" name="test_ground_drop_and_chest_and_bag_sync" time="6.099"><failure message="AssertionError: Locator expected to have attribute 'true'&#10;Actual value: None &#10;Call log:&#10;  - Expect &quot;to_have_attribute&quot; locator(&quot;.ui-detective-node[data-detective-id=\&quot;drop-takoyaki\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;.ui-detective-node[data-detective-id=\&quot;drop-takoyaki\&quot;]&quot;)&#10;    14 × locator resolved to &lt;button data-x=&quot;496&quot; data-y=&quot;144&quot; type=&quot;button&quot; aria-label=&quot;🐙 アツアツたこ焼き&quot; class=&quot;ui-detective-node&quot; data-detective-kind=&quot;drop&quot; data-detective-id=&quot;drop-takoyaki&quot;&gt;…&lt;/button&gt;&#10;[+4 more lines; full report in element text]">self = &lt;world_browser.OsakaDetectiveBrowserTests testMethod=test_ground_drop_and_chest_and_bag_sync&gt;
+
+    def test_ground_drop_and_chest_and_bag_sync(self):
+        page = self.open(floor="osaka")
+        # Collect drop-takoyaki via direct node click
+        drop = page.locator('.ui-detective-node[data-detective-id="drop-takoyaki"]')
+        drop.click()
+&gt;       expect(drop).to_have_attribute("data-detective-collected", "true")
+E       AssertionError: Locator expected to have attribute 'true'
+E       Actual value: None 
+E       Call log:
+E         - Expect "to_have_attribute" locator(".ui-detective-node[data-detective-id=\"drop-takoyaki\"]") with timeout 5000ms
+E         - waiting for locator(".ui-detective-node[data-detective-id=\"drop-takoyaki\"]")
+E           14 × locator resolved to &lt;button data-x="496" data-y="144" type="button" aria-label="🐙 アツアツたこ焼き" class="ui-detective-node" data-detective-kind="drop" data-detective-id="drop-takoyaki"&gt;…&lt;/button&gt;
+E              - unexpected value "null"
+E       
+E       Aria snapshot:
+E       - button "🐙 アツアツたこ焼き"
+
+tests/world_browser.py:2914: AssertionError</failure></testcase></testsuite></testsuites>
