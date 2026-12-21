@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="198" time="376.682" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.OsakaDetectiveBrowserTests" name="test_shop_and_quiz_and_journal_tabs" time="30.582"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ui-rpg-card&quot;) to be visible">self = &lt;world_browser.OsakaDetectiveBrowserTests testMethod=test_shop_and_quiz_and_journal_tabs&gt;
+
+    def test_shop_and_quiz_and_journal_tabs(self):
+        page = self.open(floor="osaka")
+        # Open shop NPC dialogue via node click
+        page.click('.ui-detective-node[data-detective-id="npc-semba"]')
+&gt;       page.wait_for_selector(".ui-rpg-card", state="visible")
+
+tests/world_browser.py:2976: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:21403: in wait_for_selector
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/page.py:464: in wait_for_selector
+    return await self._main_frame.wait_for_selector(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:418: in wait_for_selector
+    result = await self._channel.waitForSelector(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator(".ui-rpg-card") to be visible
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase></testsuite></testsuites>

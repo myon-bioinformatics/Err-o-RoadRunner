@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="38" tests="3465" time="195.428" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_parent_workflow_references_use_reviewed_rollout_commit" time="0.002"><failure message="AssertionError: ['main', 'main', '88f471ce210cf719a187fdcee9cd444bfea007ec', 'main', 'main', 'main', ...]&#10;assert {'88f471ce210...07ec', 'main'} == {'main'}&#10;  &#10;  Extra items in the left set:&#10;  '88f471ce210cf719a187fdcee9cd444bfea007ec'&#10;  &#10;  Full diff:&#10;    {&#10;  +     '88f471ce210cf719a187fdcee9cd444bfea007ec',&#10;        'main',&#10;    }">def test_parent_workflow_references_use_reviewed_rollout_commit():
+        # Local rollout contract; adopted vendor locks are deliberately independent.
+        pins = fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))
+        assert pins, "shared parent references must remain observable"
+&gt;       assert set(pins) == {PARENT_WORKFLOW_PIN}, pins
+E       AssertionError: ['main', 'main', '88f471ce210cf719a187fdcee9cd444bfea007ec', 'main', 'main', 'main', ...]
+E       assert {'88f471ce210...07ec', 'main'} == {'main'}
+E         
+E         Extra items in the left set:
+E         '88f471ce210cf719a187fdcee9cd444bfea007ec'
+E         
+E         Full diff:
+E           {
+E         +     '88f471ce210cf719a187fdcee9cd444bfea007ec',
+E               'main',
+E           }
+
+tests/test_fleet.py:39: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="17" tests="6599" time="150.445" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_local_model" name="test_local_model_memory_guard_context_judge_and_release" time="0.118"><failure message="AssertionError: node exited with 1&#10;node:internal/modules/run_main:111&#10;    triggerUncaughtException(&#10;    ^&#10;&#10;AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^🧠 0\.5 GB/. Input:&#10;&#10;'Error: 🧠 0.5 GB: この端末のメモリではモデルを読み込めません'&#10;&#10;    at async file:///tmp/pswb-node-8p0sq_is/check.mjs:77:1 {&#10;  generatedMessage: true,&#10;  code: 'ERR_ASSERTION',&#10;  actual: Error: 🧠 0.5 GB: この端末のメモリではモデルを読み込めません&#10;      at load (file:///tmp/pswb-node-8p0sq_is/js/local-model.js:45:19)&#10;      at generate (file:///tmp/pswb-node-8p0sq_is/js/local-model.js:93:18)&#10;      at file:///tmp/pswb-node-8p0sq_is/check.mjs:77:22,&#10;  expected: /^🧠 0\.5 GB/,&#10;  operator: 'rejects',&#10;  diff: 'simple'&#10;}&#10;&#10;Node.js v26.15.1">def test_local_model_memory_guard_context_judge_and_release():
+&gt;       node_js(r"""
+    import assert from "node:assert/strict";
+    import {createLocalModel, deviceMemoryGb} from "./js/local-model.js";
+    // 🧠 the smaller of deviceMemory and the heap limit; Safari without either remains unobserved
+    assert.equal(deviceMemoryGb({navigator:{deviceMemory:8},performance:{memory:{jsHeapSizeLimit:2**30}}}),1);
+    assert.equal(deviceMemoryGb({navigator:{deviceMemory:0.5},performance:{}}),0.5);
+    assert.equal(deviceMemoryGb({navigator:{userAgent:"Mozilla/5.0 (X11; Linux x86_64)"}}),undefined);
+    // desktop Chrome: an 8 GB bucket and a heap limit 256 KiB short of 4 GiB read as 4, so the default leanGb (4) loads the full model
+    const desktop={navigator:{deviceMemory:8},performance:{memory:{jsHeapSizeLimit:4294705152}}};
+    assert.equal(deviceMemoryGb(desktop),4);
+    assert.equal(createLocalModel({wllama:"https://runtime.test/",model:"https://weights.test/full.gguf"},{memory:()=&gt;deviceMemoryGb(desktop)}).plan().level,"full");
+    // a ~2 GiB heap stays lean whatever the bucket; a missing, NaN or negative heap leaves the bucket alone
+    assert.equal(deviceMemoryGb({navigator:{deviceMemory:8},performance:{memory:{jsHeapSizeLimit:2172649472}}}),2);
+    for(const jsHeapSizeLimit of [undefined,NaN,Infinity,-1,0])
+      assert.equal(deviceMemoryGb({navigator:{deviceMemory:8},performance:{memory:{jsHeapSizeLimit}}}),8);
+    // A positive heap ceiling is evidence even if nearest-1/8 rounding would yield zero or cross a guard.
+    for(const bucket of [undefined,8]){
+      for(const mib of [32,63,64,960,1023]){
+        const memory=()=&gt;deviceMemoryGb({navigator:{deviceMemory:bucket},performance:{memory:{jsHeapSizeLimit:mib*2**20}}});
+        assert.ok(memory()&gt;0&amp;&amp;memory()&lt;=mib/1024);
+        const plan=createLocalModel({wllama:"https://runtime.test/",model:"https://weights.test/full.gguf"},{memory}).plan();
+        assert.equal(plan.level,"none"); assert.equal(plan.model,null);
+      }
+    }
+    // Do not promote a substantially smaller ceiling to the full-model threshold.
+    for(const mib of [4032,4095.5]){
+      const memory=()=&gt;deviceMemoryGb({navigator:{deviceMemory:8},performance:{memory:{jsHeapSizeLimit:mib*2**20}}});
+      assert.equal(createLocalModel({wllama:"https://runtime.test/",model:"https://weights.test/full.gguf"},{memory}).plan().level,"lean");
+    }
+    
+    const runtime={wllama:"https://runtime.test/",model:"https://weights.test/full.gguf",lite:"https://weights.test/lite.gguf"};
+    const msgs=[{role:"user",content:"q"}], show=()=&gt;{};
+    let events=[];
+    class Model {
+      async loadModelFromUrl(url,{n_ctx}){events.push(["load",url,n_ctx]);await new Promise(r=&gt;setTimeout(r,5));events.push(["loaded"])}
+      async exit(){events.push(["exit"])}
+      getLoadedContextInfo(){return {n_ctx:1024,n_ctx_train:4096}}
+      async createChatCompletion(opts){events.push(["chat",!!opts.tools]);opts.onData?.({choices:[{delta:{content:"ok"}}]})}
+    }
+    const judge={warm:async()=&gt;{events.push(["judge"])},close(){events.push(["judge-close"])}};
+    const page=new EventTarget();
+    const make=(gb,extra={})=&gt;createLocalModel(extra.runtime??runtime,{importModule:async()=&gt;({Wllama:Model}),fetchWasm:async()=&gt;{},
+      memory:()=&gt;gb,judge,page,...extra});
+    const settle=()=&gt;new Promise(r=&gt;setTimeout(r,20));
+    
+    // full: the page's weights with its n_ctx, and the judge starts with them
+    const full=make(8,{nCtx:4096});
+    assert.deepEqual(full.plan(),{level:"full",gb:8,n_ctx:4096,model:runtime.model});
+    await full(msgs,show);await settle();
+    assert.deepEqual(events.slice(0,2),[["judge"],["load",runtime.model,4096]]);
+    // unload releases the weights and the judge; pagehide does the same
+    events=[];await full.unload();
+    assert.deepEqual(events,[["judge-close"],["exit"]]);
+    await full(msgs,show);events=[];
+    page.dispatchEvent(new Event("pagehide"));await settle();
+    assert.deepEqual(events,[["judge-close"],["exit"]]);
+    
+    // lean: the lighter weights, half the context (🔧 tools stay off), the judge only once the answer model is in
+    const lean=make(2);events=[];
+    const tools={list:[{function:{name:"safe"}}],call:async()=&gt;({result:""})};
+    await lean(msgs,show,64,tools);await settle();
+    assert.deepEqual(events.slice(0,3),[["load",runtime.lite,1024],["loaded"],["judge"]]);
+    assert.ok(events.some(([kind,withTools])=&gt;kind==="chat"&amp;&amp;!withTools));
+    // lean without lighter weights keeps the page's model at half the context
+    const plain=make(2,{runtime:{wllama:runtime.wllama,model:runtime.model}});
+    assert.deepEqual(plain.plan(),{level:"lean",gb:2,n_ctx:1024,model:runtime.model});
+    
+    // none: only the lighter weights, or no answer model at all — the judge alone, and nothing fetched ahead
+    assert.deepEqual(make(0.5).plan().model,runtime.lite);
+    const fetched=[];
+    const refused=createLocalModel({wllama:runtime.wllama,model:runtime.model},{importModule:async url=&gt;{fetched.push(url);return {Wllama:Model}},
+      fetchWasm:async url=&gt;fetched.push(url),connection:()=&gt;({effectiveType:"4g"}),memory:()=&gt;0.5,judge,page});
+    refused.warmRuntime();
+    assert.deepEqual(fetched,[]);
+    events=[];
+    await assert.rejects(refused(msgs,show),/^🧠 0\.5 GB/);   // no leading ⚠️: the caller adds it
+    await settle();
+    assert.deepEqual(events,[["judge"]]);
+    // Missing or invalid estimates never select the full model or concurrent startup.
+    for(const invalid of [undefined,null,NaN,Infinity,-Infinity,-1,0,"8"]){
+      const candidate=make(invalid);events=[];
+      assert.deepEqual(candidate.plan(),{level:"none",gb:undefined,n_ctx:1024,model:runtime.lite});
+      await candidate(msgs,show);await settle();
+      assert.deepEqual(events.slice(0,3),[["load",runtime.lite,1024],["loaded"],["judge"]]);
+      await candidate.unload();
+      const reads=[];
+      const blocked=make(invalid,{runtime:{wllama:runtime.wllama,model:runtime.model},
+        importModule:async url=&gt;reads.push(url),fetchWasm:async url=&gt;reads.push(url),
+        connection:()=&gt;({effectiveType:"4g"})});
+      assert.equal(blocked.plan().model,null);
+      events=[];
+      blocked.warmRuntime();
+      await assert.rejects(blocked(msgs,show),/^🧠 メモリ未観測/);
+      await settle();
+      assert.deepEqual(reads,[]);
+      assert.deepEqual(events,[]);
+    }
+    // a judge that cannot start never breaks the answer
+    const broken=make(8,{judge:{warm:async()=&gt;{throw new Error("offline")},close(){}}});
+    assert.equal((await broken(msgs,show)).output,"ok");
+    """)
+
+tests/test_local_model.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = '\nimport assert from "node:assert/strict";\nimport {createLocalModel, deviceMemoryGb} from "./js/local-model.js";\n//...udge:{warm:async()=&gt;{throw new Error("offline")},close(){}}});\nassert.equal((await broken(msgs,show)).output,"ok");\n'
+timeout = 60, argv = ()
+
+    def node_js(source: str, *argv: str, timeout: float = 60) -&gt; subprocess.CompletedProcess[str]:
+        """Run ``source``, an ES module kept as a string in a Python test, in Node 26+; returns the finished process, or raises AssertionError with Node's stderr.
+    
+        There are no .js test files: like pysaiyanweboo.py's browser modules, the Node side of a test is Python data. pysaiyanweboo writes the modules beside the
+        script under ``./js/``; ``require`` (for the UMD modules: ``require("./js/gif.js")``) and ``REPO`` (this repository, for fixtures) are bound
+        first, and ``argv`` follows the script in ``process.argv``."""
+        import pysaiyanweboo
+        with tempfile.TemporaryDirectory(prefix="pswb-node-") as tmp:
+            pysaiyanweboo.write_js(tmp)
+            script = Path(tmp) / "check.mjs"
+            script.write_text('import {createRequire} from "node:module";const require=createRequire(import.meta.url);'
+                              f"const REPO={json.dumps(str(ROOT))};\n" + source, encoding="utf-8")
+            done = cli_args.run_node(script, *argv, timeout=timeout)
+        if done.returncode != 0:
+&gt;           raise AssertionError(f"node exited with {done.returncode}\n{done.stderr}")
+E           AssertionError: node exited with 1
+E           node:internal/modules/run_main:111
+E               triggerUncaughtException(
+E               ^
+E           
+E           AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^🧠 0\.5 GB/. Input:
+E           
+E           'Error: 🧠 0.5 GB: この端末のメモリではモデルを読み込めません'
+E           
+E               at async file:///tmp/pswb-node-8p0sq_is/check.mjs:77:1 {
+E             generatedMessage: true,
+E             code: 'ERR_ASSERTION',
+E             actual: Error: 🧠 0.5 GB: この端末のメモリではモデルを読み込めません
+E                 at load (file:///tmp/pswb-node-8p0sq_is/js/local-model.js:45:19)
+E                 at generate (file:///tmp/pswb-node-8p0sq_is/js/local-model.js:93:18)
+E                 at file:///tmp/pswb-node-8p0sq_is/check.mjs:77:22,
+E             expected: /^🧠 0\.5 GB/,
+E             operator: 'rejects',
+E             diff: 'simple'
+E           }
+E           
+E           Node.js v26.15.1
+
+tests/support.py:96: AssertionError</failure></testcase><testcase classname="tests.test_local_model" name="test_unmeasured_apple_device_does_not_start_full_model" time="0.044"><failure message="AssertionError: node exited with 1&#10;node:internal/modules/run_main:111&#10;    triggerUncaughtException(&#10;    ^&#10;&#10;AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^🧠 メモリ未観測/. Input:&#10;&#10;'Error: 🧠 メモリ未観測: 軽量モデルが指定されていません'&#10;&#10;    at async file:///tmp/pswb-node-nnydjrbn/check.mjs:21:3 {&#10;  generatedMessage: true,&#10;  code: 'ERR_ASSERTION',&#10;  actual: Error: 🧠 メモリ未観測: 軽量モデルが指定されていません&#10;      at load (file:///tmp/pswb-node-nnydjrbn/js/local-model.js:44:48)&#10;      at file:///tmp/pswb-node-nnydjrbn/js/local-model.js:135:21&#10;      at generate.warm (file:///tmp/pswb-node-nnydjrbn/js/local-model.js:136:24)&#10;      at file:///tmp/pswb-node-nnydjrbn/check.mjs:21:33&#10;      at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)&#10;      at node:internal/modules/run_main:199:19&#10;      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5),&#10;  expected: /^🧠 メモリ未観測/,&#10;  operator: 'rejects',&#10;  diff: 'simple'&#10;}&#10;&#10;Node.js v26.15.1">def test_unmeasured_apple_device_does_not_start_full_model():
+&gt;       node_js(r"""
+    import assert from "node:assert/strict";
+    import {createLocalModel, deviceMemoryGb} from "./js/local-model.js";
+    const full="https://weights.test/full.gguf", lite="https://weights.test/lite.gguf";
+    for (const navigator of [
+      {userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"},
+      {userAgent:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)",platform:"MacIntel",maxTouchPoints:5},
+    ]) {
+      const requests=[];
+      const runtime={wllama:"https://runtime.test/",model:full};
+      const hooks={
+        memory:()=&gt;deviceMemoryGb({navigator,performance:{}}),
+        connection:()=&gt;({effectiveType:"4g"}),
+        importModule:async url=&gt;{requests.push(url); throw Error("unexpected import")},
+        fetchWasm:async url=&gt;requests.push(url),
+      };
+      const generate=createLocalModel(runtime,hooks);
+      assert.deepEqual(generate.plan(),{level:"none",gb:undefined,n_ctx:1024,model:null});
+      generate.warmRuntime();
+      await assert.rejects(generate.warm([]), /^🧠 メモリ未観測/);
+      await assert.rejects(generate([],()=&gt;{}), /^🧠 メモリ未観測/);
+      assert.deepEqual(requests,[]);
+      assert.equal(createLocalModel({...runtime,lite},hooks).plan().model,lite);
+      assert.equal(deviceMemoryGb({navigator:{...navigator,deviceMemory:8},performance:{}}),8);
+    }
+    """)
+
+tests/test_local_model.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = '\nimport assert from "node:assert/strict";\nimport {createLocalModel, deviceMemoryGb} from "./js/local-model.js";\nco....plan().model,lite);\n  assert.equal(deviceMemoryGb({navigator:{...navigator,deviceMemory:8},performance:{}}),8);\n}\n'
+timeout = 60, argv = ()
+
+    def node_js(source: str, *argv: str, timeout: float = 60) -&gt; subprocess.CompletedProcess[str]:
+        """Run ``source``, an ES module kept as a string in a Python test, in Node 26+; returns the finished process, or raises AssertionError with Node's stderr.
+    
+        There are no .js test files: like pysaiyanweboo.py's browser modules, the Node side of a test is Python data. pysaiyanweboo writes the modules beside the
+        script under ``./js/``; ``require`` (for the UMD modules: ``require("./js/gif.js")``) and ``REPO`` (this repository, for fixtures) are bound
+        first, and ``argv`` follows the script in ``process.argv``."""
+        import pysaiyanweboo
+        with tempfile.TemporaryDirectory(prefix="pswb-node-") as tmp:
+            pysaiyanweboo.write_js(tmp)
+            script = Path(tmp) / "check.mjs"
+            script.write_text('import {createRequire} from "node:module";const require=createRequire(import.meta.url);'
+                              f"const REPO={json.dumps(str(ROOT))};\n" + source, encoding="utf-8")
+            done = cli_args.run_node(script, *argv, timeout=timeout)
+        if done.returncode != 0:
+&gt;           raise AssertionError(f"node exited with {done.returncode}\n{done.stderr}")
+E           AssertionError: node exited with 1
+E           node:internal/modules/run_main:111
+E               triggerUncaughtException(
+E               ^
+E           
+E           AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^🧠 メモリ未観測/. Input:
+E           
+E           'Error: 🧠 メモリ未観測: 軽量モデルが指定されていません'
+E           
+E               at async file:///tmp/pswb-node-nnydjrbn/check.mjs:21:3 {
+E             generatedMessage: true,
+E             code: 'ERR_ASSERTION',
+E             actual: Error: 🧠 メモリ未観測: 軽量モデルが指定されていません
+E                 at load (file:///tmp/pswb-node-nnydjrbn/js/local-model.js:44:48)
+E                 at file:///tmp/pswb-node-nnydjrbn/js/local-model.js:135:21
+E                 at generate.warm (file:///tmp/pswb-node-nnydjrbn/js/local-model.js:136:24)
+E                 at file:///tmp/pswb-node-nnydjrbn/check.mjs:21:33
+E                 at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+E                 at node:internal/modules/run_main:199:19
+E                 at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5),
+E             expected: /^🧠 メモリ未観測/,
+E             operator: 'rejects',
+E             diff: 'simple'
+E           }
+E           
+E           Node.js v26.15.1
+
+tests/support.py:96: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="6" tests="137" time="256.118" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_rich_markdown_is_typed_kept_as_office_files_and_a_word_file_opens_again" time="8.018"><failure message="AssertionError: assert ['📝 Markdown'...SONコード）', ...] == ['📝 Markdown'...SONコード）', ...]&#10;  &#10;  Left contains one more item: '📄 PDF（印刷）'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        '📝 Markdown',&#10;        '📄 Word',&#10;        '🌐 HTML（---で改ページ）',&#10;        '📃 TXT（原稿）',&#10;        '🧮 CSV（最初の表）',&#10;        '🧾 JSON（最初のJSONコード）',&#10;        '🧬 Base64（原稿）',&#10;        '📽 PowerPoint',&#10;        '📊 Excel',&#10;  +     '📄 PDF（印刷）',&#10;    ]">page = &lt;Page url='http://127.0.0.1:42365/tools/#better-than-word'&gt;
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-4/test_rich_markdown_is_typed_ke0')
+
+    def test_rich_markdown_is_typed_kept_as_office_files_and_a_word_file_opens_again(page, tmp_path):
+        """✍️ 💾 📂 In Chromium with a real Pyodide room (jsDelivr): what is typed is drawn again in a frame that runs nothing (the
+        build's figures, math and cards with it); the header's 💾 keeps the Markdown itself and Ironmate's Word, PowerPoint and Excel
+        files; the Word file opens again as the Markdown that was typed. Frames go to
+        test-results/rich-markdown/rich-markdown-document-&lt;UTC&gt;.gif."""
+        import io
+        import zipfile
+        import pysaiyanweboo as ui
+    
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 392, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        box, live, said = edit_manuscript(page), page.locator("#rich-markdown-live"), page.locator("#rich-markdown-status")
+        cam = ui.GifCamera(page)
+        # The published sample is checked against the canonical source by test_site.
+        # Require the same rendered components when editing and reopening that sample.
+        article = page.locator("#rich-markdown-document")
+        counts = {selector: article.locator(selector).count() for selector in (
+            ".ascii-artist-checklist", ".dragowing-figure img", ".ascii-artist-grid",
+            ".ascii-artist-card-diagram", ".ui-card", "math")}
+        assert all(counts.values()), counts
+        counts["math"] += 1
+        counts["code.language-dragowing-figure"] = 1
+        typed = (box.input_value() + "\n## 追記 **太字**\n\n&lt;div id=\"trap\" onclick=\"parent.trapped = 1\"&gt;raw&lt;/div&gt;\n\n"
+                 "[外へ](https://example.com/)\n\n```mathml\n&lt;math&gt;&lt;mi&gt;z&lt;/mi&gt;&lt;/math&gt;\n```\n\n```dragowing-figure\n{half typed\n```\n")
+        box.fill(typed)
+        expect(live).to_be_visible(timeout=180000)                    # 🐍 the room starts on the first keystroke
+        frame = page.frame_locator("#rich-markdown-live")
+        expect(frame.locator("h2", has_text="追記").locator("strong")).to_have_text("太字")
+        expect(page.locator("#rich-markdown-document")).to_be_hidden()
+        for selector, count in counts.items():
+            assert frame.locator(selector).count() == count, selector          # the build's drawings again, new math, a refused figure as its words
+        frame.locator("#trap").click()                                # typed HTML is shown and runs nothing
+        assert page.evaluate("[window.trapped === undefined, document.documentElement.scrollWidth &lt;= innerWidth + 1]") == [True, True]
+        assert live.evaluate("f =&gt; [f.contentDocument.body.dataset.uiTheme, getComputedStyle(f.contentDocument.body).backgroundColor, f.getBoundingClientRect().height &gt; 800]") == [
+            *page.evaluate("[document.body.dataset.uiTheme, getComputedStyle(document.body).backgroundColor]"), True]   # the screen's theme, as tall as what it shows
+        page.context.route("https://example.com/**", lambda route: route.fulfill(status=200, content_type="text/html", body="&lt;title&gt;outside&lt;/title&gt;"))
+        with page.context.expect_page() as outside:                   # a link leaves in a tab of its own; the frame stays what it shows
+            frame.locator("a", has_text="外へ").click()
+        assert outside.value.url == "https://example.com/" and live.evaluate("f =&gt; f.contentDocument.location.href") == "about:srcdoc"
+        outside.value.close()
+        cam.hold(700)
+        menu, opens, kept = '.ui-chrome [data-menu="save"]', '.ui-chrome [data-menu="open"]', {}
+        page.click(menu + " &gt; summary")
+&gt;       assert page.locator(f"{menu} [data-chrome-action]:visible").evaluate_all("rows =&gt; rows.map(row =&gt; row.textContent.trim())") == [
+            "📝 Markdown", "📄 Word", "🌐 HTML（---で改ページ）", "📃 TXT（原稿）",
+            "🧮 CSV（最初の表）", "🧾 JSON（最初のJSONコード）", "🧬 Base64（原稿）",
+            "📽 PowerPoint", "📊 Excel"]
+E       AssertionError: assert ['📝 Markdown'...SONコード）', ...] == ['📝 Markdown'...SONコード）', ...]
+E         
+E         Left contains one more item: '📄 PDF（印刷）'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               '📝 Markdown',
+E               '📄 Word',
+E               '🌐 HTML（---で改ページ）',
+E               '📃 TXT（原稿）',
+E               '🧮 CSV（最初の表）',
+E               '🧾 JSON（最初のJSONコード）',
+E               '🧬 Base64（原稿）',
+E               '📽 PowerPoint',
+E               '📊 Excel',
+E         +     '📄 PDF（印刷）',
+E           ]
+
+tests/test_front_page.py:1454: AssertionError</failure></testcase></testsuite></testsuites>

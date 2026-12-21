@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="1060" time="148.132" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_chat_manuscript_says_what_the_code_does" time="0.138"><failure message="assert 2762 &lt; 1840&#10; +  where 2762 = &lt;built-in method index of str object at 0x98e74f0&gt;('generateAnswer.plan().model')&#10; +    where &lt;built-in method index of str object at 0x98e74f0&gt; = 'import {pythonRoom} from &quot;./vendor/pswb/js/async-task.js&quot;; import {createLocalModel} from &quot;./vendor/pswb/js/local-mod...= &quot;chat&quot;) index(document.getElementById(&quot;chat&quot;));   // the screen opened on #chat, before this script ran\nopened();\n'.index&#10;[+2 more lines; full report in element text]">def test_chat_manuscript_says_what_the_code_does():
+        """💬 #650: the manuscript's descriptions match what chat.py and the page do, and the books, chips and report bounds have one
+        source (the manuscript, REPORT_LIMITS) that chat.py and project_pages.py both read."""
+        mcp, olnm = CHAT.COMMANDS['mcp'][2], CHAT.COMMANDS['olnm'][1]
+        assert all(tool in mcp for tool in CHAT._TOOLS)                                         # 🔌 every tool the server may list
+        assert {'ls', 'grep', 'like', 'show', 'calc', 'sections', 'net'} &lt;= set(re.findall(r'[a-z]+', olnm))   # 🧷 every subcommand
+        assert all(f'/{name}' in CHAT.WORDS['help_footnote'] for name in ('guess', 'guide'))
+        assert all(f'/{name}' in CHAT.WORDS['page_description'] for name in ('guide', 'test-results', 'mcp', 'ask'))
+        books = PAGES.chat_books()
+        assert [book['label'] for book in books] == CHAT.WORDS['page_books'].split('、')
+        assert sorted(step['command'] for book in books for step in book['runbook']['steps']) == sorted(
+            [example for *_, examples, _, _ in CHAT.COMMANDS.values() for example in examples] + list(CHAT.TYPOS))
+        chips = PAGES.chat_tool()['💬']['chat']['chips']
+        assert chips == [(f'{icon} /{name}', examples[0]) for name, (icon, _, _, examples, _, chip) in CHAT.COMMANDS.items() if chip]
+        assert [label.split(' /')[1] for label, _ in chips] == ['help', 'here', 'ask']
+        script = PAGES.CHAT_JS
+        assert script.count('\\/ask') == 1 and 'const ASK = /^\\s*\\/ask' in script                     # 🤖 one /ask pattern in the page
+&gt;       assert script.index('generateAnswer.plan().model') &lt; script.index('judgeAsk(text,reply)')    # 🧠 no model fits: guard before the NLI judge, messages, or tools
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 2762 &lt; 1840
+E        +  where 2762 = &lt;built-in method index of str object at 0x98e74f0&gt;('generateAnswer.plan().model')
+E        +    where &lt;built-in method index of str object at 0x98e74f0&gt; = 'import {pythonRoom} from "./vendor/pswb/js/async-task.js"; import {createLocalModel} from "./vendor/pswb/js/local-mod...= "chat") index(document.getElementById("chat"));   // the screen opened on #chat, before this script ran\nopened();\n'.index
+E        +  and   1840 = &lt;built-in method index of str object at 0x98e74f0&gt;('judgeAsk(text,reply)')
+E        +    where &lt;built-in method index of str object at 0x98e74f0&gt; = 'import {pythonRoom} from "./vendor/pswb/js/async-task.js"; import {createLocalModel} from "./vendor/pswb/js/local-mod...= "chat") index(document.getElementById("chat"));   // the screen opened on #chat, before this script ran\nopened();\n'.index
+
+tests/test_site.py:3103: AssertionError</failure></testcase></testsuite></testsuites>
