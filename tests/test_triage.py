@@ -1490,3 +1490,31 @@ def test_combo_mutation_script_zero_survivors() -> None:
     proc = cli_args.run_cli(ROOT / "scripts" / "check_mutations.py", "combo", cwd=ROOT)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "survivors: 0" in proc.stdout.lower() or "0 survivor" in proc.stdout.lower()
+
+
+def test_mutation_script_sandbox_copies_report_survivors_and_leave_the_checkout(monkeypatch, capsys) -> None:
+    from scripts import check_mutations
+
+    target = ROOT / "errlib" / "triage.py"
+    before = target.read_bytes()
+    real = check_mutations.COMBO_MUTATIONS[2]
+    harmless = check_mutations.Mutation("harmless_docstring", target, "(stdlib only)", "(standard library only)")
+    monkeypatch.setitem(check_mutations.SUITES, "probe", ([real, harmless], check_mutations.SUITES["combo"][1], True, True))
+    assert check_mutations.check_mutations("probe") == 1
+    out = capsys.readouterr().out
+    assert f"{real.mutation_id} | single | killed" in out
+    assert "harmless_docstring | single | SURVIVED" in out
+    assert f"{real.mutation_id}+harmless_docstring | pair | killed" in out
+    assert "Survivors: 1\n  - harmless_docstring\n" in out
+    assert target.read_bytes() == before
+
+    # A copy that cannot pass the guard unmutated must not certify any mutant as killed.
+    copy = check_mutations._sandbox
+
+    def copy_without_guard_tests(root: Path) -> Path:
+        (copy(root) / "tests" / "test_triage.py").unlink()
+        return root
+
+    monkeypatch.setattr(check_mutations, "_sandbox", copy_without_guard_tests)
+    assert check_mutations.check_mutations("probe") == 2
+    assert "failed in a sandbox copy" in capsys.readouterr().err

@@ -4,11 +4,15 @@
   python scripts/check_mutations.py combo     # triage / actions_log, single and pairwise
   python scripts/check_mutations.py version   # errlib/project_version resolution order and name guard
   python scripts/check_mutations.py partial   # rules that classify the former partial JUnit corpus cases
+
+Suites whose guard must pass unmutated run their mutants concurrently, each worker in its own
+copy of the checkout (the read-only fixtures are linked), so the checkout itself is not edited.
 """
 
 from __future__ import annotations
 
-import argparse, itertools, subprocess, sys
+import argparse, itertools, os, queue, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass; from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -277,17 +281,19 @@ SUITES = {
 }
 
 
-def _apply_all(edits: list[Mutation]) -> dict[Path, str]:
+def _apply_all(edits: list[Mutation], root: Path = ROOT) -> dict[Path, str]:
     originals: dict[Path, str] = {}
     for mut in edits:
-        if mut.path not in originals:
-            originals[mut.path] = mut.path.read_text(encoding="utf-8")
+        path = root / mut.path.relative_to(ROOT)
+        if path not in originals:
+            originals[path] = path.read_text(encoding="utf-8")
     current = dict(originals)
     for mut in edits:
-        text = current[mut.path]
+        path = root / mut.path.relative_to(ROOT)
+        text = current[path]
         if mut.old not in text:
             raise RuntimeError(f"{mut.mutation_id}: pattern missing in {mut.path}")
-        current[mut.path] = text.replace(mut.old, mut.new, 1)
+        current[path] = text.replace(mut.old, mut.new, 1)
     for path, text in current.items():
         path.write_text(text, encoding="utf-8")
     return originals
@@ -298,17 +304,64 @@ def _restore(originals: dict[Path, str]) -> None:
         path.write_text(text, encoding="utf-8")
 
 
-def _guard_passes(guard: list[str]) -> bool:
-    return subprocess.run(guard, cwd=ROOT, capture_output=True, text=True, check=False).returncode == 0
+def _guard_passes(guard: list[str], root: Path = ROOT) -> bool:
+    return subprocess.run(guard, cwd=root, capture_output=True, text=True, check=False).returncode == 0
 
 
-def _killed(guard: list[str], edits: list[Mutation]) -> bool:
+def _killed(guard: list[str], edits: list[Mutation], root: Path = ROOT) -> bool:
     """Apply ``edits``, run the guard tests, restore the sources; True when the guard failed."""
-    originals = _apply_all(edits)
+    originals = _apply_all(edits, root)
     try:
-        return not _guard_passes(guard)
+        return not _guard_passes(guard, root)
     finally:
         _restore(originals)
+
+
+def _sandbox_ignore(directory: str, names: list[str]) -> set[str]:
+    here = Path(directory)
+    skipped = {"__pycache__"}
+    if here == ROOT:
+        skipped |= {name for name in names if name.startswith(".")} | {"reports", "dist", "build", "node_modules"}
+    elif here == ROOT / "tests":
+        skipped.add("fixtures")
+    return skipped & set(names)
+
+
+def _sandbox(root: Path) -> Path:
+    """Copy the sources and tests to ``root``; link the read-only fixtures instead of copying them."""
+    shutil.copytree(ROOT, root, ignore=_sandbox_ignore)
+    try:
+        (root / "tests" / "fixtures").symlink_to(ROOT / "tests" / "fixtures", target_is_directory=True)
+    except OSError:  # no symlink permission (Windows): fall back to a copy
+        shutil.copytree(ROOT / "tests" / "fixtures", root / "tests" / "fixtures")
+    return root
+
+
+def _killed_in_sandboxes(guard: list[str], cases: list[list[Mutation]]) -> list[bool | RuntimeError] | None:
+    """One result per case, in order; None when the unmutated guard fails in a sandbox.
+
+    A sandbox that cannot pass the guard unmutated would report every mutant as killed, so
+    each one is checked before it is used.
+    """
+    workers = max(1, min(4, os.cpu_count() or 1, len(cases)))  # hosted runners have 4 cores
+    with tempfile.TemporaryDirectory(prefix="eorr-mutants-") as parent, ThreadPoolExecutor(workers) as pool:
+        roots = [_sandbox(Path(parent) / f"worker-{index}") for index in range(workers)]
+        if not all(pool.map(lambda root: _guard_passes(guard, root), roots)):
+            return None
+        free: queue.SimpleQueue[Path] = queue.SimpleQueue()
+        for root in roots:
+            free.put(root)
+
+        def run(edits: list[Mutation]) -> bool | RuntimeError:
+            root = free.get()
+            try:
+                return _killed(guard, edits, root)
+            except RuntimeError as exc:
+                return exc
+            finally:
+                free.put(root)
+
+        return list(pool.map(run, cases))
 
 
 def check_mutations(suite: str) -> int:
@@ -317,21 +370,25 @@ def check_mutations(suite: str) -> int:
     if baseline and not _guard_passes(guard):
         print("baseline mutation_guard tests failed before mutations", file=sys.stderr)
         return 2
+    cases = [[mut] for mut in mutations] + [list(pair) for pair in itertools.combinations(mutations, 2) if pairs]
+    if baseline:
+        results = _killed_in_sandboxes(guard, cases)
+        if results is None:
+            print("baseline mutation_guard tests failed in a sandbox copy before mutations", file=sys.stderr)
+            return 2
+    else:
+        results = [_killed(guard, edits) for edits in cases]
     survivors: list[str] = []
     rows: list[tuple[str, str, str]] = []
-    for mut in mutations:
-        killed = _killed(guard, [mut])
-        rows.append((mut.mutation_id, "single", "killed" if killed else "SURVIVED"))
-        if not killed:
-            survivors.append(mut.mutation_id)
-    for a, b in itertools.combinations(mutations, 2) if pairs else ():
-        label = f"{a.mutation_id}+{b.mutation_id}"
-        try:
-            killed = _killed(guard, [a, b])
-        except RuntimeError as exc:
-            rows.append((label, "pair", f"skip ({exc})"))
+    for edits, killed in zip(cases, results, strict=True):
+        label = "+".join(mut.mutation_id for mut in edits)
+        kind = "single" if len(edits) == 1 else "pair"
+        if isinstance(killed, RuntimeError):
+            if kind == "single":
+                raise killed
+            rows.append((label, kind, f"skip ({killed})"))
             continue
-        rows.append((label, "pair", "killed" if killed else "SURVIVED"))
+        rows.append((label, kind, "killed" if killed else "SURVIVED"))
         if not killed:
             survivors.append(label)
     print("mutation_id | kind | result")
