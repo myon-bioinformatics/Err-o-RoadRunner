@@ -6,6 +6,8 @@
 
 🌐 [GitHub Pages](https://myon-bioinformatics.github.io/Err-o-RoadRunner/) · 🏠 [Portfolio](https://myon-bioinformatics.github.io/)
 
+[Performance evidence](#reuse-combined-actions-step-collection)
+
 Err-o-RoadRunner is a tool that does nothing in normal times. It starts working only after an error has happened. The name combines "Error" and "Road Runner".
 
 Researching the cause of a Python, Node, Go or TypeScript failure, or a GitHub Actions CI failure, currently takes a lot of time. Most error messages are well known, and a web search often turns up hints. This project automates that first investigation **without depending on an AI agent**. It lists what it found and what it did not find on stdout, as a plain report.
@@ -782,3 +784,47 @@ follow-up (verification), and corpus (case history). Squad provides specialist
 investigation. Diagnosis currently shares the triage engine; no duplicate
 engine is introduced. The guide accepts a prebuilt index via its public
 Python API or the CLI `--guide` option.
+
+## Reuse combined Actions step collection
+
+Step analysis reuses `_collect_log_wide` for official errors, workflow errors and
+pytest failures, replacing three separate passes. Cancellation checks reuse the
+collected official messages; the redundant second scan used identical matching
+and stripping logic. Existing standalone collectors remain available internally.
+No error prioritization, output schema, dependencies or network behavior changed.
+
+```sh
+python -S -m unittest discover -s tests -p test_actions_log.py
+python -S -m scripts.benchmark_step_scan
+```
+
+Two tests compare combined/separate collectors and check ordinary output,
+cancellation, failure evidence, body identity and a process-exit message mentioning
+timeout. The pinned-baseline benchmark compares every step metadata field on
+20000 ordinary lines and the same log with three error records appended.
+CPython 3.12.14/Linux, one warmup plus seven alternating timing samples:
+ordinary median 13.277 → 11.575 ms; error median 12.146 → 10.951 ms.
+Raw evidence is in the TOON below. Parsing/input construction and
+full-report rendering excluded. No build-time, memory or full-CI speedup claimed.
+
+~~~toon performance-evidence
+baseline_sha: ff947a32ffdf89f69a372287adb8a9372b11b4b5
+python: "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]"
+records[2]:
+  - kind: ordinary
+    lines: 20000
+    samples_ns:
+      baseline[7]: 13295858,12946222,14029092,13485464,13106152,13276920,13064319
+      combined[7]: 11686700,11340152,11574826,11312050,10985838,12269011,11760326
+    median_ns:
+      baseline: 13276920
+      combined: 11574826
+  - kind: error
+    lines: 20003
+    samples_ns:
+      baseline[7]: 12668353,11636008,12665950,12145806,10846019,11311689,15173527
+      combined[7]: 10806538,11043686,10676412,12292447,11980476,10771065,10951085
+    median_ns:
+      baseline: 12145806
+      combined: 10951085
+~~~
