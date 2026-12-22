@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Harvested failure corpus: collect failed-run results, redact, name jobs, classify.
+"""Harvested failure corpus: collect failed-run results, redact, name jobs.
 
   python scripts/harvest_corpus.py harvest [--allow-partial] [--per-repo N] [--report F] [--summary F]
   python scripts/harvest_corpus.py redact [--corpus-only]   # re-apply shared redaction to fixture XML
