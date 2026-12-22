@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Declarative CI helpers for Err-o-RoadRunner: module import smoke and suite-selected pytest via cli_args."""
+"""Declarative CI helpers for Err-o-RoadRunner: module import smoke, suite-selected pytest via cli_args,
+and the 🎭 role report that gates the suite's own sentinel observation."""
 from __future__ import annotations
 
 import argparse
@@ -23,9 +24,11 @@ SMOKE_MODULES = (
 
 # Exact integrated provider checkouts observed in successful EoRR CI 48651496889,
 # job 149528133750. Keep the existing sparse import boundaries and real Git history.
+# NagoyAction then moved to its #209 merge, the first commit with `role-report`.
 COLLECT_PROVIDERS = {
-    "NagoyAction": ("ebd156dfc4eb76596aeb9ab38ac28118e3b766e7",
-                    ("/nagoyaction.py", "/nagoyalib/__init__.py", "/nagoyalib/role_tests.py", "/nagoyalib/parallel.py")),
+    "NagoyAction": ("0b8e91897583359742d5c053d471e8bcecbc3528",
+                    ("/nagoyaction.py", "/nagoyalib/__init__.py", "/nagoyalib/role_tests.py", "/nagoyalib/parallel.py",
+                     "/vendor/cli_args.py")),
     "ONTO": ("18e4fd61c7ae2b862230616e2d3ef113abb24f5b", ("/onto.py",)),
     "ascii_artist": ("e5990b57d1e72603b3a873bc71ead355186b3a65", ("/ascii_artist.py",)),
     "PythDRagoras": ("d43d28b7cf7f1702b78a97593c2a3fa52b35ab2c", ("/pythlib/conditions.py",)),
@@ -84,6 +87,28 @@ def prepare_collect_providers(root: Path) -> None:
         print(f"collect provider {name}: {commit}", flush=True)
 
 
+def run_role_report(scope: str, facts: Path, report: Path, providers: Path) -> int:
+    """🎭 NagoyAction gates the declared plan on one sentinel observation; PythDRagoras judges each condition."""
+    import json
+
+    result = load_cli_args().run_command(load_cli_args().Command([
+        sys.executable, "-S", str(providers / "NagoyAction/nagoyaction.py"), "role-report",
+        str(ROOT / "scripts/role_plan.json"), "--scope", scope, "--observation", f"suite={facts}",
+        "--onto-source", str(providers / "ONTO/onto.py"),
+        "--pyth-source", str(providers / "PythDRagoras/pythlib/conditions.py"),
+        "--saka-source", str(providers / "SakAnalytics/sakanalytics.py")]), cwd=ROOT, capture=True)
+    if result.returncode in (0, 1):  # a report exists for a passed, failed or incomplete gate
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(result.stdout, encoding="utf-8")
+        doc, icons = json.loads(result.stdout), {True: "✅", False: "❌", None: "❔"}
+        print(f"🎭 {icons[{'passed': True, 'failed': False}.get(doc['gate'])]} {doc['gate']} · "
+              + " · ".join(f"{row['proposition']} {icons[row['condition_result']]}" for row in doc["evaluations"]),
+              flush=True)
+    else:
+        print(result.stderr, file=sys.stderr, end="", flush=True)
+    return 1 if result.returncode is None else result.returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -93,9 +118,17 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--prepare-providers", action="store_true", help="stage exact collect providers for the full suite")
     run_p.add_argument("--run-ci-setup", default=os.environ.get("RUN_CI_SETUP_TESTS", "false"))
     run_p.add_argument("--run-junit", default=os.environ.get("RUN_JUNIT_TESTS", "false"))
+    role_p = sub.add_parser("role-report", help="🎭 gate scripts/role_plan.json on one sentinel observation")
+    role_p.add_argument("--scope", required=True, help="🪪 the attempt this observation belongs to")
+    role_p.add_argument("--facts", type=Path, required=True, help="📇 `erroroadrunner run --facts-json` output")
+    role_p.add_argument("--report", type=Path, required=True, help="📋 where the role report goes")
     args = parser.parse_args(argv)
     if args.command == "smoke":
         return run_smoke()
+    if args.command == "role-report":
+        with tempfile.TemporaryDirectory(prefix="eorr-role-", dir=os.environ.get("RUNNER_TEMP")) as directory:
+            prepare_collect_providers(Path(directory))
+            return run_role_report(args.scope, args.facts.resolve(), args.report.resolve(), Path(directory))
     targets = select_targets(args.run_ci_setup, args.run_junit)
     junit_path = ROOT / args.junitxml
     junit_path.parent.mkdir(parents=True, exist_ok=True)

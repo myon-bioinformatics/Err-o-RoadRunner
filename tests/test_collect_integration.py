@@ -507,15 +507,16 @@ def test_real_role_report_rejects_wrong_identity(tmp_path, role_reports, identit
 
 @pytest.mark.sentinel
 @pytest.mark.skipif(not os.path.isdir("/proc"), reason="the 🎤 answer is read from /proc")
-@pytest.mark.parametrize("script, timeout, status, hung, lock_free, gate, verdict", [
-    ("print('ok')", "20", "passed", True, None, "passed", True),
+@pytest.mark.parametrize("script, timeout, status, hung, lock_free, code, gate, verdict", [
+    ("print('ok')", "20", "passed", True, None, 0, "passed", True),
     ("import threading; lock = threading.Lock(); lock.acquire(); lock.acquire()", "1", "timed_out",
-     False, False, "failed", None),
+     False, False, 1, "failed", None),
 ])
-def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, script, timeout, status,
-                                                    hung, lock_free, gate, verdict):
-    """📇 run --facts-json → PythDRagoras conditions → NagoyAction role report, all real providers."""
+def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, capsys, script, timeout, status,
+                                                    hung, lock_free, code, gate, verdict):
+    """📇 run --facts-json → 🎭 NagoyAction role-report on scripts/role_plan.json, all real providers."""
     from erroroadrunner import run_command
+    from scripts.ci_test_runner import run_role_report
 
     cli, _, _ = providers
     root = cli.parent.parent
@@ -530,39 +531,26 @@ def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, script,
     pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
     assert pyth["compare_conditions"](observed["facts"], conditions) == {
         "not_hung": hung, "lock_free": lock_free, "stable_under_load": None}
-    plan = {
-        "schema": "nagoyaction-role-tests/1",
-        "roles": [{"id": "diagnose", "functions": ["erroroadrunner.py:sentinel_facts"]}],
-        "propositions": [{"id": "not_hung", "roles": ["diagnose"], "required": True, "weight": 1}],
-        "tests": [{"id": "wrapped", "checks": [{"proposition": "not_hung", "condition": conditions["not_hung"]}],
-                   "needs": [], "factors": {}}],
-        "priority_weights": {},
-    }
-    program = """
-import json, runpy, sys
-from pathlib import Path
-root = Path(sys.argv[1])
-sys.path.insert(0, str(root / "NagoyAction"))
-from nagoyalib.role_tests import role_test_plan, role_test_report
-onto = runpy.run_path(str(root / "ONTO/onto.py"))
-pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
-saka = runpy.run_path(str(root / "SakAnalytics/sakanalytics.py"))
-source = json.load(sys.stdin)
-evidence = {"schema": "nagoyaction-role-evidence/1", "scope": "sentinel/facts/attempt-1",
-            "plan_sha256": role_test_plan(source["plan"], graph_factory=onto["Graph"])["definition_sha256"],
-            "observations": [{"id": "wrapped", **source["observed"]}]}
-print(json.dumps(role_test_report(source["plan"], evidence, expected_scope=evidence["scope"],
-    graph_factory=onto["Graph"], execution_conformance=onto["execution_conformance"],
-    compare_condition=pyth["compare_condition"],
-    weighted_proportion=saka["weighted_observed_proportion"], density=saka["observed_density"])))
-"""
-    source = {"plan": plan, "observed": {key: observed[key] for key in ("status", "facts")}}
-    produced = subprocess.run([sys.executable, "-S", "-c", program, str(root)], input=json.dumps(source),
-                              capture_output=True, text=True, check=False, timeout=30)
-    assert produced.returncode == 0, produced.stderr
-    report = json.loads(produced.stdout)
-    assert (report["gate"], report["propositions"]["not_hung"]) == (gate, verdict)
-    assert report["evaluations"][0]["condition_result"] is hung
+    capsys.readouterr()
+    assert run_role_report("sentinel/facts/attempt-1", path, tmp_path / "role.json", root) == code
+    report = json.loads((tmp_path / "role.json").read_text(encoding="utf-8"))
+    assert report["scope"] == "sentinel/facts/attempt-1" and report["gate"] == gate
+    assert report["propositions"] == dict.fromkeys(("finishes", "keeps_talking", "not_hung"), verdict)
+    results = {row["proposition"]: row["condition_result"] for row in report["evaluations"]}
+    assert results == {"finishes": hung, "not_hung": hung, "keeps_talking": True}
+    line = capsys.readouterr().out
+    assert line.startswith(f"🎭 {'✅' if code == 0 else '❌'} {gate}") and f"not_hung {'✅' if hung else '❌'}" in line
+
+
+@pytest.mark.sentinel
+def test_role_report_without_a_readable_observation_is_not_a_pass(tmp_path, providers, capsys):
+    from scripts.ci_test_runner import run_role_report
+
+    cli, _, _ = providers
+    assert run_role_report("sentinel/facts/attempt-1", tmp_path / "absent.json",
+                           tmp_path / "role.json", cli.parent.parent) == 2
+    assert not (tmp_path / "role.json").exists()
+    assert "nagoyaction-role-report-error/1" in capsys.readouterr().err
 
 
 @pytest.mark.sentinel
