@@ -300,10 +300,10 @@ erroroadrunner run --timeout 600 --facts-json - \
       --onto-source onto.py --pyth-source pythlib/conditions.py --saka-source sakalib/metrics.py
 ```
 
-This repository's own CI runs its suite this way and then gates it: `ci.yml` declares the propositions on the `run` step (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` pipes the kept observation into NagoyAction's `role-report` with the pinned providers (artifact `sentinel-py*`: facts with their plan, role report and, on go, the sentinel report).
+This repository's own CI runs its suite this way and then gates it: `ci.yml` declares the propositions on the `run` step (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` pipes the kept observation into NagoyAction's `role-report --report` with the pinned providers; NagoyAction writes the report and the log line (artifact `sentinel-py*`: facts with their plan, role report and, on go, the sentinel report).
 
 ```text
-🎭 ✅ passed · finishes ✅ · not_hung ✅ · keeps_talking ✅
+🎭 ✅ passed · 🏁 passed 1 · finishes ✅ · not_hung ✅ · keeps_talking ✅
 ```
 
 From Python: `sentinel_facts(state, outcome, go=..., coyote=...)`, `sentinel_plan(require, expect)`, `parse_proposition(text)`.

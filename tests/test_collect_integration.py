@@ -541,7 +541,8 @@ def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, capsys,
     results = {row["proposition"]: row["condition_result"] for row in report["evaluations"]}
     assert results == {"finishes": hung, "not_hung": hung, "keeps_talking": True}
     line = capsys.readouterr().out
-    assert line.startswith(f"🎭 {'✅' if code == 0 else '❌'} {gate}") and f"not_hung {'✅' if hung else '❌'}" in line
+    assert line.startswith(f"🎭 {'✅' if code == 0 else '❌'} {gate} · 🏁 {status} 1 · ") and line.count("\n") == 1
+    assert f"not_hung {'✅' if hung else '❌'}" in line  # the line and the report file are NagoyAction's own
 
 
 @pytest.mark.sentinel

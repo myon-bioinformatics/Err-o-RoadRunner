@@ -24,9 +24,10 @@ SMOKE_MODULES = (
 
 # Exact integrated provider checkouts observed in successful EoRR CI 48651496889,
 # job 149528133750. Keep the existing sparse import boundaries and real Git history.
-# NagoyAction then moved to its #210 merge: `role-report` reading the observation and its plan from stdin.
+# NagoyAction then moved to 956d394: `role-report` reads the observation and its plan from stdin and, with
+# `--report PATH`, keeps the report in that file and one 🎭 line in the log.
 COLLECT_PROVIDERS = {
-    "NagoyAction": ("6f84c1e243a4a571eefe22f3091bf032ad9afd9c",
+    "NagoyAction": ("956d394321b50442da450b825b9473aaa279f822",
                     ("/nagoyaction.py", "/nagoyalib/__init__.py", "/nagoyalib/role_tests.py", "/nagoyalib/parallel.py",
                      "/vendor/cli_args.py")),
     "ONTO": ("18e4fd61c7ae2b862230616e2d3ef113abb24f5b", ("/onto.py",)),
@@ -91,9 +92,8 @@ def run_role_report(scope: str, facts: Path, report: Path, providers: Path) -> i
     """🎭 NagoyAction gates one sentinel observation on the plan it carries; PythDRagoras judges each condition.
 
     The observation (`run --require/--expect --facts-json`) goes to NagoyAction's stdin: no plan file.
+    NagoyAction's own `--report` writes the report and the one 🎭 log line; nothing is rendered here.
     """
-    import json
-
     try:
         observation = facts.read_text(encoding="utf-8")
     except OSError as error:
@@ -101,19 +101,12 @@ def run_role_report(scope: str, facts: Path, report: Path, providers: Path) -> i
         return 2
     result = load_cli_args().run_command(load_cli_args().Command([
         sys.executable, "-S", str(providers / "NagoyAction/nagoyaction.py"), "role-report", "-",
-        "--scope", scope, "--observation", "run=-",
+        "--scope", scope, "--observation", "run=-", "--report", str(report),
         "--onto-source", str(providers / "ONTO/onto.py"),
         "--pyth-source", str(providers / "PythDRagoras/pythlib/conditions.py"),
         "--saka-source", str(providers / "SakAnalytics/sakanalytics.py")]), cwd=ROOT, capture=True, stdin=observation)
-    if result.returncode in (0, 1):  # a report exists for a passed, failed or incomplete gate
-        report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(result.stdout, encoding="utf-8")
-        doc, icons = json.loads(result.stdout), {True: "✅", False: "❌", None: "❔"}
-        print(f"🎭 {icons[{'passed': True, 'failed': False}.get(doc['gate'])]} {doc['gate']} · "
-              + " · ".join(f"{row['proposition']} {icons[row['condition_result']]}" for row in doc["evaluations"]),
-              flush=True)
-    else:
-        print(result.stderr, file=sys.stderr, end="", flush=True)
+    print(result.stdout or "", end="", flush=True)  # 🎭 the gate, the observed statuses and each proposition
+    print(result.stderr or "", file=sys.stderr, end="", flush=True)
     return 1 if result.returncode is None else result.returncode
 
 
