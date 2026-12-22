@@ -10,6 +10,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,7 +20,7 @@ from errlib.project_version import resolve_version
 from errlib.sentinel import (
     DEFAULT_RING_BYTES, EXIT_MODE_CHILD, EXIT_MODE_SIGNAL, EXIT_USAGE,
     RunOutcome, WatchState, is_stop_signal,
-    normalized_child_exit, resolve_sentinel_exit, run_wrapped_command,
+    normalized_child_exit, probe_process_group, resolve_sentinel_exit, run_wrapped_command,
     stderr_has_python_traceback,
 )
 
@@ -1366,6 +1367,8 @@ def build_escalation_report(
     }
     if outcome.process_errors:
         doc["outcome"]["process_errors"] = outcome.process_errors
+    if state.nudges:
+        doc["nudges"] = state.nudges
     if squad_mod is not None and all_failure_records:
         doc["top_causes"] = squad_mod.summarize_top_causes(all_failure_records)
     if records_omitted:
@@ -1429,6 +1432,10 @@ def _human_summary(
         lines.append(f"- **Signal:** {outcome.signal_name}")
     if outcome.termination_signal:
         lines.append(f"- **Termination signal:** {outcome.termination_signal}")
+    if state.nudges:
+        lines.append(f"- **🐺 Nudges:** {len(state.nudges)} "
+                     f"({''.join(n['why'] for n in state.nudges[-8:])}, longest silence "
+                     f"{max(n['silence_seconds'] for n in state.nudges):.1f}s)")
     for failure in outcome.process_errors:
         lines.append(f"- **Process control:** {failure['phase']} / {failure['operation']}: "
                      f"{failure['error']} (errno={failure['errno']})")
@@ -1485,6 +1492,85 @@ def append_step_summary(markdown: str) -> None:
         pass
 
 
+_SCENT_RE = re.compile(
+    r"Traceback \(most recent call last\)|\b\w*(?:Error|Exception)\b(?=:)|\bFAILED\b|\bFATAL\b"
+    r"|\bpanic:|npm ERR!|::error|^error\b", re.M)
+_PROC_STATE_ICONS = {"R": "🏃", "S": "💤", "D": "💽", "Z": "🧟", "T": "⏸️"}
+
+
+class Coyote:
+    """🐺 Chases the wrapped command and nudges it for status at error-related moments.
+
+    - 🔥 an error sign in the output: nudge at once and close in (the pace halves, down to 1/4).
+    - 🤫 silence for one pace: nudge again each pace until output resumes.
+    - ⏳ ``--timeout`` is within one pace: one last nudge before the kill.
+    Healthy output lets the runner pull ahead (the pace relaxes back toward ``pace``).
+    Read-only: the pressure is asking more often; the child is never signalled or loaded.
+    Each nudge reads the process group's state (CPU, process count, run states) and is kept in
+    ``state.nudges`` for the escalation report.
+    """
+
+    def __init__(self, pace: float, *, stream: Any = None) -> None:
+        self.base = self.pace = pace
+        self.stream = stream
+        self._scent: str | None = None
+        self._lock = threading.Lock()
+
+    def hear(self, chunk: bytes, label: str) -> None:
+        match = _SCENT_RE.search(chunk.decode("utf-8", "replace"))
+        with self._lock:
+            if match:
+                self._scent = match.group(0)[:40]
+            else:
+                self.pace = min(self.base, self.pace * 2)
+
+    def chase(self, state: WatchState, pgid: int | None, stop: threading.Event,
+              timeout: float | None = None) -> None:
+        last_nudge = state.started_at
+        last_cpu: float | None = None
+        deadline_warned = False
+        while not stop.wait(max(0.005, min(1.0, self.base / 8))):
+            now = time.monotonic()
+            elapsed, silence = now - state.started_at, now - state.last_output_at
+            with self._lock:
+                scent, pace, why = self._scent, self.pace, None
+                if scent and now - last_nudge >= self.base / 4:
+                    why, self._scent = "🔥", None
+                    self.pace = max(self.base / 4, pace / 2)
+                elif timeout and not deadline_warned and timeout - elapsed <= pace:
+                    why, deadline_warned = "⏳", True
+                elif silence >= pace and now - last_nudge >= pace:
+                    why = "🤫"
+            if why is None:
+                continue
+            last_nudge = now
+            probe = probe_process_group(pgid)
+            cpu = probe.get("cpu_seconds")
+            nudge = {"n": len(state.nudges) + 1, "why": why, "scent": scent if why == "🔥" else None,
+                     "elapsed_seconds": round(elapsed, 3), "silence_seconds": round(silence, 3),
+                     "pace_seconds": round(pace, 3), "probe": probe}
+            state.nudges.append(nudge)
+            del state.nudges[:-64]
+            delta = None if cpu is None or last_cpu is None else cpu - last_cpu
+            print(nudge_line(nudge, cpu_delta=delta), file=self.stream or sys.stderr, flush=True)
+            last_cpu = cpu if cpu is not None else last_cpu
+
+
+def nudge_line(nudge: dict[str, Any], *, cpu_delta: float | None = None) -> str:
+    """One emoji line for a nudge (see Coyote)."""
+    bits = [f"🐺 #{nudge['n']} {nudge['why']}"]
+    if nudge.get("scent"):
+        bits.append(_cap_output_line(_redact_text(nudge["scent"])))
+    bits += [f"⏱️ {nudge['elapsed_seconds']:.1f}s", f"🤫 {nudge['silence_seconds']:.1f}s",
+             f"🎯 {nudge['pace_seconds']:g}s"]
+    probe = nudge.get("probe") or {}
+    if probe:
+        delta = "" if cpu_delta is None else f" (+{cpu_delta:.1f})"
+        icons = "".join(_PROC_STATE_ICONS.get(k, k) * v for k, v in sorted(probe["states"].items()))
+        bits += [f"🧠 {probe['cpu_seconds']:.1f}s{delta}", f"👥 {probe['processes']} {icons}"]
+    return " ".join(bits)
+
+
 @functools.lru_cache(maxsize=2)
 def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -1506,6 +1592,14 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
             default=None,
             metavar="SECONDS",
             help="Kill the wrapped command after this many seconds.",
+        )
+        parser.add_argument(
+            "--nudge",
+            type=float,
+            default=60.0,
+            metavar="SECONDS",
+            help=("🐺 Nudge pace: ask the command's process group for its status (stderr) on an "
+                  "error sign, after this many silent seconds, and before --timeout (0 = off, default 60)."),
         )
     parser.add_argument(
         "--junit",
@@ -1787,6 +1881,7 @@ def run_command(argv: Sequence[str] | None = None) -> int:
     state, outcome = run_wrapped_command(
         cmd, cwd=os.getcwd(), timeout=args.timeout, env=None,
         ring_bytes=max(1024, args.ring_bytes),
+        coyote=Coyote(args.nudge) if args.nudge > 0 else None,
     )
     child_exit = normalized_child_exit(outcome)
     # All diagnostics, including evidence detection, preserve the child result.

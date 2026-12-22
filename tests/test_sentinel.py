@@ -970,3 +970,84 @@ def test_environment_summary_never_reads_values():
     assert receipt["variable_names"] == sorted(names)[:40]
     assert receipt["variable_names_truncated"] is True
     assert receipt["values_redacted"] == dict.fromkeys(sorted(names), "<redacted>")
+
+
+# ──── coyote (🐺 nudges) ──────────────────────────────────────────
+
+def _random_paces(count=3, seed=None):
+    """Nudge paces as A×10^-N with random A and N (not fixed 10^(3k) steps)."""
+    import random
+    rng = random.Random(seed)
+    return [rng.randint(2, 9) * 10 ** -rng.randint(1, 2) for _ in range(count)]
+
+
+def _coyote_run(script, pace, **kwargs):
+    import io
+    from erroroadrunner import Coyote
+    sink = io.StringIO()
+    state, outcome = run_wrapped_command([sys.executable, "-c", script], cwd=None, env=None,
+                                         coyote=Coyote(pace, stream=sink), **kwargs)
+    return state, outcome, sink.getvalue()
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("pace", _random_paces())
+def test_coyote_nudges_a_silent_command(pace):
+    state, outcome, lines = _coyote_run(f"import time; time.sleep({pace * 3})", pace, timeout=10)
+    assert outcome.exit_code == 0
+    silent = [n for n in state.nudges if n["why"] == "🤫"]
+    assert silent and lines.count("🐺") == len(state.nudges)
+    assert all(n["silence_seconds"] >= pace * 0.9 for n in silent)
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("pace", _random_paces())
+def test_coyote_closes_in_on_an_error_sign(pace):
+    script = ("import sys, time; time.sleep(0.05); print('ValueError: boom', file=sys.stderr, flush=True);"
+              f" time.sleep({pace * 2}); sys.exit(3)")
+    state, outcome, lines = _coyote_run(script, pace, timeout=10)
+    fire = [n for n in state.nudges if n["why"] == "🔥"]
+    assert outcome.exit_code == 3 and fire and fire[0]["scent"] == "ValueError"
+    after = [n for n in state.nudges if n["n"] > fire[0]["n"]]
+    assert after and after[0]["pace_seconds"] < pace
+    assert "🔥 ValueError" in lines
+
+
+@pytest.mark.sentinel
+def test_coyote_warns_once_before_timeout_and_never_signals():
+    script = "import time\nfor _ in range(30):\n    print('tick', flush=True); time.sleep(0.02)"
+    with mock.patch("os.killpg", wraps=__import__("os").killpg) as killpg:
+        state, outcome, _ = _coyote_run(script, 0.3, timeout=0.45)
+    assert outcome.timed_out
+    assert [n["why"] for n in state.nudges].count("⏳") == 1
+    assert killpg.call_count <= 2  # only the timeout's TERM/KILL, none from nudges
+
+
+@pytest.mark.sentinel
+def test_coyote_healthy_output_relaxes_pace_and_probe_is_read_only():
+    from erroroadrunner import Coyote, nudge_line
+    from errlib.sentinel import probe_process_group
+    coyote = Coyote(0.4)
+    coyote.hear(b"Traceback (most recent call last):\n", "stderr")
+    coyote.pace = 0.1
+    coyote.hear(b"all good\n", "stdout")
+    assert coyote.pace == 0.2
+    probe = probe_process_group(__import__("os").getpgrp())
+    assert probe == {} or probe["processes"] >= 1
+    line = nudge_line({"n": 1, "why": "🤫", "elapsed_seconds": 1, "silence_seconds": 1,
+                       "pace_seconds": 0.5, "probe": probe})
+    assert line.startswith("🐺 #1 🤫")
+
+
+@pytest.mark.sentinel
+def test_run_reports_nudges_and_zero_disables(tmp_path, capsys):
+    report = tmp_path / "r.json"
+    script = "import sys, time; time.sleep(0.3); sys.exit(4)"
+    assert run_command(["--nudge", "0.05", "--report-json", str(report), "--squads", "none",
+                        "--", sys.executable, "-c", script]) == 4
+    doc = json.loads(report.read_text(encoding="utf-8"))
+    assert doc["nudges"] and "🐺 Nudges:" in doc["human_summary"]
+    assert "🐺 #1" in capsys.readouterr().err
+    assert run_command(["--nudge", "0", "--report-json", str(report), "--squads", "none",
+                        "--", sys.executable, "-c", script]) == 4
+    assert "nudges" not in json.loads(report.read_text(encoding="utf-8"))
