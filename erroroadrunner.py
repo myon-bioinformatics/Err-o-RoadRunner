@@ -1496,6 +1496,49 @@ _SCENT_RE = re.compile(
     r"Traceback \(most recent call last\)|\b\w*(?:Error|Exception)\b(?=:)|\bFAILED\b|\bFATAL\b"
     r"|\bpanic:|npm ERR!|::error|^error\b", re.M)
 _PROC_STATE_ICONS = {"R": "🏃", "S": "💤", "D": "💽", "Z": "🧟", "T": "⏸️"}
+# 🧰 trap kinds: (icon, meaning). Loads add workers; limits go on the child; the rest steer the chase.
+_TRAPS = {
+    "cpu": ("🏋️", "CPU-burning workers"), "mem": ("🐘", "workers holding 64 MiB each"),
+    "io": ("💾", "workers writing and fsyncing 1 MiB"), "nofile": ("📂", "open-file limit on the child"),
+    "as": ("📦", "address-space limit on the child, MiB"), "rock": ("🪨", "random pauses up to SECONDS"),
+    "seed": ("🎲", "seed for rocks and reruns"), "again": ("🔁", "reruns after a failure"),
+    "cliff": ("🏜", "steps to find the nofile/as limit where it breaks"),
+}
+_WORKER_SCRIPTS = {
+    "cpu": "import os\np = os.getppid()\nwhile os.getppid() == p:\n    pass\n",
+    "mem": ("import os, time\nb = bytearray(64 << 20)\nfor i in range(0, len(b), 4096):\n    b[i] = 1\n"
+            "p = os.getppid()\nwhile os.getppid() == p:\n    time.sleep(0.05)\n"),
+    "io": ("import os, tempfile\np = os.getppid()\nblock = os.urandom(1 << 20)\n"
+           "with tempfile.TemporaryFile() as f:\n    while os.getppid() == p:\n"
+           "        f.seek(0); f.write(block); f.flush(); os.fsync(f.fileno())\n"),
+}
+
+
+def parse_coyote(value: str) -> dict[str, float]:
+    """🧰 Parse ``--coyote`` traps, e.g. ``cpu:2,mem:1,io:1,rock:0.2,seed:7,again:5,cliff:6,nofile:256``.
+
+    A bare number means ``cpu:N``; ``0`` or an empty value means off. Each kind appears once.
+    """
+    traps: dict[str, float] = {}
+    for part in filter(None, (bit.strip() for bit in value.split(","))):
+        kind, _, amount = part.rpartition(":") if ":" in part else ("cpu", "", part)
+        try:
+            number = float(amount)
+        except ValueError:
+            number = float("nan")
+        if kind not in _TRAPS or kind in traps or not number >= 0 or number == float("inf"):
+            raise argparse.ArgumentTypeError(
+                f"{part!r}: expected KIND:N with KIND in {', '.join(_TRAPS)} and finite N >= 0")
+        if number:
+            traps[kind] = number if kind == "rock" else int(number)
+    return traps
+
+
+def _trap_limits(traps: dict[str, float]) -> dict[str, int] | None:
+    limits = {"NOFILE": int(traps["nofile"])} if traps.get("nofile") else {}
+    if traps.get("as"):
+        limits["AS"] = int(traps["as"]) << 20
+    return limits or None
 
 
 class Coyote:
@@ -1505,46 +1548,64 @@ class Coyote:
     - 🤫 silence for one pace: nudge again each pace until output resumes.
     - ⏳ ``--timeout`` is within one pace: one last nudge before the kill.
     Healthy output lets the runner pull ahead (the pace relaxes back toward ``pace``).
-    The child is never signalled. Each nudge reads the process group's state (CPU, process count,
-    run states) and is kept in ``state.nudges`` for the escalation report.
+    Each nudge reads the process group's state (CPU, process count, run states) and is kept in
+    ``state.nudges`` for the escalation report.
 
-    ``load`` (``--coyote N``, default 0 = off) also puts pressure on the machine to shake out
-    load-sensitive errors: each 🔥 or 🤫 nudge adds one CPU-burning worker, up to ``load``.
-    Workers live outside the child's process group, stop when the command ends, and exit by
-    themselves if this process goes away.
+    ``traps`` (``--coyote``, see ``parse_coyote``) adds pressure, off by default:
+    🧰 each 🔥/🤫 nudge adds one worker of every load kind (cpu, mem, io) up to its count, scaled by
+    ``scale``; ``eager`` starts them all at once. 🪨 rocks pause the child's process group
+    (SIGSTOP, then SIGCONT) for random spans from a seeded RNG, so ``seed`` replays the same falls.
+    Workers live outside the child's group, stop with the command, and exit by themselves if this
+    process goes away. Without rocks the child is never signalled.
     """
 
-    def __init__(self, pace: float, *, load: int = 0, stream: Any = None) -> None:
+    def __init__(self, pace: float, *, traps: dict[str, float] | None = None, scale: float = 1.0,
+                 eager: bool = False, stream: Any = None) -> None:
+        import random
+
         self.base = self.pace = pace
-        self.load = max(0, load)
+        self.traps = dict(traps or {})
+        self.seed = int(self.traps.get("seed") or random.SystemRandom().randrange(2 ** 31))
+        self.rng = random.Random(self.seed)
+        self.caps = {kind: int(round(self.traps.get(kind, 0) * scale)) for kind in _WORKER_SCRIPTS}
+        self.eager = eager
         self.stream = stream
-        self.workers: list[subprocess.Popen] = []
+        self.workers: dict[str, list[subprocess.Popen]] = {kind: [] for kind in _WORKER_SCRIPTS}
+        self.rocks: list[dict[str, float]] = []
         self._scent: str | None = None
         self._lock = threading.Lock()
 
+    @property
+    def load(self) -> int:
+        return sum(len(group) for group in self.workers.values())
+
     def press(self) -> int:
-        """Add one CPU-burning worker (up to ``load``); returns the worker count."""
-        if len(self.workers) < self.load:
-            worker = ("import os\nparent = os.getppid()\n"
-                      "while os.getppid() == parent:\n    pass\n")
-            try:
-                self.workers.append(subprocess.Popen([sys.executable, "-c", worker],
-                                                     stdin=subprocess.DEVNULL,
-                                                     stdout=subprocess.DEVNULL,
-                                                     stderr=subprocess.DEVNULL))
-            except OSError:
-                self.load = len(self.workers)
-        return len(self.workers)
+        """Add one worker of every load kind still below its cap; returns the worker total."""
+        for kind, group in self.workers.items():
+            if len(group) < self.caps[kind]:
+                try:
+                    group.append(subprocess.Popen([sys.executable, "-c", _WORKER_SCRIPTS[kind]],
+                                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                                  stderr=subprocess.DEVNULL))
+                except OSError:
+                    self.caps[kind] = len(group)
+        return self.load
 
     def release(self) -> None:
         """Stop every worker this coyote started."""
-        for worker in self.workers:
+        for worker in (w for group in self.workers.values() for w in group):
             if worker.poll() is None:
                 worker.kill()
             try:
                 worker.wait(timeout=2)
             except (OSError, subprocess.TimeoutExpired):
                 pass
+
+    def summary(self) -> dict[str, Any]:
+        """📋 What this coyote set: traps, seed, peak workers per kind and the rocks it dropped."""
+        return {"traps": self.traps, "seed": self.seed,
+                "peak": {kind: len(group) for kind, group in self.workers.items() if group},
+                "rocks": self.rocks[-32:], "rock_count": len(self.rocks)}
 
     def hear(self, chunk: bytes, label: str) -> None:
         match = _SCENT_RE.search(chunk.decode("utf-8", "replace"))
@@ -1561,13 +1622,41 @@ class Coyote:
         finally:
             self.release()
 
+    def _drop_rock(self, state: WatchState, pgid: int | None, stop: threading.Event) -> None:
+        import signal
+
+        span = self.rng.uniform(self.traps["rock"] / 10, self.traps["rock"])
+        try:
+            os.killpg(pgid, signal.SIGSTOP)
+        except (OSError, TypeError, AttributeError):
+            return
+        try:
+            stop.wait(span)
+        finally:
+            try:
+                os.killpg(pgid, signal.SIGCONT)
+            except OSError:
+                pass
+        self.rocks.append({"at_seconds": round(time.monotonic() - state.started_at, 3),
+                           "seconds": round(span, 4)})
+
     def _chase(self, state: WatchState, pgid: int | None, stop: threading.Event,
                timeout: float | None) -> None:
         last_nudge = state.started_at
         last_cpu: float | None = None
         deadline_warned = False
-        while not stop.wait(max(0.005, min(1.0, self.base / 8))):
+        rock = self.traps.get("rock")
+        next_rock = state.started_at + self.rng.uniform(rock, 4 * rock) if rock else None
+        while self.eager and self.load < sum(self.caps.values()):
+            if self.press() == 0:
+                break
+        tick = max(0.005, min(1.0, self.base / 8, rock / 4 if rock else 1.0))
+        while not stop.wait(tick):
             now = time.monotonic()
+            if next_rock is not None and now >= next_rock:
+                self._drop_rock(state, pgid, stop)
+                next_rock = time.monotonic() + self.rng.uniform(rock, 4 * rock)
+                continue
             elapsed, silence = now - state.started_at, now - state.last_output_at
             with self._lock:
                 scent, pace, why = self._scent, self.pace, None
@@ -1586,8 +1675,11 @@ class Coyote:
             nudge = {"n": len(state.nudges) + 1, "why": why, "scent": scent if why == "🔥" else None,
                      "elapsed_seconds": round(elapsed, 3), "silence_seconds": round(silence, 3),
                      "pace_seconds": round(pace, 3), "probe": probe}
-            if self.load:
-                nudge["load"] = self.press() if why in ("🔥", "🤫") else len(self.workers)
+            if any(self.caps.values()):
+                nudge["load"] = self.press() if why in ("🔥", "🤫") else self.load
+                nudge["workers"] = {kind: len(group) for kind, group in self.workers.items() if group}
+            if self.rocks:
+                nudge["rocks"] = len(self.rocks)
             state.nudges.append(nudge)
             del state.nudges[:-64]
             delta = None if cpu is None or last_cpu is None else cpu - last_cpu
@@ -1607,9 +1699,96 @@ def nudge_line(nudge: dict[str, Any], *, cpu_delta: float | None = None) -> str:
         delta = "" if cpu_delta is None else f" (+{cpu_delta:.1f})"
         icons = "".join(_PROC_STATE_ICONS.get(k, k) * v for k, v in sorted(probe["states"].items()))
         bits += [f"🧠 {probe['cpu_seconds']:.1f}s{delta}", f"👥 {probe['processes']} {icons}"]
-    if nudge.get("load"):
-        bits.append(f"🏋️ {nudge['load']}")
+    bits += [f"{_TRAPS[kind][0]}{count}" for kind, count in (nudge.get("workers") or {}).items()]
+    if nudge.get("rocks"):
+        bits.append(f"🪨{nudge['rocks']}")
     return " ".join(bits)
+
+
+def _quiet_run(cmd: Sequence[str], *, timeout: float | None, ring_bytes: int, coyote: Coyote | None,
+               limits: dict[str, int] | None) -> tuple[bool, int, float]:
+    started = time.monotonic()
+    state, outcome = run_wrapped_command(cmd, cwd=os.getcwd(), timeout=timeout, env=None,
+                                         ring_bytes=ring_bytes, coyote=coyote, forward=False,
+                                         limits=limits)
+    failed = not is_stop_signal(outcome, junit_failure=False, stderr_text=state.stderr_tail.text(),
+                                go_on_stderr_traceback=False)
+    return failed, normalized_child_exit(outcome), round(time.monotonic() - started, 3)
+
+
+def coyote_chase(cmd: Sequence[str], traps: dict[str, float], *, seed: int, timeout: float | None = None,
+                 ring_bytes: int = 4096, stream: Any = None) -> dict[str, Any]:
+    """🔁 / 🏜 Rerun a failing command quietly and report how often and where it breaks.
+
+    🔁 ``again:K`` reruns K times with the load scaled up from 1/K to the full traps and the rock
+    seed moved on by one each time; the result is the failure ratio. 🏜 ``cliff:K`` bisects the
+    ``nofile`` (or ``as``, MiB) limit over at most K runs, starting from the trap value (or the
+    current soft open-file limit), and reports the largest failing and smallest passing values.
+    """
+    out = stream or sys.stderr
+    record: dict[str, Any] = {}
+    runs = int(traps.get("again") or 0)
+    if runs:
+        attempts = []
+        for n in range(1, runs + 1):
+            scale = n / runs
+            sub = dict(traps, seed=seed + n)
+            failed, code, elapsed = _quiet_run(
+                cmd, timeout=timeout, ring_bytes=ring_bytes, limits=_trap_limits(traps),
+                coyote=Coyote(float("inf"), traps=sub, scale=scale, eager=True, stream=out))
+            attempts.append({"n": n, "scale": round(scale, 3), "seed": seed + n, "exit_code": code,
+                             "failed": failed, "elapsed_seconds": elapsed})
+            print(f"🔁 {n}/{runs} 🏋️×{scale:.2f} 🎲 {seed + n} {'💥' if failed else '✅'} {code}",
+                  file=out, flush=True)
+        failures = sum(a["failed"] for a in attempts)
+        record["again"] = {"runs": runs, "failures": failures, "ratio": round(failures / runs, 3),
+                           "attempts": attempts}
+    steps_left = int(traps.get("cliff") or 0)
+    if steps_left:
+        kind = "as" if traps.get("as") and not traps.get("nofile") else "nofile"
+        value = int(traps.get(kind) or 0)
+        if not value:
+            import resource
+
+            value = min(resource.getrlimit(resource.RLIMIT_NOFILE)[0], 1 << 16)
+        fail_at, pass_at, steps = None, None, []
+        while steps_left and value >= 1 and value not in {s["value"] for s in steps}:
+            steps_left -= 1
+            limits = {"NOFILE": value} if kind == "nofile" else {"AS": value << 20}
+            failed, code, elapsed = _quiet_run(cmd, timeout=timeout, ring_bytes=ring_bytes,
+                                               coyote=None, limits=limits)
+            steps.append({"value": value, "failed": failed, "exit_code": code, "elapsed_seconds": elapsed})
+            print(f"🏜 {_TRAPS[kind][0]} {value} {'💥' if failed else '✅'} {code}", file=out, flush=True)
+            if failed:
+                fail_at = value if fail_at is None else max(fail_at, value)
+            else:
+                pass_at = value if pass_at is None else min(pass_at, value)
+            if fail_at is not None and pass_at is not None:
+                if pass_at - fail_at <= 1:
+                    break
+                value = (fail_at + pass_at) // 2
+            else:
+                value = value * 2 if failed else value // 2
+        record["cliff"] = {"limit": kind, "unit": "MiB" if kind == "as" else "files",
+                           "fails_at": fail_at, "passes_at": pass_at, "steps": steps}
+    return record
+
+
+def coyote_summary_line(record: dict[str, Any]) -> str:
+    """📋 One Markdown line for the human summary."""
+    bits = [",".join(f"{_TRAPS[k][0]}{k}:{v:g}" for k, v in record.get("traps", {}).items()),
+            f"🎲 {record.get('seed')}"]
+    if record.get("peak"):
+        bits.append("peak " + " ".join(f"{_TRAPS[k][0]}{v}" for k, v in record["peak"].items()))
+    if record.get("rock_count"):
+        bits.append(f"🪨 {record['rock_count']} rocks")
+    if record.get("again"):
+        again = record["again"]
+        bits.append(f"🔁 {again['failures']}/{again['runs']} failed ({again['ratio']:g})")
+    if record.get("cliff"):
+        cliff = record["cliff"]
+        bits.append(f"🏜 {cliff['limit']} 💥 ≤ {cliff['fails_at']} · ✅ {cliff['passes_at']} {cliff['unit']}")
+    return "- **🐺 Traps:** " + " · ".join(bits)
 
 
 @functools.lru_cache(maxsize=2)
@@ -1644,11 +1823,12 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         )
         parser.add_argument(
             "--coyote",
-            type=int,
-            default=0,
-            metavar="N",
-            help=("🐺🏋️ With each 🔥/🤫 nudge, add one CPU-burning worker (up to N) to shake out "
-                  "load-sensitive errors; workers stop with the command (default 0 = off)."),
+            type=parse_coyote,
+            default={},
+            metavar="TRAPS",
+            help=("🐺🧰 Traps to shake out load- and timing-sensitive errors (default off): "
+                  + ", ".join(f"{icon} {kind}:N {text}" for kind, (icon, text) in _TRAPS.items())
+                  + ". A bare N = cpu:N."),
         )
     parser.add_argument(
         "--junit",
@@ -1927,10 +2107,12 @@ def run_command(argv: Sequence[str] | None = None) -> int:
         print(f"sentinel: {exc}", file=sys.stderr)
         return EXIT_USAGE
 
+    traps = args.coyote
+    coyote = (Coyote(args.nudge if args.nudge > 0 else float("inf"), traps=traps, eager=args.nudge <= 0)
+              if args.nudge > 0 or traps else None)
     state, outcome = run_wrapped_command(
         cmd, cwd=os.getcwd(), timeout=args.timeout, env=None,
-        ring_bytes=max(1024, args.ring_bytes),
-        coyote=Coyote(args.nudge, load=args.coyote) if args.nudge > 0 else None,
+        ring_bytes=max(1024, args.ring_bytes), coyote=coyote, limits=_trap_limits(traps),
     )
     child_exit = normalized_child_exit(outcome)
     # All diagnostics, including evidence detection, preserve the child result.
@@ -1956,11 +2138,17 @@ def run_command(argv: Sequence[str] | None = None) -> int:
                     print(text, end="" if text.endswith("\n") else "\n")
             return resolve_sentinel_exit(child_exit=child_exit, investigated=False,
                                          exit_mode=args.exit_mode)
+        chase = (coyote_chase(cmd, traps, seed=coyote.seed, timeout=args.timeout,
+                              ring_bytes=max(1024, args.ring_bytes))
+                 if coyote is not None and (traps.get("again") or traps.get("cliff")) else {})
         doc = build_escalation_report(
             state, outcome, actions_log_path=args.actions_log,
             hooks=args.hook, hook_timeout=args.hook_timeout,
             junit_validation_errors=junit_validation_errors, **options,
         )
+        if traps:
+            doc["coyote"] = {**coyote.summary(), **chase}
+            doc["human_summary"] += "\n" + _redact_text(coyote_summary_line(doc["coyote"]))
         _emit_report(doc, args, outcome, stdout=args.print_triage or args.format != FORMAT_FULL)
     except BaseException as exc:
         _diagnostic_error(exc)

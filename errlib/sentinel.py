@@ -197,11 +197,16 @@ def run_wrapped_command(
     env: dict[str, str] | None,
     ring_bytes: int = DEFAULT_RING_BYTES,
     coyote: Any = None,
+    forward: bool = True,
+    limits: dict[str, int] | None = None,
 ) -> tuple[WatchState, RunOutcome]:
     """Run ``argv`` with tail capture.
 
     ``coyote`` (optional) needs ``hear(chunk, label)`` and ``chase(state, pgid, stop, timeout)``:
     it hears every output chunk and runs beside the command until it ends.
+    ``forward=False`` keeps the output in the tails only (quiet reruns).
+    ``limits`` sets soft POSIX resource limits on the child, by ``resource`` name without the
+    ``RLIMIT_`` prefix (e.g. ``{"NOFILE": 64, "AS": 2**28}``); never above the hard limit.
     """
     state = WatchState(
         command_argv=list(argv),
@@ -230,6 +235,17 @@ def run_wrapped_command(
     }
     if _USE_PROCESS_GROUP:
         popen_kwargs["start_new_session"] = True
+    if limits and _USE_PROCESS_GROUP:
+        import resource
+
+        wanted = [(getattr(resource, f"RLIMIT_{name}"), int(value)) for name, value in limits.items()]
+
+        def _apply_limits() -> None:
+            for kind, value in wanted:
+                hard = resource.getrlimit(kind)[1]
+                resource.setrlimit(kind, (value if hard == resource.RLIM_INFINITY else min(value, hard), hard))
+
+        popen_kwargs["preexec_fn"] = _apply_limits
 
     try:
         proc = subprocess.Popen(list(argv), **popen_kwargs)
@@ -245,6 +261,13 @@ def run_wrapped_command(
             exit_code=126,
             effective_exit_code=126,
             exception_type="PermissionError",
+            exception_message=str(exc),
+        )
+    except (subprocess.SubprocessError, OSError) as exc:  # e.g. a resource limit the OS refused
+        return state, RunOutcome(
+            exit_code=126,
+            effective_exit_code=126,
+            exception_type=type(exc).__name__,
             exception_message=str(exc),
         )
 
@@ -269,12 +292,14 @@ def run_wrapped_command(
             coyote_hear(chunk, label)
 
     def forward_out(data: bytes) -> None:
-        sys.stdout.buffer.write(data)
-        sys.stdout.buffer.flush()
+        if forward:
+            sys.stdout.buffer.write(data)
+            sys.stdout.buffer.flush()
 
     def forward_err(data: bytes) -> None:
-        sys.stderr.buffer.write(data)
-        sys.stderr.buffer.flush()
+        if forward:
+            sys.stderr.buffer.write(data)
+            sys.stderr.buffer.flush()
 
     threads = [
         threading.Thread(

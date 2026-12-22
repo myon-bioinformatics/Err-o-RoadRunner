@@ -236,7 +236,7 @@ uv run erroroadrunner run --report-json /tmp/sentinel.json --print-triage --summ
 
 #### 🐺 Nudges: chasing the runner for status
 
-While the command runs, a coyote-like chaser asks its process group for status at error-related moments (`--nudge SECONDS`, default `60`, `0` = off; the same declaration as cli_args' shared `add_nudge_arguments`). Each nudge is one stderr line, and the child is never signalled. By default the "pressure" is how often it asks; `--coyote N` adds real CPU load as the chase closes in.
+While the command runs, a coyote-like chaser asks its process group for status at error-related moments (`--nudge SECONDS`, default `60`, `0` = off; the same declaration as cli_args' shared `add_nudge_arguments`). Each nudge is one stderr line. By default the "pressure" is how often it asks; `--coyote TRAPS` adds real traps (below).
 
 | Moment | Icon | What happens |
 | --- | --- | --- |
@@ -244,13 +244,38 @@ While the command runs, a coyote-like chaser asks its process group for status a
 | No output for one pace | 🤫 | Nudge again each pace until output resumes. |
 | `--timeout` within one pace | ⏳ | One last nudge before the kill. |
 | Healthy output | 🏃 | The runner pulls ahead: the pace relaxes back toward `--nudge`. |
-| `--coyote N` (default `0` = off) | 🏋️ | Each 🔥/🤫 nudge also adds one CPU-burning worker, up to `N`, to shake out load-sensitive errors. Workers stop with the command. |
 
 ```text
 🐺 #3 🔥 ValueError ⏱️ 0.5s 🤫 0.0s 🎯 0.2s 🧠 0.0s (+0.0) 👥 1 💤
 ```
 
 ⏱️ elapsed · 🤫 silence · 🎯 pace · 🧠 CPU seconds of the group (+ since the last nudge) · 👥 processes with their run states (🏃 running, 💤 sleeping, 💽 disk wait, 🧟 zombie, ⏸️ stopped; Linux `/proc`, empty elsewhere). On **go**, the report keeps the nudges under `nudges` and counts them in `human_summary`. From Python: `Coyote(pace).chase(...)`, `nudge_line(...)`, `errlib.sentinel.probe_process_group(pgid)`.
+
+#### 🐺🧰 Coyote traps: shake out load- and timing-sensitive failures
+
+`--coyote TRAPS` (default off) is a comma list of `KIND:N`; a bare `N` means `cpu:N`.
+
+| Trap | What it does |
+| --- | --- |
+| 🧰 `cpu:N` 🏋️ · `mem:N` 🐘 · `io:N` 💾 | Load workers: CPU busy loops, 64 MiB each, 1 MiB write+fsync loops. Each 🔥/🤫 nudge adds one of every kind up to `N` (all at once with `--nudge 0`). They run outside the child's process group, stop with the command, and exit by themselves if Err-o-RoadRunner goes away. |
+| 📂 `nofile:N` · 📦 `as:MiB` | Soft open-file / address-space limits on the child (never above the hard limit). |
+| 🪨 `rock:SECONDS` | Falling rocks: the child's process group is paused (`SIGSTOP`/`SIGCONT`) for random spans up to `SECONDS`, at random moments, to provoke timing-dependent failures. |
+| 🎲 `seed:N` | Seed for the rocks and reruns. Without it a random seed is chosen and recorded, so `seed:N` replays the same falls. |
+| 🔁 `again:K` | After a failing run, rerun quietly `K` times with the load scaled from 1/K up to the full traps and the seed moved on by one each time. Reports how often it fails. |
+| 🏜 `cliff:K` | After a failing run, bisect the `nofile` limit (or `as` when only that is set) over at most `K` quiet runs, starting from the trap value or the current soft open-file limit. Reports the largest failing and smallest passing value. |
+
+```text
+🔁 2/4 🏋️×0.50 🎲 9 💥 1
+🏜 📂 64 💥 1
+```
+
+📋 On **go**, the report's `coyote` field records the traps, seed, peak workers, rocks (`at_seconds`, `seconds`), `again` (ratio and every attempt) and `cliff` (every step and the boundary); `human_summary` adds one `🐺 Traps:` line. Reruns happen only after a failure and never change the exit code.
+
+```bash
+erroroadrunner run --coyote cpu:2,io:1,rock:0.05,again:5,cliff:8 -- pytest -q tests/test_flaky.py
+```
+
+From Python: `parse_coyote(spec)`, `Coyote(pace, traps=...)`, `coyote_chase(argv, traps, seed=...)`.
 
 See **`docs/sentinel-report-schema.md`** for the stable `sentinel-report/v1` JSON fields (written only on **go**), including optional `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, and stdout `--format` / `--tb` / `--group-by` options. Parallel **error squads** (`--squads`, default `code,history`) are documented in **`docs/sentinel-squads.md`** (Japanese). Pytest option alignment is documented in **`docs/pytest-options-survey.md`** (Japanese).
 
