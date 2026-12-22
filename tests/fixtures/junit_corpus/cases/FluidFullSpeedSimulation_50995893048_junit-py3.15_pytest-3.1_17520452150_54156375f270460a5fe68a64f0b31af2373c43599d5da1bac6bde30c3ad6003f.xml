@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="31" tests="7604" time="110.356" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_seven_posts.SevenPostSimTests" name="test_discrete_acceptance" time="0.001"><failure message="ImportError: cannot import name 'E_CHARGE' from 'ssislib.exam_science_common' (unknown location)">self = &lt;test_seven_posts.SevenPostSimTests testMethod=test_discrete_acceptance&gt;
+
+    def test_discrete_acceptance(self) -&gt; None:
+&gt;       res = simulate_seven_posts()
+              ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_seven_posts.py:9: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+fluidlib/seven_post_sim.py:38: in simulate_seven_posts
+    flux = load_flux_quantum_reference()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fluidlib/ssis_fresnel_afir_bind.py:191: in load_flux_quantum_reference
+    return load_cli_args().load_vendored("ffss_ssis_flux_quantum", FLUX_PATH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+vendor/cli_args.py:71: in load_vendored
+    spec.loader.exec_module(module)
+&lt;frozen importlib._bootstrap_external&gt;:751: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:496: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Flux-quantum closed form for the pinned-vortex superconductor figure.
+    
+    Source: https://x.com/mathemetica/status/2134988742586966193
+    
+    Each vortex carries one flux quantum
+    
+        Phi_0 = h / (2 e)
+    
+    about 2.07e-15 Wb. N pinned vortices carry N Phi_0. The figure shows
+    N = 11 on the opening pose and N = 10 after a hop, each time with
+    Phi = N Phi_0. The one-vortex panel prints a changing Phi(R); one frame
+    shows 0.97 Phi_0. That fraction is a display sample, not a second
+    quantum. Planck's constant and the elementary charge are reused from
+    ``exam_science_common``.
+    
+    This module does not solve a Ginzburg-Landau field. Aoi owns the identity
+    checks. No levitation animation.
+    """
+    
+    from __future__ import annotations
+    
+&gt;   from ssislib.exam_science_common import E_CHARGE, H_PLANCK
+E   ImportError: cannot import name 'E_CHARGE' from 'ssislib.exam_science_common' (unknown location)
+
+vendor/ssis_flux_quantum_reference.py:22: ImportError</failure></testcase></testsuite></testsuites>

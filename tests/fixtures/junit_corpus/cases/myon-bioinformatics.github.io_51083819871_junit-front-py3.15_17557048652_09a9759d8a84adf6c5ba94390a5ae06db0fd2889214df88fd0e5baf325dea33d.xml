@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="6" tests="145" time="331.074" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[github-like-320]" time="6.180"><failure message="AssertionError: Locator expected to have text ''&#10;Actual value: DEMO-PDF &#10;Call log:&#10;  - Expect &quot;to_have_text&quot; locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;)&#10;    14 × locator resolved to &lt;td data-document-field=&quot;licenseType&quot;&gt;DEMO-PDF&lt;/td&gt;&#10;       - unexpected value &quot;DEMO-PDF&quot;&#10;&#10;Aria snapshot:&#10;- cell &quot;DEMO-PDF&quot;">page = &lt;Page url='http://127.0.0.1:42225/tools/#pdf-studio'&gt;, width = 320
+theme = 'github-like'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        html_path = tmp_path / "downloaded.html"
+        event.value.save_as(html_path)
+        assert html_path.read_bytes().startswith(b"&lt;!doctype html&gt;")
+        exported = page.context.new_page()
+        try:
+            exported.goto(html_path.as_uri())
+            expect(exported.locator("section.markdown-page")).to_have_count(4)
+            expect(exported.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+            expect(exported.locator("script")).to_have_count(0)
+            target = tmp_path / "pdf-studio.pdf"
+            exported.pdf(path=target, prefer_css_page_size=True)
+            check_pdf(target.read_bytes())
+        finally:
+            exported.close()
+        save("pdf-print")
+        expect(panel.locator("[role=status]")).to_have_text("📄 印刷")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        fields.locator('button[type="reset"]').click()
+&gt;       expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("")
+E       AssertionError: Locator expected to have text ''
+E       Actual value: DEMO-PDF 
+E       Call log:
+E         - Expect "to_have_text" locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]") with timeout 5000ms
+E         - waiting for locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]")
+E           14 × locator resolved to &lt;td data-document-field="licenseType"&gt;DEMO-PDF&lt;/td&gt;
+E              - unexpected value "DEMO-PDF"
+E       
+E       Aria snapshot:
+E       - cell "DEMO-PDF"
+
+tests/test_front_page.py:1285: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[github-like-1280]" time="6.243"><failure message="AssertionError: Locator expected to have text ''&#10;Actual value: DEMO-PDF &#10;Call log:&#10;  - Expect &quot;to_have_text&quot; locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;)&#10;    14 × locator resolved to &lt;td data-document-field=&quot;licenseType&quot;&gt;DEMO-PDF&lt;/td&gt;&#10;       - unexpected value &quot;DEMO-PDF&quot;&#10;&#10;Aria snapshot:&#10;- cell &quot;DEMO-PDF&quot;">page = &lt;Page url='http://127.0.0.1:42225/tools/#pdf-studio'&gt;, width = 1280
+theme = 'github-like'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin1')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        html_path = tmp_path / "downloaded.html"
+        event.value.save_as(html_path)
+        assert html_path.read_bytes().startswith(b"&lt;!doctype html&gt;")
+        exported = page.context.new_page()
+        try:
+            exported.goto(html_path.as_uri())
+            expect(exported.locator("section.markdown-page")).to_have_count(4)
+            expect(exported.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+            expect(exported.locator("script")).to_have_count(0)
+            target = tmp_path / "pdf-studio.pdf"
+            exported.pdf(path=target, prefer_css_page_size=True)
+            check_pdf(target.read_bytes())
+        finally:
+            exported.close()
+        save("pdf-print")
+        expect(panel.locator("[role=status]")).to_have_text("📄 印刷")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        fields.locator('button[type="reset"]').click()
+&gt;       expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("")
+E       AssertionError: Locator expected to have text ''
+E       Actual value: DEMO-PDF 
+E       Call log:
+E         - Expect "to_have_text" locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]") with timeout 5000ms
+E         - waiting for locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]")
+E           14 × locator resolved to &lt;td data-document-field="licenseType"&gt;DEMO-PDF&lt;/td&gt;
+E              - unexpected value "DEMO-PDF"
+E       
+E       Aria snapshot:
+E       - cell "DEMO-PDF"
+
+tests/test_front_page.py:1285: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[terminal-320]" time="6.258"><failure message="AssertionError: Locator expected to have text ''&#10;Actual value: DEMO-PDF &#10;Call log:&#10;  - Expect &quot;to_have_text&quot; locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;)&#10;    14 × locator resolved to &lt;td data-document-field=&quot;licenseType&quot;&gt;DEMO-PDF&lt;/td&gt;&#10;       - unexpected value &quot;DEMO-PDF&quot;&#10;&#10;Aria snapshot:&#10;- cell &quot;DEMO-PDF&quot;">page = &lt;Page url='http://127.0.0.1:42225/tools/#pdf-studio'&gt;, width = 320
+theme = 'terminal'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin2')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        html_path = tmp_path / "downloaded.html"
+        event.value.save_as(html_path)
+        assert html_path.read_bytes().startswith(b"&lt;!doctype html&gt;")
+        exported = page.context.new_page()
+        try:
+            exported.goto(html_path.as_uri())
+            expect(exported.locator("section.markdown-page")).to_have_count(4)
+            expect(exported.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+            expect(exported.locator("script")).to_have_count(0)
+            target = tmp_path / "pdf-studio.pdf"
+            exported.pdf(path=target, prefer_css_page_size=True)
+            check_pdf(target.read_bytes())
+        finally:
+            exported.close()
+        save("pdf-print")
+        expect(panel.locator("[role=status]")).to_have_text("📄 印刷")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        fields.locator('button[type="reset"]').click()
+&gt;       expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("")
+E       AssertionError: Locator expected to have text ''
+E       Actual value: DEMO-PDF 
+E       Call log:
+E         - Expect "to_have_text" locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]") with timeout 5000ms
+E         - waiting for locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]")
+E           14 × locator resolved to &lt;td data-document-field="licenseType"&gt;DEMO-PDF&lt;/td&gt;
+E              - unexpected value "DEMO-PDF"
+E       
+E       Aria snapshot:
+E       - cell "DEMO-PDF"
+
+tests/test_front_page.py:1285: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[terminal-1280]" time="6.318"><failure message="AssertionError: Locator expected to have text ''&#10;Actual value: DEMO-PDF &#10;Call log:&#10;  - Expect &quot;to_have_text&quot; locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#pdf-studio-preview&quot;).content_frame.locator(&quot;[data-document-field=\&quot;licenseType\&quot;]&quot;)&#10;    14 × locator resolved to &lt;td data-document-field=&quot;licenseType&quot;&gt;DEMO-PDF&lt;/td&gt;&#10;       - unexpected value &quot;DEMO-PDF&quot;&#10;&#10;Aria snapshot:&#10;- cell &quot;DEMO-PDF&quot;">page = &lt;Page url='http://127.0.0.1:42225/tools/#pdf-studio'&gt;, width = 1280
+theme = 'terminal'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin3')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        html_path = tmp_path / "downloaded.html"
+        event.value.save_as(html_path)
+        assert html_path.read_bytes().startswith(b"&lt;!doctype html&gt;")
+        exported = page.context.new_page()
+        try:
+            exported.goto(html_path.as_uri())
+            expect(exported.locator("section.markdown-page")).to_have_count(4)
+            expect(exported.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+            expect(exported.locator("script")).to_have_count(0)
+            target = tmp_path / "pdf-studio.pdf"
+            exported.pdf(path=target, prefer_css_page_size=True)
+            check_pdf(target.read_bytes())
+        finally:
+            exported.close()
+        save("pdf-print")
+        expect(panel.locator("[role=status]")).to_have_text("📄 印刷")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        fields.locator('button[type="reset"]').click()
+&gt;       expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("")
+E       AssertionError: Locator expected to have text ''
+E       Actual value: DEMO-PDF 
+E       Call log:
+E         - Expect "to_have_text" locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]") with timeout 5000ms
+E         - waiting for locator("#pdf-studio-preview").content_frame.locator("[data-document-field=\"licenseType\"]")
+E           14 × locator resolved to &lt;td data-document-field="licenseType"&gt;DEMO-PDF&lt;/td&gt;
+E              - unexpected value "DEMO-PDF"
+E       
+E       Aria snapshot:
+E       - cell "DEMO-PDF"
+
+tests/test_front_page.py:1285: AssertionError</failure></testcase></testsuite></testsuites>

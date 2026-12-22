@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="20" tests="2993" time="91.241" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_chromium_setup" name="test_exact_version_runner_and_profile_identify_the_same_assets_for_python_and_node" time="0.003"><failure message="KeyError: 'key'">runner = (&lt;function runner.&lt;locals&gt;.resolve at 0x&lt;addr&gt;&gt;, {'ID': 'ubuntu', 'VERSION_ID': '24.04'})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_exact_version_runner_and_profile_identify_the_same_assets_for_python_and_node(runner, monkeypatch):
+        resolve, identity = runner
+        version = "Version 1.64.1\n"
+        commands = []
+    
+        def check_output(args, *, text):
+            assert text and args[-1] == "--version"
+            commands.append(args[:-1])
+            return version
+    
+        monkeypatch.setattr(chromium.subprocess, "check_output", check_output)
+        python = ["uv", "run", "--locked", "python", "-m", "playwright"]
+        node = ["npx", "--no-install", "playwright"]
+&gt;       warm = resolve(python)
+               ^^^^^^^^^^^^^^^
+
+tests/test_chromium_setup.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cli = ['uv', 'run', '--locked', 'python', '-m', 'playwright'], profile = 'shell'
+
+    def resolve(cli, profile="shell"):
+        chromium.resolve(cli, profile)
+        output = dict(line.split("=", 1) for line in (tmp_path / "output").read_text().splitlines()[-2:])
+        assert (tmp_path / "env").read_text().splitlines()[-1] == f'PLAYWRIGHT_BROWSERS_PATH={output["path"]}'
+        assert Path(output["path"]).is_relative_to(tmp_path)
+&gt;       return output["key"]
+               ^^^^^^^^^^^^^
+E       KeyError: 'key'
+
+tests/test_chromium_setup.py:37: KeyError</failure></testcase><testcase classname="tests.test_chromium_setup" name="test_cache_uses_only_exact_binary_archive_and_saves_on_default_branch_pushes" time="0.004"><failure message="AssertionError: assert {'path': '${{...-prefix }}\n'} == {'path': '${{...tputs.key }}'}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'restore-keys': '${{ steps.browser.outputs.restore-prefix }}\n'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    {&#10;        'path': '${{ steps.browser.outputs.path }}',&#10;        'key': '${{ steps.browser.outputs.key }}',&#10;  +     'restore-keys': '${{ steps.browser.outputs.restore-prefix }}\n',&#10;    }">def test_cache_uses_only_exact_binary_archive_and_saves_on_default_branch_pushes():
+        action = yaml.safe_load((ACTION / "action.yml").read_text())
+        assert action["inputs"]["cache"]["default"] == "false"
+        _, restore, install, save = action["runs"]["steps"]
+        assert restore["uses"].startswith("actions/cache/restore@")
+        assert save["uses"].startswith("actions/cache/save@")
+&gt;       assert restore["with"] == save["with"] == {"path": "${{ steps.browser.outputs.path }}", "key": "${{ steps.browser.outputs.key }}"}
+E       AssertionError: assert {'path': '${{...-prefix }}\n'} == {'path': '${{...tputs.key }}'}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'restore-keys': '${{ steps.browser.outputs.restore-prefix }}\n'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'path': '${{ steps.browser.outputs.path }}',
+E               'key': '${{ steps.browser.outputs.key }}',
+E         +     'restore-keys': '${{ steps.browser.outputs.restore-prefix }}\n',
+E           }
+
+tests/test_chromium_setup.py:98: AssertionError</failure></testcase></testsuite></testsuites>
