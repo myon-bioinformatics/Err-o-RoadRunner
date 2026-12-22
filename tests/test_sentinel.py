@@ -1080,6 +1080,45 @@ def test_coyote_last_words_tell_a_hang_from_slow_work(tmp_path, capsys, script, 
 
 
 @pytest.mark.sentinel
+@pytest.mark.parametrize("script, extra, code, status, expected", [
+    ("print('ok')", [], 0, "passed", {"go": False, "timed_out": False, "hung": False, "verdict": None}),
+    ("import sys; print('ValueError: boom', file=sys.stderr); sys.exit(3)", [], 3, "failed",
+     {"go": True, "timed_out": False, "hung": False, "exit_code": 3}),
+    ("import time; time.sleep(30)", ["--timeout", "0.8"], 124, "timed_out",
+     {"go": True, "timed_out": True, "hung": True, "verdict": "🧊", "waiting_on": ["hrtimer_nanosleep"]}),
+    ("while True: pass", ["--timeout", "0.8"], 124, "timed_out",
+     {"timed_out": True, "hung": False, "verdict": "🌀", "waiting_on": []}),
+    ("import time; time.sleep(30)", ["--timeout", "0.3", "--nudge", "0"], 124, "timed_out",
+     {"timed_out": True, "hung": None, "verdict": None, "nudges": None, "longest_silence_seconds": None}),
+])
+def test_run_hands_over_facts_on_stop_and_go(tmp_path, script, extra, code, status, expected):
+    """📇 --facts-json: every run is one observation; unknown stays None, never False."""
+    if expected.get("verdict") and not __import__("os").path.isdir("/proc"):
+        pytest.skip("the answer is read from /proc")
+    path = tmp_path / "facts.json"
+    assert run_command([*extra, "--facts-json", str(path), "--squads", "none",
+                        "--", sys.executable, "-c", script]) == code
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    assert set(doc) == {"schema", "status", "facts"} and doc["status"] == status
+    facts = doc["facts"]
+    assert {key: facts[key] for key in expected} == expected
+    assert all(value is None or type(value) in (bool, int, float, str)
+               or (type(value) is list and all(type(item) is str for item in value))
+               for value in facts.values())
+    if facts["nudges"] is not None and status == "timed_out":
+        assert facts["longest_silence_seconds"] >= float(extra[1]) * 0.9
+
+
+@pytest.mark.sentinel
+def test_run_facts_carry_the_again_ratio(tmp_path):
+    path = tmp_path / "facts.json"
+    assert run_command(["--coyote", "again:2", "--facts-json", str(path), "--squads", "none",
+                        "--", sys.executable, "-c", "import sys; sys.exit(5)"]) == 5
+    facts = json.loads(path.read_text(encoding="utf-8"))["facts"]
+    assert facts["again_failure_ratio"] == 1.0 and facts["elapsed_seconds"] < 5
+
+
+@pytest.mark.sentinel
 def test_coyote_last_words_stay_last_during_the_kill():
     script = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"
     with mock.patch("errlib.sentinel.TERM_GRACE_SECONDS", 0.6):

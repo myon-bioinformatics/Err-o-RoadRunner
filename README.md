@@ -281,6 +281,27 @@ erroroadrunner run --coyote cpu:2,io:1,rock:0.05,again:5,cliff:8 -- pytest -q te
 
 From Python: `parse_coyote(spec)`, `Coyote(pace, traps=...)`, `coyote_chase(argv, traps, seed=...)`.
 
+#### 📇 Facts: one run as an observation for declared propositions
+
+`--facts-json PATH` always writes (stop **and** go) what was observed, as `status` (`passed` / `failed` / `timed_out`) plus flat `facts`. Err-o-RoadRunner only hands the evidence over: the consumer declares its conditions, [PythDRagoras](https://github.com/myon-bioinformatics/PythDRagoras) evaluates them (`True` / `False` / unknown), and `status` + `facts` are two of the three fields of a NagoyAction role-evidence observation (the caller adds its test `id`).
+
+| Fact | Meaning (`null` = unknown, never "no") |
+| --- | --- |
+| `go` · `exit_code` · `timed_out` · `signal` · `elapsed_seconds` | The outcome of the run. |
+| 🧊 `hung` | `true`: the 🎤 last words at the timeout said 🧊 (waiting, not working). `false`: it ended by itself, or was 🌀/💽 at the kill. `null`: timed out without an answer (`--nudge 0`, no `/proc`). |
+| 🎤 `verdict` · `waiting_on` · `waiting_commands` | The last words: 🌀/🧊/💽, the kernel functions slept in, the leaf process names. |
+| 🥁 `longest_silence_seconds` · `nudges` · `error_signs` | The longest gap without output, the 🐺 nudge count, the error signs smelled. |
+| 🔁 `again_failure_ratio` | With `--coyote again:K`: how often the reruns failed. |
+
+```bash
+erroroadrunner run --timeout 600 --facts-json facts.json -- pytest -q
+# request = {"facts": <facts.json .facts>, "conditions": {"not_hung": {"col": "hung", "op": "==", "value": false},
+#            "lock_free": {"col": "waiting_on", "op": "disjoint", "value": ["futex_do_wait"]}}}
+pythdragoras conditions < request.json   # {"not_hung": false, "lock_free": false}
+```
+
+This repository's own CI runs its suite this way (`ci.yml`, artifact `sentinel-py*`). From Python: `sentinel_facts(state, outcome, go=..., coyote=...)`.
+
 See **`docs/sentinel-report-schema.md`** for the stable `sentinel-report/v1` JSON fields (written only on **go**), including optional `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, and stdout `--format` / `--tb` / `--group-by` options. Parallel **error squads** (`--squads`, default `code,history`) are documented in **`docs/sentinel-squads.md`** (Japanese). Pytest option alignment is documented in **`docs/pytest-options-survey.md`** (Japanese).
 
 **Example (Python failure, trimmed JSON)**

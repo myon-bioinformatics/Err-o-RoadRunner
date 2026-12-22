@@ -1486,6 +1486,40 @@ def _human_summary(
     return "\n".join(lines)
 
 
+def sentinel_facts(state: WatchState, outcome: RunOutcome, *, go: bool, coyote: Any = None,
+                   chase: dict[str, Any] | None = None) -> dict[str, Any]:
+    """📇 One run as a test observation: ``status`` plus flat ``facts`` for declared propositions.
+
+    The facts are scalars and lists of scalars, the shape PythDRagoras ``compare_condition``
+    reads; ``status`` and ``facts`` are two of the three fields of a NagoyAction role-evidence
+    observation (the caller adds its test ``id``). ``None`` means unknown, never "no": ``hung``
+    is True only when the 🎤 last words at a timeout said 🧊, False when the run ended by itself
+    or was 🌀/💽 at the kill, and unknown after a timeout without an answer (``--nudge 0`` with
+    no traps, or no /proc). This states what was observed; it evaluates nothing.
+    """
+    nudges, ended = state.nudges, time.monotonic()
+    said = nudges[-1] if nudges and nudges[-1]["why"] == "🎤" else {}
+    waiting = (said.get("probe") or {}).get("waiting") if said else None
+    return {
+        "schema": "sentinel-facts/v1",
+        "status": "timed_out" if outcome.timed_out else "failed" if go else "passed",
+        "facts": {
+            "go": go, "exit_code": normalized_child_exit(outcome), "timed_out": outcome.timed_out,
+            "signal": outcome.signal_name,
+            "elapsed_seconds": round(ended - state.started_at, 3),
+            "longest_silence_seconds": (None if coyote is None else
+                                        round(max(coyote.rhythm, ended - state.last_output_at), 3)),
+            "nudges": None if coyote is None else len(nudges),
+            "error_signs": None if coyote is None else sorted({n["scent"] for n in nudges if n.get("scent")}),
+            "verdict": said.get("verdict"),
+            "hung": (said["verdict"] == "🧊" if "verdict" in said else None) if outcome.timed_out else False,
+            "waiting_on": waiting and sorted({who["wchan"] for who in waiting if who["wchan"]}),
+            "waiting_commands": waiting and sorted({who["comm"] for who in waiting}),
+            "again_failure_ratio": ((chase or {}).get("again") or {}).get("ratio"),
+        },
+    }
+
+
 def write_report_json(path: Path, doc: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
@@ -1869,7 +1903,15 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
             default=60.0,
             metavar="SECONDS",
             help=("🐺 Nudge pace: ask the command's process group for its status (stderr) on an "
-                  "error sign, after this many silent seconds, and before --timeout (0 = off, default 60)."),
+                  "error sign, on a silence out of its own rhythm (at most this many seconds), and "
+                  "before --timeout (0 = off, default 60)."),
+        )
+        parser.add_argument(
+            "--facts-json",
+            metavar="PATH",
+            help=("📇 Always write (stop and go) this run as one observation: status plus flat facts "
+                  "(timed_out, hung, verdict, waiting_on, longest_silence_seconds, ...) for declared "
+                  "propositions, e.g. `pythdragoras conditions`."),
         )
         parser.add_argument(
             "--coyote",
@@ -2165,6 +2207,18 @@ def run_command(argv: Sequence[str] | None = None) -> int:
         ring_bytes=max(1024, args.ring_bytes), coyote=coyote, limits=_trap_limits(traps),
     )
     child_exit = normalized_child_exit(outcome)
+
+    def hand_over_facts(go: bool, chase: dict[str, Any] | None = None) -> None:
+        if args.facts_json:
+            observation = sentinel_facts(state, outcome, go=go, coyote=coyote, chase=chase)
+            if chase:  # the reruns add their ratio; the first run's times stay
+                observation["facts"] = {**handed["facts"], "again_failure_ratio":
+                                        observation["facts"]["again_failure_ratio"]}
+            handed.update(observation)
+            write_report_json(Path(args.facts_json), handed)
+
+    handed: dict[str, Any] = {}
+
     # All diagnostics, including evidence detection, preserve the child result.
     try:
         junit_validation_errors: list[str] = []
@@ -2186,11 +2240,15 @@ def run_command(argv: Sequence[str] | None = None) -> int:
                                           elapsed_seconds=time.monotonic() - state.started_at)
                 if text:
                     print(text, end="" if text.endswith("\n") else "\n")
+            hand_over_facts(False)
             return resolve_sentinel_exit(child_exit=child_exit, investigated=False,
                                          exit_mode=args.exit_mode)
+        hand_over_facts(True)  # before any rerun or investigation, so a later error cannot lose it
         chase = (coyote_chase(cmd, traps, seed=coyote.seed, timeout=args.timeout,
                               ring_bytes=max(1024, args.ring_bytes))
                  if coyote is not None and (traps.get("again") or traps.get("cliff")) else {})
+        if chase:
+            hand_over_facts(True, chase)
         doc = build_escalation_report(
             state, outcome, actions_log_path=args.actions_log,
             hooks=args.hook, hook_timeout=args.hook_timeout,
