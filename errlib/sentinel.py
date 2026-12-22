@@ -111,28 +111,43 @@ def _stream_reader(
 def probe_process_group(pgid: int | None) -> dict[str, Any]:
     """Read-only status of the wrapped process group from /proc: count, CPU seconds, states.
 
-    Nothing is signalled. Returns {} where /proc is unavailable (non-Linux).
+    ``waiting`` names who the group is waiting on: its leaf processes (newest first, at most 4)
+    with ``pid``, ``comm``, ``state``, ``wchan`` (the kernel function it sleeps in, "" while
+    running or unreadable) and ``argv`` (capped). Nothing is signalled. Returns {} where /proc is
+    unavailable (non-Linux).
     """
     proc_root = "/proc"
     if pgid is None or not os.path.isdir(proc_root):
         return {}
     tick = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
-    count, cpu, states = 0, 0.0, {}
+    def read(pid, name):
+        try:
+            with open(f"{proc_root}/{pid}/{name}", "rb") as handle:
+                return handle.read(4096).decode("utf-8", "replace")
+        except OSError:
+            return ""
+
+    count, cpu, states, members = 0, 0.0, {}, {}
     for name in os.listdir(proc_root):
         if not name.isdigit():
             continue
-        try:
-            with open(f"{proc_root}/{name}/stat", "rb") as handle:
-                raw = handle.read().decode("ascii", "replace")
-        except OSError:
-            continue
+        raw = read(name, "stat")
         fields = raw[raw.rfind(")") + 2:].split()
         if len(fields) < 13 or fields[2] != str(pgid):
             continue
         count += 1
         cpu += (int(fields[11]) + int(fields[12])) / tick
         states[fields[0]] = states.get(fields[0], 0) + 1
-    return {"processes": count, "cpu_seconds": round(cpu, 2), "states": states} if count else {}
+        members[int(name)] = (fields[1], fields[0], raw[raw.find("(") + 1:raw.rfind(")")])
+    if not count:
+        return {}
+    parents = {int(ppid) for ppid, _, _ in members.values()}
+    leaves = sorted((pid for pid in members if pid not in parents), reverse=True)
+    leaves.sort(key=lambda pid: members[pid][1] == "Z")  # the living answer before zombies
+    waiting = [{"pid": pid, "comm": members[pid][2], "state": members[pid][1],
+                "wchan": read(pid, "wchan").strip().removeprefix("0"),
+                "argv": read(pid, "cmdline").replace("\0", " ").strip()[:120]} for pid in leaves[:4]]
+    return {"processes": count, "cpu_seconds": round(cpu, 2), "states": states, "waiting": waiting}
 
 
 def _process_error(errors, phase, operation, error):
@@ -204,6 +219,7 @@ def run_wrapped_command(
 
     ``coyote`` (optional) needs ``hear(chunk, label)`` and ``chase(state, pgid, stop, timeout)``:
     it hears every output chunk and runs beside the command until it ends.
+    An optional ``last_words(state, pgid)`` is called once, just before a timeout's kill.
     ``forward=False`` keeps the output in the tails only (quiet reruns).
     ``limits`` sets soft POSIX resource limits on the child, by ``resource`` name without the
     ``RLIMIT_`` prefix (e.g. ``{"NOFILE": 64, "AS": 2**28}``); never above the hard limit.
@@ -329,6 +345,10 @@ def run_wrapped_command(
         proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         timed_out = True
+        try:  # 🎤 one fresh look at who the group waits on; it must never delay the kill
+            getattr(coyote, "last_words", lambda *_: None)(state, pgid if pgid is not None else proc.pid)
+        except Exception:
+            pass
         if pgid is not None:
             termination_signal = _terminate_process_group(
                 pgid, proc, grace=TERM_GRACE_SECONDS, errors=process_errors

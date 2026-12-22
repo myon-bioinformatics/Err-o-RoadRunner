@@ -1040,6 +1040,46 @@ def test_coyote_healthy_output_relaxes_pace_and_probe_is_read_only():
 
 
 @pytest.mark.sentinel
+@pytest.mark.skipif(not __import__("os").path.isdir("/proc"), reason="the answer is read from /proc")
+@pytest.mark.parametrize("script, verdict, step", [
+    ("import time; time.sleep(30)", "🧊", "will not help"),
+    ("import threading; lock = threading.Lock(); lock.acquire(); lock.acquire()", "🧊", "will not help"),
+    ("while True: pass", "🌀", "higher timeout"),
+])
+def test_coyote_last_words_tell_a_hang_from_slow_work(tmp_path, capsys, script, verdict, step):
+    """🎤 At the timeout kill the runner says whether it was waiting or working, and on what."""
+    report = tmp_path / "r.json"
+    timeout = _random_paces(1)[0] * 10 + 0.5  # the child must be past its start-up when it is asked
+    assert run_command(["--nudge", "60", "--timeout", str(timeout), "--report-json", str(report),
+                        "--squads", "none", "--", sys.executable, "-c", script]) == 124
+    doc = json.loads(report.read_text(encoding="utf-8"))
+    said = doc["nudges"][-1]
+    assert (said["why"], said["verdict"]) == ("🎤", verdict)
+    who = said["probe"]["waiting"][0]
+    assert "python" in who["comm"] and script[:20] in who["argv"]
+    assert bool(who["wchan"]) == (verdict == "🧊")
+    assert step in doc["next_investigation_steps"][0]
+    assert f"🎤 Last words:** {verdict}" in doc["human_summary"]
+    assert "🎤" in capsys.readouterr().err
+
+
+@pytest.mark.sentinel
+def test_coyote_last_words_never_block_the_timeout_kill():
+    class Mute:
+        def hear(self, chunk, label):
+            pass
+
+        def chase(self, state, pgid, stop, timeout):
+            stop.wait()
+
+        def last_words(self, state, pgid):
+            raise RuntimeError("no answer")
+    state, outcome = run_wrapped_command([sys.executable, "-c", "import time; time.sleep(30)"],
+                                         cwd=None, env=None, timeout=0.3, coyote=Mute())
+    assert outcome.timed_out and not state.nudges
+
+
+@pytest.mark.sentinel
 def test_run_reports_nudges_and_zero_disables(tmp_path, capsys):
     report = tmp_path / "r.json"
     script = "import sys, time; time.sleep(0.3); sys.exit(4)"
