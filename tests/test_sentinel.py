@@ -1058,14 +1058,14 @@ def test_run_reports_nudges_and_zero_disables(tmp_path, capsys):
 def test_coyote_load_climbs_with_nudges_and_stops_with_the_command(pace):
     import io
     from erroroadrunner import Coyote
-    coyote = Coyote(pace, load=2, stream=io.StringIO())
+    coyote = Coyote(pace, traps={"cpu": 2}, stream=io.StringIO())
     script = ("import sys, time; print('RuntimeError: x', file=sys.stderr, flush=True);"
               f" time.sleep({pace * 4})")
     state, outcome = run_wrapped_command([sys.executable, "-c", script], cwd=None, env=None,
                                          timeout=10, coyote=coyote)
     loads = [n["load"] for n in state.nudges if "load" in n]
     assert outcome.exit_code == 0 and loads and max(loads) <= 2 and loads == sorted(loads)
-    assert coyote.workers and all(w.poll() is not None for w in coyote.workers)
+    assert coyote.workers["cpu"] and all(w.poll() is not None for w in coyote.workers["cpu"])
     assert "🏋️" in coyote.stream.getvalue()
 
 
@@ -1093,3 +1093,97 @@ def test_run_nudge_follows_the_shared_cli_args_declaration():
     assert (ours.default, ours.metavar) == (theirs.default, theirs.metavar)
     for value in ("0", "0.05", "7e-2"):
         assert build_parser("run").parse_args(["--nudge", value]).nudge == shared.parse_args(["--nudge", value]).nudge
+
+
+# ──── coyote traps (🧰 🪨 🏜 🔁 📋) ──────────────────────────────────
+
+_OPEN_60 = "import os\nfs = [open(os.devnull) for _ in range(60)]\n"
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("spec, expected", [
+    ("", {}), ("0", {}), ("3", {"cpu": 3}), ("cpu:2,rock:0.05,seed:7", {"cpu": 2, "rock": 0.05, "seed": 7}),
+    ("mem:1, io:1 ,again:3,cliff:5,nofile:64,as:512", {"mem": 1, "io": 1, "again": 3, "cliff": 5,
+                                                       "nofile": 64, "as": 512}),
+])
+def test_coyote_traps_parse(spec, expected):
+    from erroroadrunner import parse_coyote
+    assert parse_coyote(spec) == expected
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("spec", ["dynamite:1", "cpu:-1", "cpu:nan", "rock:inf", "cpu:1,cpu:2", "cpu:x"])
+def test_coyote_traps_reject(spec):
+    from erroroadrunner import build_parser
+    with pytest.raises(SystemExit):
+        build_parser("run").parse_args(["--coyote", spec, "--", "true"])
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("scale", _random_paces(2))
+def test_coyote_toolbox_starts_every_load_kind_and_cleans_up(scale):
+    import io
+    from erroroadrunner import Coyote
+    coyote = Coyote(float("inf"), traps={"cpu": 1, "mem": 1, "io": 1}, eager=True, stream=io.StringIO())
+    state, outcome = run_wrapped_command([sys.executable, "-c", f"import time; time.sleep({0.3 + scale})"],
+                                         cwd=None, env=None, timeout=10, coyote=coyote)
+    assert outcome.exit_code == 0
+    assert coyote.summary()["peak"] == {"cpu": 1, "mem": 1, "io": 1}
+    assert all(w.poll() is not None for group in coyote.workers.values() for w in group)
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("rock", _random_paces(2))
+def test_coyote_rocks_replay_from_their_seed(rock):
+    import io, random
+    from erroroadrunner import Coyote
+    seed = random.randrange(2 ** 31)
+    spans = []
+    for _ in range(2):
+        coyote = Coyote(float("inf"), traps={"rock": rock, "seed": seed}, stream=io.StringIO())
+        state, outcome = run_wrapped_command([sys.executable, "-c", f"import time; time.sleep({rock * 12})"],
+                                             cwd=None, env=None, timeout=10, coyote=coyote)
+        assert outcome.exit_code == 0 and coyote.summary()["seed"] == seed
+        spans.append([r["seconds"] for r in coyote.rocks])
+    common = min(map(len, spans))
+    assert common >= 1 and spans[0][:common] == spans[1][:common]
+    assert all(rock / 10 <= s <= rock for s in spans[0])
+
+
+@pytest.mark.sentinel
+def test_coyote_again_reports_failure_ratio_with_rising_load():
+    from erroroadrunner import coyote_chase
+    import io
+    failing = [sys.executable, "-c", "import sys; sys.exit(9)"]
+    record = coyote_chase(failing, {"cpu": 2, "again": 3}, seed=5, stream=io.StringIO())["again"]
+    assert (record["runs"], record["failures"], record["ratio"]) == (3, 3, 1.0)
+    assert [a["scale"] for a in record["attempts"]] == sorted(a["scale"] for a in record["attempts"])
+    assert [a["seed"] for a in record["attempts"]] == [6, 7, 8]
+    passing = [sys.executable, "-c", "pass"]
+    assert coyote_chase(passing, {"again": 2}, seed=1, stream=io.StringIO())["again"]["ratio"] == 0.0
+
+
+@pytest.mark.sentinel
+@pytest.mark.skipif(sys.platform != "linux", reason="POSIX resource limits")
+def test_coyote_cliff_finds_the_open_file_limit_where_it_breaks():
+    from erroroadrunner import coyote_chase
+    import io
+    cliff = coyote_chase([sys.executable, "-c", _OPEN_60], {"nofile": 256, "cliff": 12}, seed=1,
+                         stream=io.StringIO())["cliff"]
+    assert cliff["limit"] == "nofile" and cliff["passes_at"] - cliff["fails_at"] == 1
+    assert 60 < cliff["passes_at"] < 256
+
+
+@pytest.mark.sentinel
+@pytest.mark.skipif(sys.platform != "linux", reason="POSIX resource limits")
+def test_run_records_traps_and_limits_the_main_run(tmp_path, capsys):
+    report = tmp_path / "r.json"
+    code = run_command(["--nudge", "0", "--coyote", "nofile:16,again:2,seed:3", "--report-json", str(report),
+                        "--squads", "none", "--", sys.executable, "-c", _OPEN_60])
+    assert code == 1
+    doc = json.loads(report.read_text(encoding="utf-8"))
+    trap = doc["coyote"]
+    assert trap["traps"] == {"nofile": 16, "again": 2, "seed": 3} and trap["seed"] == 3
+    assert trap["again"]["failures"] == 2
+    assert "🐺 Traps:" in doc["human_summary"] and "🔁 2/2" in doc["human_summary"]
+    assert "🔁 2/2" in capsys.readouterr().err
