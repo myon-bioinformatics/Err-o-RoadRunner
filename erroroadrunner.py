@@ -1911,7 +1911,7 @@ def coyote_summary_line(record: dict[str, Any]) -> str:
 def build_parser(kind: str = "run") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=f"erroroadrunner {kind}",
-        description=("Investigate saved JUnit, Actions logs, checkpoint, pipeline or role-test evidence without running a command." if kind == "squad"
+        description=("Investigate saved JUnit, Actions logs, checkpoint, pipeline, role-test or parent-audit evidence without running a command." if kind == "squad"
                      else "Wrap a command with light monitoring; investigate failures."),
     )
     if kind == "run":
@@ -1966,12 +1966,15 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="PATH",
-        help="Saved JUnit XML file (repeatable); run also checks failures after command exit.",
+        help=("Saved JUnit XML file (repeatable); run also checks failures after command exit."
+              if kind == "run" else "Saved JUnit XML file (repeatable)."),
     )
     parser.add_argument(
         "--actions-log",
         metavar="PATH",
-        help="Saved GitHub Actions job log for investigation (squad accepts log-only input).",
+        help=("Saved GitHub Actions job log for investigation."
+              if kind == "run" else
+              "Saved GitHub Actions job log for investigation (squad accepts log-only input)."),
     )
     if kind == "squad":
         parser.add_argument(
@@ -2047,7 +2050,10 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         "--format",
         choices=OUTPUT_FORMATS,
         default=FORMAT_FULL,
-        help="Stdout report style on escalation (default full = classic FOUND lines).",
+        help=("Stdout report style (default full). Full prints only with --print-triage; "
+              "short, porcelain, and table always print on investigation."
+              if kind == "run" else
+              "Stdout report style (default full = classic FOUND lines)."),
     )
     parser.add_argument(
         "--tb",
@@ -2148,8 +2154,9 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         default=[],
         metavar="DIR",
         help=(
-            "JUnit corpus directory for record merge and history squad (repeatable). "
-            "When omitted, uses tests/fixtures/junit_corpus under --project-root if present."
+            "JUnit corpus directory for the history squad signature index (repeatable; "
+            "XML files in that directory). When omitted, uses tests/fixtures/junit_corpus/cases "
+            "under --project-root if present, else tests/fixtures/junit_corpus."
         ),
     )
     parser.add_argument(
@@ -2468,7 +2475,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             formatter_class=argparse.RawDescriptionHelpFormatter,
             epilog=("Commands:\n"
                     "  run      Monitor a command; investigate only on failure.\n"
-                    "  triage   Diagnose supplied logs, errors, or JUnit evidence.\n"
+                    "  triage   Diagnose supplied logs, errors, JUnit, or test-event evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
                     "  squad    Investigate saved JUnit/logs/checkpoint/pipeline/role-test/parent-audit evidence without rerunning tests.\n"
                     "  junit-history  Compare previous and current JUnit failure patterns.\n"

@@ -1,6 +1,6 @@
 """Compare matching-scope JUnit reports offline.
 
-python -m errlib.junit_history previous.xml current.xml
+erroroadrunner junit-history previous.xml current.xml
 
 Each event index is one-based in document order (failures and errors only).
 A match indicates a repeated diagnostic pattern, never proof of a shared cause.
