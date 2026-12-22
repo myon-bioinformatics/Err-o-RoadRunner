@@ -2478,7 +2478,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "  triage   Diagnose supplied logs, errors, JUnit, or test-event evidence.\n"
                     "  diagnose Analyze evidence (same engine as triage).\n"
                     "  squad    Investigate saved JUnit/logs/checkpoint/pipeline/role-test/parent-audit evidence without rerunning tests.\n"
-                    "  junit-history  Compare previous and current JUnit failure patterns.\n"
+                    "  junit-history  Compare previous and current JUnit failure patterns (--identity: by test).\n"
                     "  digest   Summarize CI artifacts.\n"
                     "  guide    What to do about a failure: build the index, or search it directly.\n\n"
                     "Use erroroadrunner COMMAND --help for command options.\n"
