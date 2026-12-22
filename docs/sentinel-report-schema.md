@@ -219,7 +219,7 @@ uv run erroroadrunner run --timeout 600 --junit reports/junit.xml --summary -- \
 | `--go-on-stderr-traceback` | Opt-in **go** when exit is `0` but stderr contains a Python traceback (default: **stop**). |
 | `--squads` | Error squads on escalation (`code,history` default; `web` opt-in; `none` to disable). |
 | `--squad-timeout` / `--squad-budget` / `--squad-workers` | Squad time limits and parallelism. |
-| `--facts-json` | `run` only: always write `sentinel-facts/v1` (`schema`, `status` passed/failed/timed_out, flat `facts`; `null` = unknown) for declared propositions — independent of this report and written on **stop** too. See the README's 📇 section. |
+| `--facts-json` | `run` only: always write `sentinel-facts/v1` (`schema`, `status` passed/failed/timed_out, flat `facts`; `null` = unknown; with `--require` / `--expect` also `plan`, a `nagoyaction-role-tests/1` declaration for the one test `run`; `-` = stdout) for declared propositions — independent of this report and written on **stop** too. See the README's 📇 section. |
 | `--offline` | Skip network (web squad). |
 | `--corpus` | JUnit corpus directory for history-squad signature index only (repeatable; defaults to `tests/fixtures/junit_corpus` under project root when present). Does not add corpus XML to `records` (only `--junit` does). |
 | `--web-endpoint` | Allowlisted URL prefix for web squad (repeatable). |

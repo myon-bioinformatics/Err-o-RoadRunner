@@ -514,7 +514,7 @@ def test_real_role_report_rejects_wrong_identity(tmp_path, role_reports, identit
 ])
 def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, capsys, script, timeout, status,
                                                     hung, lock_free, code, gate, verdict):
-    """📇 run --facts-json → 🎭 NagoyAction role-report on scripts/role_plan.json, all real providers."""
+    """📇 run --require/--expect --facts-json → 🎭 NagoyAction role-report on stdin, all real providers."""
     from erroroadrunner import run_command
     from scripts.ci_test_runner import run_role_report
 
@@ -522,9 +522,11 @@ def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, capsys,
     root = cli.parent.parent
     path = tmp_path / "facts.json"
     run_command(["--timeout", timeout, "--facts-json", str(path), "--squads", "none",
+                 "--require", "finishes=timed_out == false", "--require", "not_hung=hung == false",
+                 "--expect", "keeps_talking=longest_silence_seconds < 300",
                  "--", sys.executable, "-c", script])
     observed = json.loads(path.read_text(encoding="utf-8"))
-    assert observed["status"] == status
+    assert observed["status"] == status and set(observed) == {"schema", "status", "facts", "plan"}
     conditions = {"not_hung": {"col": "hung", "op": "==", "value": False},
                   "lock_free": {"col": "waiting_on", "op": "disjoint", "value": ["futex_do_wait"]},
                   "stable_under_load": {"col": "again_failure_ratio", "op": "<=", "value": 0.2}}
@@ -547,8 +549,11 @@ def test_role_report_without_a_readable_observation_is_not_a_pass(tmp_path, prov
     from scripts.ci_test_runner import run_role_report
 
     cli, _, _ = providers
-    assert run_role_report("sentinel/facts/attempt-1", tmp_path / "absent.json",
-                           tmp_path / "role.json", cli.parent.parent) == 2
+    root = cli.parent.parent
+    assert run_role_report("sentinel/facts/attempt-1", tmp_path / "absent.json", tmp_path / "role.json", root) == 2
+    undeclared = tmp_path / "facts.json"  # an observation that carries no plan cannot be gated
+    undeclared.write_text(json.dumps({"schema": "sentinel-facts/v1", "status": "passed", "facts": {}}), encoding="utf-8")
+    assert run_role_report("sentinel/facts/attempt-1", undeclared, tmp_path / "role.json", root) == 2
     assert not (tmp_path / "role.json").exists()
     assert "nagoyaction-role-report-error/1" in capsys.readouterr().err
 

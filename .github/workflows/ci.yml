@@ -170,7 +170,9 @@ jobs:
         # 🐺 The sentinel wraps the suite: a hang is killed before the job timeout with its last words kept.
         run: >-
           python3 -S erroroadrunner.py run --timeout 720 --summary --junit reports/junit.xml
-          --report-json reports/sentinel.json --facts-json reports/sentinel-facts.json --
+          --report-json reports/sentinel.json --facts-json reports/sentinel-facts.json
+          --require "finishes=timed_out == false" --require "not_hung=hung == false"
+          --expect "keeps_talking=longest_silence_seconds < 300" --
           python3 -S scripts/ci_test_runner.py pytest --prepare-providers --junitxml reports/junit.xml
       - name: Preserve JUnit report
         if: always()
@@ -180,7 +182,7 @@ jobs:
           path: reports/junit.xml
           if-no-files-found: error
           retention-days: 14
-      # 🎭 NagoyAction gates scripts/role_plan.json on that observation; PythDRagoras judges each condition.
+      # 🎭 NagoyAction gates that observation on the propositions declared above; PythDRagoras judges each condition.
       - name: Gate the suite observation on its declared propositions
         if: ${{ !cancelled() && hashFiles('reports/sentinel-facts.json') != '' }}
         run: >-
