@@ -283,7 +283,7 @@ From Python: `parse_coyote(spec)`, `Coyote(pace, traps=...)`, `coyote_chase(argv
 
 #### 📇 Facts: one run as an observation for declared propositions
 
-`--facts-json PATH` always writes (stop **and** go) what was observed, as `status` (`passed` / `failed` / `timed_out`) plus flat `facts`. Err-o-RoadRunner only hands the evidence over: the consumer declares its conditions, [PythDRagoras](https://github.com/myon-bioinformatics/PythDRagoras) evaluates them (`True` / `False` / unknown), and `status` + `facts` are two of the three fields of a NagoyAction role-evidence observation (the caller adds its test `id`).
+`--facts-json PATH` always writes (stop **and** go) what was observed, as `status` (`passed` / `failed` / `timed_out`) plus flat `facts`. `--require NAME=COL OP VALUE` (gates) and `--expect …` (reported only) declare propositions over those facts on the command line; the document then carries them as a NagoyAction role-test `plan`, so no plan file is needed. `--facts-json -` writes the document to stdout and sends the command's stdout to stderr, so it can be piped straight into `nagoyaction role-report - --observation run=-`. Err-o-RoadRunner only hands the evidence over: the consumer declares its conditions, [PythDRagoras](https://github.com/myon-bioinformatics/PythDRagoras) evaluates them (`True` / `False` / unknown), and `status` + `facts` are two of the three fields of a NagoyAction role-evidence observation (the caller adds its test `id`).
 
 | Fact | Meaning (`null` = unknown, never "no") |
 | --- | --- |
@@ -294,19 +294,19 @@ From Python: `parse_coyote(spec)`, `Coyote(pace, traps=...)`, `coyote_chase(argv
 | 🔁 `again_failure_ratio` | With `--coyote again:K`: how often the reruns failed. |
 
 ```bash
-erroroadrunner run --timeout 600 --facts-json facts.json -- pytest -q
-# request = {"facts": <facts.json .facts>, "conditions": {"not_hung": {"col": "hung", "op": "==", "value": false},
-#            "lock_free": {"col": "waiting_on", "op": "disjoint", "value": ["futex_do_wait"]}}}
-pythdragoras conditions < request.json   # {"not_hung": false, "lock_free": false}
+erroroadrunner run --timeout 600 --facts-json - \
+  --require 'not_hung=hung == false' --expect 'lock_free=waiting_on disjoint ["futex_do_wait"]' -- pytest -q \
+  | nagoyaction role-report - --observation run=- --scope "$SCOPE" \
+      --onto-source onto.py --pyth-source pythlib/conditions.py --saka-source sakalib/metrics.py
 ```
 
-This repository's own CI runs its suite this way and then gates it: `scripts/role_plan.json` declares the propositions (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` hands the observation to NagoyAction's `role-report` with the pinned providers (`ci.yml`, artifact `sentinel-py*`: facts, role report and, on go, the sentinel report).
+This repository's own CI runs its suite this way and then gates it: `ci.yml` declares the propositions on the `run` step (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` pipes the kept observation into NagoyAction's `role-report` with the pinned providers (artifact `sentinel-py*`: facts with their plan, role report and, on go, the sentinel report).
 
 ```text
 🎭 ✅ passed · finishes ✅ · not_hung ✅ · keeps_talking ✅
 ```
 
-From Python: `sentinel_facts(state, outcome, go=..., coyote=...)`.
+From Python: `sentinel_facts(state, outcome, go=..., coyote=...)`, `sentinel_plan(require, expect)`, `parse_proposition(text)`.
 
 See **`docs/sentinel-report-schema.md`** for the stable `sentinel-report/v1` JSON fields (written only on **go**), including optional `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, and stdout `--format` / `--tb` / `--group-by` options. Parallel **error squads** (`--squads`, default `code,history`) are documented in **`docs/sentinel-squads.md`** (Japanese). Pytest option alignment is documented in **`docs/pytest-options-survey.md`** (Japanese).
 

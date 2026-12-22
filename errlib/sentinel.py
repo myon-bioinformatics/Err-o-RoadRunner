@@ -212,7 +212,7 @@ def run_wrapped_command(
     env: dict[str, str] | None,
     ring_bytes: int = DEFAULT_RING_BYTES,
     coyote: Any = None,
-    forward: bool = True,
+    forward: bool | str = True,
     limits: dict[str, int] | None = None,
 ) -> tuple[WatchState, RunOutcome]:
     """Run ``argv`` with tail capture.
@@ -220,7 +220,8 @@ def run_wrapped_command(
     ``coyote`` (optional) needs ``hear(chunk, label)`` and ``chase(state, pgid, stop, timeout)``:
     it hears every output chunk and runs beside the command until it ends.
     An optional ``last_words(state, pgid)`` is called once, just before a timeout's kill.
-    ``forward=False`` keeps the output in the tails only (quiet reruns).
+    ``forward=False`` keeps the output in the tails only (quiet reruns); ``forward="stderr"``
+    sends the command's stdout to stderr, leaving stdout to the caller's own document.
     ``limits`` sets soft POSIX resource limits on the child, by ``resource`` name without the
     ``RLIMIT_`` prefix (e.g. ``{"NOFILE": 64, "AS": 2**28}``); never above the hard limit.
     """
@@ -309,8 +310,9 @@ def run_wrapped_command(
 
     def forward_out(data: bytes) -> None:
         if forward:
-            sys.stdout.buffer.write(data)
-            sys.stdout.buffer.flush()
+            stream = (sys.stderr if forward == "stderr" else sys.stdout).buffer
+            stream.write(data)
+            stream.flush()
 
     def forward_err(data: bytes) -> None:
         if forward:

@@ -24,9 +24,9 @@ SMOKE_MODULES = (
 
 # Exact integrated provider checkouts observed in successful EoRR CI 48651496889,
 # job 149528133750. Keep the existing sparse import boundaries and real Git history.
-# NagoyAction then moved to its #209 merge, the first commit with `role-report`.
+# NagoyAction then moved to its #210 merge: `role-report` reading the observation and its plan from stdin.
 COLLECT_PROVIDERS = {
-    "NagoyAction": ("0b8e91897583359742d5c053d471e8bcecbc3528",
+    "NagoyAction": ("6f84c1e243a4a571eefe22f3091bf032ad9afd9c",
                     ("/nagoyaction.py", "/nagoyalib/__init__.py", "/nagoyalib/role_tests.py", "/nagoyalib/parallel.py",
                      "/vendor/cli_args.py")),
     "ONTO": ("18e4fd61c7ae2b862230616e2d3ef113abb24f5b", ("/onto.py",)),
@@ -88,15 +88,23 @@ def prepare_collect_providers(root: Path) -> None:
 
 
 def run_role_report(scope: str, facts: Path, report: Path, providers: Path) -> int:
-    """🎭 NagoyAction gates the declared plan on one sentinel observation; PythDRagoras judges each condition."""
+    """🎭 NagoyAction gates one sentinel observation on the plan it carries; PythDRagoras judges each condition.
+
+    The observation (`run --require/--expect --facts-json`) goes to NagoyAction's stdin: no plan file.
+    """
     import json
 
+    try:
+        observation = facts.read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"🎭 ❔ no observation: {type(error).__name__}", file=sys.stderr, flush=True)
+        return 2
     result = load_cli_args().run_command(load_cli_args().Command([
-        sys.executable, "-S", str(providers / "NagoyAction/nagoyaction.py"), "role-report",
-        str(ROOT / "scripts/role_plan.json"), "--scope", scope, "--observation", f"suite={facts}",
+        sys.executable, "-S", str(providers / "NagoyAction/nagoyaction.py"), "role-report", "-",
+        "--scope", scope, "--observation", "run=-",
         "--onto-source", str(providers / "ONTO/onto.py"),
         "--pyth-source", str(providers / "PythDRagoras/pythlib/conditions.py"),
-        "--saka-source", str(providers / "SakAnalytics/sakanalytics.py")]), cwd=ROOT, capture=True)
+        "--saka-source", str(providers / "SakAnalytics/sakanalytics.py")]), cwd=ROOT, capture=True, stdin=observation)
     if result.returncode in (0, 1):  # a report exists for a passed, failed or incomplete gate
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(result.stdout, encoding="utf-8")
@@ -118,9 +126,10 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--prepare-providers", action="store_true", help="stage exact collect providers for the full suite")
     run_p.add_argument("--run-ci-setup", default=os.environ.get("RUN_CI_SETUP_TESTS", "false"))
     run_p.add_argument("--run-junit", default=os.environ.get("RUN_JUNIT_TESTS", "false"))
-    role_p = sub.add_parser("role-report", help="🎭 gate scripts/role_plan.json on one sentinel observation")
+    role_p = sub.add_parser("role-report", help="🎭 gate one sentinel observation on the plan it carries")
     role_p.add_argument("--scope", required=True, help="🪪 the attempt this observation belongs to")
-    role_p.add_argument("--facts", type=Path, required=True, help="📇 `erroroadrunner run --facts-json` output")
+    role_p.add_argument("--facts", type=Path, required=True,
+                        help="📇 `erroroadrunner run --require ... --facts-json` output")
     role_p.add_argument("--report", type=Path, required=True, help="📋 where the role report goes")
     args = parser.parse_args(argv)
     if args.command == "smoke":

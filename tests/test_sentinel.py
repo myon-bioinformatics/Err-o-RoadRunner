@@ -1110,6 +1110,38 @@ def test_run_hands_over_facts_on_stop_and_go(tmp_path, script, extra, code, stat
 
 
 @pytest.mark.sentinel
+def test_run_facts_carry_declared_propositions_and_pipe_without_a_file(capfd):
+    """🎭 --require/--expect make the plan; --facts-json - leaves stdout to the one document."""
+    from erroroadrunner import parse_proposition, sentinel_plan
+    assert run_command(["--facts-json", "-", "--squads", "none",
+                        "--require", "not_hung=hung == false", "--expect", "quiet=longest_silence_seconds < 300",
+                        "--expect", 'lock_free=waiting_on disjoint ["futex_do_wait"]',
+                        "--", sys.executable, "-c", "print('child says hi')"]) == 0
+    out, err = capfd.readouterr()
+    doc = json.loads(out)  # nothing but the document on stdout
+    assert "child says hi" in err and doc["status"] == "passed"
+    plan = doc["plan"]
+    assert plan == sentinel_plan([parse_proposition("not_hung=hung == false")],
+                                 [parse_proposition("quiet=longest_silence_seconds < 300"),
+                                  parse_proposition('lock_free=waiting_on disjoint ["futex_do_wait"]')])
+    assert [(p["id"], p["required"]) for p in plan["propositions"]] == [
+        ("not_hung", True), ("quiet", False), ("lock_free", False)]
+    assert plan["tests"][0]["id"] == "run" and plan["tests"][0]["checks"][2]["condition"] == {
+        "col": "waiting_on", "op": "disjoint", "value": ["futex_do_wait"]}
+    assert run_command(["--facts-json", "-", "--squads", "none",
+                        "--", sys.executable, "-c", "import sys; sys.exit(3)"]) == 3
+    assert "plan" not in json.loads(capfd.readouterr().out)  # nothing declared, nothing carried
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("text", ["", "no_condition", "x=hung ==", "=hung == false", "x=hung == nope"])
+def test_run_rejects_a_malformed_proposition(text):
+    from erroroadrunner import build_parser
+    with pytest.raises(SystemExit):
+        build_parser("run").parse_args(["--require", text, "--", "true"])
+
+
+@pytest.mark.sentinel
 def test_run_facts_carry_the_again_ratio(tmp_path):
     path = tmp_path / "facts.json"
     assert run_command(["--coyote", "again:2", "--facts-json", str(path), "--squads", "none",

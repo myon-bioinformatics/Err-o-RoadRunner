@@ -1486,6 +1486,38 @@ def _human_summary(
     return "\n".join(lines)
 
 
+def parse_proposition(text: str) -> tuple[str, dict[str, Any]]:
+    """``NAME=COL OP VALUE`` (VALUE is JSON) → (NAME, {col, op, value}); the op is PythDRagoras' to judge."""
+    name, _, condition = text.partition("=")
+    parts = condition.split(None, 2)
+    try:
+        if not name.strip() or len(parts) != 3:
+            raise ValueError
+        return name.strip(), {"col": parts[0], "op": parts[1], "value": json.loads(parts[2])}
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"{text!r}: expected NAME=COL OP VALUE with a JSON VALUE, e.g. not_hung=hung == false") from None
+
+
+def sentinel_plan(require: Sequence[tuple[str, dict[str, Any]]] = (),
+                  expect: Sequence[tuple[str, dict[str, Any]]] = ()) -> dict[str, Any]:
+    """🎭 The declared propositions as a NagoyAction role-test plan for the one test ``run``.
+
+    ``require`` gates, ``expect`` is reported only. This is a declaration: nothing is evaluated.
+    """
+    declared = [(name, condition, True) for name, condition in require]
+    declared += [(name, condition, False) for name, condition in expect]
+    return {
+        "schema": "nagoyaction-role-tests/1",
+        "roles": [{"id": "wrapped_command", "functions": ["erroroadrunner.py:run_command"]}],
+        "propositions": [{"id": name, "roles": ["wrapped_command"], "required": required, "weight": 1}
+                         for name, _, required in declared],
+        "tests": [{"id": "run", "checks": [{"proposition": name, "condition": condition}
+                                           for name, condition, _ in declared], "needs": [], "factors": {}}],
+        "priority_weights": {},
+    }
+
+
 def sentinel_facts(state: WatchState, outcome: RunOutcome, *, go: bool, coyote: Any = None,
                    chase: dict[str, Any] | None = None) -> dict[str, Any]:
     """📇 One run as a test observation: ``status`` plus flat ``facts`` for declared propositions.
@@ -1911,8 +1943,15 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
             metavar="PATH",
             help=("📇 Always write (stop and go) this run as one observation: status plus flat facts "
                   "(timed_out, hung, verdict, waiting_on, longest_silence_seconds, ...) for declared "
-                  "propositions, e.g. `pythdragoras conditions`."),
+                  "propositions. `-` writes it to stdout and sends the command's stdout to stderr, "
+                  "so it can be piped without a file."),
         )
+        for flag, text in (("--require", "must hold (gates)"), ("--expect", "is reported only")):
+            parser.add_argument(
+                flag, action="append", default=[], type=parse_proposition, metavar="NAME=COL OP VALUE",
+                help=(f"🎭 Declare a proposition over the facts that {text}, e.g. 'not_hung=hung == false' "
+                      "(repeatable). --facts-json then carries the plan for `nagoyaction role-report`."),
+            )
         parser.add_argument(
             "--coyote",
             type=parse_coyote,
@@ -2205,17 +2244,25 @@ def run_command(argv: Sequence[str] | None = None) -> int:
     state, outcome = run_wrapped_command(
         cmd, cwd=os.getcwd(), timeout=args.timeout, env=None,
         ring_bytes=max(1024, args.ring_bytes), coyote=coyote, limits=_trap_limits(traps),
+        forward="stderr" if args.facts_json == "-" else True,
     )
     child_exit = normalized_child_exit(outcome)
 
-    def hand_over_facts(go: bool, chase: dict[str, Any] | None = None) -> None:
-        if args.facts_json:
+    def hand_over_facts(go: bool, chase: dict[str, Any] | None = None, *, last: bool = False) -> None:
+        if not args.facts_json:
+            return
+        if not handed or chase:
             observation = sentinel_facts(state, outcome, go=go, coyote=coyote, chase=chase)
             if chase:  # the reruns add their ratio; the first run's times stay
                 observation["facts"] = {**handed["facts"], "again_failure_ratio":
                                         observation["facts"]["again_failure_ratio"]}
+            if args.require or args.expect:
+                observation["plan"] = sentinel_plan(args.require, args.expect)
             handed.update(observation)
+        if args.facts_json != "-":
             write_report_json(Path(args.facts_json), handed)
+        elif last:  # stdout carries one document, after any rerun
+            print(_redact_text(json.dumps(handed, ensure_ascii=False, sort_keys=True)), flush=True)
 
     handed: dict[str, Any] = {}
 
@@ -2240,15 +2287,14 @@ def run_command(argv: Sequence[str] | None = None) -> int:
                                           elapsed_seconds=time.monotonic() - state.started_at)
                 if text:
                     print(text, end="" if text.endswith("\n") else "\n")
-            hand_over_facts(False)
+            hand_over_facts(False, last=True)
             return resolve_sentinel_exit(child_exit=child_exit, investigated=False,
                                          exit_mode=args.exit_mode)
         hand_over_facts(True)  # before any rerun or investigation, so a later error cannot lose it
         chase = (coyote_chase(cmd, traps, seed=coyote.seed, timeout=args.timeout,
                               ring_bytes=max(1024, args.ring_bytes))
                  if coyote is not None and (traps.get("again") or traps.get("cliff")) else {})
-        if chase:
-            hand_over_facts(True, chase)
+        hand_over_facts(True, chase, last=True)
         doc = build_escalation_report(
             state, outcome, actions_log_path=args.actions_log,
             hooks=args.hook, hook_timeout=args.hook_timeout,
