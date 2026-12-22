@@ -67,7 +67,10 @@ edges are declared needs, while timeout-wide blocking remains an annotation.
 The existing CI and follow-main candidate checks share the explicit
 `ci_test_runner.py pytest --prepare-providers` entry, staging the same pinned
 sparse provider checkouts only for the full suite and recording their actual
-commits; no second scheduler or renderer is added. For local cross-repository
+commits; no second scheduler or renderer is added. After the suite, `ci_test_runner.py
+role-report` stages the same pins and hands the suite's own `run --facts-json`
+observation to NagoyAction `role-report` with `scripts/role_plan.json`;
+conditions stay with PythDRagoras and the gate with NagoyAction. For local cross-repository
 tests, set `PIPELINE_PROVIDER_ROOT` to a directory containing the five clean
 checkouts listed in `tests/test_collect_integration.py`.
 

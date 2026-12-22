@@ -300,7 +300,13 @@ erroroadrunner run --timeout 600 --facts-json facts.json -- pytest -q
 pythdragoras conditions < request.json   # {"not_hung": false, "lock_free": false}
 ```
 
-This repository's own CI runs its suite this way (`ci.yml`, artifact `sentinel-py*`). From Python: `sentinel_facts(state, outcome, go=..., coyote=...)`.
+This repository's own CI runs its suite this way and then gates it: `scripts/role_plan.json` declares the propositions (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` hands the observation to NagoyAction's `role-report` with the pinned providers (`ci.yml`, artifact `sentinel-py*`: facts, role report and, on go, the sentinel report).
+
+```text
+🎭 ✅ passed · finishes ✅ · not_hung ✅ · keeps_talking ✅
+```
+
+From Python: `sentinel_facts(state, outcome, go=..., coyote=...)`.
 
 See **`docs/sentinel-report-schema.md`** for the stable `sentinel-report/v1` JSON fields (written only on **go**), including optional `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, and stdout `--format` / `--tb` / `--group-by` options. Parallel **error squads** (`--squads`, default `code,history`) are documented in **`docs/sentinel-squads.md`** (Japanese). Pytest option alignment is documented in **`docs/pytest-options-survey.md`** (Japanese).
 

@@ -1,0 +1,24 @@
+{
+  "schema": "nagoyaction-role-tests/1",
+  "roles": [
+    {"id": "run_suite", "functions": ["scripts/ci_test_runner.py:main"]}
+  ],
+  "propositions": [
+    {"id": "finishes", "roles": ["run_suite"], "required": true, "weight": 1},
+    {"id": "not_hung", "roles": ["run_suite"], "required": true, "weight": 1},
+    {"id": "keeps_talking", "roles": ["run_suite"], "required": false, "weight": 1}
+  ],
+  "tests": [
+    {
+      "id": "suite",
+      "checks": [
+        {"proposition": "finishes", "condition": {"col": "timed_out", "op": "==", "value": false}},
+        {"proposition": "not_hung", "condition": {"col": "hung", "op": "==", "value": false}},
+        {"proposition": "keeps_talking", "condition": {"col": "longest_silence_seconds", "op": "<", "value": 300}}
+      ],
+      "needs": [],
+      "factors": {}
+    }
+  ],
+  "priority_weights": {}
+}

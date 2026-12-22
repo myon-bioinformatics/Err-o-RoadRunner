@@ -180,6 +180,13 @@ jobs:
           path: reports/junit.xml
           if-no-files-found: error
           retention-days: 14
+      # 🎭 NagoyAction gates scripts/role_plan.json on that observation; PythDRagoras judges each condition.
+      - name: Gate the suite observation on its declared propositions
+        if: ${{ !cancelled() && hashFiles('reports/sentinel-facts.json') != '' }}
+        run: >-
+          python3 -S scripts/ci_test_runner.py role-report
+          --scope "${{ github.run_id }}/attempt-${{ github.run_attempt }}/py${{ matrix.python-version }}"
+          --facts reports/sentinel-facts.json --report reports/role-report.json
       - name: Preserve sentinel observation
         if: ${{ !cancelled() && hashFiles('reports/sentinel-facts.json') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -188,6 +195,7 @@ jobs:
           path: |
             reports/sentinel-facts.json
             reports/sentinel.json
+            reports/role-report.json
           if-no-files-found: error
           retention-days: 14
       - name: Preserve controlled collect regression evidence
