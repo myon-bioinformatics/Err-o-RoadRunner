@@ -1122,10 +1122,19 @@ def _extract_locations(found: Sequence[str]) -> list[dict[str, str]]:
     return locations
 
 
-def _next_investigation_steps(report: Report, outcome: RunOutcome) -> list[str]:
+def _next_investigation_steps(report: Report, outcome: RunOutcome,
+                              nudges: Sequence[dict[str, Any]] = ()) -> list[str]:
     steps: list[str] = []
     if outcome.timed_out:
-        steps.append("Re-run with a higher timeout or profile slow steps.")
+        said = nudges[-1] if nudges and nudges[-1]["why"] == "🎤" else {}
+        steps.append({
+            "🧊": "🧊 It was waiting, not working, when the timeout hit: a higher timeout will not help. "
+                  "Find what the 🎤 last-words processes wait on (input, a lock, the network, a child).",
+            "🌀": "🌀 It was still computing when the timeout hit: re-run with a higher timeout, "
+                  "or profile the 🎤 last-words process for a loop that never ends.",
+            "💽": "💽 It was stuck on disk I/O when the timeout hit: check the storage it writes to "
+                  "before raising the timeout.",
+        }.get(said.get("verdict"), "Re-run with a higher timeout or profile slow steps."))
     if outcome.signal_name:
         steps.append(f"Inspect why the process received {outcome.signal_name}.")
     if outcome.junit_failure:
@@ -1352,7 +1361,7 @@ def build_escalation_report(
         "environment": environment,
         "triage": structured,
         "locations": _extract_locations(structured["found"]),
-        "next_investigation_steps": _next_investigation_steps(report, outcome),
+        "next_investigation_steps": _next_investigation_steps(report, outcome, state.nudges),
         "fix_candidates": fix_candidates,
         "groups": groups,
         "records": (
@@ -1436,6 +1445,11 @@ def _human_summary(
         lines.append(f"- **🐺 Nudges:** {len(state.nudges)} "
                      f"({''.join(n['why'] for n in state.nudges[-8:])}, longest silence "
                      f"{max(n['silence_seconds'] for n in state.nudges):.1f}s)")
+        said = state.nudges[-1]
+        if said["why"] == "🎤" and said.get("verdict"):
+            lines.append(f"- **🎤 Last words:** {said['verdict']} {said['cpu_share']:g} cores — " + "; ".join(
+                f"`{who['argv'] or who['comm']}` 👉 {who['wchan'] or _PROC_STATE_ICONS.get(who['state'], who['state'])}"
+                for who in said["probe"]["waiting"]))
     for failure in outcome.process_errors:
         lines.append(f"- **Process control:** {failure['phase']} / {failure['operation']}: "
                      f"{failure['error']} (errno={failure['errno']})")
@@ -1551,6 +1565,11 @@ class Coyote:
     Each nudge reads the process group's state (CPU, process count, run states) and is kept in
     ``state.nudges`` for the escalation report.
 
+    The runner answers every nudge: 🌀 spinning (a process is running, or the group used half a core or more since
+    the last look), 🧊 frozen (it is waiting, not working) or 💽 stuck on disk, plus 👉 the leaf processes it
+    waits on and the kernel function each sleeps in. 🎤 ``last_words`` takes that answer once more
+    at the very moment of the timeout kill, so a timeout says whether more time could have helped.
+
     ``traps`` (``--coyote``, see ``parse_coyote``) adds pressure, off by default:
     🧰 each 🔥/🤫 nudge adds one worker of every load kind (cpu, mem, io) up to its count, scaled by
     ``scale``; ``eager`` starts them all at once. 🪨 rocks pause the child's process group
@@ -1574,6 +1593,8 @@ class Coyote:
         self.rocks: list[dict[str, float]] = []
         self._scent: str | None = None
         self._lock = threading.Lock()
+        self._looked: tuple[float, float] | None = None  # (when, CPU seconds) of the last answer
+        self._nudging = threading.Lock()
 
     @property
     def load(self) -> int:
@@ -1622,6 +1643,37 @@ class Coyote:
         finally:
             self.release()
 
+    def last_words(self, state: WatchState, pgid: int | None) -> None:
+        """🎤 The runner's answer at the moment of the timeout kill (called by the sentinel)."""
+        now = time.monotonic()
+        self._nudge(state, pgid, "🎤", None, now - state.started_at, now - state.last_output_at, self.pace)
+
+    def _nudge(self, state: WatchState, pgid: int | None, why: str, scent: str | None,
+               elapsed: float, silence: float, pace: float) -> None:
+        with self._nudging:
+            probe = probe_process_group(pgid)
+            nudge = {"n": len(state.nudges) + 1, "why": why, "scent": scent,
+                     "elapsed_seconds": round(elapsed, 3), "silence_seconds": round(silence, 3),
+                     "pace_seconds": round(pace, 3), "probe": probe}
+            delta = None
+            if probe:
+                for who in probe["waiting"]:
+                    who["argv"] = _cap_output_line(who["argv"])
+                when, cpu = self._looked or (state.started_at, 0.0)
+                self._looked = (state.started_at + elapsed, probe["cpu_seconds"])
+                delta = probe["cpu_seconds"] - cpu if when != state.started_at else None
+                nudge["cpu_share"] = round((probe["cpu_seconds"] - cpu) / max(1e-3, self._looked[0] - when), 2)
+                nudge["verdict"] = ("💽" if "D" in probe["states"] else
+                                    "🌀" if "R" in probe["states"] or nudge["cpu_share"] >= 0.5 else "🧊")
+            if any(self.caps.values()):
+                nudge["load"] = self.press() if why in ("🔥", "🤫") else self.load
+                nudge["workers"] = {kind: len(group) for kind, group in self.workers.items() if group}
+            if self.rocks:
+                nudge["rocks"] = len(self.rocks)
+            state.nudges.append(nudge)
+            del state.nudges[:-64]
+            print(nudge_line(nudge, cpu_delta=delta), file=self.stream or sys.stderr, flush=True)
+
     def _drop_rock(self, state: WatchState, pgid: int | None, stop: threading.Event) -> None:
         import signal
 
@@ -1643,7 +1695,6 @@ class Coyote:
     def _chase(self, state: WatchState, pgid: int | None, stop: threading.Event,
                timeout: float | None) -> None:
         last_nudge = state.started_at
-        last_cpu: float | None = None
         deadline_warned = False
         rock = self.traps.get("rock")
         next_rock = state.started_at + self.rng.uniform(rock, 4 * rock) if rock else None
@@ -1670,21 +1721,7 @@ class Coyote:
             if why is None:
                 continue
             last_nudge = now
-            probe = probe_process_group(pgid)
-            cpu = probe.get("cpu_seconds")
-            nudge = {"n": len(state.nudges) + 1, "why": why, "scent": scent if why == "🔥" else None,
-                     "elapsed_seconds": round(elapsed, 3), "silence_seconds": round(silence, 3),
-                     "pace_seconds": round(pace, 3), "probe": probe}
-            if any(self.caps.values()):
-                nudge["load"] = self.press() if why in ("🔥", "🤫") else self.load
-                nudge["workers"] = {kind: len(group) for kind, group in self.workers.items() if group}
-            if self.rocks:
-                nudge["rocks"] = len(self.rocks)
-            state.nudges.append(nudge)
-            del state.nudges[:-64]
-            delta = None if cpu is None or last_cpu is None else cpu - last_cpu
-            print(nudge_line(nudge, cpu_delta=delta), file=self.stream or sys.stderr, flush=True)
-            last_cpu = cpu if cpu is not None else last_cpu
+            self._nudge(state, pgid, why, scent if why == "🔥" else None, elapsed, silence, pace)
 
 
 def nudge_line(nudge: dict[str, Any], *, cpu_delta: float | None = None) -> str:
@@ -1699,6 +1736,8 @@ def nudge_line(nudge: dict[str, Any], *, cpu_delta: float | None = None) -> str:
         delta = "" if cpu_delta is None else f" (+{cpu_delta:.1f})"
         icons = "".join(_PROC_STATE_ICONS.get(k, k) * v for k, v in sorted(probe["states"].items()))
         bits += [f"🧠 {probe['cpu_seconds']:.1f}s{delta}", f"👥 {probe['processes']} {icons}"]
+        bits += [nudge["verdict"]] if nudge.get("verdict") else []
+        bits += [f"👉 {who['comm']} {who['wchan']}".rstrip() for who in probe.get("waiting", [])[:2]]
     bits += [f"{_TRAPS[kind][0]}{count}" for kind, count in (nudge.get("workers") or {}).items()]
     if nudge.get("rocks"):
         bits.append(f"🪨{nudge['rocks']}")
