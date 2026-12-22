@@ -241,7 +241,7 @@ While the command runs, a coyote-like chaser asks its process group for status a
 | Moment | Icon | What happens |
 | --- | --- | --- |
 | Error sign in the output (traceback, `…Error:`, `FAILED`, `panic:`, `npm ERR!`, `::error`) | 🔥 | Nudge at once and close in: the pace halves (down to 1/4). |
-| No output for one pace | 🤫 | Nudge again each pace until output resumes. |
+| Silence out of the command's own rhythm 🥁 | 🤫 | Nudge when the silence is twice the longest gap between outputs so far (at most one pace; one pace while it has not spoken yet). That silence becomes the new longest gap, so the wait doubles each time — a handful of nudges per run — and from one pace on it nudges each pace until output resumes. |
 | `--timeout` within one pace | ⏳ | One last nudge before the kill. |
 | `--timeout` reached | 🎤 | Last words: the runner's answer at the very moment of the kill. |
 | Healthy output | 🏃 | The runner pulls ahead: the pace relaxes back toward `--nudge`. |
@@ -251,7 +251,7 @@ While the command runs, a coyote-like chaser asks its process group for status a
 🐺 #7 🎤 ⏱️ 600.0s 🤫 412.3s 🎯 60s 🧠 3.1s (+0.0) 👥 2 💤💤 🧊 👉 python3 futex_do_wait
 ```
 
-⏱️ elapsed · 🤫 silence · 🎯 pace · 🧠 CPU seconds of the group (+ since the last nudge) · 👥 processes with their run states (🏃 running, 💤 sleeping, 💽 disk wait, 🧟 zombie, ⏸️ stopped; Linux `/proc`, empty elsewhere). The runner **answers** every nudge: 🌀 spinning (a process is running, or half a core or more was used since the last look), 🧊 frozen (waiting, not working) or 💽 stuck on disk, then 👉 who it waits on — the group's leaf processes and the kernel function each sleeps in (`hrtimer_nanosleep` a sleep, `futex_do_wait` a lock, `unix_stream_read_generic` / `tcp_recvmsg` a peer, `pipe_read` a pipe, `do_wait` a child).
+⏱️ elapsed · 🤫 silence · 🎯 pace (for 🤫: the silence that was waited for) · 🧠 CPU seconds of the group (+ since the last nudge) · 👥 processes with their run states (🏃 running, 💤 sleeping, 💽 disk wait, 🧟 zombie, ⏸️ stopped; Linux `/proc`, empty elsewhere). The runner **answers** every nudge: 🌀 spinning (a process is running, or half a core or more was used since the last look), 🧊 frozen (waiting, not working) or 💽 stuck on disk, then 👉 who it waits on — the group's leaf processes and the kernel function each sleeps in (`hrtimer_nanosleep` a sleep, `futex_do_wait` a lock, `unix_stream_read_generic` / `tcp_recvmsg` a peer, `pipe_read` a pipe, `do_wait` a child).
 
 On **go**, the report keeps the nudges under `nudges` and counts them in `human_summary`. After a timeout, the 🎤 answer becomes a `🎤 Last words` line and the first next step: 🧊 a higher timeout will not help (find what it waits on), 🌀 raise the timeout or profile, 💽 check the storage. From Python: `Coyote(pace).chase(...)`, `nudge_line(...)`, `errlib.sentinel.probe_process_group(pgid)`.
 

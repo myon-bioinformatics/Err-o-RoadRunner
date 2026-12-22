@@ -1001,6 +1001,22 @@ def test_coyote_nudges_a_silent_command(pace):
 
 
 @pytest.mark.sentinel
+@pytest.mark.parametrize("gap", _random_paces())
+def test_coyote_learns_the_rhythm_and_backs_off_by_doubling(gap):
+    """🥁 A chatty command that goes quiet is nudged long before one (large) pace, then ever more rarely."""
+    gap /= 2
+    script = ("import time\nfor _ in range(5):\n    print('tick', flush=True); time.sleep(%r)\n"
+              "time.sleep(%r)\nprint('back', flush=True)" % (gap, gap * 12 + 1.0))
+    state, outcome, lines = _coyote_run(script, 1.6, timeout=30)  # the chase looks every 1.6/8 = 0.2 s
+    silent = [n for n in state.nudges if n["why"] == "🤫"]
+    assert outcome.exit_code == 0 and len(state.nudges) == len(silent) <= 12
+    early = [n for n in silent if n["pace_seconds"] < 1.6]  # nudged by the rhythm, not by the pace
+    assert any(n["elapsed_seconds"] > gap * 5 for n in early)
+    waits = [n["silence_seconds"] for n in early]
+    assert all(later >= earlier * 1.9 for earlier, later in zip(waits, waits[1:]) if later > earlier)
+
+
+@pytest.mark.sentinel
 @pytest.mark.parametrize("pace", _random_paces())
 def test_coyote_closes_in_on_an_error_sign(pace):
     script = ("import sys, time; time.sleep(0.05); print('ValueError: boom', file=sys.stderr, flush=True);"
@@ -1061,6 +1077,14 @@ def test_coyote_last_words_tell_a_hang_from_slow_work(tmp_path, capsys, script, 
     assert step in doc["next_investigation_steps"][0]
     assert f"🎤 Last words:** {verdict}" in doc["human_summary"]
     assert "🎤" in capsys.readouterr().err
+
+
+@pytest.mark.sentinel
+def test_coyote_last_words_stay_last_during_the_kill():
+    script = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"
+    with mock.patch("errlib.sentinel.TERM_GRACE_SECONDS", 0.6):
+        state, outcome, _ = _coyote_run(script, 0.1, timeout=0.5)
+    assert outcome.timed_out and [n["why"] for n in state.nudges].index("🎤") == len(state.nudges) - 1
 
 
 @pytest.mark.sentinel
@@ -1182,7 +1206,7 @@ def test_coyote_rocks_replay_from_their_seed(rock):
     for _ in range(2):
         coyote = Coyote(float("inf"), traps={"rock": rock, "seed": seed}, stream=io.StringIO())
         state, outcome = run_wrapped_command([sys.executable, "-c", f"import time; time.sleep({rock * 12})"],
-                                             cwd=None, env=None, timeout=10, coyote=coyote)
+                                             cwd=None, env=None, timeout=rock * 12 + 10, coyote=coyote)
         assert outcome.exit_code == 0 and coyote.summary()["seed"] == seed
         spans.append([r["seconds"] for r in coyote.rocks])
     common = min(map(len, spans))

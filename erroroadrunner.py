@@ -1559,7 +1559,9 @@ class Coyote:
     """🐺 Chases the wrapped command and nudges it for status at error-related moments.
 
     - 🔥 an error sign in the output: nudge at once and close in (the pace halves, down to 1/4).
-    - 🤫 silence for one pace: nudge again each pace until output resumes.
+    - 🤫 silence out of the command's own rhythm: twice its longest gap between outputs so far
+      (never more than one pace; one pace while it has not spoken). Every such silence becomes the
+      new longest gap, so the wait doubles each time, then it nudges each pace until output resumes.
     - ⏳ ``--timeout`` is within one pace: one last nudge before the kill.
     Healthy output lets the runner pull ahead (the pace relaxes back toward ``pace``).
     Each nudge reads the process group's state (CPU, process count, run states) and is kept in
@@ -1593,6 +1595,8 @@ class Coyote:
         self.rocks: list[dict[str, float]] = []
         self._scent: str | None = None
         self._lock = threading.Lock()
+        self._heard_at = time.monotonic()
+        self.rhythm = 0.0  # 🥁 the longest gap between outputs so far (0 until the command speaks)
         self._looked: tuple[float, float] | None = None  # (when, CPU seconds) of the last answer
         self._nudging = threading.Lock()
 
@@ -1631,6 +1635,8 @@ class Coyote:
     def hear(self, chunk: bytes, label: str) -> None:
         match = _SCENT_RE.search(chunk.decode("utf-8", "replace"))
         with self._lock:
+            now = time.monotonic()
+            self.rhythm, self._heard_at = max(self.rhythm, now - self._heard_at), now
             if match:
                 self._scent = match.group(0)[:40]
             else:
@@ -1651,6 +1657,8 @@ class Coyote:
     def _nudge(self, state: WatchState, pgid: int | None, why: str, scent: str | None,
                elapsed: float, silence: float, pace: float) -> None:
         with self._nudging:
+            if state.nudges and state.nudges[-1]["why"] == "🎤":
+                return  # the last words stay last: no nudge while the kill is under way
             probe = probe_process_group(pgid)
             nudge = {"n": len(state.nudges) + 1, "why": why, "scent": scent,
                      "elapsed_seconds": round(elapsed, 3), "silence_seconds": round(silence, 3),
@@ -1716,8 +1724,11 @@ class Coyote:
                     self.pace = max(self.base / 4, pace / 2)
                 elif timeout and not deadline_warned and timeout - elapsed <= pace:
                     why, deadline_warned = "⏳", True
-                elif silence >= pace and now - last_nudge >= pace:
-                    why = "🤫"
+                else:
+                    quiet = min(pace, 2 * self.rhythm) if self.rhythm else pace
+                    if silence >= quiet and (quiet < pace or now - last_nudge >= pace):
+                        why, pace = "🤫", quiet
+                        self.rhythm = max(self.rhythm, silence)
             if why is None:
                 continue
             last_nudge = now
