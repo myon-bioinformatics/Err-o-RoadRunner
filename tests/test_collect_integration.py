@@ -506,6 +506,66 @@ def test_real_role_report_rejects_wrong_identity(tmp_path, role_reports, identit
     assert json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False) == raw
 
 @pytest.mark.sentinel
+@pytest.mark.skipif(not os.path.isdir("/proc"), reason="the 🎤 answer is read from /proc")
+@pytest.mark.parametrize("script, timeout, status, hung, lock_free, gate, verdict", [
+    ("print('ok')", "20", "passed", True, None, "passed", True),
+    ("import threading; lock = threading.Lock(); lock.acquire(); lock.acquire()", "1", "timed_out",
+     False, False, "failed", None),
+])
+def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, script, timeout, status,
+                                                    hung, lock_free, gate, verdict):
+    """📇 run --facts-json → PythDRagoras conditions → NagoyAction role report, all real providers."""
+    from erroroadrunner import run_command
+
+    cli, _, _ = providers
+    root = cli.parent.parent
+    path = tmp_path / "facts.json"
+    run_command(["--timeout", timeout, "--facts-json", str(path), "--squads", "none",
+                 "--", sys.executable, "-c", script])
+    observed = json.loads(path.read_text(encoding="utf-8"))
+    assert observed["status"] == status
+    conditions = {"not_hung": {"col": "hung", "op": "==", "value": False},
+                  "lock_free": {"col": "waiting_on", "op": "disjoint", "value": ["futex_do_wait"]},
+                  "stable_under_load": {"col": "again_failure_ratio", "op": "<=", "value": 0.2}}
+    pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
+    assert pyth["compare_conditions"](observed["facts"], conditions) == {
+        "not_hung": hung, "lock_free": lock_free, "stable_under_load": None}
+    plan = {
+        "schema": "nagoyaction-role-tests/1",
+        "roles": [{"id": "diagnose", "functions": ["erroroadrunner.py:sentinel_facts"]}],
+        "propositions": [{"id": "not_hung", "roles": ["diagnose"], "required": True, "weight": 1}],
+        "tests": [{"id": "wrapped", "checks": [{"proposition": "not_hung", "condition": conditions["not_hung"]}],
+                   "needs": [], "factors": {}}],
+        "priority_weights": {},
+    }
+    program = """
+import json, runpy, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "NagoyAction"))
+from nagoyalib.role_tests import role_test_plan, role_test_report
+onto = runpy.run_path(str(root / "ONTO/onto.py"))
+pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
+saka = runpy.run_path(str(root / "SakAnalytics/sakanalytics.py"))
+source = json.load(sys.stdin)
+evidence = {"schema": "nagoyaction-role-evidence/1", "scope": "sentinel/facts/attempt-1",
+            "plan_sha256": role_test_plan(source["plan"], graph_factory=onto["Graph"])["definition_sha256"],
+            "observations": [{"id": "wrapped", **source["observed"]}]}
+print(json.dumps(role_test_report(source["plan"], evidence, expected_scope=evidence["scope"],
+    graph_factory=onto["Graph"], execution_conformance=onto["execution_conformance"],
+    compare_condition=pyth["compare_condition"],
+    weighted_proportion=saka["weighted_observed_proportion"], density=saka["observed_density"])))
+"""
+    source = {"plan": plan, "observed": {key: observed[key] for key in ("status", "facts")}}
+    produced = subprocess.run([sys.executable, "-S", "-c", program, str(root)], input=json.dumps(source),
+                              capture_output=True, text=True, check=False, timeout=30)
+    assert produced.returncode == 0, produced.stderr
+    report = json.loads(produced.stdout)
+    assert (report["gate"], report["propositions"]["not_hung"]) == (gate, verdict)
+    assert report["evaluations"][0]["condition_result"] is hung
+
+
+@pytest.mark.sentinel
 @pytest.mark.parametrize("mutation", [
     "append", "missing_sha", "missing_source", "changed_sha", "missing_row",
     "new_missing_sha", "overwrite_payload", "wrong_payload_sha", "second_wrong_payload_sha",
