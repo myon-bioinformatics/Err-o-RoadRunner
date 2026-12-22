@@ -34,6 +34,8 @@ class WatchState:
     command_argv: list[str] = field(default_factory=list)
     cwd: str | None = None
     launch_environment_names: tuple[str, ...] | None = None
+    last_output_at: float = field(default_factory=time.monotonic)
+    nudges: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -91,6 +93,7 @@ def _stream_reader(
     ring: RingBuffer,
     forward: Callable[[bytes], None],
     done: threading.Event,
+    hear: Callable[[bytes, str], None] | None = None,
 ) -> None:
     try:
         while True:
@@ -99,8 +102,37 @@ def _stream_reader(
                 break
             ring.append(chunk, label)
             forward(chunk)
+            if hear is not None:
+                hear(chunk, label)
     finally:
         done.set()
+
+
+def probe_process_group(pgid: int | None) -> dict[str, Any]:
+    """Read-only status of the wrapped process group from /proc: count, CPU seconds, states.
+
+    Nothing is signalled. Returns {} where /proc is unavailable (non-Linux).
+    """
+    proc_root = "/proc"
+    if pgid is None or not os.path.isdir(proc_root):
+        return {}
+    tick = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
+    count, cpu, states = 0, 0.0, {}
+    for name in os.listdir(proc_root):
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"{proc_root}/{name}/stat", "rb") as handle:
+                raw = handle.read().decode("ascii", "replace")
+        except OSError:
+            continue
+        fields = raw[raw.rfind(")") + 2:].split()
+        if len(fields) < 13 or fields[2] != str(pgid):
+            continue
+        count += 1
+        cpu += (int(fields[11]) + int(fields[12])) / tick
+        states[fields[0]] = states.get(fields[0], 0) + 1
+    return {"processes": count, "cpu_seconds": round(cpu, 2), "states": states} if count else {}
 
 
 def _process_error(errors, phase, operation, error):
@@ -164,7 +196,13 @@ def run_wrapped_command(
     timeout: float | None,
     env: dict[str, str] | None,
     ring_bytes: int = DEFAULT_RING_BYTES,
+    coyote: Any = None,
 ) -> tuple[WatchState, RunOutcome]:
+    """Run ``argv`` with tail capture.
+
+    ``coyote`` (optional) needs ``hear(chunk, label)`` and ``chase(state, pgid, stop, timeout)``:
+    it hears every output chunk and runs beside the command until it ends.
+    """
     state = WatchState(
         command_argv=list(argv),
         cwd=cwd,
@@ -223,6 +261,12 @@ def run_wrapped_command(
 
     out_done = threading.Event()
     err_done = threading.Event()
+    coyote_hear = getattr(coyote, "hear", None)
+
+    def hear(chunk: bytes, label: str) -> None:
+        state.last_output_at = time.monotonic()
+        if coyote_hear is not None:
+            coyote_hear(chunk, label)
 
     def forward_out(data: bytes) -> None:
         sys.stdout.buffer.write(data)
@@ -235,17 +279,24 @@ def run_wrapped_command(
     threads = [
         threading.Thread(
             target=_stream_reader,
-            args=(proc.stdout, "stdout", state.stdout_tail, forward_out, out_done),
+            args=(proc.stdout, "stdout", state.stdout_tail, forward_out, out_done, hear),
             daemon=True,
         ),
         threading.Thread(
             target=_stream_reader,
-            args=(proc.stderr, "stderr", state.stderr_tail, forward_err, err_done),
+            args=(proc.stderr, "stderr", state.stderr_tail, forward_err, err_done, hear),
             daemon=True,
         ),
     ]
     for thread in threads:
         thread.start()
+    chase_stop = threading.Event()
+    if coyote is not None:
+        chaser = threading.Thread(target=coyote.chase,
+                                  args=(state, pgid if pgid is not None else proc.pid, chase_stop, timeout),
+                                  daemon=True)
+        chaser.start()
+        threads.append(chaser)
 
     timed_out = False
     termination_signal: str | None = None
@@ -270,6 +321,7 @@ def run_wrapped_command(
             except (OSError, subprocess.TimeoutExpired) as error:
                 _process_error(process_errors, "timeout", "wait", error)
     finally:
+        chase_stop.set()
         for sig, handler in forwarded_handlers.items():
             signal.signal(sig, handler)
         out_done.wait(timeout=1)

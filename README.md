@@ -234,6 +234,23 @@ uv run erroroadrunner run --report-json /tmp/sentinel.json --print-triage --summ
   uv run pytest -q tests/test_triage.py
 ```
 
+#### 🐺 Nudges: chasing the runner for status
+
+While the command runs, a coyote-like chaser asks its process group for status at error-related moments (`--nudge SECONDS`, default `60`, `0` = off). Each nudge is one stderr line; the child is never signalled or loaded, so the "pressure" is how often it asks.
+
+| Moment | Icon | What happens |
+| --- | --- | --- |
+| Error sign in the output (traceback, `…Error:`, `FAILED`, `panic:`, `npm ERR!`, `::error`) | 🔥 | Nudge at once and close in: the pace halves (down to 1/4). |
+| No output for one pace | 🤫 | Nudge again each pace until output resumes. |
+| `--timeout` within one pace | ⏳ | One last nudge before the kill. |
+| Healthy output | 🏃 | The runner pulls ahead: the pace relaxes back toward `--nudge`. |
+
+```text
+🐺 #3 🔥 ValueError ⏱️ 0.5s 🤫 0.0s 🎯 0.2s 🧠 0.0s (+0.0) 👥 1 💤
+```
+
+⏱️ elapsed · 🤫 silence · 🎯 pace · 🧠 CPU seconds of the group (+ since the last nudge) · 👥 processes with their run states (🏃 running, 💤 sleeping, 💽 disk wait, 🧟 zombie, ⏸️ stopped; Linux `/proc`, empty elsewhere). On **go**, the report keeps the nudges under `nudges` and counts them in `human_summary`. From Python: `Coyote(pace).chase(...)`, `nudge_line(...)`, `errlib.sentinel.probe_process_group(pgid)`.
+
 See **`docs/sentinel-report-schema.md`** for the stable `sentinel-report/v1` JSON fields (written only on **go**), including optional `fix_candidates`, `groups`, `records`, `squads`, `hypotheses`, and stdout `--format` / `--tb` / `--group-by` options. Parallel **error squads** (`--squads`, default `code,history`) are documented in **`docs/sentinel-squads.md`** (Japanese). Pytest option alignment is documented in **`docs/pytest-options-survey.md`** (Japanese).
 
 **Example (Python failure, trimmed JSON)**
@@ -677,7 +694,7 @@ run may still leave a missing report.
 | Module | Responsibility |
 | --- | --- |
 | `erroroadrunner.py` | CLI dispatch, error-triggered control flow, triage/squad coordination, report assembly and output. This is the installed console entry. |
-| `errlib/sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, and stop/go detection. |
+| `errlib/sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, stop/go detection, and the read-only process-group probe used by 🐺 nudges. |
 | `errlib/triage.py` | Evidence parsing and classification, the plain report, and artifact digest. |
 | `errlib/squad.py` | JUnit failure records, code/history/web investigations, and hypothesis merging. |
 | `errlib/` | Also houses shared error-input, Actions-log, redaction, and version helpers, and the 🧭 error guide (with ONTO's knowledge graph). |
