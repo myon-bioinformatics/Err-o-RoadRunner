@@ -1505,16 +1505,46 @@ class Coyote:
     - 🤫 silence for one pace: nudge again each pace until output resumes.
     - ⏳ ``--timeout`` is within one pace: one last nudge before the kill.
     Healthy output lets the runner pull ahead (the pace relaxes back toward ``pace``).
-    Read-only: the pressure is asking more often; the child is never signalled or loaded.
-    Each nudge reads the process group's state (CPU, process count, run states) and is kept in
-    ``state.nudges`` for the escalation report.
+    The child is never signalled. Each nudge reads the process group's state (CPU, process count,
+    run states) and is kept in ``state.nudges`` for the escalation report.
+
+    ``load`` (``--coyote N``, default 0 = off) also puts pressure on the machine to shake out
+    load-sensitive errors: each 🔥 or 🤫 nudge adds one CPU-burning worker, up to ``load``.
+    Workers live outside the child's process group, stop when the command ends, and exit by
+    themselves if this process goes away.
     """
 
-    def __init__(self, pace: float, *, stream: Any = None) -> None:
+    def __init__(self, pace: float, *, load: int = 0, stream: Any = None) -> None:
         self.base = self.pace = pace
+        self.load = max(0, load)
         self.stream = stream
+        self.workers: list[subprocess.Popen] = []
         self._scent: str | None = None
         self._lock = threading.Lock()
+
+    def press(self) -> int:
+        """Add one CPU-burning worker (up to ``load``); returns the worker count."""
+        if len(self.workers) < self.load:
+            worker = ("import os\nparent = os.getppid()\n"
+                      "while os.getppid() == parent:\n    pass\n")
+            try:
+                self.workers.append(subprocess.Popen([sys.executable, "-c", worker],
+                                                     stdin=subprocess.DEVNULL,
+                                                     stdout=subprocess.DEVNULL,
+                                                     stderr=subprocess.DEVNULL))
+            except OSError:
+                self.load = len(self.workers)
+        return len(self.workers)
+
+    def release(self) -> None:
+        """Stop every worker this coyote started."""
+        for worker in self.workers:
+            if worker.poll() is None:
+                worker.kill()
+            try:
+                worker.wait(timeout=2)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
 
     def hear(self, chunk: bytes, label: str) -> None:
         match = _SCENT_RE.search(chunk.decode("utf-8", "replace"))
@@ -1526,6 +1556,13 @@ class Coyote:
 
     def chase(self, state: WatchState, pgid: int | None, stop: threading.Event,
               timeout: float | None = None) -> None:
+        try:
+            self._chase(state, pgid, stop, timeout)
+        finally:
+            self.release()
+
+    def _chase(self, state: WatchState, pgid: int | None, stop: threading.Event,
+               timeout: float | None) -> None:
         last_nudge = state.started_at
         last_cpu: float | None = None
         deadline_warned = False
@@ -1549,6 +1586,8 @@ class Coyote:
             nudge = {"n": len(state.nudges) + 1, "why": why, "scent": scent if why == "🔥" else None,
                      "elapsed_seconds": round(elapsed, 3), "silence_seconds": round(silence, 3),
                      "pace_seconds": round(pace, 3), "probe": probe}
+            if self.load:
+                nudge["load"] = self.press() if why in ("🔥", "🤫") else len(self.workers)
             state.nudges.append(nudge)
             del state.nudges[:-64]
             delta = None if cpu is None or last_cpu is None else cpu - last_cpu
@@ -1568,6 +1607,8 @@ def nudge_line(nudge: dict[str, Any], *, cpu_delta: float | None = None) -> str:
         delta = "" if cpu_delta is None else f" (+{cpu_delta:.1f})"
         icons = "".join(_PROC_STATE_ICONS.get(k, k) * v for k, v in sorted(probe["states"].items()))
         bits += [f"🧠 {probe['cpu_seconds']:.1f}s{delta}", f"👥 {probe['processes']} {icons}"]
+    if nudge.get("load"):
+        bits.append(f"🏋️ {nudge['load']}")
     return " ".join(bits)
 
 
@@ -1600,6 +1641,14 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
             metavar="SECONDS",
             help=("🐺 Nudge pace: ask the command's process group for its status (stderr) on an "
                   "error sign, after this many silent seconds, and before --timeout (0 = off, default 60)."),
+        )
+        parser.add_argument(
+            "--coyote",
+            type=int,
+            default=0,
+            metavar="N",
+            help=("🐺🏋️ With each 🔥/🤫 nudge, add one CPU-burning worker (up to N) to shake out "
+                  "load-sensitive errors; workers stop with the command (default 0 = off)."),
         )
     parser.add_argument(
         "--junit",
@@ -1881,7 +1930,7 @@ def run_command(argv: Sequence[str] | None = None) -> int:
     state, outcome = run_wrapped_command(
         cmd, cwd=os.getcwd(), timeout=args.timeout, env=None,
         ring_bytes=max(1024, args.ring_bytes),
-        coyote=Coyote(args.nudge) if args.nudge > 0 else None,
+        coyote=Coyote(args.nudge, load=args.coyote) if args.nudge > 0 else None,
     )
     child_exit = normalized_child_exit(outcome)
     # All diagnostics, including evidence detection, preserve the child result.

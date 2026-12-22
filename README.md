@@ -236,7 +236,7 @@ uv run erroroadrunner run --report-json /tmp/sentinel.json --print-triage --summ
 
 #### 🐺 Nudges: chasing the runner for status
 
-While the command runs, a coyote-like chaser asks its process group for status at error-related moments (`--nudge SECONDS`, default `60`, `0` = off). Each nudge is one stderr line; the child is never signalled or loaded, so the "pressure" is how often it asks.
+While the command runs, a coyote-like chaser asks its process group for status at error-related moments (`--nudge SECONDS`, default `60`, `0` = off; the same declaration as cli_args' shared `add_nudge_arguments`). Each nudge is one stderr line, and the child is never signalled. By default the "pressure" is how often it asks; `--coyote N` adds real CPU load as the chase closes in.
 
 | Moment | Icon | What happens |
 | --- | --- | --- |
@@ -244,6 +244,7 @@ While the command runs, a coyote-like chaser asks its process group for status a
 | No output for one pace | 🤫 | Nudge again each pace until output resumes. |
 | `--timeout` within one pace | ⏳ | One last nudge before the kill. |
 | Healthy output | 🏃 | The runner pulls ahead: the pace relaxes back toward `--nudge`. |
+| `--coyote N` (default `0` = off) | 🏋️ | Each 🔥/🤫 nudge also adds one CPU-burning worker, up to `N`, to shake out load-sensitive errors. Workers stop with the command. |
 
 ```text
 🐺 #3 🔥 ValueError ⏱️ 0.5s 🤫 0.0s 🎯 0.2s 🧠 0.0s (+0.0) 👥 1 💤

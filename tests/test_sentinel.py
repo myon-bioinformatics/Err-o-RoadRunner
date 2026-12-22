@@ -1051,3 +1051,45 @@ def test_run_reports_nudges_and_zero_disables(tmp_path, capsys):
     assert run_command(["--nudge", "0", "--report-json", str(report), "--squads", "none",
                         "--", sys.executable, "-c", script]) == 4
     assert "nudges" not in json.loads(report.read_text(encoding="utf-8"))
+
+
+@pytest.mark.sentinel
+@pytest.mark.parametrize("pace", _random_paces(2))
+def test_coyote_load_climbs_with_nudges_and_stops_with_the_command(pace):
+    import io
+    from erroroadrunner import Coyote
+    coyote = Coyote(pace, load=2, stream=io.StringIO())
+    script = ("import sys, time; print('RuntimeError: x', file=sys.stderr, flush=True);"
+              f" time.sleep({pace * 4})")
+    state, outcome = run_wrapped_command([sys.executable, "-c", script], cwd=None, env=None,
+                                         timeout=10, coyote=coyote)
+    loads = [n["load"] for n in state.nudges if "load" in n]
+    assert outcome.exit_code == 0 and loads and max(loads) <= 2 and loads == sorted(loads)
+    assert coyote.workers and all(w.poll() is not None for w in coyote.workers)
+    assert "🏋️" in coyote.stream.getvalue()
+
+
+@pytest.mark.sentinel
+def test_coyote_without_load_adds_no_workers(tmp_path):
+    report = tmp_path / "r.json"
+    script = "import sys, time; time.sleep(0.2); sys.exit(5)"
+    assert run_command(["--nudge", "0.05", "--coyote", "0", "--report-json", str(report),
+                        "--squads", "none", "--", sys.executable, "-c", script]) == 5
+    assert all("load" not in n for n in json.loads(report.read_text(encoding="utf-8"))["nudges"])
+    assert run_command(["--nudge", "0.05", "--coyote", "1", "--report-json", str(report),
+                        "--squads", "none", "--", sys.executable, "-c", script]) == 5
+    assert max(n["load"] for n in json.loads(report.read_text(encoding="utf-8"))["nudges"]) == 1
+
+
+@pytest.mark.sentinel
+def test_run_nudge_follows_the_shared_cli_args_declaration():
+    """`run --nudge` is cli_args' shared 🐺 declaration (installed entry keeps its own copy)."""
+    import argparse
+    from erroroadrunner import build_parser
+    shared = argparse.ArgumentParser()
+    cli_args.add_nudge_arguments(shared)
+    ours = next(a for a in build_parser("run")._actions if "--nudge" in a.option_strings)
+    theirs = next(a for a in shared._actions if "--nudge" in a.option_strings)
+    assert (ours.default, ours.metavar) == (theirs.default, theirs.metavar)
+    for value in ("0", "0.05", "7e-2"):
+        assert build_parser("run").parse_args(["--nudge", value]).nudge == shared.parse_args(["--nudge", value]).nudge
