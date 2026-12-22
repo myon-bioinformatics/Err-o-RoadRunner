@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="26" tests="1065" time="112.300" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_rich_markdown_notation_css" name="test_the_handbook_writes_its_mathml_one_tag_per_line_and_every_fence_draws" time="0.365"><failure message="AssertionError: assert (6 == 7)&#10; +  where 6 = len(['mfrac\n  mrow [mi: a, mo: +, mi: b]\n  mrow [mi: c, mo: +, mi: d]\n', 'msub [mi: x, mn: 1]\nmo: +\nmsup [mi: y, mn: ... [mn: 6]\nmo: )\n', 'mfrac\n  mrow [mi: a, mo: +, mi: b]\n  mi: c\n', 'mfrac\n  mrow [mi: a, mo: +, mi: b]\n  mi: c\n'])">def test_the_handbook_writes_its_mathml_one_tag_per_line_and_every_fence_draws():
+        """🌳 The handbook's mathml fences are written one tag per line (Ironmate's nested notation, read by PSWB's mathml fence);
+        each draws native MathML, none stays code, and the terminal reads the same fences."""
+        source = _handbook_math()
+        fences = re.findall(r"^```mathml\n(.*?)^```", source, re.M | re.S)
+&gt;       assert len(fences) == 7 and sum(not body.lstrip().startswith("&lt;") for body in fences) == 6   # 長い数式 keeps raw tags
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert (6 == 7)
+E        +  where 6 = len(['mfrac\n  mrow [mi: a, mo: +, mi: b]\n  mrow [mi: c, mo: +, mi: d]\n', 'msub [mi: x, mn: 1]\nmo: +\nmsup [mi: y, mn: ... [mn: 6]\nmo: )\n', 'mfrac\n  mrow [mi: a, mo: +, mi: b]\n  mi: c\n', 'mfrac\n  mrow [mi: a, mo: +, mi: b]\n  mi: c\n'])
+
+tests/test_rich_markdown_notation_css.py:257: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_rich_markdown_publishes_composed_figures_and_the_original_in_one_view" time="0.033"><failure message="assert 9 == (7 + False)&#10; +  where 9 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('&lt;math ')&#10; +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;h1 id=&quot;-書き方の手引き&quot;&gt;📗 書き方の手引き&lt;/h1&gt;\n&lt;p&gt;このポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは &lt;...&gt;#handbook .ui-math-scroll&lt;/code&gt;&lt;/td&gt;&lt;td&gt;TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;\n\n'.count">def test_rich_markdown_publishes_composed_figures_and_the_original_in_one_view():
+        shell = (SITE / 'tools/index.html').read_text(encoding='utf-8')
+        panel = re.search(r'&lt;section id="better-than-word"[^&gt;]*&gt;&lt;template&gt;(.*?)&lt;/template&gt;', shell, re.S)[1]
+        article = re.search(r'&lt;article[^&gt;]*id="rich-markdown-document"[^&gt;]*&gt;(.*)&lt;/article&gt;', panel, re.S)[1]
+        for rendered in ('&lt;table', 'ascii-artist-checklist', 'dragowing-figure', 'ui-card', '&lt;math',
+                         'ascii-artist-grid', 'ascii-artist-card-diagram', 'data-grid-cell-label', 'data-diagram-route-label'):
+            assert rendered in article, rendered
+        for fence in ('ascii-figure', 'dragowing-figure', 'mathml', 'toon'):
+            assert f'language-{fence}' not in article, fence
+        assert 'markdown="1"' not in article
+        assert 'class="ui-grid rich-markdown-math-grid"' in article
+        assert 'figure.dragowing-figure img{display:block;max-width:none!important}' in shell
+        # 🎨🧮 with MAKIMONO's Shiki and Temml built (.test-deps/makimono/modules), code is colored and TeX is MathML; else code blocks
+        summoned = (ROOT / '.test-deps/makimono/modules/shiki.mjs').is_file()
+&gt;       assert article.count("&lt;math ") == 7 + summoned                                   # 🌳 + the one-tag-per-line example
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 9 == (7 + False)
+E        +  where 9 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('&lt;math ')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;h1 id="-書き方の手引き"&gt;📗 書き方の手引き&lt;/h1&gt;\n&lt;p&gt;このポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは &lt;...&gt;#handbook .ui-math-scroll&lt;/code&gt;&lt;/td&gt;&lt;td&gt;TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;\n\n'.count
+
+tests/test_site.py:122: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_rich_markdown_toon_uses_pinned_codec_and_live_providers" time="0.442"><failure message="assert 30 == 27&#10; +  where 30 = len(['checklist:\n  title: 道具のページは原稿1枚\n  sections[1]:\n    - heading: 足す順番\n      items[4]{label,state,note}:\n        1....olor,opacity}:\n    rect,x,0.5,2.5,y domain,0,1,&quot;#dc2626&quot;,0.12\n    rect,x,4.5,5.5,y domain,0,1,&quot;#dc2626&quot;,0.12\n', ...])">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_rich_markdown_toon_uses_pinned_codec_and_live_providers(monkeypatch):
+        import ascii_artist as aa
+        import markdown as md
+    
+        rich = _front()._rich_markdown()
+        codec = rich._toon_codec()
+        assert Path(codec.__file__).resolve() == ROOT / 'vendor/toon_format/__init__.py'
+        monkeypatch.syspath_prepend(str(ROOT / 'vendor/dragowing'))
+        import dragowing as dw
+        monkeypatch.setattr(rich, '_drawn', lambda: {})
+        source = rich.preset_documents()['docs/site.md#handbook']
+        source = source[:source.index(CATALOGUE)] + source[source.index('## 📏 決まりごと'):]   # 🧰 the catalogue has its own test
+        bodies = [body for body in re.findall(r'^\x60\x60\x60toon\n(.*?)^\x60\x60\x60$', source, re.M | re.S)
+                  if not body.startswith(('app:', 'hints['))]                    # 🧰 how a tool page names its app and 💡 hints is shown, not drawn
+&gt;       assert len(bodies) == 27
+E       assert 30 == 27
+E        +  where 30 = len(['checklist:\n  title: 道具のページは原稿1枚\n  sections[1]:\n    - heading: 足す順番\n      items[4]{label,state,note}:\n        1....olor,opacity}:\n    rect,x,0.5,2.5,y domain,0,1,"#dc2626",0.12\n    rect,x,4.5,5.5,y domain,0,1,"#dc2626",0.12\n', ...])
+
+tests/test_site.py:534: AssertionError</failure></testcase></testsuite></testsuites>

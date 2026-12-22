@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="6" tests="145" time="406.853" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_pdf_studio_geometry_is_the_default_and_exports_same_coordinates[320]" time="5.555"><failure message="AssertionError: Locator expected to have count '113'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;svg rect&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;svg rect&quot;)&#10;    14 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:46117/tools/#pdf-studio'&gt;, width = 320
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_geometry_is_th0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_pdf_studio_geometry_is_the_default_and_exports_same_coordinates(page, width, tmp_path):
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        picker = page.locator("#pdf-studio-case")
+        expect(picker).to_have_value("geometry")
+        expect(page.locator("#pdf-studio-fields")).to_be_hidden()
+        frame = page.frame_locator("#pdf-studio-preview")
+        expect(frame.locator("svg rect")).to_have_count(113)
+        expect(frame.locator("svg line")).to_have_count(1)
+        expect(frame.locator("svg text")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        with page.expect_download() as event:
+            save("geometry-toon")
+        assert rich._toon_codec().loads(Path(event.value.path()).read_text(encoding="utf-8"), strict=True) == rich.pdf_geometry()
+        with page.expect_download() as event:
+            save("paged-html")
+        exported = page.context.new_page()
+        try:
+            exported.goto(Path(event.value.path()).as_uri())
+&gt;           expect(exported.locator("svg rect")).to_have_count(113)
+E           AssertionError: Locator expected to have count '113'
+E           Actual value: 0 
+E           Call log:
+E             - Expect "to_have_count" locator("svg rect") with timeout 5000ms
+E             - waiting for locator("svg rect")
+E               14 × locator resolved to 0 elements
+E                  - unexpected value "0"
+
+tests/test_front_page.py:1207: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_geometry_is_the_default_and_exports_same_coordinates[1280]" time="5.560"><failure message="AssertionError: Locator expected to have count '113'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;svg rect&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;svg rect&quot;)&#10;    14 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:46117/tools/#pdf-studio'&gt;, width = 1280
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_geometry_is_th1')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_pdf_studio_geometry_is_the_default_and_exports_same_coordinates(page, width, tmp_path):
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        picker = page.locator("#pdf-studio-case")
+        expect(picker).to_have_value("geometry")
+        expect(page.locator("#pdf-studio-fields")).to_be_hidden()
+        frame = page.frame_locator("#pdf-studio-preview")
+        expect(frame.locator("svg rect")).to_have_count(113)
+        expect(frame.locator("svg line")).to_have_count(1)
+        expect(frame.locator("svg text")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        with page.expect_download() as event:
+            save("geometry-toon")
+        assert rich._toon_codec().loads(Path(event.value.path()).read_text(encoding="utf-8"), strict=True) == rich.pdf_geometry()
+        with page.expect_download() as event:
+            save("paged-html")
+        exported = page.context.new_page()
+        try:
+            exported.goto(Path(event.value.path()).as_uri())
+&gt;           expect(exported.locator("svg rect")).to_have_count(113)
+E           AssertionError: Locator expected to have count '113'
+E           Actual value: 0 
+E           Call log:
+E             - Expect "to_have_count" locator("svg rect") with timeout 5000ms
+E             - waiting for locator("svg rect")
+E               14 × locator resolved to 0 elements
+E                  - unexpected value "0"
+
+tests/test_front_page.py:1207: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[github-like-320]" time="6.160"><failure message="AssertionError: Locator expected to have count '4'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;section.markdown-page&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;section.markdown-page&quot;)&#10;    14 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:46117/tools/#pdf-studio'&gt;, width = 320
+theme = 'github-like'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        exported = page.context.new_page()
+        try:
+            exported.goto(Path(event.value.path()).as_uri())
+&gt;           expect(exported.locator("section.markdown-page")).to_have_count(4)
+E           AssertionError: Locator expected to have count '4'
+E           Actual value: 0 
+E           Call log:
+E             - Expect "to_have_count" locator("section.markdown-page") with timeout 5000ms
+E             - waiting for locator("section.markdown-page")
+E               14 × locator resolved to 0 elements
+E                  - unexpected value "0"
+
+tests/test_front_page.py:1267: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[github-like-1280]" time="6.134"><failure message="AssertionError: Locator expected to have count '4'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;section.markdown-page&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;section.markdown-page&quot;)&#10;    14 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:46117/tools/#pdf-studio'&gt;, width = 1280
+theme = 'github-like'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin1')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        exported = page.context.new_page()
+        try:
+            exported.goto(Path(event.value.path()).as_uri())
+&gt;           expect(exported.locator("section.markdown-page")).to_have_count(4)
+E           AssertionError: Locator expected to have count '4'
+E           Actual value: 0 
+E           Call log:
+E             - Expect "to_have_count" locator("section.markdown-page") with timeout 5000ms
+E             - waiting for locator("section.markdown-page")
+E               14 × locator resolved to 0 elements
+E                  - unexpected value "0"
+
+tests/test_front_page.py:1267: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[terminal-320]" time="6.193"><failure message="AssertionError: Locator expected to have count '4'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;section.markdown-page&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;section.markdown-page&quot;)&#10;    14 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:46117/tools/#pdf-studio'&gt;, width = 320
+theme = 'terminal'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin2')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        exported = page.context.new_page()
+        try:
+            exported.goto(Path(event.value.path()).as_uri())
+&gt;           expect(exported.locator("section.markdown-page")).to_have_count(4)
+E           AssertionError: Locator expected to have count '4'
+E           Actual value: 0 
+E           Call log:
+E             - Expect "to_have_count" locator("section.markdown-page") with timeout 5000ms
+E             - waiting for locator("section.markdown-page")
+E               14 × locator resolved to 0 elements
+E                  - unexpected value "0"
+
+tests/test_front_page.py:1267: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[terminal-1280]" time="6.168"><failure message="AssertionError: Locator expected to have count '4'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;section.markdown-page&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;section.markdown-page&quot;)&#10;    14 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:46117/tools/#pdf-studio'&gt;, width = 1280
+theme = 'terminal'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_fills_and_prin3')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "terminal"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        panel.locator("#pdf-studio-case").select_option("library")
+        fields = panel.locator("form")
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+    
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        save("paged-html")
+        expect(panel.locator("[role=status]")).to_contain_text("免許状の区分")
+        values = {"licenseType": "DEMO-PDF", "applicantName": "架空 花子", "address": "TEST-ADDR",
+                  "contact": "&lt;script&gt;literal&lt;/script&gt;", "catalogRecorder": "DEMO-REC"}
+        for name, value in values.items():
+            fields.locator(f'[name="{name}"]').fill(value)
+        preview = page.frame_locator("#pdf-studio-preview")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        expect(preview.locator('[data-document-field="contact"]')).to_have_text("&lt;script&gt;literal&lt;/script&gt;")
+        expect(preview.locator("script")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        page.evaluate("location.hash = 'better-than-word'")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; !document.getElementById('pdf-studio').childNodes.length")
+        page.evaluate("location.hash = 'pdf-studio'")
+        expect(fields.locator('[name="licenseType"]')).to_have_value("DEMO-PDF")
+        expect(preview.locator('[data-document-field="licenseType"]')).to_have_text("DEMO-PDF")
+        with page.expect_download() as event:
+            save("markdown")
+        assert Path(event.value.path()).read_text(encoding="utf-8") == rich.read(rich.DOCUMENT_LIBRARY)
+        with page.expect_download() as event:
+            save("paged-html")
+        exported = page.context.new_page()
+        try:
+            exported.goto(Path(event.value.path()).as_uri())
+&gt;           expect(exported.locator("section.markdown-page")).to_have_count(4)
+E           AssertionError: Locator expected to have count '4'
+E           Actual value: 0 
+E           Call log:
+E             - Expect "to_have_count" locator("section.markdown-page") with timeout 5000ms
+E             - waiting for locator("section.markdown-page")
+E               14 × locator resolved to 0 elements
+E                  - unexpected value "0"
+
+tests/test_front_page.py:1267: AssertionError</failure></testcase></testsuite></testsuites>

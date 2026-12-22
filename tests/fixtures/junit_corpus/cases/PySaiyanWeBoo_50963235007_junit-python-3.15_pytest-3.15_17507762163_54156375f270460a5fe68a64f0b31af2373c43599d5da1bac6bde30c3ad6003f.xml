@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="17" tests="6598" time="118.037" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_distribution" name="test_built_distribution_outside_checkout" time="2.092"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport hashlib\nimport importlib.util\nimport json\nimport sys\nfrom pathlib import Path\n\nbase, provider = (Path(arg).resolve() for arg in sys.argv[1:])\nsys.path[:0] = [str(base), str(provider)]\nimport pysaiyanweboo as ui\nassert &quot;pswlib&quot; not in sys.modules and &quot;markdown&quot; not in sys.modules\nassert importlib.util.find_spec(&quot;render_market&quot;) is None\nfor kinds in (64, 128, 4096, &quot;kana&quot;):\n    state = {&quot;文字&quot;: &quot;保存🍠&quot; * 20}\n    assert ui.save_state(ui.save_text(state, kinds), kinds) == state\nassert &quot;pswlib.rgba&quot; not in sys.modules\npixel = (1, 1, bytes((60, 80, 120, 127)))\nassert ui.studio_png_decode(ui.studio_png_encode(*pixel)) == pixel\nassert ui.image_error(pixel, ui.image_thumbnail(pixel, 1, 1))[&quot;exact_rgba_pixels&quot;] == 1\nfor name in (&quot;cacherecycle&quot;, &quot;rgba&quot;):\n    assert Path(sys.modules[&quot;pswlib.&quot; + name].__file__).resolve() == base / &quot;pswlib&quot; / (name + &quot;.py&quot;)\nassert &quot;btklib&quot; not in sys.modules and &quot;PIL&quot; not in sys.modules\nfrom pswlib import render_market as market\nfrom pswlib import browser, etch_sketch_ui, html as html_authoring, mathml, pyramid_sort_wave, sensory_face, studio_data\nimport pswlib\nassert &quot;markdown&quot; not in sys.modules and &quot;toon_format&quot; not in sys.modules\nassert &quot;ssislib&quot; not in sys.modules and &quot;dragowing&quot; not in sys.modules\nfor module, relative in (\n    (ui, &quot;pysaiyanweboo.py&quot;),\n    (pswlib, &quot;pswlib/__init__.py&quot;),\n    (market, &quot;pswlib/render_market.py&quot;),\n    (mathml, &quot;pswlib/mathml.py&quot;),\n    (html_authoring, &quot;pswlib/html.py&quot;),\n    (browser, &quot;pswlib/browser.py&quot;),\n    (sensory_face, &quot;pswlib/sensory_face.py&quot;),\n    (etch_sketch_ui, &quot;pswlib/etch_sketch_ui.py&quot;),\n    (pyramid_sort_wave, &quot;pswlib/pyramid_sort_wave.py&quot;),\n    (studio_data, &quot;pswlib/studio_data.py&quot;),\n):\n    assert Path(module.__file__).resolve() == base / relative\nassert \'data-chrome-copy=&quot;中間データ&quot;\' in studio_data.studio_data_html(&quot;installed&quot;, {&quot;toon&quot;: &quot;TOON&quot;})\netch = etch_sketch_ui.etch_sketch_html(title=&quot;&lt;fixture&gt;&quot;, element_id=&quot;installed-etch&quot;)\nassert \'id=&quot;installed-etch&quot;\' in etch and \'&lt;strong&gt;&amp;lt;fixture&amp;gt;&lt;/strong&gt;\' in etch\nassert \'data-axis=&quot;x&quot;\' in etch and \'data-axis=&quot;y&quot;\' in etch\npyramid = pyramid_sort_wave.pyramid_sort_wave_html(title=&quot;&lt;fixture&gt;&quot;, element_id=&quot;installed-pyramid&quot;)\nassert \'id=&quot;installed-pyramid&quot;\' in pyramid and \'aria-label=&quot;&amp;lt;fixture&amp;gt;&quot;\' in pyramid\nassert \'data-psw-canvas\' in pyramid and \'280 bars\' in pyramid\nassert html_authoring.tag(&quot;x-test&quot;, &quot;A &lt; B&quot;) == &quot;&lt;x-test&gt;A &amp;lt; B&lt;/x-test&gt;&quot;\nassert ui.junit_cases(\'&lt;testsuite&gt;&lt;testcase name=&quot;installed&quot; /&gt;&lt;/testsuite&gt;\')[0][&quot;name&quot;] == &quot;installed&quot;\nassert Path(sys.modules[&quot;pswlib.xml_structure&quot;].__file__).resolve() == base / &quot;pswlib/xml_structure.py&quot;\ntry:\n    ui.junit_cases(&quot;&lt;testsuite&gt;&quot;)\nexcept ValueError as error:\n    assert str(error) == &quot;missing or malformed JUnit XML&quot;, error\nelse:\n    raise AssertionError(&quot;a malformed suite must not be accepted&quot;)\nassert \'provider[&quot;setCurrentItem&quot;]\' in browser.mount_html(&quot;ol&quot;, id=&quot;items&quot;,\n    module=&quot;./js/current-item.js&quot;, entry=&quot;setCurrentItem&quot;, args=[0])\nimport markdown as md\nassert Path(md.__file__).resolve() == provider / &quot;markdown.py&quot;\nassert market.fence_renderers() == {&quot;pswb-blocks&quot;: ui.page_fence_html, &quot;mathml&quot;: market.mathml_block_html}\nsys.path.insert(0, str(provider.parent / &quot;toon-format/toon-python/src&quot;))\nimport toon_format\nassert Path(toon_format.__file__).resolve() == provider.parent / &quot;toon-format/toon-python/src/toon_format/__init__.py&quot;\nfields_toon = toon_format.dumps({&quot;blocks&quot;: [{&quot;type&quot;: &quot;params&quot;, &quot;fields&quot;: [\n    {&quot;id&quot;: &quot;receipt-bpm&quot;, &quot;label&quot;: &quot;BPM&quot;, &quot;type&quot;: &quot;number&quot;, &quot;value&quot;: 120},\n    {&quot;id&quot;: &quot;receipt-order&quot;, &quot;label&quot;: &quot;Order&quot;, &quot;type&quot;: &quot;text&quot;, &quot;value&quot;: &quot;A B&quot;},\n]}]})\nassert type(toon_format.loads(fields_toon)[&quot;blocks&quot;][0][&quot;fields&quot;][0][&quot;value&quot;]) is int\nfields_markdown = md.code_block(fields_toon, &quot;toon&quot;)\nfields_html = market.render_document(fields_markdown, markdown=md, toon=toon_format)\nfields_terminal = market.render_terminal(fields_markdown, markdown=md, toon=toon_format, color=False)\nassert fields_html.index(\'id=&quot;receipt-bpm&quot;\') &lt; fields_html.index(\'id=&quot;receipt-order&quot;\')\nassert \'value=&quot;120&quot; enterkeyhint=&quot;next&quot;\' in fields_html\nassert \'value=&quot;A B&quot; enterkeyhint=&quot;done&quot;\' in fields_html\nassert fields_terminal.index(&quot;BPM: 120&quot;) &lt; fields_terminal.index(&quot;Order: A B&quot;)\nnative = mathml.math(mathml.mfrac(1, 2))\nencoded = toon_format.dumps({&quot;math&quot;: {&quot;row&quot;: [\n    {&quot;frac&quot;: [{&quot;sub&quot;: [&quot;x&quot;, 1]}, 2]}, {&quot;text&quot;: &quot;&amp;lt;caption&gt;&quot;},\n]}})\ncaption = &quot;Caption &amp;lt;source&amp;gt; &amp;amp; value&quot;\nblocks = json.dumps([{&quot;type&quot;: &quot;stats&quot;, &quot;items&quot;: [[&quot;検証済み&quot;, 2], [&quot;対象&quot;, &quot;&lt;fixture&gt;&quot;]]}],\n                    ensure_ascii=False)\ncards = (\'&lt;div class=&quot;ui-grid&quot; markdown=&quot;1&quot;&gt;\\n\'\n         \'&lt;article class=&quot;ui-card&quot; markdown=&quot;1&quot;&gt;\\n\' +\n         md.section(&quot;Native {#native}&quot;, [&quot;\\n&quot;, md.code_block(native, &quot;mathml&quot;), &quot;\\n&quot;, caption], level=3) +\n         \'\\n&lt;/article&gt;\\n&lt;article class=&quot;ui-card&quot; markdown=&quot;1&quot;&gt;\\n\' +\n         md.section(&quot;TOON {#toon}&quot;, [&quot;\\n&quot;, md.code_block(encoded, &quot;toon&quot;), &quot;\\n&quot;, caption], level=3) +\n         \'\\n&lt;/article&gt;\\n&lt;/div&gt;\\n\')\nsource = \'&lt;main class=&quot;ui-page&quot; markdown=&quot;1&quot;&gt;\\n\' + md.section(&quot;確認 &lt;fixture&gt;&quot;, [\n    &quot;\\n&quot;, md.table([&quot;入力&quot;, &quot;結果&quot;], [[&quot;配布検査&quot;, &quot;&lt;fixture&gt;&quot;]]), &quot;\\n&quot;,\n    md.details(&quot;説明&quot;, caption), &quot;\\n&quot;, md.code_block(blocks, &quot;pswb-blocks&quot;), &quot;\\n&quot;, cards,\n], level=1) + \'\\n&lt;/main&gt;\\n\'\nrenderers = market.fence_renderers(markdown=md, toon=toon_format)\nbody = md.markdown_to_html(source, raw_html=True, attr_list=True, fence_renderers=renderers)\npage = ui.render_document(title=&quot;Distribution&quot;, theme=&quot;github-like&quot;, trusted_html=body,\n                          css=ui.core_css(&quot;github-like&quot;) + ui.page_fragment_css(body))\nassert \'&lt;div class=&quot;ui-grid&quot;&gt;\' in body and body.count(\'&lt;article class=&quot;ui-card&quot;&gt;\') == 2\nassert \'&lt;h1&gt;確認 &amp;lt;fixture&amp;gt;&lt;/h1&gt;\' in body\nassert \'&lt;h3 id=&quot;native&quot;&gt;Native&lt;/h3&gt;\' in body and \'&lt;h3 id=&quot;toon&quot;&gt;TOON&lt;/h3&gt;\' in body\nassert \'&lt;td&gt;配布検査&lt;/td&gt;&lt;td&gt;&amp;lt;fixture&amp;gt;&lt;/td&gt;\' in body\nassert ui.page_fence_html(blocks) in body and \'class=&quot;ui-stat-value&quot;\' in body\nassert &quot;検証済み&quot; in ui.page_fence_text(blocks)\nassert Path(sys.modules[&quot;pswlib.json_structure&quot;].__file__).resolve() == base / &quot;pswlib/json_structure.py&quot;\nassert \'&lt;details&gt;\\n&lt;summary&gt;説明&lt;/summary&gt;\' in body\nassert body.count(\'&lt;p&gt;Caption &amp;lt;source&amp;gt; &amp;amp; value&lt;/p&gt;\') == 3\nassert \'markdown=&quot;1&quot;\' not in body\nassert renderers[&quot;mathml&quot;](native) in body and renderers[&quot;toon&quot;](encoded) in body\nassert &quot;&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;&quot; in body\nassert &quot;&lt;mfrac&gt;&lt;msub&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msub&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;&quot; in body\nassert &quot;&lt;mtext&gt;&amp;amp;lt;caption&amp;gt;&lt;/mtext&gt;&quot; in body\nassert body in page and &quot;&lt;script&quot; not in page\nviews = ui.component_parts(&quot;views&quot;, [{&quot;source&quot;: &quot;tools/#report&quot;, &quot;document&quot;: page}], at=&quot;tools/index.html&quot;)\nscreen = ui.render_document(title=&quot;Tools&quot;, theme=&quot;github-like&quot;, trusted_html=views[&quot;html&quot;], css=views[&quot;css&quot;])\nscreen = ui.add_part(screen, {&quot;js&quot;: views[&quot;js&quot;]})\nassert \'&lt;section id=&quot;report&quot;\' in screen and \'&lt;template&gt;\' in screen\nassert body in screen and screen.count(\'&lt;html \') == 1 and screen.count(\'&lt;body \') == 1\nassert \'&lt;script type=&quot;module&quot;&gt;\' in screen and &quot;https://cdn.plot.ly/&quot; not in screen\nprint(json.dumps({\n    &quot;body&quot;: hashlib.sha256(body.encode(&quot;utf-8&quot;)).hexdigest(),\n    &quot;page&quot;: hashlib.sha256(page.encode(&quot;utf-8&quot;)).hexdigest(),\n    &quot;screen&quot;: hashlib.sha256(screen.encode(&quot;utf-8&quot;)).hexdigest(),\n}, sort_keys=True))\n', '&lt;runner-work&gt;', '&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0/sources/markdown') returned non-zero exit status 1.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0')
+
+    @pytest.mark.skipif(os.environ.get("PSWB_DISTRIBUTION_CHECK") != "1",
+                        reason="distribution check is enabled by the existing tooling CI")
+    def test_built_distribution_outside_checkout(tmp_path):
+        """Build once, audit with CCCC, and verify actual installed imports and rendering."""
+        provider = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_gh_identity", ROOT / "vendor/gh_identity.py")
+        staged = tmp_path / "sources"
+        pins = tuple(pin for pin in render_market_pins(provider)
+                     if pin[0] in {"markdown", "toon-format/toon-python"})
+        stage_render_sources(staged, provider, pins=(AUDIT_PIN, *pins))
+        audit = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_audit",
+            staged / AUDIT_PIN[0] / AUDIT_PIN[2],
+        ).audit_distribution
+    
+        def run(*args, cwd=tmp_path):
+            return cli_args.run_command(
+                cli_args.Command(list(map(str, args))), cwd=cwd,
+                check=True, timeout=180,
+            ).stdout
+    
+        dist = tmp_path / "dist"
+        run("uv", "build", "--python", sys.executable, "--out-dir", dist, cwd=ROOT)
+        wheel, = dist.glob("*.whl")
+        sdist, = dist.glob("*.tar.gz")
+    
+        def payload_contract(artifact, required):
+            # CCCC owns archive observation. PSWB owns the exact runtime file
+            # allowlist, so a newly added module needs an explicit distribution decision.
+            receipt = audit(artifact, required=required, forbidden=FORBIDDEN)
+            extra_python = sorted(
+                path for path in receipt["members"]
+                if path.endswith((".py", ".pyi")) and path not in LIBRARY_PATHS
+            )
+            return receipt, extra_python
+    
+        for archive, required in (
+            (wheel, LIBRARY_PATHS),
+            (sdist, (*LIBRARY_PATHS, "pyproject.toml", "LICENSE")),
+        ):
+            report, extra_python = payload_contract(archive, required)
+            assert report["passed"] and not extra_python, (report, extra_python)
+    
+        # Byte equality is deliberately separate from CCCC's path inventory.
+        with zipfile.ZipFile(wheel) as archive:
+            for path in LIBRARY_PATHS:
+                assert archive.read(path) == (ROOT / path).read_bytes(), path
+            assert any(name.endswith(".dist-info/licenses/LICENSE")
+                       or name.endswith(".dist-info/LICENSE")
+                       for name in archive.namelist())
+            metadata, = (name for name in archive.namelist()
+                         if name.endswith(".dist-info/METADATA"))
+            assert not BytesParser().parsebytes(archive.read(metadata)).get_all("Requires-Dist")
+    
+        with tarfile.open(sdist, "r:gz") as archive:
+            # The canonical inventory already validated a single enclosing root.
+            prefix = archive.getnames()[0].split("/", 1)[0]
+            for path in (*LIBRARY_PATHS, "pyproject.toml", "LICENSE"):
+                with archive.extractfile(f"{prefix}/{path}") as member:
+                    assert member.read() == (ROOT / path).read_bytes(), path
+    
+        # Deliberate name mutation on a disposable copy of the real wheel. This
+        # checks the same consumer contract, never installs the invalid archive,
+        # and makes no claim that the unchanged RECORD authenticates the mutation.
+        mutant = tmp_path / "distribution-mutant.whl"
+        with zipfile.ZipFile(wheel) as source, zipfile.ZipFile(
+            mutant, "w", compression=zipfile.ZIP_DEFLATED
+        ) as changed:
+            for info in source.infolist():
+                name = ("render_market.py" if info.filename == "pswlib/render_market.py"
+                        else info.filename)
+                changed.writestr(name, source.read(info))
+            changed.writestr("pswlib/unapproved_probe.py", b"# synthetic negative input\\n")
+            changed.writestr("examples/unapproved_probe.md", b"synthetic negative input\\n")
+        report, extra_python = payload_contract(mutant, LIBRARY_PATHS)
+        assert not report["passed"]
+        assert report["missing"] == ["pswlib/render_market.py"]
+        assert report["unexpected"] == ["examples/unapproved_probe.md", "render_market.py"]
+        assert extra_python == ["pswlib/unapproved_probe.py", "render_market.py"]
+    
+        target = tmp_path / "installed"
+        run("uv", "pip", "install", "--python", sys.executable,
+            "--target", target, "--no-deps", wheel)
+    
+        code = r"""
+    import hashlib
+    import importlib.util
+    import json
+    import sys
+    from pathlib import Path
+    
+    base, provider = (Path(arg).resolve() for arg in sys.argv[1:])
+    sys.path[:0] = [str(base), str(provider)]
+    import pysaiyanweboo as ui
+    assert "pswlib" not in sys.modules and "markdown" not in sys.modules
+    assert importlib.util.find_spec("render_market") is None
+    for kinds in (64, 128, 4096, "kana"):
+        state = {"文字": "保存🍠" * 20}
+        assert ui.save_state(ui.save_text(state, kinds), kinds) == state
+    assert "pswlib.rgba" not in sys.modules
+    pixel = (1, 1, bytes((60, 80, 120, 127)))
+    assert ui.studio_png_decode(ui.studio_png_encode(*pixel)) == pixel
+    assert ui.image_error(pixel, ui.image_thumbnail(pixel, 1, 1))["exact_rgba_pixels"] == 1
+    for name in ("cacherecycle", "rgba"):
+        assert Path(sys.modules["pswlib." + name].__file__).resolve() == base / "pswlib" / (name + ".py")
+    assert "btklib" not in sys.modules and "PIL" not in sys.modules
+    from pswlib import render_market as market
+    from pswlib import browser, etch_sketch_ui, html as html_authoring, mathml, pyramid_sort_wave, sensory_face, studio_data
+    import pswlib
+    assert "markdown" not in sys.modules and "toon_format" not in sys.modules
+    assert "ssislib" not in sys.modules and "dragowing" not in sys.modules
+    for module, relative in (
+        (ui, "pysaiyanweboo.py"),
+        (pswlib, "pswlib/__init__.py"),
+        (market, "pswlib/render_market.py"),
+        (mathml, "pswlib/mathml.py"),
+        (html_authoring, "pswlib/html.py"),
+        (browser, "pswlib/browser.py"),
+        (sensory_face, "pswlib/sensory_face.py"),
+        (etch_sketch_ui, "pswlib/etch_sketch_ui.py"),
+        (pyramid_sort_wave, "pswlib/pyramid_sort_wave.py"),
+        (studio_data, "pswlib/studio_data.py"),
+    ):
+        assert Path(module.__file__).resolve() == base / relative
+    assert 'data-chrome-copy="中間データ"' in studio_data.studio_data_html("installed", {"toon": "TOON"})
+    etch = etch_sketch_ui.etch_sketch_html(title="&lt;fixture&gt;", element_id="installed-etch")
+    assert 'id="installed-etch"' in etch and '&lt;strong&gt;&amp;lt;fixture&amp;gt;&lt;/strong&gt;' in etch
+    assert 'data-axis="x"' in etch and 'data-axis="y"' in etch
+    pyramid = pyramid_sort_wave.pyramid_sort_wave_html(title="&lt;fixture&gt;", element_id="installed-pyramid")
+    assert 'id="installed-pyramid"' in pyramid and 'aria-label="&amp;lt;fixture&amp;gt;"' in pyramid
+    assert 'data-psw-canvas' in pyramid and '280 bars' in pyramid
+    assert html_authoring.tag("x-test", "A &lt; B") == "&lt;x-test&gt;A &amp;lt; B&lt;/x-test&gt;"
+    assert ui.junit_cases('&lt;testsuite&gt;&lt;testcase name="installed" /&gt;&lt;/testsuite&gt;')[0]["name"] == "installed"
+    assert Path(sys.modules["pswlib.xml_structure"].__file__).resolve() == base / "pswlib/xml_structure.py"
+    try:
+        ui.junit_cases("&lt;testsuite&gt;")
+    except ValueError as error:
+        assert str(error) == "missing or malformed JUnit XML", error
+    else:
+        raise AssertionError("a malformed suite must not be accepted")
+    assert 'provider["setCurrentItem"]' in browser.mount_html("ol", id="items",
+        module="./js/current-item.js", entry="setCurrentItem", args=[0])
+    import markdown as md
+    assert Path(md.__file__).resolve() == provider / "markdown.py"
+    assert market.fence_renderers() == {"pswb-blocks": ui.page_fence_html, "mathml": market.mathml_block_html}
+    sys.path.insert(0, str(provider.parent / "toon-format/toon-python/src"))
+    import toon_format
+    assert Path(toon_format.__file__).resolve() == provider.parent / "toon-format/toon-python/src/toon_format/__init__.py"
+    fields_toon = toon_format.dumps({"blocks": [{"type": "params", "fields": [
+        {"id": "receipt-bpm", "label": "BPM", "type": "number", "value": 120},
+        {"id": "receipt-order", "label": "Order", "type": "text", "value": "A B"},
+    ]}]})
+    assert type(toon_format.loads(fields_toon)["blocks"][0]["fields"][0]["value"]) is int
+    fields_markdown = md.code_block(fields_toon, "toon")
+    fields_html = market.render_document(fields_markdown, markdown=md, toon=toon_format)
+    fields_terminal = market.render_terminal(fields_markdown, markdown=md, toon=toon_format, color=False)
+    assert fields_html.index('id="receipt-bpm"') &lt; fields_html.index('id="receipt-order"')
+    assert 'value="120" enterkeyhint="next"' in fields_html
+    assert 'value="A B" enterkeyhint="done"' in fields_html
+    assert fields_terminal.index("BPM: 120") &lt; fields_terminal.index("Order: A B")
+    native = mathml.math(mathml.mfrac(1, 2))
+    encoded = toon_format.dumps({"math": {"row": [
+        {"frac": [{"sub": ["x", 1]}, 2]}, {"text": "&amp;lt;caption&gt;"},
+    ]}})
+    caption = "Caption &amp;lt;source&amp;gt; &amp;amp; value"
+    blocks = json.dumps([{"type": "stats", "items": [["検証済み", 2], ["対象", "&lt;fixture&gt;"]]}],
+                        ensure_ascii=False)
+    cards = ('&lt;div class="ui-grid" markdown="1"&gt;\n'
+             '&lt;article class="ui-card" markdown="1"&gt;\n' +
+             md.section("Native {#native}", ["\n", md.code_block(native, "mathml"), "\n", caption], level=3) +
+             '\n&lt;/article&gt;\n&lt;article class="ui-card" markdown="1"&gt;\n' +
+             md.section("TOON {#toon}", ["\n", md.code_block(encoded, "toon"), "\n", caption], level=3) +
+             '\n&lt;/article&gt;\n&lt;/div&gt;\n')
+    source = '&lt;main class="ui-page" markdown="1"&gt;\n' + md.section("確認 &lt;fixture&gt;", [
+        "\n", md.table(["入力", "結果"], [["配布検査", "&lt;fixture&gt;"]]), "\n",
+        md.details("説明", caption), "\n", md.code_block(blocks, "pswb-blocks"), "\n", cards,
+    ], level=1) + '\n&lt;/main&gt;\n'
+    renderers = market.fence_renderers(markdown=md, toon=toon_format)
+    body = md.markdown_to_html(source, raw_html=True, attr_list=True, fence_renderers=renderers)
+    page = ui.render_document(title="Distribution", theme="github-like", trusted_html=body,
+                              css=ui.core_css("github-like") + ui.page_fragment_css(body))
+    assert '&lt;div class="ui-grid"&gt;' in body and body.count('&lt;article class="ui-card"&gt;') == 2
+    assert '&lt;h1&gt;確認 &amp;lt;fixture&amp;gt;&lt;/h1&gt;' in body
+    assert '&lt;h3 id="native"&gt;Native&lt;/h3&gt;' in body and '&lt;h3 id="toon"&gt;TOON&lt;/h3&gt;' in body
+    assert '&lt;td&gt;配布検査&lt;/td&gt;&lt;td&gt;&amp;lt;fixture&amp;gt;&lt;/td&gt;' in body
+    assert ui.page_fence_html(blocks) in body and 'class="ui-stat-value"' in body
+    assert "検証済み" in ui.page_fence_text(blocks)
+    assert Path(sys.modules["pswlib.json_structure"].__file__).resolve() == base / "pswlib/json_structure.py"
+    assert '&lt;details&gt;\n&lt;summary&gt;説明&lt;/summary&gt;' in body
+    assert body.count('&lt;p&gt;Caption &amp;lt;source&amp;gt; &amp;amp; value&lt;/p&gt;') == 3
+    assert 'markdown="1"' not in body
+    assert renderers["mathml"](native) in body and renderers["toon"](encoded) in body
+    assert "&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;" in body
+    assert "&lt;mfrac&gt;&lt;msub&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msub&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;" in body
+    assert "&lt;mtext&gt;&amp;amp;lt;caption&amp;gt;&lt;/mtext&gt;" in body
+    assert body in page and "&lt;script" not in page
+    views = ui.component_parts("views", [{"source": "tools/#report", "document": page}], at="tools/index.html")
+    screen = ui.render_document(title="Tools", theme="github-like", trusted_html=views["html"], css=views["css"])
+    screen = ui.add_part(screen, {"js": views["js"]})
+    assert '&lt;section id="report"' in screen and '&lt;template&gt;' in screen
+    assert body in screen and screen.count('&lt;html ') == 1 and screen.count('&lt;body ') == 1
+    assert '&lt;script type="module"&gt;' in screen and "https://cdn.plot.ly/" not in screen
+    print(json.dumps({
+        "body": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "page": hashlib.sha256(page.encode("utf-8")).hexdigest(),
+        "screen": hashlib.sha256(screen.encode("utf-8")).hexdigest(),
+    }, sort_keys=True))
+    """
+        # Isolated stdlib interpreter, cwd outside checkout, exact origin assertions.
+&gt;       expected = json.loads(run(sys.executable, "-I", "-S", "-c", code,
+                                  ROOT, staged / "markdown"))
+
+tests/test_distribution.py:241: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_distribution.py:48: in run
+    return cli_args.run_command(
+vendor/cli_args.py:689: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport hash...derer() got an unexpected keyword argument \'plain_renderer\'\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = ''
+stderr = 'Traceback (most recent call last):\n  File "&lt;string&gt;", line 71, in &lt;module&gt;\n    fields_html = market.render_document...^^^^^^^^^^^^^^\n    )\n    ^\nTypeError: toon_fence_renderer() got an unexpected keyword argument \'plain_renderer\'\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-I', '-S', '-c', '\nimport hashlib\nimport importlib.util\nimport json\nimport sys\nfrom pathlib import Path\n\nbase, provider = (Path(arg).resolve() for arg in sys.argv[1:])\nsys.path[:0] = [str(base), str(provider)]\nimport pysaiyanweboo as ui\nassert "pswlib" not in sys.modules and "markdown" not in sys.modules\nassert importlib.util.find_spec("render_market") is None\nfor kinds in (64, 128, 4096, "kana"):\n    state = {"文字": "保存🍠" * 20}\n    assert ui.save_state(ui.save_text(state, kinds), kinds) == state\nassert "pswlib.rgba" not in sys.modules\npixel = (1, 1, bytes((60, 80, 120, 127)))\nassert ui.studio_png_decode(ui.studio_png_encode(*pixel)) == pixel\nassert ui.image_error(pixel, ui.image_thumbnail(pixel, 1, 1))["exact_rgba_pixels"] == 1\nfor name in ("cacherecycle", "rgba"):\n    assert Path(sys.modules["pswlib." + name].__file__).resolve() == base / "pswlib" / (name + ".py")\nassert "btklib" not in sys.modules and "PIL" not in sys.modules\nfrom pswlib import render_market as market\nfrom pswlib import browser, etch_sketch_ui, html as html_authoring, mathml, pyramid_sort_wave, sensory_face, studio_data\nimport pswlib\nassert "markdown" not in sys.modules and "toon_format" not in sys.modules\nassert "ssislib" not in sys.modules and "dragowing" not in sys.modules\nfor module, relative in (\n    (ui, "pysaiyanweboo.py"),\n    (pswlib, "pswlib/__init__.py"),\n    (market, "pswlib/render_market.py"),\n    (mathml, "pswlib/mathml.py"),\n    (html_authoring, "pswlib/html.py"),\n    (browser, "pswlib/browser.py"),\n    (sensory_face, "pswlib/sensory_face.py"),\n    (etch_sketch_ui, "pswlib/etch_sketch_ui.py"),\n    (pyramid_sort_wave, "pswlib/pyramid_sort_wave.py"),\n    (studio_data, "pswlib/studio_data.py"),\n):\n    assert Path(module.__file__).resolve() == base / relative\nassert \'data-chrome-copy="中間データ"\' in studio_data.studio_data_html("installed", {"toon": "TOON"})\netch = etch_sketch_ui.etch_sketch_html(title="&lt;fixture&gt;", element_id="installed-etch")\nassert \'id="installed-etch"\' in etch and \'&lt;strong&gt;&amp;lt;fixture&amp;gt;&lt;/strong&gt;\' in etch\nassert \'data-axis="x"\' in etch and \'data-axis="y"\' in etch\npyramid = pyramid_sort_wave.pyramid_sort_wave_html(title="&lt;fixture&gt;", element_id="installed-pyramid")\nassert \'id="installed-pyramid"\' in pyramid and \'aria-label="&amp;lt;fixture&amp;gt;"\' in pyramid\nassert \'data-psw-canvas\' in pyramid and \'280 bars\' in pyramid\nassert html_authoring.tag("x-test", "A &lt; B") == "&lt;x-test&gt;A &amp;lt; B&lt;/x-test&gt;"\nassert ui.junit_cases(\'&lt;testsuite&gt;&lt;testcase name="installed" /&gt;&lt;/testsuite&gt;\')[0]["name"] == "installed"\nassert Path(sys.modules["pswlib.xml_structure"].__file__).resolve() == base / "pswlib/xml_structure.py"\ntry:\n    ui.junit_cases("&lt;testsuite&gt;")\nexcept ValueError as error:\n    assert str(error) == "missing or malformed JUnit XML", error\nelse:\n    raise AssertionError("a malformed suite must not be accepted")\nassert \'provider["setCurrentItem"]\' in browser.mount_html("ol", id="items",\n    module="./js/current-item.js", entry="setCurrentItem", args=[0])\nimport markdown as md\nassert Path(md.__file__).resolve() == provider / "markdown.py"\nassert market.fence_renderers() == {"pswb-blocks": ui.page_fence_html, "mathml": market.mathml_block_html}\nsys.path.insert(0, str(provider.parent / "toon-format/toon-python/src"))\nimport toon_format\nassert Path(toon_format.__file__).resolve() == provider.parent / "toon-format/toon-python/src/toon_format/__init__.py"\nfields_toon = toon_format.dumps({"blocks": [{"type": "params", "fields": [\n    {"id": "receipt-bpm", "label": "BPM", "type": "number", "value": 120},\n    {"id": "receipt-order", "label": "Order", "type": "text", "value": "A B"},\n]}]})\nassert type(toon_format.loads(fields_toon)["blocks"][0]["fields"][0]["value"]) is int\nfields_markdown = md.code_block(fields_toon, "toon")\nfields_html = market.render_document(fields_markdown, markdown=md, toon=toon_format)\nfields_terminal = market.render_terminal(fields_markdown, markdown=md, toon=toon_format, color=False)\nassert fields_html.index(\'id="receipt-bpm"\') &lt; fields_html.index(\'id="receipt-order"\')\nassert \'value="120" enterkeyhint="next"\' in fields_html\nassert \'value="A B" enterkeyhint="done"\' in fields_html\nassert fields_terminal.index("BPM: 120") &lt; fields_terminal.index("Order: A B")\nnative = mathml.math(mathml.mfrac(1, 2))\nencoded = toon_format.dumps({"math": {"row": [\n    {"frac": [{"sub": ["x", 1]}, 2]}, {"text": "&amp;lt;caption&gt;"},\n]}})\ncaption = "Caption &amp;lt;source&amp;gt; &amp;amp; value"\nblocks = json.dumps([{"type": "stats", "items": [["検証済み", 2], ["対象", "&lt;fixture&gt;"]]}],\n                    ensure_ascii=False)\ncards = (\'&lt;div class="ui-grid" markdown="1"&gt;\\n\'\n         \'&lt;article class="ui-card" markdown="1"&gt;\\n\' +\n         md.section("Native {#native}", ["\\n", md.code_block(native, "mathml"), "\\n", caption], level=3) +\n         \'\\n&lt;/article&gt;\\n&lt;article class="ui-card" markdown="1"&gt;\\n\' +\n         md.section("TOON {#toon}", ["\\n", md.code_block(encoded, "toon"), "\\n", caption], level=3) +\n         \'\\n&lt;/article&gt;\\n&lt;/div&gt;\\n\')\nsource = \'&lt;main class="ui-page" markdown="1"&gt;\\n\' + md.section("確認 &lt;fixture&gt;", [\n    "\\n", md.table(["入力", "結果"], [["配布検査", "&lt;fixture&gt;"]]), "\\n",\n    md.details("説明", caption), "\\n", md.code_block(blocks, "pswb-blocks"), "\\n", cards,\n], level=1) + \'\\n&lt;/main&gt;\\n\'\nrenderers = market.fence_renderers(markdown=md, toon=toon_format)\nbody = md.markdown_to_html(source, raw_html=True, attr_list=True, fence_renderers=renderers)\npage = ui.render_document(title="Distribution", theme="github-like", trusted_html=body,\n                          css=ui.core_css("github-like") + ui.page_fragment_css(body))\nassert \'&lt;div class="ui-grid"&gt;\' in body and body.count(\'&lt;article class="ui-card"&gt;\') == 2\nassert \'&lt;h1&gt;確認 &amp;lt;fixture&amp;gt;&lt;/h1&gt;\' in body\nassert \'&lt;h3 id="native"&gt;Native&lt;/h3&gt;\' in body and \'&lt;h3 id="toon"&gt;TOON&lt;/h3&gt;\' in body\nassert \'&lt;td&gt;配布検査&lt;/td&gt;&lt;td&gt;&amp;lt;fixture&amp;gt;&lt;/td&gt;\' in body\nassert ui.page_fence_html(blocks) in body and \'class="ui-stat-value"\' in body\nassert "検証済み" in ui.page_fence_text(blocks)\nassert Path(sys.modules["pswlib.json_structure"].__file__).resolve() == base / "pswlib/json_structure.py"\nassert \'&lt;details&gt;\\n&lt;summary&gt;説明&lt;/summary&gt;\' in body\nassert body.count(\'&lt;p&gt;Caption &amp;lt;source&amp;gt; &amp;amp; value&lt;/p&gt;\') == 3\nassert \'markdown="1"\' not in body\nassert renderers["mathml"](native) in body and renderers["toon"](encoded) in body\nassert "&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;" in body\nassert "&lt;mfrac&gt;&lt;msub&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msub&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mfrac&gt;" in body\nassert "&lt;mtext&gt;&amp;amp;lt;caption&amp;gt;&lt;/mtext&gt;" in body\nassert body in page and "&lt;script" not in page\nviews = ui.component_parts("views", [{"source": "tools/#report", "document": page}], at="tools/index.html")\nscreen = ui.render_document(title="Tools", theme="github-like", trusted_html=views["html"], css=views["css"])\nscreen = ui.add_part(screen, {"js": views["js"]})\nassert \'&lt;section id="report"\' in screen and \'&lt;template&gt;\' in screen\nassert body in screen and screen.count(\'&lt;html \') == 1 and screen.count(\'&lt;body \') == 1\nassert \'&lt;script type="module"&gt;\' in screen and "https://cdn.plot.ly/" not in screen\nprint(json.dumps({\n    "body": hashlib.sha256(body.encode("utf-8")).hexdigest(),\n    "page": hashlib.sha256(page.encode("utf-8")).hexdigest(),\n    "screen": hashlib.sha256(screen.encode("utf-8")).hexdigest(),\n}, sort_keys=True))\n', '&lt;runner-work&gt;', '&lt;pytest-tmp&gt;/pytest-0/test_built_distribution_outsid0/sources/markdown') returned non-zero exit status 1.
+
+vendor/cli_args.py:701: CalledProcessError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_lightweight_selection_never_imports_the_page_host" time="0.051"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;&lt;string&gt;&quot;, line 12, in &lt;module&gt;&#10;    live = market.fence_renderers(&#10;        markdown=SimpleNamespace(toon_fence_renderer=dispatch), toon=object(), blocks=False)&#10;  File &quot;/tmp/tmp8urby7yv/pswlib/render_market.py&quot;, line 537, in fence_renderers&#10;    renderers[&quot;toon&quot;] = markdown.toon_fence_renderer(&#10;                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^&#10;        toon,&#10;        ^^^^^&#10;    ...&lt;2 lines&gt;...&#10;        plain_renderer=lambda body: mathml_block_html(formula_line(body)),&#10;        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    )&#10;    ^&#10;TypeError: dispatch() got an unexpected keyword argument 'plain_renderer'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_lightweight_selection_never_imports_the_page_host&gt;
+
+        def test_lightweight_selection_never_imports_the_page_host(self):
+            code = r'''
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, sys.argv[1])
+    from pswlib import render_market as market
+    assert set(market.fence_renderers(blocks=False)) == {"mathml"}
+    assert "&lt;mfrac&gt;" in market.mathml_block_html(market.formula({"frac": ["x", 2]}))
+    from types import SimpleNamespace
+    def dispatch(codec, *, text_renderers, value_renderers):
+        assert not text_renderers
+        return value_renderers["caption"]
+    live = market.fence_renderers(
+        markdown=SimpleNamespace(toon_fence_renderer=dispatch), toon=object(), blocks=False)
+    assert set(live) == {"mathml", "toon"}
+    assert live["toon"]({"text": "字幕", "surface": "band"}) == market.caption_html(
+        {"text": "字幕", "surface": "band"})
+    assert ".ui-caption" in market.caption_css()
+    
+    spec = {"sup": [{"row": ["a", {"op": "+"}, "b"]}, 2]}
+    terminal = market.terminal_fence_renderers(blocks=False)
+    assert terminal["mathml"](market.formula(spec)) == "(a + b)²"
+    assert terminal["mathml"](market.formula({"sqrt": {"row": ["a", "b"]}})) == "√(ab)"
+    assert terminal["mathml"](market.formula({"root": [{"sup": ["x", 2]}, 3]})) == "³√(x²)"
+    
+    assert "pysaiyanweboo" not in sys.modules
+    assert not (Path(sys.argv[1]) / "pysaiyanweboo.py").exists()
+    '''
+            with tempfile.TemporaryDirectory() as directory:
+                target = Path(directory) / "pswlib"
+                target.mkdir()
+                for name in ("render_market.py", "interactive_preview.py", "html.py", "mathml.py"):
+                    (target / name).write_bytes((ROOT / "pswlib" / name).read_bytes())
+                result = cli_args.run_cli("-c", code, directory,
+                                          python_options=("-I", "-S"), cwd=directory)
+&gt;           self.assertEqual(result.returncode, 0, result.stderr)
+E           AssertionError: 1 != 0 : Traceback (most recent call last):
+E             File "&lt;string&gt;", line 12, in &lt;module&gt;
+E               live = market.fence_renderers(
+E                   markdown=SimpleNamespace(toon_fence_renderer=dispatch), toon=object(), blocks=False)
+E             File "/tmp/tmp8urby7yv/pswlib/render_market.py", line 537, in fence_renderers
+E               renderers["toon"] = markdown.toon_fence_renderer(
+E                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+E                   toon,
+E                   ^^^^^
+E               ...&lt;2 lines&gt;...
+E                   plain_renderer=lambda body: mathml_block_html(formula_line(body)),
+E                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               )
+E               ^
+E           TypeError: dispatch() got an unexpected keyword argument 'plain_renderer'
+
+tests/test_render_market_toon.py:222: AssertionError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_montage_places_named_blocks_with_their_owners_and_refuses_strays" time="0.001"><failure message="TypeError: ToonBoundaryTests.test_montage_places_named_blocks_with_their_owners_and_refuses_strays.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'plain_renderer'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_montage_places_named_blocks_with_their_owners_and_refuses_strays&gt;
+
+    def test_montage_places_named_blocks_with_their_owners_and_refuses_strays(self):
+        factory = Mock(side_effect=lambda codec, *, text_renderers, value_renderers: (text_renderers, value_renderers))
+        markdown = SimpleNamespace(toon_fence_renderer=factory)
+        drawn = []
+        def chart(body):
+            drawn.append(json.loads(body))
+            return '&lt;figure class="dragowing-figure"&gt;chart&lt;/figure&gt;'
+        dragowing = SimpleNamespace(FIGURE_KINDS=("graph",), figure_fence_html=chart)
+        simulation = Mock(return_value="&lt;p&gt;run&lt;/p&gt;")
+&gt;       texts, values = market.fence_renderers(markdown=markdown, toon=object(), blocks=False,
+                                               dragowing=dragowing, kinds={"ffss": simulation})["toon"]
+
+tests/test_render_market_toon.py:292: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pswlib/render_market.py:537: in fence_renderers
+    renderers["toon"] = markdown.toon_fence_renderer(
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;Mock id='139996479330960'&gt;, args = (&lt;object object at 0x&lt;addr&gt;&gt;,)
+kwargs = {'text_renderers': {'graph': &lt;function fence_renderers.&lt;locals&gt;.chart.&lt;locals&gt;.draw at 0x&lt;addr&gt;&gt;}, 'value_render...s&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;, ...}, 'plain_renderer': &lt;function fence_renderers.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;}
+
+    def _execute_mock_call(self, /, *args, **kwargs):
+        # separate from _increment_mock_call so that awaited functions are
+        # executed separately from their call, also AsyncMock overrides this method
+    
+        effect = self.side_effect
+        if effect is not None:
+            if _is_exception(effect):
+                raise effect
+            elif not _callable(effect):
+                result = next(effect)
+                if _is_exception(result):
+                    raise result
+            else:
+&gt;               result = effect(*args, **kwargs)
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+E               TypeError: ToonBoundaryTests.test_montage_places_named_blocks_with_their_owners_and_refuses_strays.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'plain_renderer'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: TypeError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_montage_text_numbers_cards_and_keeps_blocks_without_a_text_form" time="0.001"><failure message="TypeError: ToonBoundaryTests.test_montage_text_numbers_cards_and_keeps_blocks_without_a_text_form.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'plain_renderer'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_montage_text_numbers_cards_and_keeps_blocks_without_a_text_form&gt;
+
+    def test_montage_text_numbers_cards_and_keeps_blocks_without_a_text_form(self):
+        factory = Mock(side_effect=lambda codec, *, text_renderers, value_renderers: value_renderers)
+        markdown = SimpleNamespace(toon_fence_renderer=factory)
+        dragowing = SimpleNamespace(FIGURE_KINDS=("graph",))
+&gt;       values = market.terminal_fence_renderers(markdown=markdown, toon=object(), blocks=False,
+                                                 dragowing=dragowing, color=False, width=40)["toon"]
+
+tests/test_render_market_toon.py:328: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pswlib/render_market.py:624: in terminal_fence_renderers
+    renderers["toon"] = markdown.toon_fence_renderer(
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;Mock id='139996479331632'&gt;, args = (&lt;object object at 0x&lt;addr&gt;&gt;,)
+kwargs = {'text_renderers': {'graph': &lt;function terminal_fence_renderers.&lt;locals&gt;.source at 0x&lt;addr&gt;&gt;}, 'value_renderers'...a&gt; at 0x&lt;addr&gt;&gt;, ...}, 'plain_renderer': &lt;function terminal_fence_renderers.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;}
+
+    def _execute_mock_call(self, /, *args, **kwargs):
+        # separate from _increment_mock_call so that awaited functions are
+        # executed separately from their call, also AsyncMock overrides this method
+    
+        effect = self.side_effect
+        if effect is not None:
+            if _is_exception(effect):
+                raise effect
+            elif not _callable(effect):
+                result = next(effect)
+                if _is_exception(result):
+                    raise result
+            else:
+&gt;               result = effect(*args, **kwargs)
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+E               TypeError: ToonBoundaryTests.test_montage_text_numbers_cards_and_keeps_blocks_without_a_text_form.&lt;locals&gt;.&lt;lambda&gt;() got an unexpected keyword argument 'plain_renderer'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: TypeError</failure></testcase></testsuite></testsuites>

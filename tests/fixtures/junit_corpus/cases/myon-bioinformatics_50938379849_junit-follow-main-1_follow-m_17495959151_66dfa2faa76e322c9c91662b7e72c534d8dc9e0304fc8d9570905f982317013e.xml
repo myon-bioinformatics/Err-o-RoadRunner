@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="22" tests="3515" time="134.075" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_audit_pages.PublicationTests" name="test_fleet_section_is_published_with_the_snapshot_and_never_blocks_it" time="0.563"><failure message="subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmpgdn3d4ci/audit-build-5yyxb5c8/dist/tools/format-lab')] returned non-zero exit status 1.">self = &lt;test_audit_pages.PublicationTests testMethod=test_fleet_section_is_published_with_the_snapshot_and_never_blocks_it&gt;
+
+    def test_fleet_section_is_published_with_the_snapshot_and_never_blocks_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'dist'
+            seen = []
+            report = {'schema': 'vendor-fleet-report/1', 'status': 'unavailable', 'error': 'OSError'}
+            with patch.object(build, 'public_repositories', return_value=['Demo']), patch.object(ci, 'audit', return_value=snapshot()):
+&gt;               build.build(out, fleet=lambda names, before: seen.append((names, before)) or report)
+
+tests/test_audit_pages.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:560: in build
+    return _build(out, repos=repos, previous=previous, previous_history=previous_history,
+scripts/build_audit_pages.py:689: in _build
+    subprocess.run([sys.executable, source_root / 'tools/format-lab/build.py',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/format-lab/build.py'), PosixPath('/tmp/tmpgdn3d4ci/audit-build-5yyxb5c8/dist/tools/format-lab')],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmpgdn3d4ci/audit-build-5yyxb5c8/dist/tools/format-lab')] returned non-zero exit status 1.
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/subprocess.py:722: CalledProcessError</failure></testcase><testcase classname="tests.test_audit_pages.PublicationTests" name="test_success_builds_relocatable_ui_report_data_and_history" time="0.518"><failure message="subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmp_e3z__8g/audit-build-6r2ubap_/dist/tools/format-lab')] returned non-zero exit status 1.">self = &lt;test_audit_pages.PublicationTests testMethod=test_success_builds_relocatable_ui_report_data_and_history&gt;
+
+    def test_success_builds_relocatable_ui_report_data_and_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/'dist'
+            manifest=Path(tmp)/'pages-links.json'
+            manifest.write_text('{"sites":[{"base_url":"https://example.github.io/Demo/"}]}', encoding='utf-8')
+            with patch.object(build,'public_repositories',return_value=['Demo']),patch.object(ci,'audit',return_value=snapshot()) as audit:
+&gt;               build.build(out, pages_links_manifest=manifest)
+
+tests/test_audit_pages.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:560: in build
+    return _build(out, repos=repos, previous=previous, previous_history=previous_history,
+scripts/build_audit_pages.py:689: in _build
+    subprocess.run([sys.executable, source_root / 'tools/format-lab/build.py',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/format-lab/build.py'), PosixPath('/tmp/tmp_e3z__8g/audit-build-6r2ubap_/dist/tools/format-lab')],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmp_e3z__8g/audit-build-6r2ubap_/dist/tools/format-lab')] returned non-zero exit status 1.
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/subprocess.py:722: CalledProcessError</failure></testcase><testcase classname="tests.test_audit_pages.GithubEvidencePagesTests" name="test_pages_and_source_archive_include_evidence" time="0.240"><failure message="subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmpp90btfg4/audit-build-baetefg9/dist/tools/format-lab')] returned non-zero exit status 1.">self = &lt;test_audit_pages.GithubEvidencePagesTests testMethod=test_pages_and_source_archive_include_evidence&gt;
+
+    def test_pages_and_source_archive_include_evidence(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)/'dist'
+            with patch.object(build,'public_repositories',return_value=['Demo']), patch.object(ci,'audit',return_value=snapshot()), patch.object(ci,'integration_status',return_value={'repository':'Demo','ci':'UNKNOWN'}):
+&gt;               build.build(out)
+
+tests/test_audit_pages.py:591: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:560: in build
+    return _build(out, repos=repos, previous=previous, previous_history=previous_history,
+scripts/build_audit_pages.py:689: in _build
+    subprocess.run([sys.executable, source_root / 'tools/format-lab/build.py',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/format-lab/build.py'), PosixPath('/tmp/tmpp90btfg4/audit-build-baetefg9/dist/tools/format-lab')],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmpp90btfg4/audit-build-baetefg9/dist/tools/format-lab')] returned non-zero exit status 1.
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/subprocess.py:722: CalledProcessError</failure></testcase><testcase classname="tests.test_audit_pages.BuildTimingsTests" name="test_integrations_are_observed_side_by_side_in_input_order" time="0.250"><failure message="subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmpjyj73o5w/audit-build-7zf341bi/dist/tools/format-lab')] returned non-zero exit status 1.">self = &lt;test_audit_pages.BuildTimingsTests testMethod=test_integrations_are_observed_side_by_side_in_input_order&gt;
+
+    def test_integrations_are_observed_side_by_side_in_input_order(self):
+        """🔀 The integrations phase overlaps independent repositories; rows, UNKNOWN rows and request counts stay per repository."""
+        import contextvars
+        import threading
+        names = ['Demo', 'Late', 'Broken', 'Last']
+        together = threading.Barrier(2, timeout=30)   # passes only when two observations really overlap
+        marker = contextvars.ContextVar('caller', default=None)
+        seen = {}
+        audited = snapshot()
+        original = audited['records'][0]
+        audited['records'].extend([
+            dict(original, id='Demo#2', number=2,
+                 url='https://github.com/myon-bioinformatics/Demo/pull/2'),
+            dict(original, id='Late#3', number=3, repository='Late', kind='issue',
+                 url='https://github.com/myon-bioinformatics/Late/issues/3'),
+        ])
+        audited['summary'].update(pull_requests=2, issues=1)
+    
+        def status(name, count):
+            seen[name] = (count, marker.get())
+            if name in ('Demo', 'Late'):
+                together.wait()
+            if name == 'Broken':
+                raise RuntimeError('incomplete default branch checks')
+            ci.ghi.request('GET', '/repos/' + name)   # counted against the phase from a worker thread
+            return {'repository': name, 'open_prs': count, 'ci': 'UNKNOWN'}
+    
+        from scripts import unified_operations as operations
+        emitted = []
+        timings = build._Timings(emit=emitted.append)
+        token=&lt;redacted&gt;'build')
+        try:
+            with tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(build, 'public_repositories', return_value=names), \
+                    patch.object(ci, 'audit', return_value=audited) as audit, \
+                    patch.object(ci.ghi, 'request', side_effect=OSError('offline')), \
+                    patch.object(ci, 'integration_status', side_effect=status), \
+                    patch.object(operations, 'collect_repository_counts', wraps=operations.collect_repository_counts) as counts, \
+                    patch.object(operations, 'collect_main_runs', wraps=operations.collect_main_runs) as runs, \
+                    patch.object(build, 'pswb_migration', wraps=build.pswb_migration) as migration, \
+                    patch.object(build, 'write_github_evidence', wraps=build.write_github_evidence) as evidence:
+&gt;               made = build.build(Path(tmp) / 'dist', timings=timings)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_audit_pages.py:846: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/build_audit_pages.py:560: in build
+    return _build(out, repos=repos, previous=previous, previous_history=previous_history,
+scripts/build_audit_pages.py:689: in _build
+    subprocess.run([sys.executable, source_root / 'tools/format-lab/build.py',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/format-lab/build.py'), PosixPath('/tmp/tmpjyj73o5w/audit-build-7zf341bi/dist/tools/format-lab')],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output &amp; stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+&gt;               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command ['&lt;runner-work&gt;/.venv/bin/python', PosixPath('&lt;runner-work&gt;/tools/format-lab/build.py'), PosixPath('/tmp/tmpjyj73o5w/audit-build-7zf341bi/dist/tools/format-lab')] returned non-zero exit status 1.
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/subprocess.py:722: CalledProcessError</failure></testcase></testsuite></testsuites>

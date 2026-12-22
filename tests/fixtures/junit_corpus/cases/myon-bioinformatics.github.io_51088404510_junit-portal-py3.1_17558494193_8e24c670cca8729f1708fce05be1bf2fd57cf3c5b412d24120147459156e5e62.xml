@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="1072" time="118.106" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_science_docs" name="test_the_handbook_names_every_part_its_providers_draw_and_a_part_shown_as_written_stays_inert" time="0.380"><failure message="assert ([] == []&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [] and '```toon\nffss:\n' in '# 📗 書き方の手引き\n\nこのポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは `toon` フェンスで書きます。この手引きも... pre&quot;,原稿の例,この形で書くと、すぐ下の出来上がりになります。\n  &quot;#handbook .ui-math-scroll&quot;,数式,TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。\n```\n')">def test_the_handbook_names_every_part_its_providers_draw_and_a_part_shown_as_written_stays_inert() -&gt; None:
+        """📗 The handbook is the whole list: every figure ascii_artist and DRAgoWing name, every PySaiyanWeBoo page block and
+        tool-screen pattern, and every fence language the build draws is written in it (as a fence's key or in backticks), so a part
+        a provider adds fails here until the handbook shows it. A part it shows inside a four-backtick fence is notation only: it is
+        not gathered, computed or read as the page's own."""
+        import ascii_artist as aa
+        import pysaiyanweboo as ui
+    
+        dragowing = rich_markdown._dragowing()
+        source = rich_markdown.preset_documents()[rich_markdown.SOURCE]
+        languages = rich_markdown._fence_renderers(md, ascii_artist=aa, dragowing=dragowing)
+        written = set(re.findall(r"`([a-z][a-z0-9-]*)`", source)) | set(re.findall(r'^\s*(?:- )?"?([a-z][a-z0-9-]*)"?(?:\[\d+\])?:', source, re.M))
+        written |= set(re.findall(r"^\s*(?:- )?(?:type|pattern): ([a-z][a-z0-9-]*)$", source, re.M))
+        for owner, names in (("ascii_artist", aa.FIGURE_KINDS), ("DRAgoWing", dragowing.FIGURE_KINDS), ("PSWB blocks", ui.PAGE_BLOCKS),
+                             ("PSWB tool-screen", ui.TOOL_SCREEN_PATTERNS), ("fence languages", languages)):
+            assert not set(names) - written, (owner, sorted(set(names) - written))
+        shown = "````markdown\n```toon\n{}\n```\n````\n"
+        assert "```toon\ngather:\n  kind: ffss\n```" in source                                    # 🧲 the gather it shows is still there
+&gt;       assert rich_markdown.ffss_blocks(source) == [] and "```toon\nffss:\n" in source           # 🪄 and its circuit is not run
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert ([] == []
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [] and '```toon\nffss:\n' in '# 📗 書き方の手引き\n\nこのポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは `toon` フェンスで書きます。この手引きも... pre",原稿の例,この形で書くと、すぐ下の出来上がりになります。\n  "#handbook .ui-math-scroll",数式,TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。\n```\n')
+
+tests/test_science_docs.py:235: AssertionError</failure></testcase></testsuite></testsuites>
