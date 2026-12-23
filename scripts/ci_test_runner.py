@@ -26,14 +26,16 @@ SMOKE_MODULES = (
 # job 149528133750. Keep the existing sparse import boundaries and real Git history.
 # NagoyAction then moved to 956d394: `role-report` reads the observation and its plan from stdin and, with
 # `--report PATH`, keeps the report in that file and one 🎭 line in the log.
+# 2026-12-23: all five moved to their green `main` heads. SakAnalytics' statistics now live in
+# `sakalib/metrics.py` (`sakanalytics.py` only re-exports them), so that file is the one fetched and loaded.
 COLLECT_PROVIDERS = {
-    "NagoyAction": ("956d394321b50442da450b825b9473aaa279f822",
+    "NagoyAction": ("1b0b58d177be3f3f0d32a2d5f2d2250b8f96d22b",
                     ("/nagoyaction.py", "/nagoyalib/__init__.py", "/nagoyalib/role_tests.py", "/nagoyalib/parallel.py",
                      "/vendor/cli_args.py")),
-    "ONTO": ("18e4fd61c7ae2b862230616e2d3ef113abb24f5b", ("/onto.py",)),
-    "ascii_artist": ("e5990b57d1e72603b3a873bc71ead355186b3a65", ("/ascii_artist.py",)),
-    "PythDRagoras": ("d43d28b7cf7f1702b78a97593c2a3fa52b35ab2c", ("/pythlib/conditions.py",)),
-    "SakAnalytics": ("818b20d1549e276614eb9cce0cd59fa3facadd9f", ("/sakanalytics.py",)),
+    "ONTO": ("1a13f3f6c2653c337b05a6e41094fe6d925b1bcb", ("/onto.py",)),
+    "ascii_artist": ("1b1363a09bb5d24f62325d873d4fee69f38d43ec", ("/ascii_artist.py",)),
+    "PythDRagoras": ("1573aa43d86abd03e9481b0aa1fb596b79869ee2", ("/pythlib/conditions.py",)),
+    "SakAnalytics": ("550e1fabc36d337b8e8c22b9229a1669d5c96b2e", ("/sakalib/metrics.py",)),
 }
 
 
@@ -104,7 +106,7 @@ def run_role_report(scope: str, facts: Path, report: Path, providers: Path) -> i
         "--scope", scope, "--observation", "run=-", "--report", str(report),
         "--onto-source", str(providers / "ONTO/onto.py"),
         "--pyth-source", str(providers / "PythDRagoras/pythlib/conditions.py"),
-        "--saka-source", str(providers / "SakAnalytics/sakanalytics.py")]), cwd=ROOT, capture=True, stdin=observation)
+        "--saka-source", str(providers / "SakAnalytics/sakalib/metrics.py")]), cwd=ROOT, capture=True, stdin=observation)
     print(result.stdout or "", end="", flush=True)  # 🎭 the gate, the observed statuses and each proposition
     print(result.stderr or "", file=sys.stderr, end="", flush=True)
     return 1 if result.returncode is None else result.returncode

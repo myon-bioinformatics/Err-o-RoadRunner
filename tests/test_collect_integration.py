@@ -359,7 +359,7 @@ sys.path.insert(0, str(root / "NagoyAction"))
 from nagoyalib.role_tests import role_test_plan, role_test_report
 onto = runpy.run_path(str(root / "ONTO/onto.py"))
 pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
-saka = runpy.run_path(str(root / "SakAnalytics/sakanalytics.py"))
+saka = runpy.run_path(str(root / "SakAnalytics/sakalib/metrics.py"))
 source = json.load(sys.stdin)
 before = json.dumps(source, sort_keys=True, allow_nan=False)
 plan = source["plan"]
