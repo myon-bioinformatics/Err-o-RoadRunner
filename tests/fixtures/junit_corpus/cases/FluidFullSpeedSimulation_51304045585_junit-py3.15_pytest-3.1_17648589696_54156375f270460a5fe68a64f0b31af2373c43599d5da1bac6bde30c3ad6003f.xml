@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="31" tests="7607" time="62.178" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.ConsolidatedRuntimeTests" name="test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit" time="0.039"><failure message="AssertionError: Tuples differ: ('uv'[131 chars]e', '--durations=25', 'tests/test_cli.py', '--[33 chars]xml') != ('uv'[131 chars]e', 'tests/test_cli.py', '--junitxml=/tmp/tmpf[15 chars]xml')&#10;&#10;First differing element 15:&#10;'--durations=25'&#10;'tests/test_cli.py'&#10;&#10;First tuple contains 1 additional elements.&#10;First extra element 17:&#10;'--junitxml=/tmp/tmpfcc6nq0u/report.xml'&#10;&#10;  ('uv',&#10;   'run',&#10;   '--locked',&#10;   '--managed-python',&#10;   '--python',&#10;   '3.15',&#10;   '--',&#10;   'python',&#10;   '-m',&#10;   'pytest',&#10;[+8 more lines; full report in element text]">self = &lt;test_fleet.ConsolidatedRuntimeTests testMethod=test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit&gt;
+
+    def test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit(self):
+        mod = load_cli_args().load_vendored("fluidfullspeedsimulation_ci_run_tests", Path(__file__).resolve().parents[1] / "ci/run_tests.py")
+        cli = load_cli_args()
+        self.assertIs(mod.load_cli_args(), cli)
+        version = f"{sys.version_info.major}.{sys.version_info.minor}"
+        with tempfile.TemporaryDirectory() as folder:
+            report = str(Path(folder) / "report.xml")
+            for returncode in (0, 7, None):
+                with self.subTest(returncode=returncode), patch.object(
+                        cli, "run_command",
+                        return_value=cli.CommandResult(("uv",), returncode, "", "", True)
+                ) as run:
+                    result = mod.main(["--run-all", "false", "--selected-suites",
+                                       '["test_cli"]', "--junitxml", report])
+                    self.assertEqual(result, 1 if returncode is None else returncode)
+                    run.assert_called_once()
+&gt;                   self.assertEqual(run.call_args.args[0].argv, cli.uv_python_command(
+                        version, "-m", "pytest", "-q", "-n", "auto", "--dist", "loadfile", "tests/test_cli.py",
+                        f"--junitxml={report}", locked=True).argv)
+E                   AssertionError: Tuples differ: ('uv'[131 chars]e', '--durations=25', 'tests/test_cli.py', '--[33 chars]xml') != ('uv'[131 chars]e', 'tests/test_cli.py', '--junitxml=/tmp/tmpf[15 chars]xml')
+E                   
+E                   First differing element 15:
+E                   '--durations=25'
+E                   'tests/test_cli.py'
+E                   
+E                   First tuple contains 1 additional elements.
+E                   First extra element 17:
+E                   '--junitxml=/tmp/tmpfcc6nq0u/report.xml'
+E                   
+E                     ('uv',
+E                      'run',
+E                      '--locked',
+E                      '--managed-python',
+E                      '--python',
+E                      '3.15',
+E                      '--',
+E                      'python',
+E                      '-m',
+E                      'pytest',
+E                      '-q',
+E                      '-n',
+E                      'auto',
+E                      '--dist',
+E                      'loadfile',
+E                   -  '--durations=25',
+E                      'tests/test_cli.py',
+E                      '--junitxml=/tmp/tmpfcc6nq0u/report.xml')
+
+tests/test_fleet.py:240: AssertionError</failure><failure message="AssertionError: Tuples differ: ('uv'[131 chars]e', '--durations=25', 'tests/test_cli.py', '--[33 chars]xml') != ('uv'[131 chars]e', 'tests/test_cli.py', '--junitxml=/tmp/tmpf[15 chars]xml')&#10;&#10;First differing element 15:&#10;'--durations=25'&#10;'tests/test_cli.py'&#10;&#10;First tuple contains 1 additional elements.&#10;First extra element 17:&#10;'--junitxml=/tmp/tmpfcc6nq0u/report.xml'&#10;&#10;  ('uv',&#10;   'run',&#10;   '--locked',&#10;   '--managed-python',&#10;   '--python',&#10;   '3.15',&#10;   '--',&#10;   'python',&#10;   '-m',&#10;   'pytest',&#10;[+8 more lines; full report in element text]">self = &lt;test_fleet.ConsolidatedRuntimeTests testMethod=test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit&gt;
+
+    def test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit(self):
+        mod = load_cli_args().load_vendored("fluidfullspeedsimulation_ci_run_tests", Path(__file__).resolve().parents[1] / "ci/run_tests.py")
+        cli = load_cli_args()
+        self.assertIs(mod.load_cli_args(), cli)
+        version = f"{sys.version_info.major}.{sys.version_info.minor}"
+        with tempfile.TemporaryDirectory() as folder:
+            report = str(Path(folder) / "report.xml")
+            for returncode in (0, 7, None):
+                with self.subTest(returncode=returncode), patch.object(
+                        cli, "run_command",
+                        return_value=cli.CommandResult(("uv",), returncode, "", "", True)
+                ) as run:
+                    result = mod.main(["--run-all", "false", "--selected-suites",
+                                       '["test_cli"]', "--junitxml", report])
+                    self.assertEqual(result, 1 if returncode is None else returncode)
+                    run.assert_called_once()
+&gt;                   self.assertEqual(run.call_args.args[0].argv, cli.uv_python_command(
+                        version, "-m", "pytest", "-q", "-n", "auto", "--dist", "loadfile", "tests/test_cli.py",
+                        f"--junitxml={report}", locked=True).argv)
+E                   AssertionError: Tuples differ: ('uv'[131 chars]e', '--durations=25', 'tests/test_cli.py', '--[33 chars]xml') != ('uv'[131 chars]e', 'tests/test_cli.py', '--junitxml=/tmp/tmpf[15 chars]xml')
+E                   
+E                   First differing element 15:
+E                   '--durations=25'
+E                   'tests/test_cli.py'
+E                   
+E                   First tuple contains 1 additional elements.
+E                   First extra element 17:
+E                   '--junitxml=/tmp/tmpfcc6nq0u/report.xml'
+E                   
+E                     ('uv',
+E                      'run',
+E                      '--locked',
+E                      '--managed-python',
+E                      '--python',
+E                      '3.15',
+E                      '--',
+E                      'python',
+E                      '-m',
+E                      'pytest',
+E                      '-q',
+E                      '-n',
+E                      'auto',
+E                      '--dist',
+E                      'loadfile',
+E                   -  '--durations=25',
+E                      'tests/test_cli.py',
+E                      '--junitxml=/tmp/tmpfcc6nq0u/report.xml')
+
+tests/test_fleet.py:240: AssertionError</failure><failure message="AssertionError: Tuples differ: ('uv'[131 chars]e', '--durations=25', 'tests/test_cli.py', '--[33 chars]xml') != ('uv'[131 chars]e', 'tests/test_cli.py', '--junitxml=/tmp/tmpf[15 chars]xml')&#10;&#10;First differing element 15:&#10;'--durations=25'&#10;'tests/test_cli.py'&#10;&#10;First tuple contains 1 additional elements.&#10;First extra element 17:&#10;'--junitxml=/tmp/tmpfcc6nq0u/report.xml'&#10;&#10;  ('uv',&#10;   'run',&#10;   '--locked',&#10;   '--managed-python',&#10;   '--python',&#10;   '3.15',&#10;   '--',&#10;   'python',&#10;   '-m',&#10;   'pytest',&#10;[+8 more lines; full report in element text]">self = &lt;test_fleet.ConsolidatedRuntimeTests testMethod=test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit&gt;
+
+    def test_ci_runner_uses_managed_python_and_does_not_pass_unknown_exit(self):
+        mod = load_cli_args().load_vendored("fluidfullspeedsimulation_ci_run_tests", Path(__file__).resolve().parents[1] / "ci/run_tests.py")
+        cli = load_cli_args()
+        self.assertIs(mod.load_cli_args(), cli)
+        version = f"{sys.version_info.major}.{sys.version_info.minor}"
+        with tempfile.TemporaryDirectory() as folder:
+            report = str(Path(folder) / "report.xml")
+            for returncode in (0, 7, None):
+                with self.subTest(returncode=returncode), patch.object(
+                        cli, "run_command",
+                        return_value=cli.CommandResult(("uv",), returncode, "", "", True)
+                ) as run:
+                    result = mod.main(["--run-all", "false", "--selected-suites",
+                                       '["test_cli"]', "--junitxml", report])
+                    self.assertEqual(result, 1 if returncode is None else returncode)
+                    run.assert_called_once()
+&gt;                   self.assertEqual(run.call_args.args[0].argv, cli.uv_python_command(
+                        version, "-m", "pytest", "-q", "-n", "auto", "--dist", "loadfile", "tests/test_cli.py",
+                        f"--junitxml={report}", locked=True).argv)
+E                   AssertionError: Tuples differ: ('uv'[131 chars]e', '--durations=25', 'tests/test_cli.py', '--[33 chars]xml') != ('uv'[131 chars]e', 'tests/test_cli.py', '--junitxml=/tmp/tmpf[15 chars]xml')
+E                   
+E                   First differing element 15:
+E                   '--durations=25'
+E                   'tests/test_cli.py'
+E                   
+E                   First tuple contains 1 additional elements.
+E                   First extra element 17:
+E                   '--junitxml=/tmp/tmpfcc6nq0u/report.xml'
+E                   
+E                     ('uv',
+E                      'run',
+E                      '--locked',
+E                      '--managed-python',
+E                      '--python',
+E                      '3.15',
+E                      '--',
+E                      'python',
+E                      '-m',
+E                      'pytest',
+E                      '-q',
+E                      '-n',
+E                      'auto',
+E                      '--dist',
+E                      'loadfile',
+E                   -  '--durations=25',
+E                      'tests/test_cli.py',
+E                      '--junitxml=/tmp/tmpfcc6nq0u/report.xml')
+
+tests/test_fleet.py:240: AssertionError</failure></testcase></testsuite></testsuites>

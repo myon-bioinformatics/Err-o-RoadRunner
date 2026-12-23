@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="28" tests="1067" time="145.165" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_rich_markdown_contents_never_take_an_id_that_stands_before_the_document" time="0.251"><failure message="AssertionError: assert ({'better-than...-hint-1', ...} &lt;= frozenset({'b...-title', ...})&#10;  &#10;  Extra items in the left set:&#10;  'chat-command-example'&#10;  'chat-command-choice')">def test_rich_markdown_contents_never_take_an_id_that_stands_before_the_document():
+        import markdown as md
+        from html.parser import HTMLParser
+        rich = _front()._rich_markdown()
+        shell = (SITE / 'tools/index.html').read_text(encoding='utf-8')
+    
+        class Order(HTMLParser):                       # every id of the published page in document order, templates included
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.ids = []
+            def handle_starttag(self, tag, attrs):
+                self.ids.extend(value for name, value in attrs if name == "id" and value)
+            handle_startendtag = handle_starttag
+        order = Order()
+        order.feed(shell)
+        before = order.ids[:order.ids.index('rich-markdown-document') + 1]      # up to and including the article itself
+        config = json.loads(re.search(r'&lt;script type="application/json" id="rich-markdown-config"&gt;(.*?)&lt;/script&gt;', shell, re.S)[1])
+        required = rich.RESERVED_IDS - rich.EXCHANGE_IDS
+        expected_exchange = rich.EXCHANGE_IDS if 'latex' in config['languages'] else set()
+&gt;       assert set(before) &lt;= rich.RESERVED_IDS and required &lt;= set(order.ids)
+E       AssertionError: assert ({'better-than...-hint-1', ...} &lt;= frozenset({'b...-title', ...})
+E         
+E         Extra items in the left set:
+E         'chat-command-example'
+E         'chat-command-choice')
+
+tests/test_site.py:485: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_chat_record_indexes_every_repository_and_the_page_runs_the_pinned_modules" time="0.096"><failure message="assert {'runtime': {...es.json', ...} == {'runtime': {...es.json', ...}&#10;  &#10;  Omitting 7 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'commands': {'ascii': {'args': 'TEXT',&#10;                          'does': '大きな文字（ascii_artist の banner）',&#10;                          'examples': ['/ascii HELLO']},&#10;                'ask': {'args': '[--nli|--no-nli|--lite] TEXT',&#10;                        'does': '小さな LLM に聞く（llama.cpp をページの中で。初回だけ約 560 MB '&#10;[+352 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_chat_record_indexes_every0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_chat_record_indexes_every_repository_and_the_page_runs_the_pinned_modules(tmp_path, monkeypatch):
+        """💬 --record (the chat card's record) records observed paths and scan errors, the lab's advertised tools and TalkCompress's files;
+        the page carries chat.py and exactly the installed markdown / ascii_artist / cli_args, and an index of every example."""
+        import gh_identity
+    
+        root = tmp_path / 'root'
+        (root / 'api').mkdir(parents=True)
+        names = ('TalkCompress', 'MAKIMONO', 'onto', 'Empty', 'BrokenHead', 'BrokenTree', 'InvalidTree')
+        (root / 'api/repos.json').write_text(json.dumps({'repos': [{'name': n, **({'description': '', 'readmeSummary': '📘 [Guide](https://x.test/)  for  ' + 'x' * 200} if n == 'onto' else {})} for n in names] + [{'name': 'Old', 'archived': True}]}))
+        trees = {'onto': [('docs/graph.json', 120), ('README.md', 9)], 'TalkCompress': [('x.jsonl', 3)],
+                 'MAKIMONO': [('fixtures/prompt_experiments/a.json', 50), ('fixtures/other.json', 2)], 'Empty': []}
+        requests = []
+    
+        def head(repository):
+            if repository.endswith('BrokenHead'):
+                raise OSError('unreachable')
+            return 'e' * 40
+    
+        def open_tree(method, path, *, timeout, transport):
+            name = path.split('/')[2]
+            assert method == 'GET' and transport == 'urllib'
+            if path == f'repos/{PAGES.OWNER}/{name}/commits/{"e" * 40}':
+                requests.append((name, 'commit'))
+                return {'sha': 'e' * 40, 'commit': {'tree': {'sha': 'b' * 40}}}
+            assert path == f'repos/{PAGES.OWNER}/{name}/git/trees/{"b" * 40}?recursive=1'
+            requests.append((name, 'tree'))
+            if name == 'BrokenTree':
+                raise gh_identity.Error('transport_error')
+            if name == 'InvalidTree':
+                return {'sha': 'b' * 40, 'tree': []}  # no completeness claim
+            directories = { '/'.join(path.split('/')[:i])
+                            for path, _ in trees[name] for i in range(1, len(path.split('/'))) }
+            return {'sha': 'b' * 40,
+                    'tree': [{'type': 'tree', 'mode': '040000', 'sha': 'c' * 40, 'path': path}
+                             for path in sorted(directories)] +
+                            [{'type': 'blob', 'mode': '100644', 'sha': 'd' * 40, 'path': path, 'size': size}
+                             for path, size in trees[name]],
+                    'truncated': name == 'onto'}
+    
+        monkeypatch.setattr(gh_identity, 'request', open_tree)
+        raw_calls = []
+        def raw(repository, commit, path):
+            raw_calls.append((repository, commit, path))
+            return f'# {path}'.encode()
+        lines = PAGES.record_chat(tmp_path / 'site', root, head=head, raw=raw)
+        assert requests == [(name, phase) for name in names if name != 'BrokenHead'
+                            for phase in ('commit', 'tree')]
+        assert lines == [f'💬 4 repositories · 4 JSON/JSONL · 🔌 MAKIMONO ✅ {CHAT.LAB_COMMIT[:7]} · 🗂 TalkCompress ✅ eeeeeee', '⚠️ onto: truncated_tree',
+                         '⏸ BrokenHead: OSError', '⏸ BrokenTree: Error', '⏸ InvalidTree: Error']
+        index = json.loads((tmp_path / 'site/media/chat/index.json').read_text())
+        assert [row[:2] for row in index['files']] == [['TalkCompress', 'x.jsonl'], ['MAKIMONO', 'fixtures/other.json'],
+                                                       ['MAKIMONO', 'fixtures/prompt_experiments/a.json'], ['onto', 'docs/graph.json']]
+        assert 'tools' not in index and set(index['commits']) == set(names[:4])
+        assert index['lab_commit'] == CHAT.LAB_COMMIT
+        assert index['commits']['MAKIMONO'] != index['lab_commit']
+        assert [(commit, path) for repository, commit, path in raw_calls if repository == 'myon-bioinformatics/MAKIMONO'] == [(CHAT.LAB_COMMIT, path) for path in CHAT.LAB]
+        lab = tmp_path / 'site/media/chat/lab'                                  # 🔌 the code the page's MCP server runs, at that commit
+        assert sorted(str(f.relative_to(lab)) for f in lab.rglob('*') if f.is_file()) == sorted(CHAT.LAB)
+        assert (lab / 'makimonolib/jev_router.py').read_text() == '# makimonolib/jev_router.py'
+        assert index['repos'] == {'onto': ('📘 Guide for ' + 'x' * 200)[:159] + '…'}           # 🤖 README summaries for /ask, links as their text
+        assert index['scan_errors'] == {'onto': 'truncated_tree', 'BrokenHead': 'unavailable', 'BrokenTree': 'unavailable',
+                                        'InvalidTree': 'unavailable'}
+        say = lambda query: CHAT.respond(query, index=index, fetch=lambda url: pytest.fail(url))
+        assert '部分取得 1 件・取得不可 3 件' in say('/find graph') and 'docs/graph.json' in say('/find graph')
+        assert '部分取得 1 件' in say('/find missing --repo ONTO') and '取得不可' not in say('/find missing --repo ONTO')
+        assert '取得不可 1 件' in say('/find --repo brokentree')
+        assert say('/find --repo Empty') == '🔎 📦 Empty: 0 件（索引内）'
+        assert '索引の対象外' in say('/find --repo Old')
+        assert '部分取得 1 件' in say('/show onto/missing.json')
+        assert '取得不可 1 件' in say('/show BrokenTree/missing.json')
+        assert '⚠️' not in say('/show Empty/missing.json')
+        assert all((tmp_path / 'site/media/chat/talkcompress' / name).is_file() for name in CHAT.TALKCOMPRESS)
+    
+        page = shell_panel('chat')                                                       # 💬 a #panel of the one screen
+        sources = json.loads((SITE / PAGES.CHAT_SOURCES).read_text(encoding='utf-8'))       # 🐍 fetched when the chat opens
+        import importlib.util as util
+        files = lambda n: ({f'{n}/{f.name}': f for f in Path(util.find_spec(n).origin).parent.glob('*.py')}     # 📦 errlib/: a package
+                           if util.find_spec(n).submodule_search_locations else {f'{n}.py': Path(util.find_spec(n).origin)})
+        assert sources == {'chat.py': (ROOT / 'scripts/chat.py').read_text(encoding='utf-8'),
+                           'chat.md': SITE_READ('docs/site.md#💬 横断チャットのコマンド'),   # 💬 the commands' manuscript
+                           **{f'toon_format/{f.name}': f.read_text(encoding='utf-8')   # 📦 the codec with its license, as every room ships it
+                              for f in sorted((ROOT / 'vendor/toon_format').iterdir()) if f.suffix == '.py' or f.name == 'LICENSE'},
+                           **{name: f.read_text(encoding='utf-8') for n in CHAT.MODULES for name, f in files(n).items()}}
+        assert {'errlib/triage.py', 'errlib/__init__.py', 'errlib/junit_redact.py'} &lt;= set(sources)
+        assert sources['xprobe.py'] == (ROOT / 'vendor/xprobe.py').read_text(encoding='utf-8')
+        screen = (SITE / PAGES.SHELL_PAGE).read_text(encoding='utf-8')                   # 💬 the chat is the header's: what answers is the screen's, once
+        assert screen.count('id="chat-config"') == 1 and screen.rstrip().endswith(PAGES.CHAT_JS + '&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;')
+        assert 'data-ui-chat' not in page and '&lt;a class="ui-button" href="#tools-chat"&gt;💬 チャットを開く&lt;/a&gt;' in page   # 📇 the panel is the index, and the way to the chat
+        assert '&lt;section class="ui-chat" id="tools-chat" data-ui-chat' in screen.split('&lt;div class="ui-world-side"&gt;', 1)[1].split('&lt;section id="home"', 1)[0]
+        config = json.loads(re.search(r'id="chat-config"&gt;(.*?)&lt;/script&gt;', screen).group(1))
+&gt;       assert config == {'runtime': CHAT.RUNTIME, 'index': '../media/chat/index.json', 'base': '../media/chat/',
+                          'sources': 'chat/sources.json', 'nli': 'vendor/pswb/js/nli-judge.js', 'report': CHAT.REPORT_LIMITS,
+                          'words': {name: text for name, text in CHAT.WORDS.items() if name.startswith('script_') or name == 'index_none'}}
+E       assert {'runtime': {...es.json', ...} == {'runtime': {...es.json', ...}
+E         
+E         Omitting 7 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'commands': {'ascii': {'args': 'TEXT',
+E                                 'does': '大きな文字（ascii_artist の banner）',
+E                                 'examples': ['/ascii HELLO']},
+E                       'ask': {'args': '[--nli|--no-nli|--lite] TEXT',
+E                               'does': '小さな LLM に聞く（llama.cpp をページの中で。初回だけ約 560 MB '
+E                                       'のモデルを読む）。質問が名指すリポジトリの要約・台帳の概念と直前の 🧯 を添え、⚖️ Jev '
+E                                       'が選んだ 🔌 MCP の道具をモデルが呼ぶ。⚖️ `--nli`（初回約 107 '
+E                                       'MB）は既定で有効。Jev が道具を決めかねたときは先に判定し、`--no-nli` '
+E                                       'で無効にできる。前提と命題を二行で渡すと含意・矛盾・不明を判定し、LLM '
+E                                       'を起動しない（256トークンを超える入力は判定しない）。 --lite は明示確認した時だけ '
+E                                       'Qwen2.5 0.5B（約491 '
+E                                       'MB）で短文を試す。判定モデルと通常モデルを解放し、道具・根拠取得は行わない。',
+E                               'examples': ['/ask オントロジーの台帳はどのリポジトリにある？',
+E                                            '/ask --nli 前提: すべての猫は哺乳類\n命題: 猫は哺乳類',
+E                                            '/ask --no-nli ピカチュウのタイプは？',
+E                                            '/ask --lite 一言で自己紹介して']},
+E                       'box': {'args': 'TEXT',
+E                               'does': '文字を枠で囲む（ascii_artist）',
+E                               'examples': ['/box cross-repo chat']},
+E                       'compress': {'args': 'TEXT',
+E                                    'does': '会話を短く（TalkCompress の略語・合意台帳）と、LLM '
+E                                            '出力の整理（markdown.py）',
+E                                    'examples': ['/compress As soon as possible, please '
+E                                                 'send me the report. Thank you very '
+E                                                 'much!']},
+E                       'find': {'args': 'WORDS [--repo R] [--kind K]',
+E                                'does': 'リポジトリ横断で JSON / JSONL を探す（K: onto jsonl lock '
+E                                        'config test data）',
+E                                'examples': ['/find onto',
+E                                             '/find --kind onto',
+E                                             '/find --kind jsonl --repo Aoi',
+E                                             '/find --kind lock',
+E                                             '/find --kind config',
+E                                             '/find --kind test',
+E                                             '/find --kind data',
+E                                             '/find TaxOntOy']},
+E                       'flow': {'args': 'A &gt; B &gt; C',
+E                                'does': '流れ図を ASCII と Mermaid に（A, B &gt; C で合流）',
+E                                'examples': ['/flow 入力, 履歴 &gt; 圧縮 &gt; 出力']},
+E                       'guess': {'args': '[y | n | ?]',
+E                                 'does': '当てっこ。要素を質問し、最後に候補名を確認する。わからないときは ?',
+E                                 'examples': ['/guess',
+E                                              '/guess y',
+E                                              '/guess n',
+E                                              '/guess ?',
+E                                              '/guess stop']},
+E                       'guide': {'args': 'ERROR',
+E                                 'does': 'エラー名の一部やログから、事前生成したナレッジグラフの対処候補と横断CI事例を探す（モデル・通信なし）',
+E                                 'examples': ['/guide ImportError',
+E                                              '/guide No module named yaml',
+E                                              '/guide モジュールが見つからない']},
+E                       'help': {'args': '', 'does': 'コマンドの一覧', 'examples': ['/help']},
+E                       'here': {'args': '',
+E                                'does': 'いま横で開いている道具: 何をするものか、どんな見出しがあるか（画面が教える。/ask '
+E                                        'もこれを踏まえて答える）',
+E                                'examples': ['/here']},
+E                       'mcp': {'args': '[言葉 | TOOL 値 | TOOL {JSON} | log]',
+E                               'does': 'ページの中の MCP '
+E                                       'サーバーと話す（tools/list・tools/call。MAKIMONO の '
+E                                       'Wikipedia・PokéAPI、キー不要の 🔗 '
+E                                       'oEmbed（YouTube・Vimeo・SoundCloud・Spotify など URL '
+E                                       'の形で）・🕸️ Wikidata・🧬 UniProt・🐙 GitHub、このチャットの '
+E                                       'find・show・onto、テスト結果を共有したときの test_results。結果は '
+E                                       'Markdown と structuredContent）。log は JSON-RPC と '
+E                                       '⚖️ Jev の判定の記録（JSONL）',
+E                               'examples': ['/mcp',
+E                                            '/mcp ditto のポケモン',
+E                                            '/mcp https://youtu.be/dQw4w9WgXcQ の題名',
+E                                            '/mcp Q6607 って何',
+E                                            '/mcp wikidata ギター',
+E                                            '/mcp fetch_wikipedia_article 東京タワー',
+E                                            '/mcp fetch_pokemon {"name": "ditto"}',
+E                                            '/mcp fetch_wikipedia_artcle {}',
+E                                            '/mcp log']},
+E                       'md': {'args': 'TEXT',
+E                              'does': 'Markdown を表示し、見出し・リンク・コードを数える（markdown.py）',
+E                              'examples': ['/md # 見出し\n\n- [x] **太字** と `code`']},
+E                       'olnm': {'args': '[ls | grep | like | show | calc | sections | '
+E                                        'net] …',
+E                                'does': '端末のワンライナー集 OLNM を動かす（探す・読む・もしかして・電卓）',
+E                                'examples': ['/olnm ls',
+E                                             '/olnm like uvtets',
+E                                             '/olnm show gp',
+E                                             '/olnm calc 6 mul 7',
+E                                             '/olnm grep json',
+E                                             '/olnm sections',
+E                                             '/olnm net']},
+E                       'onto': {'args': '[WORD | 要素 + 要素]',
+E                                'does': 'オントロジー（OnTautoLogy）: '
+E                                        '〇〇を〇〇たらしめる要素と、似たものとの違い。要素を + でつなぐと逆引き',
+E                                'examples': ['/onto ギター', '/onto 撥弦 + フレット', '/onto']},
+E                       'show': {'args': 'REPO/PATH',
+E                                'does': 'JSON / JSONL の中身を表にまとめる（そのコミットの raw を読む）',
+E                                'examples': ['/show TaxOntOy/otl-relations.json']},
+E                       'table': {'args': 'CSV',
+E                                 'does': 'CSV を Markdown '
+E                                         'の表と罫線の表に（markdown.py・ascii_artist）',
+E                                 'examples': ['/table '
+E                                              '道具,行数;markdown,7284;cli_args,1288']},
+E                       'test-results': {'args': '[WORDS]',
+E                                        'does': '明示的に共有したテスト結果の集計と失敗名を、この画面で部分検索する',
+E                                        'examples': ['/test-results',
+E                                                     '/test-results timeout']},
+E                       'triage': {'args': 'LOG',
+E                                  'does': '失敗のログを Err-o-RoadRunner の triage で調べる（✅ '
+E                                          'FOUND・❔ NOT FOUND・💡 HINT。ページの中で）。JUnit '
+E                                          'は横断チャット内で前回と比べられる',
+E                                  'examples': ['/triage Traceback (most recent call '
+E                                               'last):\n'
+E                                               '  File "app.py", line 3, in &lt;module&gt;\n'
+E                                               '    import numpy\n'
+E                                               'ModuleNotFoundError: No module named '
+E                                               "'numpy'"]}}}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'runtime': {
+E                   'pyodide': 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/',
+E                   'wllama': 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/',
+E                   'model': 'https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf',
+E                   'lite': 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf',
+E               },
+E               'index': '../media/chat/index.json',
+E               'base': '../media/chat/',
+E               'sources': 'chat/sources.json',
+E               'nli': 'vendor/pswb/js/nli-judge.js',
+E               'report': {
+E                   'rows': 100,
+E                   'cell': 120,
+E         +     },
+E         +     'commands': {
+E         +         'help': {
+E         +             'args': '',
+E         +             'does': 'コマンドの一覧',
+E         +             'examples': [
+E         +                 '/help',
+E         +             ],
+E         +         },
+E         +         'here': {
+E         +             'args': '',
+E         +             'does': 'いま横で開いている道具: 何をするものか、どんな見出しがあるか（画面が教える。/ask もこれを踏まえて答える）',
+E         +             'examples': [
+E         +                 '/here',
+E         +             ],
+E         +         },
+E         +         'md': {
+E         +             'args': 'TEXT',
+E         +             'does': 'Markdown を表示し、見出し・リンク・コードを数える（markdown.py）',
+E         +             'examples': [
+E         +                 '/md # 見出し\n'
+E         +                 '\n'
+E         +                 '- [x] **太字** と `code`',
+E         +             ],
+E         +         },
+E         +         'table': {
+E         +             'args': 'CSV',
+E         +             'does': 'CSV を Markdown の表と罫線の表に（markdown.py・ascii_artist）',
+E         +             'examples': [
+E         +                 '/table 道具,行数;markdown,7284;cli_args,1288',
+E         +             ],
+E         +         },
+E         +         'ascii': {
+E         +             'args': 'TEXT',
+E         +             'does': '大きな文字（ascii_artist の banner）',
+E         +             'examples': [
+E         +                 '/ascii HELLO',
+E         +             ],
+E         +         },
+E         +         'box': {
+E         +             'args': 'TEXT',
+E         +             'does': '文字を枠で囲む（ascii_artist）',
+E         +             'examples': [
+E         +                 '/box cross-repo chat',
+E         +             ],
+E         +         },
+E         +         'flow': {
+E         +             'args': 'A &gt; B &gt; C',
+E         +             'does': '流れ図を ASCII と Mermaid に（A, B &gt; C で合流）',
+E         +             'examples': [
+E         +                 '/flow 入力, 履歴 &gt; 圧縮 &gt; 出力',
+E         +             ],
+E         +         },
+E         +         'compress': {
+E         +             'args': 'TEXT',
+E         +             'does': '会話を短く（TalkCompress の略語・合意台帳）と、LLM 出力の整理（markdown.py）',
+E         +             'examples': [
+E         +                 '/compress As soon as possible, please send me the report. '
+E         +                 'Thank you very much!',
+E         +             ],
+E         +         },
+E         +         'mcp': {
+E         +             'args': '[言葉 | TOOL 値 | TOOL {JSON} | log]',
+E         +             'does': 'ページの中の MCP サーバーと話す（tools/list・tools/call。MAKIMONO の '
+E         +             'Wikipedia・PokéAPI、キー不要の 🔗 oEmbed（YouTube・Vimeo・SoundCloud・Spotify '
+E         +             'など URL の形で）・🕸️ Wikidata・🧬 UniProt・🐙 GitHub、このチャットの '
+E         +             'find・show・onto、テスト結果を共有したときの test_results。結果は Markdown と '
+E         +             'structuredContent）。log は JSON-RPC と ⚖️ Jev の判定の記録（JSONL）',
+E         +             'examples': [
+E         +                 '/mcp',
+E         +                 '/mcp ditto のポケモン',
+E         +                 '/mcp https://youtu.be/dQw4w9WgXcQ の題名',
+E         +                 '/mcp Q6607 って何',
+E         +                 '/mcp wikidata ギター',
+E         +                 '/mcp fetch_wikipedia_article 東京タワー',
+E         +                 '/mcp fetch_pokemon {"name": "ditto"}',
+E         +                 '/mcp fetch_wikipedia_artcle {}',
+E         +                 '/mcp log',
+E         +             ],
+E         +         },
+E         +         'find': {
+E         +             'args': 'WORDS [--repo R] [--kind K]',
+E         +             'does': 'リポジトリ横断で JSON / JSONL を探す（K: onto jsonl lock config test data）',
+E         +             'examples': [
+E         +                 '/find onto',
+E         +                 '/find --kind onto',
+E         +                 '/find --kind jsonl --repo Aoi',
+E         +                 '/find --kind lock',
+E         +                 '/find --kind config',
+E         +                 '/find --kind test',
+E         +                 '/find --kind data',
+E         +                 '/find TaxOntOy',
+E         +             ],
+E         +         },
+E         +         'show': {
+E         +             'args': 'REPO/PATH',
+E         +             'does': 'JSON / JSONL の中身を表にまとめる（そのコミットの raw を読む）',
+E         +             'examples': [
+E         +                 '/show TaxOntOy/otl-relations.json',
+E         +             ],
+E         +         },
+E         +         'onto': {
+E         +             'args': '[WORD | 要素 + 要素]',
+E         +             'does': 'オントロジー（OnTautoLogy）: 〇〇を〇〇たらしめる要素と、似たものとの違い。要素を + でつなぐと逆引き',
+E         +             'examples': [
+E         +                 '/onto ギター',
+E         +                 '/onto 撥弦 + フレット',
+E         +                 '/onto',
+E         +             ],
+E         +         },
+E         +         'guess': {
+E         +             'args': '[y | n | ?]',
+E         +             'does': '当てっこ。要素を質問し、最後に候補名を確認する。わからないときは ?',
+E         +             'examples': [
+E         +                 '/guess',
+E         +                 '/guess y',
+E         +                 '/guess n',
+E         +                 '/guess ?',
+E         +                 '/guess stop',
+E         +             ],
+E         +         },
+E         +         'olnm': {
+E         +             'args': '[ls | grep | like | show | calc | sections | net] …',
+E         +             'does': '端末のワンライナー集 OLNM を動かす（探す・読む・もしかして・電卓）',
+E         +             'examples': [
+E         +                 '/olnm ls',
+E         +                 '/olnm like uvtets',
+E         +                 '/olnm show gp',
+E         +                 '/olnm calc 6 mul 7',
+E         +                 '/olnm grep json',
+E         +                 '/olnm sections',
+E         +                 '/olnm net',
+E         +             ],
+E         +         },
+E         +         'triage': {
+E         +             'args': 'LOG',
+E         +             'does': '失敗のログを Err-o-RoadRunner の triage で調べる（✅ FOUND・❔ NOT FOUND・💡 '
+E         +             'HINT。ページの中で）。JUnit は横断チャット内で前回と比べられる',
+E         +             'examples': [
+E         +                 '/triage Traceback (most recent call last):\n'
+E         +                 '  File "app.py", line 3, in &lt;module&gt;\n'
+E         +                 '    import numpy\n'
+E         +                 "ModuleNotFoundError: No module named 'numpy'",
+E         +             ],
+E         +         },
+E         +         'guide': {
+E         +             'args': 'ERROR',
+E         +             'does': 'エラー名の一部やログから、事前生成したナレッジグラフの対処候補と横断CI事例を探す（モデル・通信なし）',
+E         +             'examples': [
+E         +                 '/guide ImportError',
+E         +                 '/guide No module named yaml',
+E         +                 '/guide モジュールが見つからない',
+E         +             ],
+E         +         },
+E         +         'test-results': {
+E         +             'args': '[WORDS]',
+E         +             'does': '明示的に共有したテスト結果の集計と失敗名を、この画面で部分検索する',
+E         +             'examples': [
+E         +                 '/test-results',
+E         +                 '/test-results timeout',
+E         +             ],
+E         +         },
+E         +         'ask': {
+E         +             'args': '[--nli|--no-nli|--lite] TEXT',
+E         +             'does': '小さな LLM に聞く（llama.cpp をページの中で。初回だけ約 560 MB '
+E         +             'のモデルを読む）。質問が名指すリポジトリの要約・台帳の概念と直前の 🧯 を添え、⚖️ Jev が選んだ 🔌 MCP '
+E         +             'の道具をモデルが呼ぶ。⚖️ `--nli`（初回約 107 MB）は既定で有効。Jev '
+E         +             'が道具を決めかねたときは先に判定し、`--no-nli` で無効にできる。前提と命題を二行で渡すと含意・矛盾・不明を判定し、LLM '
+E         +             'を起動しない（256トークンを超える入力は判定しない）。 --lite は明示確認した時だけ Qwen2.5 0.5B（約491 '
+E         +             'MB）で短文を試す。判定モデルと通常モデルを解放し、道具・根拠取得は行わない。',
+E         +             'examples': [
+E         +                 '/ask オントロジーの台帳はどのリポジトリにある？',
+E         +                 '/ask --nli 前提: すべての猫は哺乳類\n'
+E         +                 '命題: 猫は哺乳類',
+E         +                 '/ask --no-nli ピカチュウのタイプは？',
+E         +                 '/ask --lite 一言で自己紹介して',
+E         +             ],
+E         +         },
+E               },
+E               'words': {
+E                   'index_none': '⏸ 索引なし',
+E                   'script_python_failed': '⚠️ Python: {error} · 送信で再試行',
+E                   'script_ask_unavailable': '⚠️ 🧠 この端末では /ask のモデルを読み込めません（メモリ未観測か不足）。モデルなしで使える /find・/guide・/here '
+E                   'をどうぞ。',
+E                   'script_nli_unavailable': ' ⚖️ メモリ未観測か不足のため判定モデル（約 107 MB）も読みません。',
+E                   'script_nli_try': ' メモリ未観測の場合は、チャットを開いた時の「⚖️ 判定だけ試す」で明示的に許可できます。',
+E                   'script_nli_only': ' ⚖️ 軽量判定モデルは使用できます。前提と命題を二行で入力してください（LLMは起動しません）。',
+E                   'script_warm_unknown': '⚖️ メモリ未観測です。判定モデル（初回約 107 '
+E                   'MB）だけ試しますか？端末の使用可能なRAMは不明なので、失敗・タブの再読み込みが起こる可能性があります。大型モデルは起動しません。',
+E                   'script_warm_unknown_en': '⚖️ Available memory is unknown. Try only the judge (about 107 MB on '
+E                   'first use)? It may fail or reload the tab. The large model will not '
+E                   'start.',
+E                   'script_lite_hint': ' 🧪 短い質問は /ask --lite 質問 で試行できます。',
+E                   'script_lite_short': '軽量試行は256 UTF-8バイト以内の短い質問を指定してください。',
+E                   'script_lite_blocked': '⚠️ 観測されたメモリが1 GiB未満なので軽量Qwenも起動しません。',
+E                   'script_lite_wait': '⏳ 判定・生成の処理が終わってから軽量Qwenを試してください。',
+E                   'script_lite_consent': 'Qwen2.5-0.5B Q4_K_M（約491 '
+E                   'MB、初回のみ）の短文試行を開始しますか？空きRAMは保証できず、失敗やタブ再読み込みの可能性があります。通常モデル・判定モデルを解放し、根拠取得や道具呼出は行いません。',
+E                   'script_lite_cancel': '軽量Qwenの試行を取り消しました。モデルは読み込みません。',
+E                   'script_nli_loading': '⏳ ⚖️ 判定モデル（初回 約107 MB）…',
+E                   'script_nli_verdict': '⚖️ 前提に対するモデル判定（推定）: {verdict}。含意 {entailment}・矛盾 {contradiction}・中立 '
+E                   '{neutral}。事実確認ではありません。',
+E                   'script_nli_yes': 'Yes（含意）',
+E                   'script_nli_no': 'No（矛盾）',
+E                   'script_nli_unknown': '不明',
+E                   'script_nli_format': '⚖️ 前提と命題をそれぞれ一行で入力してください。例: /ask 前提: すべての猫は哺乳類\n'
+E                   '命題: 猫は哺乳類',
+E                   'script_nli_verdict_failed': '⚠️ 判定できませんでした。前提と命題の関係は不明です。',
+E                   'script_warm': '🔥 /ask の ⚖️ 判定モデルを先に温めますか？ 📦 約 107 MB（初回だけ）· 📶 Wi-Fi 推奨 · 🤖 '
+E                   'llama.cpp（約 560 MB）は回答に必要なときだけ読みます。',
+E                   'script_warm_en': "🔥 Warm up /ask's ⚖️ judge first? 📦 about 107 MB (first time only) · 📶 "
+E                   'Wi-Fi recommended · 🤖 llama.cpp (about 560 MB) loads only when needed '
+E                   'for an answer.',
+E                   'script_warm_frugal': ' · ⚠️ いまはデータ節約中か低速回線',
+E                   'script_warm_frugal_en': ' · ⚠️ data saver or a slow connection is on',
+E                   'script_report_invalid': '有効なJUnit XMLを貼り付けてください。共有していません。',
+E                   'script_report_opening': 'チャットを開いています。',
+E                   'script_report_shared': '集計と失敗名をチャットに共有しました。質問を編集して送信できます。',
+E                   'script_report_question': '/ask このテスト結果の不具合がわかる？',
+E                   'script_report_failed': 'チャットに共有できませんでした。',
+E                   'script_send': '💬 送る',
+E                   'script_python_loading': '⏳ 🐍 Python（Pyodide）を読み込み中…',
+E                   'script_python_loading_en': '⏳ 🐍 Loading Python (Pyodide)…',
+E                   'script_asleep_en': '💤 🐍 Python (Pyodide) loads when the chat opens',
+E                   'script_command_replace': '入力中の文章を選んだ例に置き換えますか？',
+E                   'script_command_replace_en': 'Replace the draft with the selected example?',
+E               },
+E           }
+
+tests/test_site.py:4121: AssertionError</failure></testcase></testsuite></testsuites>
