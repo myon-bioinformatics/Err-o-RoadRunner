@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="28" tests="1070" time="112.682" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_world" name="test_demo_recorder_refuses_before_it_opens_a_browser" time="0.001"><failure message="ModuleNotFoundError: No module named 'btklib'. Did you mean: 'ftplib'?">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_demo_recorder_refuses_bef0')
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    def test_demo_recorder_refuses_before_it_opens_a_browser(tmp_path, capsys):
+        assert set(W.SCENES) &gt;= {"pick", "avatar-text", "keys", "tap", "phone", "menu", "header", "floors", "oneliner", "lands", "real", "tokyo", "london", "paris"}
+        assert {W.SCENES[n].world for n in ("tokyo", "london", "paris")} == {"cities"}
+        assert W.SCENES["lands"].world == "overworld" and W.SCENES["real"].world == "overworld" and W.SCENES["keys"].world == "school"
+        with pytest.raises(ValueError, match="unknown scene: nope"):
+&gt;           W.record(tmp_path, ["nope"])
+
+tests/test_world.py:443: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+out = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_demo_recorder_refuses_bef0')
+names = ['nope'], chrome = None, width = None, force = False, browser = None
+prefix = '', suffix = '', run_details = ()
+
+    def record(out, names=None, *, chrome=None, width=None, force=False, browser=None, prefix="", suffix="", run_details=()):
+        """Record the named scenes (all by default) into out/&lt;prefix&gt;&lt;world&gt;-&lt;name&gt;&lt;suffix&gt;[-&lt;run detail&gt;...].gif (school-keys.gif,
+        overworld-lands.gif); returns the written paths. ``prefix``, ``suffix`` and ``run_details`` are ``btklib.gif_recorder.gif_targets``' name parts.
+    
+        ``browser`` is an already running Playwright Chromium (the browser tests share theirs); otherwise one is launched and closed here.
+        """
+&gt;       from btklib.gif_recorder import GifCamera, encode_gif, gif_targets, launch_chromium
+E       ModuleNotFoundError: No module named 'btklib'. Did you mean: 'ftplib'?
+
+scripts/world.py:6913: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_world" name="test_demo_recorder_cli_checks_before_a_browser" time="0.001"><failure message="ModuleNotFoundError: No module named 'btklib'. Did you mean: 'ftplib'?">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_demo_recorder_cli_checks_0')
+
+    def test_demo_recorder_cli_checks_before_a_browser(tmp_path):
+        """record: --only is a choice, and nothing touches a browser before the arguments are checked."""
+        with pytest.raises(SystemExit) as exit_info:
+&gt;           W.main(["record", str(tmp_path), "--only", "nope"])
+
+tests/test_world.py:456: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['record', '&lt;pytest-tmp&gt;/pytest-0/test_demo_recorder_cli_checks_0', '--only', 'nope']
+
+    def main(argv=None):
+        """🌍 ``page SPEC|-`` prints a world page · ``example NAME`` prints a spec as JSON · 🎞 ``record OUT`` records the demo GIFs."""
+        raw_argv = list(sys.argv[1:] if argv is None else argv)
+        parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
+        commands = parser.add_subparsers(dest="command", required=True)
+        page = commands.add_parser("page", help="🌍 print a single-file page for a world/1 JSON spec (`-` reads stdin)")
+        page.add_argument("spec", metavar="SPEC", help="a JSON file, or - for stdin")
+        page.add_argument("--theme", default="modern", help="PySaiyanWeBoo theme (default %(default)s)")
+        example = commands.add_parser("example", help="📄 print a world spec as JSON")
+        example.add_argument("name", choices=tuple(EXAMPLES))
+        commands.add_parser("icons", help="print the decoded TOON icon registry as JSON for QueRyu emoji --use")
+        rec = commands.add_parser("record", help="🎞 record the demo GIFs from real Chrome")
+        if raw_argv and raw_argv[0] == "record":
+&gt;           from btklib.gif_recorder import add_gif_arguments
+E           ModuleNotFoundError: No module named 'btklib'. Did you mean: 'ftplib'?
+
+scripts/world.py:6958: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

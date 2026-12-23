@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="6" tests="162" time="313.802" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_workshop_question_searches_only_user_selected_concepts[320]" time="5.997"><failure message="AssertionError: Locator expected to contain text '⏹️ 多角的判断工房：根拠検索 · 0 / 2'&#10;Actual value: 実行中・直近の処理はありません &#10;Call log:&#10;  - Expect &quot;to_contain_text&quot; locator(&quot;#tools-chrome .ui-world-tools details[data-menu=\&quot;tool\&quot;]&quot;).filter(has=locator(&quot;summary&quot;).filter(has_text=&quot;🔔&quot;)).locator(&quot;[data-notification-operations]&quot;) with timeout 5000ms&#10;[+7 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:34917/tools/#simplex-cells'&gt;, width = 320
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_workshop_question_searches_only_user_selected_concepts(page, width):
+        page.add_init_script(r"""
+          window.evidenceTerms = [];
+          document.addEventListener('ui-workshop-evidence', event =&gt; {
+            event.preventDefault(); event.stopImmediatePropagation();
+            const {term, lang, resolve} = event.detail;
+            window.evidenceTerms.push([term, lang]);
+            const rows = [
+              {term, tool:"fetch_wikipedia_article", status:"found", sources:[
+                {title:term, url:"https://ja.wikipedia.org/wiki/"+encodeURIComponent(term),
+                 excerpt:"資料本文", kind:"article"}]},
+              {term, tool:"search_wikidata", status:"unavailable", sources:[]},
+            ];
+            if (term === "遅延") window.releaseEvidence = () =&gt; resolve(rows);
+            else resolve(rows);
+          }, true);
+          document.addEventListener('ui-toon', event =&gt; {
+            if (event.detail?.op !== 'dump' || !Object.hasOwn(event.detail.input ?? {}, 'entries')) return;
+            event.preventDefault(); event.stopImmediatePropagation();
+            event.detail.resolve(JSON.stringify(event.detail.input));
+          }, true);
+        """)
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#search")
+        page.wait_for_function("uiViews.current === 'search'")
+        draft, concepts = page.locator("#search-text"), page.locator("#search-concepts")
+        candidate_view = page.locator("#search-concept-candidates")
+        for question, expected, local_only in (
+            ("カメは同じ体重の他の爬虫類より平均寿命が長いのか",
+             ["カメ", "体重", "爬虫類", "平均寿命"], ["同じ", "他の"]),
+            ("カメは野生と飼育下で平均寿命が違うのか",
+             ["カメ", "野生", "飼育下", "平均寿命"], ["違う"]),
+            ("イヌとネコで平均寿命はどう違う？",
+             ["イヌ", "ネコ", "平均寿命"], []),
+        ):
+            draft.fill(question)
+            page.locator("#search-concept-extract").click()
+            selected = concepts.input_value().splitlines()
+            assert all(term in selected for term in expected), selected
+            assert len(selected) &lt;= 4
+            for term in local_only:
+                expect(candidate_view).to_contain_text(term)
+            assert page.evaluate("window.evidenceTerms") == []
+        draft.fill("なぜ亀は長生きするのか")
+        page.locator("#search-concept-extract").click()
+        assert "亀" in concepts.input_value() and "長生き" in concepts.input_value()
+        assert page.evaluate("window.evidenceTerms") == []
+        concepts.fill("亀\n長寿")
+        page.locator("#search-evidence").click()
+        expect(page.locator("#search-evidence-status")).to_contain_text("取得できない")
+        expect(page.locator("#search-evidence-list a")).to_have_count(2)
+        assert page.evaluate("window.evidenceTerms") == [["亀", "ja"], ["長寿", "ja"]]
+        page.wait_for_function("""() =&gt; {
+            const raw = document.querySelector('#search-toon').textContent;
+            return raw &amp;&amp; JSON.parse(raw).research?.results.length === 4;
+        }""")
+        record = json.loads(page.locator("#search-toon").text_content())
+        assert record["entries"] == [] and record["research"]["question"] == "なぜ亀は長生きするのか"
+        assert record["research"]["terms"] == ["亀", "長寿"]
+        assert record["research"]["candidates"] == ["亀", "長生き"]
+        assert record["research"]["complete"] is False
+        bell = page.locator('#tools-chrome .ui-world-tools details[data-menu="tool"]').filter(has=page.locator('summary', has_text="🔔"))
+        bell.locator("summary").click()
+        overview = bell.locator("[data-notification-operations]")
+        expect(overview).to_contain_text("⚠️ 多角的判断工房：根拠検索 · 2 / 2")
+        bell.locator("summary").click()
+        assert "平均" in record["research"]["perspectives"]
+        assert record["research"]["results"][0]["sources"][0]["url"].startswith("https://ja.wikipedia.org/wiki/")
+        draft.fill("カメは同じ体重の他の爬虫類より平均寿命が長いのか")
+        page.locator("#search-concept-extract").click()
+        concepts.fill("カメ\n平均寿命")
+        page.locator("#search-evidence").click()
+        expect(page.locator("#search-evidence-status")).to_contain_text("取得できない")
+        page.wait_for_function("""() =&gt; {
+            const raw = document.querySelector('#search-toon').textContent;
+            const research = raw &amp;&amp; JSON.parse(raw).research;
+            return research?.terms.includes('平均寿命') &amp;&amp; research.results.length === 4;
+        }""")
+        comparison = json.loads(page.locator("#search-toon").text_content())["research"]
+        assert "爬虫類" in comparison["candidates"] and "体重" in comparison["candidates"]
+        assert comparison["terms"] == ["カメ", "平均寿命"]
+        assert page.evaluate("window.evidenceTerms") == [["亀", "ja"], ["長寿", "ja"], ["カメ", "ja"], ["平均寿命", "ja"]]
+        # Changing terms during a slow lookup blocks subsequent calls and stale evidence.
+        concepts.fill("遅延\n未実行")
+        page.locator("#search-evidence").click()
+        page.wait_for_function("typeof window.releaseEvidence === 'function'")
+        bell.locator("summary").click()
+        expect(overview).to_contain_text("🔄 多角的判断工房：根拠検索 · 0 / 2")
+        bell.locator("summary").click()
+        draft.fill("別の質問")
+        page.evaluate("window.releaseEvidence()")
+        page.evaluate("location.hash = '#simplex-cells'")
+        page.wait_for_function("uiViews.current === 'simplex-cells'")
+        bell.locator("summary").click()
+&gt;       expect(overview).to_contain_text("⏹️ 多角的判断工房：根拠検索 · 0 / 2")
+E       AssertionError: Locator expected to contain text '⏹️ 多角的判断工房：根拠検索 · 0 / 2'
+E       Actual value: 実行中・直近の処理はありません 
+E       Call log:
+E         - Expect "to_contain_text" locator("#tools-chrome .ui-world-tools details[data-menu=\"tool\"]").filter(has=locator("summary").filter(has_text="🔔")).locator("[data-notification-operations]") with timeout 5000ms
+E         - waiting for locator("#tools-chrome .ui-world-tools details[data-menu=\"tool\"]").filter(has=locator("summary").filter(has_text="🔔")).locator("[data-notification-operations]")
+E           14 × locator resolved to &lt;ul aria-live="polite" class="ui-world-rows" data-notification-operations=""&gt;…&lt;/ul&gt;
+E              - unexpected value "実行中・直近の処理はありません"
+E       
+E       Aria snapshot:
+E       - list:
+E         - listitem: 実行中・直近の処理はありません
+
+tests/test_front_page.py:1272: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_workshop_question_searches_only_user_selected_concepts[1280]" time="5.892"><failure message="AssertionError: Locator expected to contain text '⏹️ 多角的判断工房：根拠検索 · 0 / 2'&#10;Actual value: 実行中・直近の処理はありません &#10;Call log:&#10;  - Expect &quot;to_contain_text&quot; locator(&quot;#tools-chrome .ui-world-tools details[data-menu=\&quot;tool\&quot;]&quot;).filter(has=locator(&quot;summary&quot;).filter(has_text=&quot;🔔&quot;)).locator(&quot;[data-notification-operations]&quot;) with timeout 5000ms&#10;[+7 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:34917/tools/#simplex-cells'&gt;, width = 1280
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_workshop_question_searches_only_user_selected_concepts(page, width):
+        page.add_init_script(r"""
+          window.evidenceTerms = [];
+          document.addEventListener('ui-workshop-evidence', event =&gt; {
+            event.preventDefault(); event.stopImmediatePropagation();
+            const {term, lang, resolve} = event.detail;
+            window.evidenceTerms.push([term, lang]);
+            const rows = [
+              {term, tool:"fetch_wikipedia_article", status:"found", sources:[
+                {title:term, url:"https://ja.wikipedia.org/wiki/"+encodeURIComponent(term),
+                 excerpt:"資料本文", kind:"article"}]},
+              {term, tool:"search_wikidata", status:"unavailable", sources:[]},
+            ];
+            if (term === "遅延") window.releaseEvidence = () =&gt; resolve(rows);
+            else resolve(rows);
+          }, true);
+          document.addEventListener('ui-toon', event =&gt; {
+            if (event.detail?.op !== 'dump' || !Object.hasOwn(event.detail.input ?? {}, 'entries')) return;
+            event.preventDefault(); event.stopImmediatePropagation();
+            event.detail.resolve(JSON.stringify(event.detail.input));
+          }, true);
+        """)
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#search")
+        page.wait_for_function("uiViews.current === 'search'")
+        draft, concepts = page.locator("#search-text"), page.locator("#search-concepts")
+        candidate_view = page.locator("#search-concept-candidates")
+        for question, expected, local_only in (
+            ("カメは同じ体重の他の爬虫類より平均寿命が長いのか",
+             ["カメ", "体重", "爬虫類", "平均寿命"], ["同じ", "他の"]),
+            ("カメは野生と飼育下で平均寿命が違うのか",
+             ["カメ", "野生", "飼育下", "平均寿命"], ["違う"]),
+            ("イヌとネコで平均寿命はどう違う？",
+             ["イヌ", "ネコ", "平均寿命"], []),
+        ):
+            draft.fill(question)
+            page.locator("#search-concept-extract").click()
+            selected = concepts.input_value().splitlines()
+            assert all(term in selected for term in expected), selected
+            assert len(selected) &lt;= 4
+            for term in local_only:
+                expect(candidate_view).to_contain_text(term)
+            assert page.evaluate("window.evidenceTerms") == []
+        draft.fill("なぜ亀は長生きするのか")
+        page.locator("#search-concept-extract").click()
+        assert "亀" in concepts.input_value() and "長生き" in concepts.input_value()
+        assert page.evaluate("window.evidenceTerms") == []
+        concepts.fill("亀\n長寿")
+        page.locator("#search-evidence").click()
+        expect(page.locator("#search-evidence-status")).to_contain_text("取得できない")
+        expect(page.locator("#search-evidence-list a")).to_have_count(2)
+        assert page.evaluate("window.evidenceTerms") == [["亀", "ja"], ["長寿", "ja"]]
+        page.wait_for_function("""() =&gt; {
+            const raw = document.querySelector('#search-toon').textContent;
+            return raw &amp;&amp; JSON.parse(raw).research?.results.length === 4;
+        }""")
+        record = json.loads(page.locator("#search-toon").text_content())
+        assert record["entries"] == [] and record["research"]["question"] == "なぜ亀は長生きするのか"
+        assert record["research"]["terms"] == ["亀", "長寿"]
+        assert record["research"]["candidates"] == ["亀", "長生き"]
+        assert record["research"]["complete"] is False
+        bell = page.locator('#tools-chrome .ui-world-tools details[data-menu="tool"]').filter(has=page.locator('summary', has_text="🔔"))
+        bell.locator("summary").click()
+        overview = bell.locator("[data-notification-operations]")
+        expect(overview).to_contain_text("⚠️ 多角的判断工房：根拠検索 · 2 / 2")
+        bell.locator("summary").click()
+        assert "平均" in record["research"]["perspectives"]
+        assert record["research"]["results"][0]["sources"][0]["url"].startswith("https://ja.wikipedia.org/wiki/")
+        draft.fill("カメは同じ体重の他の爬虫類より平均寿命が長いのか")
+        page.locator("#search-concept-extract").click()
+        concepts.fill("カメ\n平均寿命")
+        page.locator("#search-evidence").click()
+        expect(page.locator("#search-evidence-status")).to_contain_text("取得できない")
+        page.wait_for_function("""() =&gt; {
+            const raw = document.querySelector('#search-toon').textContent;
+            const research = raw &amp;&amp; JSON.parse(raw).research;
+            return research?.terms.includes('平均寿命') &amp;&amp; research.results.length === 4;
+        }""")
+        comparison = json.loads(page.locator("#search-toon").text_content())["research"]
+        assert "爬虫類" in comparison["candidates"] and "体重" in comparison["candidates"]
+        assert comparison["terms"] == ["カメ", "平均寿命"]
+        assert page.evaluate("window.evidenceTerms") == [["亀", "ja"], ["長寿", "ja"], ["カメ", "ja"], ["平均寿命", "ja"]]
+        # Changing terms during a slow lookup blocks subsequent calls and stale evidence.
+        concepts.fill("遅延\n未実行")
+        page.locator("#search-evidence").click()
+        page.wait_for_function("typeof window.releaseEvidence === 'function'")
+        bell.locator("summary").click()
+        expect(overview).to_contain_text("🔄 多角的判断工房：根拠検索 · 0 / 2")
+        bell.locator("summary").click()
+        draft.fill("別の質問")
+        page.evaluate("window.releaseEvidence()")
+        page.evaluate("location.hash = '#simplex-cells'")
+        page.wait_for_function("uiViews.current === 'simplex-cells'")
+        bell.locator("summary").click()
+&gt;       expect(overview).to_contain_text("⏹️ 多角的判断工房：根拠検索 · 0 / 2")
+E       AssertionError: Locator expected to contain text '⏹️ 多角的判断工房：根拠検索 · 0 / 2'
+E       Actual value: 実行中・直近の処理はありません 
+E       Call log:
+E         - Expect "to_contain_text" locator("#tools-chrome .ui-world-tools details[data-menu=\"tool\"]").filter(has=locator("summary").filter(has_text="🔔")).locator("[data-notification-operations]") with timeout 5000ms
+E         - waiting for locator("#tools-chrome .ui-world-tools details[data-menu=\"tool\"]").filter(has=locator("summary").filter(has_text="🔔")).locator("[data-notification-operations]")
+E           14 × locator resolved to &lt;ul aria-live="polite" class="ui-world-rows" data-notification-operations=""&gt;…&lt;/ul&gt;
+E              - unexpected value "実行中・直近の処理はありません"
+E       
+E       Aria snapshot:
+E       - list:
+E         - listitem: 実行中・直近の処理はありません
+
+tests/test_front_page.py:1272: AssertionError</failure></testcase></testsuite></testsuites>

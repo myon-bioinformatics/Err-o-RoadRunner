@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="70" tests="748" time="33.771" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_accepted_commits" time="0.002"><failure message="AssertionError: assert {'AGENTS.md',...LICENSE', ...} == {'AGENTS.md',...dule.py', ...}&#10;  &#10;  Extra items in the left set:&#10;  'vendor/Ironmate-LICENSE'&#10;  'vendor/toon_format/LICENSE'&#10;  'vendor/toon_format/_decoder.py'&#10;  'vendor/toon_format/_errors.py'&#10;  'vendor/toon_format/_text.py'&#10;  'vendor/toon_format/__init__.py'&#10;  'vendor/ironlib/json_structure.py'&#10;  'vendor/toon_format/_api.py'&#10;  'vendor/toon_format/_encoder.py'&#10;  &#10;  Full diff:&#10;    {&#10;        'AGENTS.md',&#10;        'vendor/CaChereCyCle-LICENSE',&#10;  +     'vendor/Ironmate-LICENSE',&#10;        'vendor/MAKIMONO-LICENSE',&#10;        'vendor/QueRyu-LICENSE',&#10;        'vendor/aoi-LICENSE',&#10;        'vendor/aoi/scripts/shrink_module.py',&#10;        'vendor/aoi/scripts/shrink_polars.py',&#10;        'vendor/aoi/shrink/polars_min.py',&#10;        'vendor/cli_args-LICENSE',&#10;        'vendor/cli_args.py',&#10;        'vendor/fleet_check.py',&#10;        'vendor/gh_identity-LICENSE',&#10;        'vendor/gh_identity.py',&#10;  +     'vendor/ironlib/json_structure.py',&#10;        'vendor/makimonolib/__init__.py',&#10;        'vendor/makimonolib/_cacherecycle.py',&#10;        'vendor/makimonolib/model_prepare.py',&#10;        'vendor/makimonolib/model_runtime.py',&#10;        'vendor/py_launch.cjs',&#10;        'vendor/queryu.py',&#10;  +     'vendor/toon_format/LICENSE',&#10;  +     'vendor/toon_format/__init__.py',&#10;  +     'vendor/toon_format/_api.py',&#10;  +     'vendor/toon_format/_decoder.py',&#10;  +     'vendor/toon_format/_encoder.py',&#10;  +     'vendor/toon_format/_errors.py',&#10;  +     'vendor/toon_format/_text.py',&#10;        'vendor/yourself-LICENSE',&#10;        'vendor/yourself.py',&#10;    }">def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
+        sources = {
+            "vendor/aoi-LICENSE": (AOI, "LICENSE"),
+            "vendor/aoi/scripts/shrink_module.py": (AOI, "scripts/shrink_module.py"),
+            "vendor/aoi/scripts/shrink_polars.py": (AOI, "scripts/shrink_polars.py"),
+            "vendor/aoi/shrink/polars_min.py": (fleet.PARENT, "tools/stdlib_min/polars_min.py"),
+            "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/agents/NagoyAction.md"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/gh_identity.py": ("myon-bioinformatics/gh_identity", "gh_identity.py"),
+            "vendor/gh_identity-LICENSE": ("myon-bioinformatics/gh_identity", "LICENSE"),
+            "vendor/queryu.py": ("myon-bioinformatics/QueRyu", "queryu.py"),
+            "vendor/QueRyu-LICENSE": ("myon-bioinformatics/QueRyu", "LICENSE"),
+            "vendor/makimonolib/_cacherecycle.py": ("myon-bioinformatics/CaChereCyCle", "cccc.py"),
+            "vendor/CaChereCyCle-LICENSE": ("myon-bioinformatics/CaChereCyCle", "LICENSE"),
+            "vendor/makimonolib/__init__.py": ("myon-bioinformatics/MAKIMONO", "makimonolib/__init__.py"),
+            "vendor/makimonolib/model_runtime.py": ("myon-bioinformatics/MAKIMONO", "makimonolib/model_runtime.py"),
+            "vendor/makimonolib/model_prepare.py": ("myon-bioinformatics/MAKIMONO", "makimonolib/model_prepare.py"),
+            "vendor/MAKIMONO-LICENSE": ("myon-bioinformatics/MAKIMONO", "LICENSE"),
+            "vendor/yourself.py": ("myon-bioinformatics/yourself", "yourself.py"),
+            "vendor/yourself-LICENSE": ("myon-bioinformatics/yourself", "LICENSE"),
+        }
+        rows = fleet.check_lock(ROOT, sources=sources)
+&gt;       assert set(rows) == set(sources)  # no row from any other repository either
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'AGENTS.md',...LICENSE', ...} == {'AGENTS.md',...dule.py', ...}
+E         
+E         Extra items in the left set:
+E         'vendor/Ironmate-LICENSE'
+E         'vendor/toon_format/LICENSE'
+E         'vendor/toon_format/_decoder.py'
+E         'vendor/toon_format/_errors.py'
+E         'vendor/toon_format/_text.py'
+E         'vendor/toon_format/__init__.py'
+E         'vendor/ironlib/json_structure.py'
+E         'vendor/toon_format/_api.py'
+E         'vendor/toon_format/_encoder.py'
+E         
+E         Full diff:
+E           {
+E               'AGENTS.md',
+E               'vendor/CaChereCyCle-LICENSE',
+E         +     'vendor/Ironmate-LICENSE',
+E               'vendor/MAKIMONO-LICENSE',
+E               'vendor/QueRyu-LICENSE',
+E               'vendor/aoi-LICENSE',
+E               'vendor/aoi/scripts/shrink_module.py',
+E               'vendor/aoi/scripts/shrink_polars.py',
+E               'vendor/aoi/shrink/polars_min.py',
+E               'vendor/cli_args-LICENSE',
+E               'vendor/cli_args.py',
+E               'vendor/fleet_check.py',
+E               'vendor/gh_identity-LICENSE',
+E               'vendor/gh_identity.py',
+E         +     'vendor/ironlib/json_structure.py',
+E               'vendor/makimonolib/__init__.py',
+E               'vendor/makimonolib/_cacherecycle.py',
+E               'vendor/makimonolib/model_prepare.py',
+E               'vendor/makimonolib/model_runtime.py',
+E               'vendor/py_launch.cjs',
+E               'vendor/queryu.py',
+E         +     'vendor/toon_format/LICENSE',
+E         +     'vendor/toon_format/__init__.py',
+E         +     'vendor/toon_format/_api.py',
+E         +     'vendor/toon_format/_decoder.py',
+E         +     'vendor/toon_format/_encoder.py',
+E         +     'vendor/toon_format/_errors.py',
+E         +     'vendor/toon_format/_text.py',
+E               'vendor/yourself-LICENSE',
+E               'vendor/yourself.py',
+E           }
+
+nagoyaction/tests/test_fleet.py:75: AssertionError</failure></testcase></testsuite></testsuites>

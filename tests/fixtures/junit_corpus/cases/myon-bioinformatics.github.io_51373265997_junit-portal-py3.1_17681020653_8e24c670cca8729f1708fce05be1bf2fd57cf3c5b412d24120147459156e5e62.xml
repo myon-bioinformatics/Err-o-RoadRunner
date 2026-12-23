@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="28" tests="1069" time="193.967" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_a_tools_card_shows_its_moving_sample_and_the_picture_opens_the_tool" time="0.345"><failure message="AssertionError: assert (16 == 15)&#10; +  where 16 = len([{'title': '📝 Better than Word', 'id': 'better-than-word', 'text': '文章・表・図・数式を Markdown＋TOON で打って表示。📂 と 💾 に同じ形式が並び、Bas...title': '📍 地図URL・座標ピン留め', 'id': 'maps', 'text': '実在の緯度・経度から Apple Maps と Google Maps の URL を作り、地点をピン留め・共有。', ...}, ...])">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_a_tools_card_shows_its_mo0')
+
+    def test_a_tools_card_shows_its_moving_sample_and_the_picture_opens_the_tool(tmp_path):
+        """🎥 A 🧰 Tools console shows its tool's sample on its screen only when the deploy recorded it (media/pages/tools/&lt;id&gt;.gif), and
+        the console opens the tool. Every card has an id, so every card can have one (🧭 the dashboard on another repository's Pages too).
+        Internal areas of 🪐 are reachable from the single world console, not separate tools."""
+        front = _front()
+        ids = [card["id"] for card in front.PORTAL]
+        assert len(ids) == len(set(ids)) and all(re.fullmatch(r"[a-z][a-z0-9-]*", key) for key in ids)
+        assert not any("src" in console for console in front.tool_consoles()) and "media/pages/tools/" not in (SITE / "index.html").read_text(encoding="utf-8")
+        hrefs = [console["href"] for console in front.tool_consoles()]
+        assert len(hrefs) == len(set(hrefs)) and hrefs == [card["links"][0][1] for card in front.PORTAL]
+        cards = front.tool_consoles(frozenset({"tools/motion", "tools/molecule", "tools/maps", "motion", "tools/no-such-tool"}))
+        assert sum("src" in console for console in cards) == 3
+        assert {"title": "地図URL・座標ピン留め", "href": "./tools/#maps", "emoji": "📍", "src": "./media/pages/tools/maps.gif"} in cards   # 📍 real coordinates
+        consoles = front.tool_consoles(frozenset({"tools/worlds"}))                                            # 🪐 one console, including the world sample
+        spaces = PAGES.load_module('world_shell', 'scripts/world_shell.py').SPACES                             # every space of the world, as it names them
+        assert {'world', 'school', 'tokyo', 'london', 'paris', 'osaka', 'nagoya'} == set(spaces) and next(iter(spaces)) == 'world'
+        places = {name: label for name, (_, label) in spaces.items()} | {'overworld-spot-real-gate': '📷 実空間×仮想'}   # 📷 the camera floor, by its first spot
+        at = next(i for i, console in enumerate(consoles) if console["href"] == "./tools/#worlds")
+        assert consoles[at] == {"title": "仮想・拡張エリア", "href": "./tools/#worlds", "emoji": "🪐", "src": "./media/pages/tools/worlds.gif"}
+        assert not {f"./tools/#{name}" for name in places} &amp; {c["href"] for c in consoles}
+        area = next(card for card in front.PORTAL if card['id'] == 'worlds')                                    # nothing of it is written by hand:
+        assert area['links'] == [('開く →', './tools/#worlds')]
+        assert area['text'] == next(row['text'] for row in front.manuscript(ROOT)['tools'] if row['id'] == 'worlds')
+        names = PAGES._world().WORLD_TEXT.values()                                                              # 🌐 and their names world.py's
+        assert all(area['words'][ja] == list(row) for ja, *row in names if ja in {'パラレル東京', '実空間×仮想'})
+        assert all(area['words'][name] == [english] * 10 for name, english in (
+            ('Quiz School', 'Quiz School'), ('せやかて大阪', 'Seyakate Osaka'), ('世界の尾張', 'World of Owari')))   # proper names: the world's label_en
+        said, written = PAGES.tools_words(), re.compile(r'[\u3040-\u30ff\u4e00-\u9fff]')                       # 🚪 no row or heading is left in Japanese
+        assert not {name for door in PAGES.front_doors() for name in (*(h.partition(' ')[2] for h in door.get('path', [])), door['label'])
+                    if written.search(name) and name not in said and not re.match(r'#\d+ ', name)}    # a merged PR: its title as GitHub has it
+        world_said = said.keys() | {row[0] for row in names}                                                    # 🛗 nor an area or a floor of the lift
+        lift_names = {re.sub(r'^\W+ ', '', label) for place in front._tree for label in (place['label'], *(floor['label'] for floor in place['floors']))}
+        assert not {name for name in lift_names if written.search(name) and name not in world_said}
+        doors = {place['id']: place['label'] for place in PAGES.tools_places()}                                # 🚪 only the parent world
+        assert doors['worlds'] == '🪐 仮想・拡張エリア' and not set(places) &amp; doors.keys()
+        assert all(door['href'] not in {f'./tools/#{name}' for name in places} for door in PAGES.front_doors())
+        assert 'camera' not in doors and './tools/#camera' not in hrefs
+        assert all(len(card["text"]) &lt;= 70 for card in front.PORTAL)                # 📝 short
+        assert all(len(tool["text"]) &lt;= 70 for tool in front.portal_tools())
+        assert all(card.get("text_en") for card in front.PORTAL if card["text"])
+        assert all(tool.get("text_en") for tool in front.portal_tools() if tool["text"])
+        holders = [card for card in front.PORTAL if "with" in card]                 # 🗂 a card may hold tools: one card on the shelf, a #panel each
+        assert [(card["id"], [tool["id"] for tool in card["with"]]) for card in holders] == [
+            ("documents", ["better-than-word"])]
+        for card in front.PORTAL:                                                   # 🔗 開く → its own #panel first, then each tool it holds, by name
+            own = [("開く →", f"./tools/#{card['id']}")] if "make" in card or "build" in card else []
+            held = card.get('with', ())
+            entry = [(f"{tool['title']} →", f"./tools/#{tool['id']}") for tool in held]      # a held tool, by its own title (🚪 names it so)
+            assert card['links'][:len(own or entry)] == (own or entry) and (own or entry), card['id']
+        tools = front.portal_tools()                                                # 🧰 every tool once, whoever shows it; no card is a tool twice
+&gt;       assert len({tool["id"] for tool in tools}) == len(tools) == 15 and len(front.PORTAL) == 15
+E       AssertionError: assert (16 == 15)
+E        +  where 16 = len([{'title': '📝 Better than Word', 'id': 'better-than-word', 'text': '文章・表・図・数式を Markdown＋TOON で打って表示。📂 と 💾 に同じ形式が並び、Bas...title': '📍 地図URL・座標ピン留め', 'id': 'maps', 'text': '実在の緯度・経度から Apple Maps と Google Maps の URL を作り、地点をピン留め・共有。', ...}, ...])
+
+tests/test_site.py:1443: AssertionError</failure></testcase></testsuite></testsuites>
