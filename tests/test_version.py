@@ -564,7 +564,9 @@ def test_version_resolution_matrix_cell(
     want = expected_version(pyproject_state, metadata_state, run_mode)
     assert proc.stdout.strip() == f"err-o-roadrunner {want}"
 
-    if run_mode != "wheel_console":
+    # The version is resolved at import, so the --version run above already loads the entry under this state;
+    # the triage path itself does not read the state. One cell per run mode keeps that smoke (not 225 copies).
+    if run_mode != "wheel_console" and (pyproject_state, metadata_state) == (PYPROJECT_STATES[0], METADATA_STATES[0]):
         merged = os.environ.copy()
         merged.update(env)
         merged["PYTHONPATH"] = os.pathsep.join([str(sandbox), str(meta_dir)])

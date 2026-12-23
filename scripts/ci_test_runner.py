@@ -40,7 +40,8 @@ COLLECT_PROVIDERS = {
 
 # 🛤 The full suite runs as two lanes on separate runners. `heavy` is these files; `rest` is `tests` without
 # them (the same list as --ignore), so every test file is in exactly one lane. Targeted suites stay in `rest`.
-HEAVY_LANE = ("tests/test_version.py", "tests/test_triage.py", "tests/test_corpus.py")
+HEAVY_LANE = ("tests/test_version.py", "tests/test_triage.py", "tests/test_corpus.py", "tests/test_benchmarks.py",
+              "tests/test_guide.py", "tests/test_squad.py")
 
 
 if __name__ == "__main__" and not __package__:
