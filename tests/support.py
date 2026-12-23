@@ -70,6 +70,42 @@ def corpus_triage(project_root: Path) -> Callable[[Path], str]:
     return render
 
 
+def junit_grouping_inputs(root: Any) -> tuple[list[str], list[str], list[str]]:
+    """Independent expected ordered fields, using an already parsed XML tree."""
+    from errlib import triage as triage_mod
+
+    labels: list[str] = []
+    messages: list[str] = []
+    blobs: list[str] = []
+    for elem in triage_mod._bounded_xml_iter(root):
+        if elem.tag.split("}")[-1] != "testcase":
+            continue
+        label = triage_mod._junit_case_label(elem)
+        for child in elem:
+            child_tag = child.tag.split("}")[-1]
+            if child_tag == "failure":
+                blob = triage_mod._junit_failure_blob(elem, child)
+                labels.append(label)
+                messages.append(
+                    triage_mod.sanitize_report_text(
+                        (child.attrib.get("message") or "").strip()
+                    )
+                )
+                blobs.append(blob)
+            elif child_tag == "error":
+                blob = triage_mod._junit_failure_blob(elem, child)
+                if not triage_mod._junit_is_pytest_collection_failure(child, blob):
+                    labels.append(label)
+                    messages.append(
+                        triage_mod.sanitize_report_text(
+                            (child.attrib.get("message") or "").strip()
+                        )
+                    )
+                    blobs.append(blob)
+    return labels, messages, blobs
+
+
+
 def assert_junit_group_counts(xml_path: Path, emit: Any, lines: Sequence[str]) -> None:
     """群の件数の合計＝失敗数: ``emit`` wraps the parser's one ``_junit_emit_failure_groups`` call for ``xml_path``.
 
@@ -80,7 +116,8 @@ def assert_junit_group_counts(xml_path: Path, emit: Any, lines: Sequence[str]) -
     from errlib import triage as triage_mod
 
     failures = errors = collection_errors = 0
-    for testcase in ET.fromstring(xml_path.read_text(encoding="utf-8")).iter():
+    root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
+    for testcase in root.iter():
         if testcase.tag.split("}")[-1] != "testcase":
             continue
         for child in testcase:
@@ -95,6 +132,7 @@ def assert_junit_group_counts(xml_path: Path, emit: Any, lines: Sequence[str]) -
                     errors += 1
     assert emit.call_count == 1
     _, source, labels, messages, blobs, type_attrs = emit.call_args.args
+    assert (labels, messages, blobs) == junit_grouping_inputs(root)
     groups = triage_mod._junit_group_failures(labels, messages, blobs)
     target_count = failures + errors
     assert sum(g.count for g in groups) == len(labels) == target_count

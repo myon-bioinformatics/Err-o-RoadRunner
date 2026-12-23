@@ -16,7 +16,7 @@ import pytest
 
 from errlib import actions_log
 from errlib.corpus import read_corpus_rows
-from tests.support import CORPUS_CASES, EMPTY, FIXTURES, ROOT, assert_junit_group_counts, triage_cli
+from tests.support import CORPUS_CASES, EMPTY, FIXTURES, ROOT, assert_junit_group_counts, junit_grouping_inputs, triage_cli
 from errlib.triage import triage
 
 
@@ -29,36 +29,7 @@ AOI = CORPUS / "Aoi_37561005125_junit-py3.13_87.xml"
 
 
 def _grouping_inputs(xml_path: Path) -> tuple[list[str], list[str], list[str]]:
-    root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
-    labels: list[str] = []
-    messages: list[str] = []
-    blobs: list[str] = []
-    for elem in TRIAGE_MOD._bounded_xml_iter(root):
-        if elem.tag.split("}")[-1] != "testcase":
-            continue
-        label = TRIAGE_MOD._junit_case_label(elem)
-        for child in elem:
-            child_tag = child.tag.split("}")[-1]
-            if child_tag == "failure":
-                blob = TRIAGE_MOD._junit_failure_blob(elem, child)
-                labels.append(label)
-                messages.append(
-                    TRIAGE_MOD.sanitize_report_text(
-                        (child.attrib.get("message") or "").strip()
-                    )
-                )
-                blobs.append(blob)
-            elif child_tag == "error":
-                blob = TRIAGE_MOD._junit_failure_blob(elem, child)
-                if not TRIAGE_MOD._junit_is_pytest_collection_failure(child, blob):
-                    labels.append(label)
-                    messages.append(
-                        TRIAGE_MOD.sanitize_report_text(
-                            (child.attrib.get("message") or "").strip()
-                        )
-                    )
-                    blobs.append(blob)
-    return labels, messages, blobs
+    return junit_grouping_inputs(ET.fromstring(xml_path.read_text(encoding="utf-8")))
 
 
 def test_flutter_corpus_twelve_failures_one_type() -> None:
@@ -123,8 +94,23 @@ def test_group_counts_sum_to_failure_count(xml_path: Path) -> None:
         wraps=TRIAGE_MOD._junit_emit_failure_groups,
     ) as emit:
         TRIAGE_MOD.parse_junit_xml(xml_path.read_text(encoding="utf-8"), "corpus.xml", report)
-    assert emit.call_args.args[2:5] == _grouping_inputs(xml_path)
     assert_junit_group_counts(xml_path, emit, report.lines())
+
+
+def test_group_counts_reject_equal_length_wrong_labels() -> None:
+    report = TRIAGE_MOD.Report()
+    with mock.patch.object(
+        TRIAGE_MOD, "_junit_emit_failure_groups",
+        wraps=TRIAGE_MOD._junit_emit_failure_groups,
+    ) as emit:
+        TRIAGE_MOD.parse_junit_xml(FLUTTER.read_text(encoding="utf-8"), "corpus.xml", report)
+    assert_junit_group_counts(FLUTTER, emit, report.lines())
+    args = list(emit.call_args.args)
+    args[2] = ["incorrect label"] * len(args[2])
+    wrong = mock.Mock()
+    wrong(*args)
+    with pytest.raises(AssertionError):
+        assert_junit_group_counts(FLUTTER, wrong, report.lines())
 
 
 @pytest.mark.gap
