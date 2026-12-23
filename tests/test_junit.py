@@ -15,7 +15,8 @@ from unittest import mock
 import pytest
 
 from errlib import actions_log
-from tests.support import CORPUS_CASES, EMPTY, FIXTURES, ROOT, triage_cli
+from errlib.corpus import read_corpus_rows
+from tests.support import CORPUS_CASES, EMPTY, FIXTURES, ROOT, assert_junit_group_counts, triage_cli
 from errlib.triage import triage
 
 
@@ -106,32 +107,15 @@ def test_aoi_corpus_nineteen_failures_eleven_types() -> None:
     assert sum(g.count for g in groups) == 19
 
 
+# The manifest's cases run the same 群の件数の合計＝失敗数 check inside test_corpus's golden run (one read each);
+# here only the XML under junit_corpus/ that no manifest row covers.
+_MANIFEST_XML = {CORPUS.parent / row["xml"] for row in read_corpus_rows(FIXTURES / "corpus.jsonl") if "xml" in row}
+
+
 @pytest.mark.parametrize(
-    "xml_path", sorted(CORPUS.parent.rglob("*.xml")), ids=lambda p: p.name
+    "xml_path", sorted(set(CORPUS.parent.rglob("*.xml")) - _MANIFEST_XML), ids=lambda p: p.name
 )
 def test_group_counts_sum_to_failure_count(xml_path: Path) -> None:
-    # The target is each failure child plus non-collection error children of
-    # testcases, not suite counters or the number of failing testcases.
-    root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
-    failures = errors = collection_errors = 0
-    for testcase in root.iter():
-        if testcase.tag.split("}")[-1] != "testcase":
-            continue
-        for child in testcase:
-            tag = child.tag.split("}")[-1]
-            if tag == "failure":
-                failures += 1
-            elif tag == "error":
-                blob = TRIAGE_MOD._junit_failure_blob(testcase, child)
-                if TRIAGE_MOD._junit_is_pytest_collection_failure(child, blob):
-                    collection_errors += 1
-                else:
-                    errors += 1
-    labels, messages, blobs = _grouping_inputs(xml_path)
-    groups = TRIAGE_MOD._junit_group_failures(labels, messages, blobs)
-    target_count = failures + errors
-    assert sum(g.count for g in groups) == len(labels) == target_count
-
     # Check the actual parser's target selection too, including zero targets.
     report = TRIAGE_MOD.Report()
     with mock.patch.object(
@@ -139,21 +123,8 @@ def test_group_counts_sum_to_failure_count(xml_path: Path) -> None:
         wraps=TRIAGE_MOD._junit_emit_failure_groups,
     ) as emit:
         TRIAGE_MOD.parse_junit_xml(xml_path.read_text(encoding="utf-8"), "corpus.xml", report)
-    assert emit.call_count == 1
-    # The JUnit ``type=`` attributes ride along as a fourth, same-length list.
-    assert emit.call_args.args[2:5] == (labels, messages, blobs)
-    assert len(emit.call_args.args[5]) == len(labels)
-    lines = report.lines()
-    if target_count:
-        assert any(
-            line.startswith(f"FOUND: junit failure groups (corpus.xml): {target_count} ")
-            for line in lines
-        )
-    else:
-        assert "NOT FOUND: junit failure groups (corpus.xml)" in lines
-    if errors + collection_errors:
-        assert f"FOUND: junit errors (corpus.xml): {errors + collection_errors}" in lines
-    assert not any(line.startswith("HINT: junit failure group") for line in lines)
+    assert emit.call_args.args[2:5] == _grouping_inputs(xml_path)
+    assert_junit_group_counts(xml_path, emit, report.lines())
 
 
 @pytest.mark.gap

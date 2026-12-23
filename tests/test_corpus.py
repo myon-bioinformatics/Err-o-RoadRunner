@@ -11,12 +11,14 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
+from errlib import triage as TRIAGE_MOD
 from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import find_corpus_leaks
-from tests.support import EMPTY, FIXTURES, corpus_triage, normalize_report, triage_cli
+from tests.support import EMPTY, FIXTURES, assert_junit_group_counts, corpus_triage, normalize_report, triage_cli
 
 
 # ──── junit_corpus_golden ─────────────────────────────────────────
@@ -44,8 +46,12 @@ def test_junit_corpus_golden(entry: dict, corpus_report) -> None:
         assert hashlib.file_digest(stream, "sha256").hexdigest() == entry["sha256"]
     golden_path = CORPUS / entry["golden"]
     expected = normalize_report(golden_path.read_text(encoding="utf-8"))
-    actual = normalize_report(corpus_report(xml_path))
+    with mock.patch.object(TRIAGE_MOD, "_junit_emit_failure_groups", wraps=TRIAGE_MOD._junit_emit_failure_groups) as emit:
+        report = corpus_report(xml_path)
+    actual = normalize_report(report)
     assert actual == expected
+    # 群の件数の合計＝失敗数, on this same triage run (no second read of the corpus).
+    assert_junit_group_counts(xml_path, emit, report.splitlines())
     assert re.search(r"FOUND: junit failures|FOUND: junit errors", actual)
 
 

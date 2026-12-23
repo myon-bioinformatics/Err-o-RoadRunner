@@ -70,6 +70,45 @@ def corpus_triage(project_root: Path) -> Callable[[Path], str]:
     return render
 
 
+def assert_junit_group_counts(xml_path: Path, emit: Any, lines: Sequence[str]) -> None:
+    """群の件数の合計＝失敗数: ``emit`` wraps the parser's one ``_junit_emit_failure_groups`` call for ``xml_path``.
+
+    The target is each failure child plus non-collection error children of testcases, not suite counters or the
+    number of failing testcases. The golden suite passes its own triage run here, so the corpus is read once.
+    """
+    import xml.etree.ElementTree as ET
+    from errlib import triage as triage_mod
+
+    failures = errors = collection_errors = 0
+    for testcase in ET.fromstring(xml_path.read_text(encoding="utf-8")).iter():
+        if testcase.tag.split("}")[-1] != "testcase":
+            continue
+        for child in testcase:
+            tag = child.tag.split("}")[-1]
+            if tag == "failure":
+                failures += 1
+            elif tag == "error":
+                blob = triage_mod._junit_failure_blob(testcase, child)
+                if triage_mod._junit_is_pytest_collection_failure(child, blob):
+                    collection_errors += 1
+                else:
+                    errors += 1
+    assert emit.call_count == 1
+    _, source, labels, messages, blobs, type_attrs = emit.call_args.args
+    groups = triage_mod._junit_group_failures(labels, messages, blobs)
+    target_count = failures + errors
+    assert sum(g.count for g in groups) == len(labels) == target_count
+    # The JUnit ``type=`` attributes ride along as a fourth, same-length list.
+    assert len(type_attrs) == len(labels)
+    if target_count:
+        assert any(line.startswith(f"FOUND: junit failure groups ({source}): {target_count} ") for line in lines)
+    else:
+        assert f"NOT FOUND: junit failure groups ({source})" in lines
+    if errors + collection_errors:
+        assert f"FOUND: junit errors ({source}): {errors + collection_errors}" in lines
+    assert not any(line.startswith("HINT: junit failure group") for line in lines)
+
+
 def mask_repo(text: str) -> str:
     """Checkout paths as ``<repo>`` (what captured goldens store)."""
     return text.replace(str(ROOT.resolve()), "<repo>").replace("/workspace", "<repo>")
