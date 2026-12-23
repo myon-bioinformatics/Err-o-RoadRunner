@@ -301,7 +301,7 @@ def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, 
 def test_ci_lanes_partition_the_full_suite_and_keep_targeted_suites_whole():
     from scripts import ci_test_runner as runner
 
-    assert all((ROOT / path).is_file() for path in runner.HEAVY_LANE) and len(set(runner.HEAVY_LANE)) == 3
+    assert all((ROOT / path).is_file() for path in runner.HEAVY_LANE) and len(set(runner.HEAVY_LANE)) == 6
     assert runner.lane_targets(["tests"], None) == ["tests"]
     assert runner.lane_targets(["tests"], "heavy") == list(runner.HEAVY_LANE)
     assert runner.lane_targets(["tests"], "rest") == ["tests", *(f"--ignore={path}" for path in runner.HEAVY_LANE)]
@@ -341,7 +341,7 @@ def test_ci_collect_preparation_boundary(tmp_path, monkeypatch, mode):
             assert ("--ignore=tests/test_version.py" in command.argv) == (mode == "rest")
         elif mode == "heavy":  # no provider-backed test is in the heavy lane, so nothing is staged for it
             assert kwargs["env"] is None
-            assert command.argv[5:8] == runner.HEAVY_LANE
+            assert tuple(command.argv[5:5 + len(runner.HEAVY_LANE)]) == runner.HEAVY_LANE
         else:
             assert kwargs["env"] is None
             assert "tests/test_ci_setup_junit.py" in command.argv
