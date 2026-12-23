@@ -981,6 +981,11 @@ def _random_paces(count=3, seed=None):
     return [rng.randint(2, 9) * 10 ** -rng.randint(1, 2) for _ in range(count)]
 
 
+def _random_pace_cases(count=3):
+    """The same random paces under stable test IDs: a failure keeps its name from run to run (the value is in the traceback)."""
+    return [pytest.param(pace, id=f"random{index}") for index, pace in enumerate(_random_paces(count))]
+
+
 def _coyote_run(script, pace, **kwargs):
     import io
     from erroroadrunner import Coyote
@@ -991,7 +996,7 @@ def _coyote_run(script, pace, **kwargs):
 
 
 @pytest.mark.sentinel
-@pytest.mark.parametrize("pace", _random_paces())
+@pytest.mark.parametrize("pace", _random_pace_cases())
 def test_coyote_nudges_a_silent_command(pace):
     state, outcome, lines = _coyote_run(f"import time; time.sleep({pace * 3})", pace, timeout=10)
     assert outcome.exit_code == 0
@@ -1001,7 +1006,7 @@ def test_coyote_nudges_a_silent_command(pace):
 
 
 @pytest.mark.sentinel
-@pytest.mark.parametrize("gap", _random_paces())
+@pytest.mark.parametrize("gap", _random_pace_cases())
 def test_coyote_learns_the_rhythm_and_backs_off_by_doubling(gap):
     """🥁 A chatty command that goes quiet is nudged long before one (large) pace, then ever more rarely."""
     gap /= 2
@@ -1017,7 +1022,7 @@ def test_coyote_learns_the_rhythm_and_backs_off_by_doubling(gap):
 
 
 @pytest.mark.sentinel
-@pytest.mark.parametrize("pace", _random_paces())
+@pytest.mark.parametrize("pace", _random_pace_cases())
 def test_coyote_closes_in_on_an_error_sign(pace):
     script = ("import sys, time; time.sleep(0.05); print('ValueError: boom', file=sys.stderr, flush=True);"
               f" time.sleep({pace * 2}); sys.exit(3)")
@@ -1189,7 +1194,7 @@ def test_run_reports_nudges_and_zero_disables(tmp_path, capsys):
 
 
 @pytest.mark.sentinel
-@pytest.mark.parametrize("pace", _random_paces(2))
+@pytest.mark.parametrize("pace", _random_pace_cases(2))
 def test_coyote_load_climbs_with_nudges_and_stops_with_the_command(pace):
     import io
     from erroroadrunner import Coyote
@@ -1255,7 +1260,7 @@ def test_coyote_traps_reject(spec):
 
 
 @pytest.mark.sentinel
-@pytest.mark.parametrize("scale", _random_paces(2))
+@pytest.mark.parametrize("scale", _random_pace_cases(2))
 def test_coyote_toolbox_starts_every_load_kind_and_cleans_up(scale):
     import io
     from erroroadrunner import Coyote
@@ -1268,7 +1273,7 @@ def test_coyote_toolbox_starts_every_load_kind_and_cleans_up(scale):
 
 
 @pytest.mark.sentinel
-@pytest.mark.parametrize("rock", _random_paces(2))
+@pytest.mark.parametrize("rock", _random_pace_cases(2))
 def test_coyote_rocks_replay_from_their_seed(rock):
     import io, random
     from erroroadrunner import Coyote

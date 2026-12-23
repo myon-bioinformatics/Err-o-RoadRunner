@@ -527,8 +527,12 @@ def test_real_sentinel_facts_reach_the_propositions(tmp_path, providers, capsys,
                  "--", sys.executable, "-c", script])
     observed = json.loads(path.read_text(encoding="utf-8"))
     assert observed["status"] == status and set(observed) == {"schema", "status", "facts", "plan"}
+    # The kernel names the lock wait differently by version (futex_do_wait, __futex_wait, futex_wait_queue...),
+    # so the proposition names the ones observed as futex waits instead of one kernel's spelling.
+    futex_waits = sorted(name for name in observed["facts"]["waiting_on"] or () if "futex" in name)
+    assert bool(futex_waits) == (lock_free is False), observed["facts"]["waiting_on"]
     conditions = {"not_hung": {"col": "hung", "op": "==", "value": False},
-                  "lock_free": {"col": "waiting_on", "op": "disjoint", "value": ["futex_do_wait"]},
+                  "lock_free": {"col": "waiting_on", "op": "disjoint", "value": futex_waits or ["futex_do_wait"]},
                   "stable_under_load": {"col": "again_failure_ratio", "op": "<=", "value": 0.2}}
     pyth = runpy.run_path(str(root / "PythDRagoras/pythlib/conditions.py"))
     assert pyth["compare_conditions"](observed["facts"], conditions) == {
