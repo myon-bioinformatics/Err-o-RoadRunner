@@ -65,7 +65,7 @@ def test_latest_python_policy_is_applied_during_setup_only():
     assert text.count("UV_PYTHON_PREFERENCE") == 1
     assert "UV_PYTHON_PREFERENCE" not in job.split("steps:", 1)[0]
     assert """python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.15"]') || fromJSON('["3.15", "3.x"]') }}""" in job
-    assert "junit-py3.x/junit.xml" in text
+    assert "junit-py3.x-rest/junit.xml" in text
 
 
 # ──── repo_layout ─────────────────────────────────────────────────
@@ -164,7 +164,8 @@ class SharedFailureHandoffTests(unittest.TestCase):
             self.assertIn("needs: [changes, vendor-locked, test, actionlint, python-result-parity]", job)
             self.assertNotIn("follow-main", job)  # the candidate checkout has its own collector below
             self.assertIn("log-only: ${{ needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false' }}", job)
-            self.assertIn("expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || (github.event_name == 'pull_request' && '[\"junit-py3.15/junit.xml\"]' || '[\"junit-py3.15/junit.xml\",\"junit-py3.x/junit.xml\"]') }}", job)
+            self.assertIn("expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || format('[{0}]', ", job)
+            self.assertIn('artifact-pattern: "junit-py*"', job)
             self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
             self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
             self.assertIn("reusable-junit-identity.yml@main", job)
@@ -244,11 +245,77 @@ def test_ci_full_and_follow_main_share_collect_preparation():
         assert flag + ":" in prefix
         assert normal.count(flag + ":") == 1
     combo = normal.split("- name: Combo mutation (zero survivors)", 1)[1].split("- name:", 1)[0]
-    assert "if: github.event_name == 'push' && matrix.python-version == '3.15' && (env.RUN_CI_SETUP_TESTS == 'true' || env.RUN_JUNIT_TESTS == 'true')" in combo
+    assert "if: github.event_name == 'push' && matrix.python-version == '3.15' && matrix.lane == 'rest' && (env.RUN_CI_SETUP_TESTS == 'true' || env.RUN_JUNIT_TESTS == 'true')" in combo
     assert "uv run --locked python scripts/check_mutations.py combo" in combo
 
 
-@pytest.mark.parametrize("mode", ["full", "targeted", "acquisition_failure"])
+def _workflow_value(expression, event, run_all, suites, vendor="success"):
+    """Evaluate one `${{ }}` of ci.yml for a given event and change-detection result (the operators it uses only)."""
+    import json
+    source = expression.strip().removeprefix("${{").removesuffix("}}")
+    for old, new in (("&&", " and "), ("||", " or "), ("!=", " <> "), ("!", " not "), (" <> ", " != "), ("'[]'", "'[ ]'"),
+                     ("github.event_name", "event"), ("needs.changes.outputs.run_all", "run_all"),
+                     ("needs.changes.outputs.selected_suites", "suites"),
+                     ("needs.changes.outputs.product_changed", "'true'"), ("needs.changes.result", "'success'"),
+                     ("needs.vendor-locked.result", "vendor"), ("fromJSON", "json.loads"), ("'[ ]'", "'[]'")):
+        source = source.replace(old, new)
+    scope = {"json": json, "event": event, "run_all": run_all, "suites": suites, "vendor": vendor,
+             "contains": lambda items, item: item in items,
+             "format": lambda text, *values: re.sub(r"\{(\d)\}", lambda found: str(values[int(found[1])]), text)}
+    value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
+    return json.loads(value) if isinstance(value, str) else value
+
+
+@pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
+    ("push", "true", "[]", "success", ["heavy", "rest"]),
+    ("push", "false", "[]", "success", ["heavy", "rest"]),
+    ("push", "false", '["junit"]', "success", ["rest"]),
+    ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
+    ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
+    ("schedule", "", "", "failure", ["heavy", "rest"]),
+])
+def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+    """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
+    test = fleet.workflow_job(ROOT, "test", "ci.yml")
+    assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
+    assert "pytest --prepare-providers --lane ${{ matrix.lane }}\n" in test
+    for artifact in ("junit-setup-py", "junit-py", "sentinel-py", "collect-evidence-py"):
+        assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
+    assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
+    assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
+    axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+            for name in ("python-version", "lane")}
+    assert axes["lane"] == lanes
+    cells = [f"py{python}-{lane}" for python in axes["python-version"] for lane in axes["lane"]]
+    assert len(cells) == (1 if event == "pull_request" else 2) * len(lanes)
+
+    def expected(job):
+        body = fleet.workflow_job(ROOT, job, "ci.yml")
+        return _workflow_value(body.split("expected-reports: ", 1)[1].split("\n", 1)[0], event, run_all, suites, vendor)
+
+    assert sorted(expected("failure-identity")) == sorted(f"junit-{cell}/junit.xml" for cell in cells)
+    setup = [] if vendor != "success" else [f"junit-setup-{cell}/setup.xml" for cell in cells]
+    assert sorted(expected("setup-identity")) == sorted(["junit-setup-vendor/setup.xml", *setup])
+
+
+def test_ci_lanes_partition_the_full_suite_and_keep_targeted_suites_whole():
+    from scripts import ci_test_runner as runner
+
+    assert all((ROOT / path).is_file() for path in runner.HEAVY_LANE) and len(set(runner.HEAVY_LANE)) == 3
+    assert runner.lane_targets(["tests"], None) == ["tests"]
+    assert runner.lane_targets(["tests"], "heavy") == list(runner.HEAVY_LANE)
+    assert runner.lane_targets(["tests"], "rest") == ["tests", *(f"--ignore={path}" for path in runner.HEAVY_LANE)]
+    targeted = runner.select_targets("true", "true")
+    assert not set(targeted) & set(runner.HEAVY_LANE)  # every targeted suite is a rest-lane file
+    assert runner.lane_targets(targeted, "rest") == targeted == runner.lane_targets(targeted, None)
+    with pytest.raises(ValueError, match="rest lane"):
+        runner.lane_targets(targeted, "heavy")
+    with pytest.raises(SystemExit) as stopped:  # a heavy lane never runs a targeted selection as if it passed
+        runner.main(["pytest", "--lane", "heavy", "--run-junit", "true", "--junitxml", "unused.xml"])
+    assert stopped.value.code == 2
+
+
+@pytest.mark.parametrize("mode", ["full", "rest", "heavy", "targeted", "acquisition_failure"])
 def test_ci_collect_preparation_boundary(tmp_path, monkeypatch, mode):
     from scripts import ci_test_runner as runner
     from unittest.mock import patch
@@ -256,7 +323,8 @@ def test_ci_collect_preparation_boundary(tmp_path, monkeypatch, mode):
     provider = runner.load_cli_args()
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
     argv = ["pytest", "--prepare-providers", "--junitxml", str(tmp_path / "junit.xml"),
-            "--run-ci-setup", "true" if mode == "targeted" else "false", "--run-junit", "false"]
+            "--run-ci-setup", "true" if mode == "targeted" else "false", "--run-junit", "false",
+            *(("--lane", mode) if mode in ("rest", "heavy") else ())]
     seen = []
 
     def prepare(path):
@@ -266,10 +334,14 @@ def test_ci_collect_preparation_boundary(tmp_path, monkeypatch, mode):
             raise RuntimeError("provider unavailable")
 
     def execute(command, **kwargs):
-        if mode == "full":
+        if mode in ("full", "rest"):
             assert Path(kwargs["env"]["PIPELINE_PROVIDER_ROOT"]) == seen[0]
             assert seen[0].is_dir()
             assert "tests" in command.argv
+            assert ("--ignore=tests/test_version.py" in command.argv) == (mode == "rest")
+        elif mode == "heavy":  # no provider-backed test is in the heavy lane, so nothing is staged for it
+            assert kwargs["env"] is None
+            assert command.argv[5:8] == runner.HEAVY_LANE
         else:
             assert kwargs["env"] is None
             assert "tests/test_ci_setup_junit.py" in command.argv
@@ -284,7 +356,7 @@ def test_ci_collect_preparation_boundary(tmp_path, monkeypatch, mode):
         else:
             assert runner.main(argv) == 7
             run.assert_called_once()
-    assert len(seen) == (0 if mode == "targeted" else 1)
+    assert len(seen) == (0 if mode in ("targeted", "heavy") else 1)
     assert all(not path.exists() for path in seen)
 
 

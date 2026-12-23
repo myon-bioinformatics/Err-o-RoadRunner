@@ -94,7 +94,7 @@ jobs:
           retention-days: 14
 
   test:
-    name: pytest (Python ${{ matrix.python-version }})
+    name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})
     needs: [changes, vendor-locked]
     if: needs.changes.outputs.product_changed == 'true'
     runs-on: ubuntu-latest
@@ -104,6 +104,9 @@ jobs:
       matrix:
         # PRs run Python 3.15; main also checks the latest managed Python.
         python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.15"]') || fromJSON('["3.15", "3.x"]') }}
+        # 🛤 The full suite is two lanes on separate runners (scripts/ci_test_runner.py HEAVY_LANE and the rest);
+        # a targeted selection is one lane.
+        lane: ${{ (needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && fromJSON('["rest"]') || fromJSON('["heavy", "rest"]') }}
     env:
       RUN_CI_SETUP_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') }}
       RUN_JUNIT_TESTS: ${{ needs.changes.outputs.run_all == 'false' && contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit') }}
@@ -145,24 +148,24 @@ jobs:
             Install test dependencies=${{ steps.test_deps.outcome }}
             Compile=${{ steps.compile.outcome }}
             Import smoke=${{ steps.import_smoke.outcome }}
-        run: python3 -S vendor/ci_setup_junit.py pytest-py${{ matrix.python-version }} reports/setup.xml
+        run: python3 -S vendor/ci_setup_junit.py pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml
       - name: Preserve setup JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: junit-setup-py${{ matrix.python-version }}
+          name: junit-setup-py${{ matrix.python-version }}-${{ matrix.lane }}
           path: reports/setup.xml
           if-no-files-found: error
           retention-days: 14
       # The full suite already runs the same combo CLI in test_triage; keep the gate for targeted suites.
       - name: Combo mutation (zero survivors)
-        if: github.event_name == 'push' && matrix.python-version == '3.15' && (env.RUN_CI_SETUP_TESTS == 'true' || env.RUN_JUNIT_TESTS == 'true')
+        if: github.event_name == 'push' && matrix.python-version == '3.15' && matrix.lane == 'rest' && (env.RUN_CI_SETUP_TESTS == 'true' || env.RUN_JUNIT_TESTS == 'true')
         run: uv run --locked python scripts/check_mutations.py combo
       - name: Version mutation (zero survivors)
-        if: github.event_name == 'push' && matrix.python-version == '3.15'
+        if: github.event_name == 'push' && matrix.python-version == '3.15' && matrix.lane == 'rest'
         run: uv run --locked python scripts/check_mutations.py version
       - name: Partial-case mutation (zero survivors)
-        if: github.event_name == 'push' && matrix.python-version == '3.15'
+        if: github.event_name == 'push' && matrix.python-version == '3.15' && matrix.lane == 'rest'
         run: uv run --locked python scripts/check_mutations.py partial
       - name: Tests with JUnit
         env:
@@ -173,12 +176,13 @@ jobs:
           --report-json reports/sentinel.json --facts-json reports/sentinel-facts.json
           --require "finishes=timed_out == false" --require "not_hung=hung == false"
           --expect "keeps_talking=longest_silence_seconds < 300" --
-          python3 -S scripts/ci_test_runner.py pytest --prepare-providers --junitxml reports/junit.xml
+          python3 -S scripts/ci_test_runner.py pytest --prepare-providers --lane ${{ matrix.lane }}
+          --junitxml reports/junit.xml
       - name: Preserve JUnit report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: junit-py${{ matrix.python-version }}
+          name: junit-py${{ matrix.python-version }}-${{ matrix.lane }}
           path: reports/junit.xml
           if-no-files-found: error
           retention-days: 14
@@ -187,13 +191,13 @@ jobs:
         if: ${{ !cancelled() && hashFiles('reports/sentinel-facts.json') != '' }}
         run: >-
           python3 -S scripts/ci_test_runner.py role-report
-          --scope "${{ github.run_id }}/attempt-${{ github.run_attempt }}/py${{ matrix.python-version }}"
+          --scope "${{ github.run_id }}/attempt-${{ github.run_attempt }}/py${{ matrix.python-version }}-${{ matrix.lane }}"
           --facts reports/sentinel-facts.json --report reports/role-report.json
       - name: Preserve sentinel observation
         if: ${{ !cancelled() && hashFiles('reports/sentinel-facts.json') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sentinel-py${{ matrix.python-version }}
+          name: sentinel-py${{ matrix.python-version }}-${{ matrix.lane }}
           path: |
             reports/sentinel-facts.json
             reports/sentinel.json
@@ -204,7 +208,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('reports/collect-evidence/**') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: collect-evidence-py${{ matrix.python-version }}
+          name: collect-evidence-py${{ matrix.python-version }}-${{ matrix.lane }}
           path: reports/collect-evidence/
           if-no-files-found: error
           retention-days: 14
@@ -219,7 +223,8 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       log-only: ${{ needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false' }}
-      expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || (github.event_name == 'pull_request' && '["junit-py3.15/junit.xml"]' || '["junit-py3.15/junit.xml","junit-py3.x/junit.xml"]') }}
+      # One report per Python and lane the test matrix schedules: heavy only for the full suite, 3.x only off PRs.
+      expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || format('[{0}]', format('{0}"junit-py3.15-rest/junit.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-py3.15-heavy/junit.xml",' || '', github.event_name != 'pull_request' && format(',{0}"junit-py3.x-rest/junit.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-py3.x-heavy/junit.xml",' || '') || '')) }}
       artifact-pattern: "junit-py*"
       output-artifact: failure-identity
       commit-sha: ${{ github.sha }}
@@ -249,7 +254,8 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       # A failed vendor gate blocks the entire pytest matrix; do not invent its setup reports.
-      expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || github.event_name == 'pull_request' && '["junit-setup-vendor/setup.xml","junit-setup-py3.15/setup.xml"]' || '["junit-setup-vendor/setup.xml","junit-setup-py3.15/setup.xml","junit-setup-py3.x/setup.xml"]' }}
+      # One report per Python and lane the test matrix schedules: heavy only for the full suite, 3.x only off PRs.
+      expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || format('["junit-setup-vendor/setup.xml",{0}]', format('{0}"junit-setup-py3.15-rest/setup.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.15-heavy/setup.xml",' || '', github.event_name != 'pull_request' && format(',{0}"junit-setup-py3.x-rest/setup.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.x-heavy/setup.xml",' || '') || '')) }}
       artifact-pattern: "junit-setup-*"
       output-artifact: setup-identity
       commit-sha: ${{ github.sha }}

@@ -300,7 +300,7 @@ erroroadrunner run --timeout 600 --facts-json - \
       --onto-source onto.py --pyth-source pythlib/conditions.py --saka-source sakalib/metrics.py
 ```
 
-This repository's own CI runs its suite this way and then gates it: `ci.yml` declares the propositions on the `run` step (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` pipes the kept observation into NagoyAction's `role-report --report` with the pinned providers; NagoyAction writes the report and the log line (artifact `sentinel-py*`: facts with their plan, role report and, on go, the sentinel report).
+This repository's own CI runs its suite this way and then gates it: `ci.yml` declares the propositions on the `run` step (`finishes`, `not_hung`, optional `keeps_talking`), and `scripts/ci_test_runner.py role-report` pipes the kept observation into NagoyAction's `role-report --report` with the pinned providers; NagoyAction writes the report and the log line (artifact `sentinel-py*`: facts with their plan, role report and, on go, the sentinel report). The full suite runs as two lanes on separate runners, `heavy` (`HEAVY_LANE` in `scripts/ci_test_runner.py`) and `rest` (everything else); each Python × lane is wrapped and gated on its own and keeps its own `junit-py<ver>-<lane>` and `sentinel-py<ver>-<lane>` artifacts. A targeted selection runs as the `rest` lane only.
 
 ```text
 🎭 ✅ passed · 🏁 passed 1 · finishes ✅ · not_hung ✅ · keeps_talking ✅
@@ -738,7 +738,7 @@ Tests are grouped with pytest markers: `success`, `failure`, and `adversarial`.
 
 ### CI setup evidence
 
-The vendor gate and each Python test lane write and upload their setup JUnit
+The vendor gate and each Python × lane test job write and upload their setup JUnit
 before the mutation checks or pytest. The `setup-identity` artifact collects
 setup separately from the normal `failure-identity` test reports; a failed
 setup step never becomes a passing or fabricated test result. If the vendor

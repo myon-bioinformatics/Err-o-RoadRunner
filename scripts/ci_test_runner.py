@@ -38,6 +38,10 @@ COLLECT_PROVIDERS = {
     "SakAnalytics": ("550e1fabc36d337b8e8c22b9229a1669d5c96b2e", ("/sakalib/metrics.py",)),
 }
 
+# 🛤 The full suite runs as two lanes on separate runners. `heavy` is these files; `rest` is `tests` without
+# them (the same list as --ignore), so every test file is in exactly one lane. Targeted suites stay in `rest`.
+HEAVY_LANE = ("tests/test_version.py", "tests/test_triage.py", "tests/test_corpus.py")
+
 
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(ROOT))
@@ -52,6 +56,17 @@ def select_targets(run_ci_setup: str, run_junit: str) -> list[str]:
     if run_junit == "true":
         targets.extend(["tests/test_junit.py", "tests/test_junit_redact.py", "tests/test_artifact_digest.py"])
     return targets or ["tests"]
+
+
+def lane_targets(targets: list[str], lane: str | None) -> list[str]:
+    """Narrow the full suite to one lane; a targeted selection is already narrow and belongs to `rest`."""
+    if lane is None:
+        return targets
+    if targets != ["tests"]:
+        if lane != "rest":
+            raise ValueError(f"targeted suites run in the rest lane, not {lane}")
+        return targets
+    return list(HEAVY_LANE) if lane == "heavy" else ["tests", *(f"--ignore={path}" for path in HEAVY_LANE)]
 
 
 def run_smoke() -> int:
@@ -121,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--prepare-providers", action="store_true", help="stage exact collect providers for the full suite")
     run_p.add_argument("--run-ci-setup", default=os.environ.get("RUN_CI_SETUP_TESTS", "false"))
     run_p.add_argument("--run-junit", default=os.environ.get("RUN_JUNIT_TESTS", "false"))
+    run_p.add_argument("--lane", choices=("heavy", "rest"), help="🛤 run one lane of the full suite")
     role_p = sub.add_parser("role-report", help="🎭 gate one sentinel observation on the plan it carries")
     role_p.add_argument("--scope", required=True, help="🪪 the attempt this observation belongs to")
     role_p.add_argument("--facts", type=Path, required=True,
@@ -133,13 +149,18 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory(prefix="eorr-role-", dir=os.environ.get("RUNNER_TEMP")) as directory:
             prepare_collect_providers(Path(directory))
             return run_role_report(args.scope, args.facts.resolve(), args.report.resolve(), Path(directory))
-    targets = select_targets(args.run_ci_setup, args.run_junit)
+    selected = select_targets(args.run_ci_setup, args.run_junit)
+    try:
+        targets = lane_targets(selected, args.lane)
+    except ValueError as error:
+        parser.error(str(error))
     junit_path = ROOT / args.junitxml
     junit_path.parent.mkdir(parents=True, exist_ok=True)
     cli_args = load_cli_args()
     # The follow-main gate requires a clean candidate tree, including on retries.
     # Keep provider Git objects outside it and never stage unused targeted-suite inputs.
-    stage = args.prepare_providers and targets == ["tests"]
+    # The provider-backed tests are in the rest lane; the heavy lane has no use for the checkouts.
+    stage = args.prepare_providers and selected == ["tests"] and args.lane != "heavy"
     with (tempfile.TemporaryDirectory(prefix="eorr-collect-", dir=os.environ.get("RUNNER_TEMP"))
           if stage else nullcontext()) as directory:
         env = None
