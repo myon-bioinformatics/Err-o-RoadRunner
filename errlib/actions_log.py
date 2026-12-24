@@ -241,38 +241,6 @@ def _step_process_exit_code(body: list[str]) -> int | None:
     return None
 
 
-def _collect_official_error_messages(body: list[str]) -> list[str]:
-    msgs: list[str] = []
-    for line in body:
-        m = GH_ERROR_LINE.match(line)
-        if m:
-            msg = m.group("msg").strip()
-            if msg:
-                msgs.append(msg)
-    return msgs
-
-
-def _collect_workflow_errors(body: list[str]) -> list[_WorkflowError]:
-    out: list[_WorkflowError] = []
-    for line in body:
-        wf = _parse_workflow_error(line)
-        if wf:
-            out.append(wf)
-    return out
-
-
-def _collect_pytest_failed(body: list[str]) -> list[str]:
-    failed: list[str] = []
-    for line in body:
-        stripped = line.strip()
-        m = PYTEST_FAILED_RE.match(stripped)
-        if m:
-            failed.append(f"FAILED {m.group(1)} - {m.group(2)}")
-        elif stripped.startswith("FAILED "):
-            failed.append(stripped)
-    return failed
-
-
 def _step_has_continue_on_error(body: list[str]) -> bool:
     return any(CONTINUE_ON_ERROR_RE.search(line) for line in body)
 
