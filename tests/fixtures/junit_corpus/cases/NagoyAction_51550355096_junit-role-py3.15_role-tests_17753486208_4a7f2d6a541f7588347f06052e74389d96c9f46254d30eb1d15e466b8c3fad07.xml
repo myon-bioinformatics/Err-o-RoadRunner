@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="99" time="5.242" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_role_tests.RoleTestsIntegration" name="test_real_dragowing_keeps_role_ids_and_relations" time="0.130"><failure message="KeyError: 'edges'">self = &lt;test_role_tests.RoleTestsIntegration testMethod=test_real_dragowing_keeps_role_ids_and_relations&gt;
+
+    def test_real_dragowing_keeps_role_ids_and_relations(self):
+        dra = self.optional_provider("RFP_DRA_SOURCE", "nagoya_role_tests_dragowing")
+        projected = self.projected()
+        nodes = [row["id"] for row in projected["graph"]["nodes"]]
+        triples = projected["graph"]["edges"]
+        edges = [(source, target) for source, _, target in triples]
+        relations = [relation for _, relation, _ in triples]
+        spec = dra.graph_figure(nodes, edges, directed=True, edge_labels=relations,
+                                title="Synthetic role plan: declared relations")
+        marker = next(trace for trace in spec["data"] if "ids" in trace)
+        self.assertEqual(marker["ids"], nodes)
+        actual_edges = [tuple(edge) for trace in spec["data"] if "meta" in trace
+&gt;                       for edge in trace["meta"]["edges"]]
+                                    ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'edges'
+
+tests/test_role_tests.py:731: KeyError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="17" tests="6459" time="62.119" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_render_market.RenderMarketTests" name="test_select_only_explicit_providers" time="0.002"><failure message="AssertionError: {'mathml': &lt;function mathml_block_html at 0[200 chars]92'&gt;} != {'pswb-blocks': &lt;function page_fence_html a[165 chars]92'&gt;}&#10;- {'ascii-figure': &lt;function fence_renderers.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;,&#10;+ {'ascii-figure': &lt;Mock id='140624125790928'&gt;,&#10;   'dragowing-figure': &lt;Mock id='140624125790592'&gt;,&#10;   'mathml': &lt;function mathml_block_html at 0x&lt;addr&gt;&gt;,&#10;   'pswb-blocks': &lt;function page_fence_html at 0x&lt;addr&gt;&gt;}">self = &lt;test_render_market.RenderMarketTests testMethod=test_select_only_explicit_providers&gt;
+
+    def test_select_only_explicit_providers(self):
+        ascii_artist = SimpleNamespace(figure_fence_html=Mock())
+        dragowing = SimpleNamespace(figure_fence_html=Mock())
+        self.assertEqual(market.fence_renderers(), {"pswb-blocks": ui.page_fence_html, "mathml": market.mathml_block_html})
+        selected = market.fence_renderers(ascii_artist=ascii_artist, dragowing=dragowing)
+&gt;       self.assertEqual(selected, {
+            "pswb-blocks": ui.page_fence_html,
+            "mathml": market.mathml_block_html,
+            "ascii-figure": ascii_artist.figure_fence_html,
+            "dragowing-figure": dragowing.figure_fence_html,
+        })
+E       AssertionError: {'mathml': &lt;function mathml_block_html at 0[200 chars]92'&gt;} != {'pswb-blocks': &lt;function page_fence_html a[165 chars]92'&gt;}
+E       - {'ascii-figure': &lt;function fence_renderers.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;,
+E       + {'ascii-figure': &lt;Mock id='140624125790928'&gt;,
+E          'dragowing-figure': &lt;Mock id='140624125790592'&gt;,
+E          'mathml': &lt;function mathml_block_html at 0x&lt;addr&gt;&gt;,
+E          'pswb-blocks': &lt;function page_fence_html at 0x&lt;addr&gt;&gt;}
+
+tests/test_render_market.py:55: AssertionError</failure></testcase></testsuite></testsuites>

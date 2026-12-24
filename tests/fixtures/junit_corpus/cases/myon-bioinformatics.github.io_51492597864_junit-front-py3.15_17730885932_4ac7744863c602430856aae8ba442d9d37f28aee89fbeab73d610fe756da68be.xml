@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="43" time="145.429" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_library_sidebar_follows_the_visible_view_and_keeps_native_choice[github-like-320]" time="0.895"><failure message="assert [32, 82.390625, 40, 40] == [32, 48.390625, 40, 40]&#10;  &#10;  At index 1 diff: 82.390625 != 48.390625&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        32,&#10;  -     48.390625,&#10;  ?     -&#10;  +     82.390625,&#10;  ?      +&#10;        40,&#10;        40,&#10;    ]">page = &lt;Page url='http://127.0.0.1:37207/tools/#pdf-studio'&gt;, width = 320
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", [320, 1280])
+    @pytest.mark.parametrize("theme", ["terminal", "github-like"])
+    def test_library_sidebar_follows_the_visible_view_and_keeps_native_choice(page, width, theme):
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#home")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        menu = page.locator('.ui-world-side &gt; details[data-menu="tool"]').filter(has=page.locator('summary', has_text="📚"))
+        expect(menu).to_be_hidden()
+        assert menu.evaluate("el=&gt;el.inert")
+        spots = page.locator('.ui-chrome [data-menu="spots"] &gt; summary')
+        box = spots.evaluate("el=&gt;{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+        for view, source, choice in (("pdf-studio", "pdf-studio-case", "library"),
+                                     ("simulation", "simulation-case", "circuit-0"),
+                                     ("pdf-studio", "pdf-studio-case", "geometry")):
+            page.evaluate("id =&gt; { location.hash=id }", view)
+            expect(page.locator(f"#{view}")).to_be_visible()
+            expect(page.locator(f"#{source}")).to_be_hidden()
+            choose_library(page, source, choice)
+            expect(page.locator(f"#{source}")).to_have_value(choice)
+            expect(menu.locator("[data-library-source]")).to_have_count(1)
+            assert not menu.evaluate("el=&gt;el.inert")
+&gt;           assert spots.evaluate("el=&gt;{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}") == box
+E           assert [32, 82.390625, 40, 40] == [32, 48.390625, 40, 40]
+E             
+E             At index 1 diff: 82.390625 != 48.390625
+E             
+E             Full diff: (-: missing in left side, +: extra in left side)
+E               [
+E                   32,
+E             -     48.390625,
+E             ?     -
+E             +     82.390625,
+E             ?      +
+E                   40,
+E                   40,
+E               ]
+
+tests/test_front_page.py:3763: AssertionError</failure></testcase></testsuite></testsuites>

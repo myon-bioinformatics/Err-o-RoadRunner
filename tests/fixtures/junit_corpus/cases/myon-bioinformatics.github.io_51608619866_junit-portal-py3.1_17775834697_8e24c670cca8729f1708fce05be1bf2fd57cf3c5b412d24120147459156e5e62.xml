@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="28" tests="1077" time="75.457" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_placeholders" name="test_text_fields_have_placeholders" time="0.004"><failure message="AssertionError: ['project_pages.py:1732 &lt;textarea class=&quot;ui-input&quot; id=&quot;chat-report-input&quot; data-report-input spellcheck=&quot;']&#10;assert not ['project_pages.py:1732 &lt;textarea class=&quot;ui-input&quot; id=&quot;chat-report-input&quot; data-report-input spellcheck=&quot;']">def test_text_fields_have_placeholders():
+        missing = []
+        for path in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "tools").glob("*.py")]:
+            src = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"&lt;(?:input|textarea)\b[^&gt;]*?&gt;", src, re.S):
+                tag = m.group(0)
+                if "placeholder" not in tag and not SKIP.search(tag):
+                    missing.append(f"{path.name}:{src[:m.start()].count(chr(10)) + 1} {tag[:80]}")
+&gt;       assert not missing, missing
+E       AssertionError: ['project_pages.py:1732 &lt;textarea class="ui-input" id="chat-report-input" data-report-input spellcheck="']
+E       assert not ['project_pages.py:1732 &lt;textarea class="ui-input" id="chat-report-input" data-report-input spellcheck="']
+
+tests/test_placeholders.py:17: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_chat_manuscript_says_what_the_code_does" time="0.065"><failure message="assert ('cfg.report.rows' in 'import {pythonRoom} from &quot;./vendor/pswb/js/async-task.js&quot;; import {createLocalModel} from &quot;./vendor/pswb/js/local-mod...= &quot;chat&quot;) index(document.getElementById(&quot;chat&quot;));   // the screen opened on #chat, before this script ran\nopened();\n')">def test_chat_manuscript_says_what_the_code_does():
+        """💬 #650: the manuscript's descriptions match what chat.py and the page do, and the books, chips and report bounds have one
+        source (the manuscript, REPORT_LIMITS) that chat.py and project_pages.py both read."""
+        mcp, olnm = CHAT.COMMANDS['mcp'][2], CHAT.COMMANDS['olnm'][1]
+        assert all(tool in mcp for tool in CHAT._TOOLS)                                         # 🔌 every tool the server may list
+        assert {'ls', 'grep', 'like', 'show', 'calc', 'sections', 'net'} &lt;= set(re.findall(r'[a-z]+', olnm))   # 🧷 every subcommand
+        assert all(f'/{name}' in CHAT.WORDS['help_footnote'] for name in ('guess', 'guide'))
+        assert all(f'/{name}' in CHAT.WORDS['page_description'] for name in ('guide', 'test-results', 'mcp', 'ask'))
+        books = PAGES.chat_books()
+        assert [book['label'] for book in books] == CHAT.WORDS['page_books'].split('、')
+        assert sorted(step['command'] for book in books for step in book['runbook']['steps']) == sorted(
+            [example for *_, examples, _, _ in CHAT.COMMANDS.values() for example in examples] + list(CHAT.TYPOS))
+        chips = PAGES.chat_tool()['💬']['chat']['chips']
+        assert chips == [(f'{icon} ' + re.match(r'/\S+(?:\s+--\S+)*', example)[0], example)
+                         for icon, _, _, examples, _, chip in CHAT.COMMANDS.values() if chip for example in examples]
+        assert [label.split(' ', 1)[1] for label, _ in chips] == ['/help', '/here']
+        assert {example.split()[1] for example in CHAT.COMMANDS["ask"].examples if example.split()[1].startswith("--")} == {"--nli", "--no-nli", "--lite"}
+        script = PAGES.CHAT_JS
+        assert script.count('\\/ask') == 1 and 'const ASK = /^\\s*\\/ask' in script                     # 🤖 one /ask pattern in the page
+        assert script.index('generateAnswer.plan().model') &lt; script.index('await judgeAsk(text,reply)')    # 🧠 no model fits: guard before the NLI judge, messages, or tools
+        assert all('/' + name in CHAT.WORDS['script_ask_unavailable'] for name in ('find', 'guide', 'here'))
+        assert '107 MB' in CHAT.COMMANDS['ask'][2] and '107 MB' in CHAT.WORDS['script_nli_loading']   # ⚖️ q8, not the fp32 size
+        # ⚖️ #761: the judge is seen where /ask is — its size and when it runs in /help, beside the 🔥 offer, why it does not run with no
+        # 🤖, and an --nli that Jev settled alone says the judge was not read
+        assert all('107 MB' in text for text in (CHAT.WORDS['script_warm'], CHAT.WORDS['script_warm_en'], CHAT.WORDS['script_nli_unavailable'], CHAT.WORDS['ask_nli_skipped']))
+        assert '--nli' in CHAT.COMMANDS['ask'][2] and '560 MB' in CHAT.COMMANDS['ask'][2] and 'words.script_nli_unavailable' in script
+        assert 'return {skipped:true}' in script and 'nli_skipped:!!nli.skipped' in script
+        assert CHAT.WORDS['ask_nli_skipped'] in CHAT.ask_html('答え', 3, 1.0, nli_skipped=True) and CHAT.WORDS['ask_nli_skipped'] not in CHAT.ask_html('答え', 3, 1.0)
+        # 🌐 #761: what the chat says of itself has its English words (🔥 the offer, ⏳ 🐍 loading, 💤 asleep), none Japanese
+        for name in ('script_warm', 'script_warm_frugal', 'script_python_loading', 'script_asleep'):
+            assert not re.search(r'[\u3040-\u30ff\u3400-\u9fff]', CHAT.WORDS[name + '_en']), name
+        assert 'chat.warm({ask:offerText' in script and 'sayPython("script_python_loading", {busy: true})' in script
+        assert 'autoWarmAllowed()' in script and 'saveWarm("pending")' in script
+        assert '推論サーバーへ送信しません' in CHAT.WORDS['script_warm_privacy'] and 'CDN' in CHAT.WORDS['script_warm_privacy']
+        assert 'MCP' in CHAT.WORDS['script_warm_privacy']
+        for lang, cache, may_reload, reported in (
+            ('', 'キャッシュ', '再取得する場合', 'ブラウザから分かる場合'),
+            ('_en', 'cache', 'may be downloaded', 'browser reports'),
+        ):
+            assert cache in CHAT.WORDS['script_warm_privacy' + lang]
+            assert may_reload in CHAT.WORDS['script_warm_privacy' + lang]
+            assert reported in CHAT.WORDS['script_warm_next' + lang]
+    
+        assert '470 MB' not in CHAT.COMMANDS['ask'][2] + CHAT.WORDS['script_nli_loading'] + CHAT.WORDS['page_expect_ask']
+&gt;       assert 'cfg.report.rows' in script and 'cfg.report.cell' in script and '120' not in script
+E       assert ('cfg.report.rows' in 'import {pythonRoom} from "./vendor/pswb/js/async-task.js"; import {createLocalModel} from "./vendor/pswb/js/local-mod...= "chat") index(document.getElementById("chat"));   // the screen opened on #chat, before this script ran\nopened();\n')
+
+tests/test_site.py:3641: AssertionError</failure></testcase></testsuite></testsuites>

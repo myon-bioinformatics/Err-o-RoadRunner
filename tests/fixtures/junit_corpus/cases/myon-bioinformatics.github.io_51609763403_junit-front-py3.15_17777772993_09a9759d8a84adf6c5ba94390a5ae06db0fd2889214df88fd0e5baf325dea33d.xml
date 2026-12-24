@@ -1,0 +1,3730 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="48" time="208.383" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_rich_markdown_is_typed_kept_as_office_files_and_a_word_file_opens_again" time="31.598"><failure message="playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;#rich-markdown-source&quot;)&#10;    - locator resolved to &lt;textarea spellcheck=&quot;false&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;off&quot; aria-label=&quot;Markdown 原稿&quot; id=&quot;rich-markdown-source&quot; data-chrome-copy=&quot;Markdown 原稿&quot; placeholder=&quot;# 見出し↵ここに Markdown を書く、または 📂 で読み込み&quot;&gt;# 📗 書き方の手引き↵↵このポートフォリオのページは、どれも Markdown＋TOON の原稿…&lt;/textarea&gt;&#10;    - fill(&quot;# 📗 書き方の手引き&#10;&#10;[+3664 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:45133/tools/#better-than-word'&gt;
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_rich_markdown_is_typed_ke0')
+
+    def test_rich_markdown_is_typed_kept_as_office_files_and_a_word_file_opens_again(page, tmp_path):
+        """✍️ 💾 📂 In Chromium with a real Pyodide room (jsDelivr): what is typed is drawn again in a frame that runs nothing (the
+        build's figures, math and cards with it); the header's 💾 keeps the Markdown itself and Ironmate's Word, PowerPoint and Excel
+        files; the Word file opens again as the Markdown that was typed. Frames go to
+        test-results/rich-markdown/rich-markdown-document-&lt;UTC&gt;.gif."""
+        import io
+        import zipfile
+        import pysaiyanweboo as ui
+    
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 392, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        box, live, said = edit_manuscript(page), page.locator("#rich-markdown-live"), page.locator("#rich-markdown-status")
+        cam = gif_recorder.GifCamera(page)
+        # The published sample is checked against the canonical source by test_site.
+        # Require the same rendered components when editing and reopening that sample.
+        article = page.locator("#rich-markdown-document")
+        counts = {selector: article.locator(selector).count() for selector in (
+            ".ascii-artist-checklist", ".dragowing-figure img", ".ascii-artist-grid",
+            ".ascii-artist-card-diagram", ".ui-card", "math")}
+        assert all(counts.values()), counts
+        counts["math"] += 1
+        counts["code.language-dragowing-figure"] = 1
+        typed = (box.input_value() + "\n## 追記 **太字**\n\n&lt;div id=\"trap\" onclick=\"parent.trapped = 1\"&gt;raw&lt;/div&gt;\n\n"
+                 "[外へ](https://example.com/)\n\n```mathml\n&lt;math&gt;&lt;mi&gt;z&lt;/mi&gt;&lt;/math&gt;\n```\n\n```dragowing-figure\n{half typed\n```\n")
+&gt;       box.fill(typed)
+
+tests/test_front_page.py:2429: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11664: in fill
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:352: in fill
+    return await self._frame.fill(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:736: in fill
+    return await self._channel.fill(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#rich-markdown-source")
+E               - locator resolved to &lt;textarea spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Markdown 原稿" id="rich-markdown-source" data-chrome-copy="Markdown 原稿" placeholder="# 見出し↵ここに Markdown を書く、または 📂 で読み込み"&gt;# 📗 書き方の手引き↵↵このポートフォリオのページは、どれも Markdown＋TOON の原稿…&lt;/textarea&gt;
+E               - fill("# 📗 書き方の手引き
+E           
+E           このポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは `toon` フェンスで書きます。この手引きも原稿から作っているので、原稿を直すと次のビルドでここも変わります。上部のライブラリで 📗 を選べば、このまま書き換えて 💾 で保存できます。
+E           
+E           ## 🧩 図・表・数式の書き方
+E           
+E           `toon` フェンスの最初のキーが図の種類です（`checklist:`・`graph:`・`multi-series:` など）。キーを書かず、式を1行だけ置いた `toon` フェンスは数式になります。📝 Better than Word では最初に出来上がりが表示されます。「✍️ Markdown 原稿を編集」で原稿を開くと、仕上がりと見比べて直せます。🔍 中間データでブロックや HTML も見られます。
+E           
+E           ### Markdown と TOON で書く
+E           
+E           文章は Markdown、図と数式の構造は TOON で指定できます。以下は同じ既存の描画部品を使う模式例です。配列の `[n]` は要素数、表形式のヘッダーは列名です。HTML・SVG・MathML は専門部品が生成します。
+E           
+E           画像を1枚置くには `scene` を使います。下の見本は `text` 列を直すと見出しと日付が変わります。サイトの本文にも工房の説明にも同じブロックを貼れます。複数枚を順に見せる `slides` の原稿は 📝 Better than Word の ❓ にあります。
+E           
+E           ```toon
+E           scene:
+E             width: 400
+E             height: 120
+E             background: "#13324A"
+E             layers[2]{id,kind,x,y,w,h,text,fontSize,fill}:
+E               title,text,24,16,352,48,観測記録,28,"#FFFFFF"
+E               date,text,24,68,352,32,2026年12月16日,18,"#93E8CF"
+E           ```
+E           
+E           ```toon
+E           math:
+E             frac[2]: x,2
+E           ```
+E           
+E           キーのない `toon` フェンスには、式を1行で書けます。裸の文字は斜体、`" "` で囲んだ文字は立体です。`_` と `^` は添字、`/` は分数、`sqrt(...)` は根号です。単位も `" "` で囲みます。打ち消す単位は `~~ ~~` で取り消し線にします。これまでの `math:` の木も、そのまま表示されます。
+E           
+E           ```toon
+E           x_1/2
+E           ```
+E           
+E           ```toon
+E           "H"_2"O"
+E           ```
+E           
+E           ```toon
+E           "multi-series":
+E             title: 復元の完全性（TOON）
+E             x_title: セクション番号
+E             series[2]:
+E               - name: 正常
+E                 color: "#15803d"
+E                 x[5]: -0.5,0.5,null,2.5,4.5
+E                 y[5]: 0,0,null,0,0
+E               - name: 異常
+E                 color: "#b91c1c"
+E                 x[8]: 0.5,0.5,2.5,2.5,null,4.5,4.5,5.5
+E                 y[8]: 0,1,1,0,null,0,1,1
+E             shapes[2]{type,xref,x0,x1,yref,y0,y1,fillcolor,opacity}:
+E               rect,x,0.5,2.5,y domain,0,1,"#dc2626",0.12
+E               rect,x,4.5,5.5,y domain,0,1,"#dc2626",0.12
+E           ```
+E           
+E           ```toon
+E           diagram:
+E             title: ワークフローの部分再実行（TOON）
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[6]{id,label,tone}:
+E               input,入力・変更確認,neutral
+E               py,Python検査,warning
+E               js,JS検査,success
+E               rerun,関連テスト再実行,warning
+E               restore,検証済み結果復元,success
+E               join,検証結果の統合,neutral
+E             rows[4]:
+E               - [1]: input
+E               - [2]: py,js
+E               - [2]: rerun,restore
+E               - [1]: join
+E             edges[6]{source,target}:
+E               input,py
+E               input,js
+E               py,rerun
+E               js,restore
+E               rerun,join
+E               restore,join
+E           ```
+E           
+E           先頭に `math`・`diagram`・`multi-series` など表示の名前を一つ書き、その下に内容を直接置きます。`renderer`・`value`・`schema`・`kind`・`data`・`args` を重ねて指定する必要はありません。複数の図を並べる `panel` も、各図の名前と内容だけで書けます。
+E           
+E           📂 既存の入力メニューから `.toon`・`.mathml` / `.mml` を読み込むと、そのまま対応するフェンスとして編集できます。GraphML・SBML・CellML・phyloXML・MusicXML・SSML・KML・GPX・SVGなどはIronmateの既存XML識別を使い、ルートによる形式候補と原文を表示します。候補はXSD・意味・実行の検証結果ではありません。MathMLは既存の安全な表示経路へ、それ以外のXMLはエスケープしたコードへ渡します。Mermaid等の別レンダラーをこの入口に追加したわけではありません。
+E           
+E           ### TOON の書き方（早見）
+E           
+E           `toon` フェンスの中は、この8つの書き方でできています。字下げは半角スペース2つです。
+E           
+E           | 書き方 | 意味 | 例 |
+E           | --- | --- | --- |
+E           | `キー: 値` | 値を1つ | `title: 月別の記事数` |
+E           | 字下げ | 上のキーの中身 | `axes:` の下に `x: water` |
+E           | `キー[n]: a,b,c` | n 個の値の並び | `labels[3]: 4月,5月,6月` |
+E           | `キー[n]{列,列}:` | n 行の表。下に1行ずつ `,` で区切る | `items[2]{label,state}:` |
+E           | `キー[n]:` の下に `- ` | 形のそろわない項目の並び。項目の中身は `- ` の後ろと、その下の字下げ | `series[2]:` の下に `- name: 開発` |
+E           | `- [n]: a,b` | 並びの中の並び | `rows[2]:` の下に `- [2]: 更新日,2026-12-18` |
+E           | `"…"` | 並びや表の中で `,` を含む文字、前後の空白、数字や `true` を文字として書くとき | `- [2]: 閲覧,"1,240"` |
+E           | `null`・`true`・`false` | 値なし・真偽 | `x[3]: 0,null,2` |
+E           
+E           `[n]` と実際の件数が合わないブロックは描かれず、📝 Better than Word では仕上がりに ⚠️ と、ブロックの何行目が違うかを出します。`card-board` のように `-` を含むキーはそのまま書けます。1ブロックは 65,536 バイトまで（`scene`・`slides` は原稿全体で 16 MiB まで）です。
+E           
+E           ### 手順と状態を並べる
+E           
+E           架空の申請フローを使った表示の見本です。以下の状態や数値はサンプル入力です。
+E           
+E           ```toon
+E           checklist:
+E             title: 申請の進め方
+E             sections[1]:
+E               - heading: 確認すること
+E                 items[3]{label,state,note}:
+E                   原稿を用意,done,説明と根拠を同じ文書にまとめる。
+E                   内容を審査,doing,関係図と表で確認する。
+E                   結果を共有,todo,原稿を渡して再利用する。
+E           ```
+E           
+E           ### 関係を図で読む
+E           
+E           長い日本語ラベルや、戻り・分岐を含む図です。
+E           小さい画面では図の中を横に動かして読めます。
+E           
+E           ```toon
+E           graph:
+E             nodes[3]: a,b,c
+E             edges[3]:
+E               - [2]: a,b
+E               - [2]: b,a
+E               - [2]: b,c
+E             positions:
+E               a[2]: 0,0
+E               b[2]: 3,0
+E               c[2]: 3,2
+E             node_labels:
+E               a: 申請状態ABC123長い日本語ラベル
+E               b: 審査
+E               c: 根拠
+E             edge_labels[3]: 提出,差戻し,参照
+E             directed: true
+E             margin:
+E               l: 128
+E               r: 48
+E               t: 96
+E               b: 80
+E             title: 申請・審査・根拠の関係
+E           ```
+E           
+E           中心と周辺、変更前後の対応も、同じ関係図の配置を変えて表せます。
+E           
+E           #### 中心と周辺
+E           
+E           青い中心点がOLNM、周囲の30点がリポジトリです。既存機能を共通操作窓口から利用する考え方を表します。点と線は説明用の模式表現で、実際の依存関係を測定した図ではありません。
+E           
+E           ```toon
+E           graph:
+E             nodes[31]: OLNM,r01,r02,r03,r04,r05,r06,r07,r08,r09,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30
+E             edges[30]:
+E               - [2]: OLNM,r01
+E               - [2]: OLNM,r02
+E               - [2]: OLNM,r03
+E               - [2]: OLNM,r04
+E               - [2]: OLNM,r05
+E               - [2]: OLNM,r06
+E               - [2]: OLNM,r07
+E               - [2]: OLNM,r08
+E               - [2]: OLNM,r09
+E               - [2]: OLNM,r10
+E               - [2]: OLNM,r11
+E               - [2]: OLNM,r12
+E               - [2]: OLNM,r13
+E               - [2]: OLNM,r14
+E               - [2]: OLNM,r15
+E               - [2]: OLNM,r16
+E               - [2]: OLNM,r17
+E               - [2]: OLNM,r18
+E               - [2]: OLNM,r19
+E               - [2]: OLNM,r20
+E               - [2]: OLNM,r21
+E               - [2]: OLNM,r22
+E               - [2]: OLNM,r23
+E               - [2]: OLNM,r24
+E               - [2]: OLNM,r25
+E               - [2]: OLNM,r26
+E               - [2]: OLNM,r27
+E               - [2]: OLNM,r28
+E               - [2]: OLNM,r29
+E               - [2]: OLNM,r30
+E             center: OLNM
+E             labels: none
+E             title: OLNM：共通操作窓口
+E             node_colors[31]: "#2563eb","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#64748b"
+E           ```
+E           
+E           #### 前後の対応
+E           
+E           緑のAはAへ、青のBはBへ対応します。位置が入れ替わっても同じ対象を照合する、という意味を破線で示します。画像比較の実行結果を示す図ではありません。
+E           
+E           ```toon
+E           graph:
+E             nodes[4]: before-a,before-b,after-b,after-a
+E             edges[2]:
+E               - [2]: before-a,after-a
+E               - [2]: before-b,after-b
+E             positions:
+E               "before-a"[2]: 0,1
+E               "before-b"[2]: 0,0
+E               "after-b"[2]: 2,1
+E               "after-a"[2]: 2,0
+E             node_labels:
+E               "before-a": A
+E               "before-b": B
+E               "after-b": B
+E               "after-a": A
+E             node_colors[4]: "#16a34a","#2563eb","#2563eb","#16a34a"
+E             edge_colors[2]: "#16a34a","#2563eb"
+E             edge_dashes[2]: dash,dash
+E             annotations[2]{x,y,text}:
+E               0.05,0.97,変更前
+E               0.95,0.97,変更後
+E             margin:
+E               l: 64
+E               r: 64
+E               t: 64
+E               b: 48
+E           ```
+E           
+E           #### 📨 手順ごとに点が進む
+E           
+E           `steps` に「どこからどこへ、何を」を順に書くと、図の下の帯を横にスクロールするたびに点が辺の上を進みます。`to` に複数の節点を並べると、同時に全員へ送る動きになります。点が通れるのは書いた辺だけです。以下は ARP（IPアドレスから相手の MAC アドレスを調べる）の模式です。
+E           
+E           ```toon
+E           graph:
+E             nodes[4]: pc-a,sw,pc-b,pc-c
+E             edges[4]:
+E               - [2]: pc-a,sw
+E               - [2]: sw,pc-b
+E               - [2]: sw,pc-c
+E               - [2]: pc-b,sw
+E             positions:
+E               "pc-a"[2]: 0,1
+E               sw[2]: 2,1
+E               "pc-b"[2]: 4,2
+E               "pc-c"[2]: 4,0
+E             node_labels:
+E               "pc-a": PC-A .10
+E               sw: スイッチ
+E               "pc-b": PC-B .20
+E               "pc-c": PC-C .30
+E             directed: true
+E             title: ARP：問い合わせは全員へ、返事は本人だけ
+E             steps[4]:
+E               - from: pc-a
+E                 to: sw
+E                 text: 🔍 .20 の MAC は誰？
+E                 color: "#f97316"
+E               - from: sw
+E                 to[2]: pc-b,pc-c
+E                 text: 📢 全員へ届ける
+E                 color: "#f97316"
+E               - from: pc-b
+E                 to: sw
+E                 text: 🙋 自分です（PC-B だけが返事）
+E                 color: "#16a34a"
+E               - from: sw
+E                 to: pc-a
+E                 text: ✅ PC-A が MAC を覚える
+E                 color: "#16a34a"
+E           ```
+E           
+E           端末では同じ手順が `1. PC-A .10 → スイッチ: 🔍 .20 の MAC は誰？` のように番号付きの行になります。
+E           
+E           #### 画像の四隅を保って本文や図を囲む
+E           
+E           TOON の `frame:` の下に、2文字ずつ字下げして `image: /assets/trim.png`、`slice: 8`、`markdown: "**確認** 本文"` を1行ずつ書きます。画像は自分のサイト内のファイルに差し替えるか、`"data:image/png;base64,…"` の形で埋め込めます。`markdown` の代わりに `math` や `bar` などの図を一つ置くこともできます。
+E           
+E           四辺を8ピクセルずつ切り分け、角を保って辺の模様を並べます。模様の大きさを保つには `repeat: repeat`、引き伸ばすには `repeat: stretch`、中央にも模様を敷くには `fill: true` を加えます。端末では枠を省いて中身を表示します。
+E           
+E           #### 🗂 何枚も1枚に並べる
+E           
+E           `montage` の `items` に図を並べると、カードが格子に並び、右上に `tag`（札）が付きます。中の図は `graph` や `caption` などいつもの名前で書き、1枚に3つまで重ねられます。横幅が狭いと列は自動で減ります。端末では `── ① [L2] ──` の区切りで順に出ます。
+E           
+E           ```toon
+E           montage:
+E             title: ネットワークの動き
+E             columns: 2
+E             items[4]:
+E               - tag: L2
+E                 graph:
+E                   title: ARP
+E                   nodes[3]: pc-a,sw,pc-b
+E                   edges[2]:
+E                     - [2]: pc-a,sw
+E                     - [2]: sw,pc-b
+E                   positions:
+E                     "pc-a"[2]: 0,0
+E                     sw[2]: 2,0
+E                     "pc-b"[2]: 4,0
+E                   directed: true
+E                   steps[2]:
+E                     - from: pc-a
+E                       to: sw
+E                       text: 🔍 .20 の MAC は誰？
+E                       color: "#f97316"
+E                     - from: sw
+E                       to: pc-b
+E                       text: 📢 全員へ届ける
+E                       color: "#f97316"
+E               - tag: L4
+E                 graph:
+E                   title: TCP 3ウェイハンドシェイク
+E                   nodes[2]: client,server
+E                   edges[2]:
+E                     - [2]: client,server
+E                     - [2]: server,client
+E                   positions:
+E                     client[2]: 0,0
+E                     server[2]: 4,0
+E                   directed: true
+E                   steps[3]:
+E                     - from: client
+E                       to: server
+E                       text: SYN
+E                     - from: server
+E                       to: client
+E                       text: SYN+ACK
+E                       color: "#16a34a"
+E                     - from: client
+E                       to: server
+E                       text: ACK
+E               - tag: L7
+E                 graph:
+E                   title: DHCP
+E                   nodes[2]: pc,dhcp
+E                   edges[2]:
+E                     - [2]: pc,dhcp
+E                     - [2]: dhcp,pc
+E                   positions:
+E                     pc[2]: 0,0
+E                     dhcp[2]: 4,0
+E                   node_labels:
+E                     pc: PC
+E                     dhcp: DHCPサーバ
+E                   directed: true
+E                   steps[4]:
+E                     - from: pc
+E                       to: dhcp
+E                       text: Discover
+E                     - from: dhcp
+E                       to: pc
+E                       text: Offer
+E                       color: "#16a34a"
+E                     - from: pc
+E                       to: dhcp
+E                       text: Request
+E                     - from: dhcp
+E                       to: pc
+E                       text: ✅ Ack（IP が決まる）
+E                       color: "#16a34a"
+E               - tag: L7
+E                 graph:
+E                   title: DNS
+E                   nodes[3]: pc,resolver,auth
+E                   edges[4]:
+E                     - [2]: pc,resolver
+E                     - [2]: resolver,auth
+E                     - [2]: auth,resolver
+E                     - [2]: resolver,pc
+E                   positions:
+E                     pc[2]: 0,0
+E                     resolver[2]: 2,0
+E                     auth[2]: 4,0
+E                   node_labels:
+E                     pc: PC
+E                     resolver: リゾルバ
+E                     auth: 権威サーバ
+E                   directed: true
+E                   steps[4]:
+E                     - from: pc
+E                       to: resolver
+E                       text: 🔍 example.com は？
+E                     - from: resolver
+E                       to: auth
+E                       text: 問い合わせを代行
+E                     - from: auth
+E                       to: resolver
+E                       text: 93.184.215.14
+E                       color: "#16a34a"
+E                     - from: resolver
+E                       to: pc
+E                       text: ✅ 答えを返す
+E                       color: "#16a34a"
+E           ```
+E           
+E           ### 区間ごとの変化を比べる
+E           
+E           同じ座標配置で系譜の関係を比較する模式図です。緑の破線は区間2で異なる関係を示します。注釈は表示専用であり、節点や辺を追加しません。
+E           
+E           ```toon
+E           graph:
+E             nodes[15]: s1r,s1m,s1a,s1b,s1c,s2r,s2m,s2a,s2b,s2c,s3r,s3m,s3a,s3b,s3c
+E             edges[12]:
+E               - [2]: s1r,s1m
+E               - [2]: s1m,s1a
+E               - [2]: s1m,s1b
+E               - [2]: s1r,s1c
+E               - [2]: s2r,s2m
+E               - [2]: s2m,s2a
+E               - [2]: s2m,s2c
+E               - [2]: s2r,s2b
+E               - [2]: s3r,s3m
+E               - [2]: s3m,s3a
+E               - [2]: s3m,s3b
+E               - [2]: s3r,s3c
+E             positions:
+E               s1r[2]: 0,3
+E               s1m[2]: -0.6,1.5
+E               s1a[2]: -1.2,0
+E               s1b[2]: 0,0
+E               s1c[2]: 1.2,0
+E               s2r[2]: 5,3
+E               s2m[2]: 4.4,1.5
+E               s2a[2]: 3.8,0
+E               s2b[2]: 5,0
+E               s2c[2]: 6.2,0
+E               s3r[2]: 10,3
+E               s3m[2]: 9.4,1.5
+E               s3a[2]: 8.8,0
+E               s3b[2]: 10,0
+E               s3c[2]: 11.2,0
+E             labels: none
+E             edge_colors[12]: "#64748b","#64748b","#64748b","#64748b","#64748b","#64748b","#15803d","#64748b","#64748b","#64748b","#64748b","#64748b"
+E             edge_dashes[12]: solid,solid,solid,solid,solid,solid,dash,solid,solid,solid,solid,solid
+E             annotations[3]{x,y,text}:
+E               0.16,0.98,区間1
+E               0.5,0.98,区間2
+E               0.84,0.98,区間3
+E             title: 区間ごとの構造（模式）
+E           ```
+E           
+E           ### 分光・共振を観測位置で読む
+E           
+E           図の下の読み値を横に動かすと、縦線と各系列の点が対応する標本に移ります。各図の表示領域の幅に応じて数値が折り返されます。端末では同じ原稿を表として読みます。
+E           
+E           以下は [SSISの解析モデル](https://github.com/myon-bioinformatics/SciSeqInfSuites/blob/4dbcde58de8676aa4a04100fbc0f239d34560261/ssislib/exam_science_catalog.py) と [FFSSのスイープ式](https://github.com/myon-bioinformatics/FluidFullSpeedSimulation/blob/c42109ed170d1556c2f627b337cdafa6c4f9cf59/fluidlib/generalized_exam_suite.py) に基づき別途計算して有効数字9桁程度に丸めた **表示用の理論標本** です。CIの実測出力ではありません。モデルの横断検証は [SSIS #242](https://github.com/myon-bioinformatics/SciSeqInfSuites/pull/242) と [#244](https://github.com/myon-bioinformatics/SciSeqInfSuites/pull/244) が担当します。
+E           
+E           #### Fabry–Pérot干渉計
+E           
+E           反射率0.1では透過率が半値に達しません。反射率0.9の狭い共振を読むため中心付近の標本を密にしています。半値全幅が定義できる下限は約0.1715728753です。
+E           
+E           ```toon
+E           "multi-series":
+E             title: "反射率と半値"
+E             x_title: "離隔 (FSR比)"
+E             y_title: "透過率"
+E             series[4]:
+E               - name: "R=0.1"
+E                 x[21]: -0.5,-0.4,-0.3,-0.2,-0.15,-0.1,-0.075,-0.05,-0.025,-0.0125,0,0.0125,0.025,0.05,0.075,0.1,0.15,0.2,0.3,0.4,0.5
+E                 y[21]: 0.669421488,0.691242235,0.755735614,0.85425322,0.907621042,0.954967279,0.973793304,0.988059488,0.996969297,0.999239427,1,0.999239427,0.996969297,0.988059488,0.973793304,0.954967279,0.907621042,0.85425322,0.755735614,0.691242235,0.669421488
+E               - name: "R=0.2"
+E                 x[21]: -0.5,-0.4,-0.3,-0.2,-0.15,-0.1,-0.075,-0.05,-0.025,-0.0125,0,0.0125,0.025,0.05,0.075,0.1,0.15,0.2,0.3,0.4,0.5
+E                 y[21]: 0.444444444,0.469343509,0.550013975,0.698390165,0.79514376,0.893364144,0.936223586,0.970318277,0.99236397,0.998077038,1,0.998077038,0.99236397,0.970318277,0.936223586,0.893364144,0.79514376,0.698390165,0.550013975,0.469343509,0.444444444
+E               - name: "R=0.9"
+E                 x[21]: -0.5,-0.4,-0.3,-0.2,-0.15,-0.1,-0.075,-0.05,-0.025,-0.0125,0,0.0125,0.025,0.05,0.075,0.1,0.15,0.2,0.3,0.4,0.5
+E                 y[21]: 0.0027700831,0.0030616332,0.00422613081,0.0079759483,0.0132981103,0.0282670002,0.0484993674,0.101938596,0.310935732,0.643136478,1,0.643136478,0.310935732,0.101938596,0.0484993674,0.0282670002,0.0132981103,0.0079759483,0.00422613081,0.0030616332,0.0027700831
+E               - name: "半値"
+E                 x[21]: -0.5,-0.4,-0.3,-0.2,-0.15,-0.1,-0.075,-0.05,-0.025,-0.0125,0,0.0125,0.025,0.05,0.075,0.1,0.15,0.2,0.3,0.4,0.5
+E                 y[21]: 0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5
+E           ```
+E           
+E           #### 黒体放射・Planck分布
+E           
+E           分光放射輝度から分光放射発散度への換算はπです。この波長域の積分は全波長の放射発散度とは区別します。
+E           
+E           ```toon
+E           "multi-series":
+E             title: "温度と波長スペクトル"
+E             x_title: "波長 (µm)"
+E             y_title: "分光放射発散度 (MW/(m² µm))"
+E             series[2]:
+E               - name: "3000 K"
+E                 x[29]: 0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,3
+E                 y[29]: 0.00004505189,0.0175655414,0.226815583,0.817657104,1.62578454,2.35807196,2.8520501,3.08820631,3.11772702,3.00750326,2.81529814,2.58324655,2.33912668,2.09982475,1.87472567,1.66836096,1.48227675,1.31627702,1.16921857,1.03950296,0.925370815,0.82507061,0.736949541,0.659496979,0.591359937,0.531342603,0.478397346,0.431611674,0.390193747
+E               - name: "5778 K"
+E                 x[29]: 0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,3
+E                 y[29]: 4.57885074,38.264606,72.4521595,82.8616107,77.0601841,65.3499346,53.1614002,42.5077886,33.8241657,26.9566257,21.5893181,17.4051812,14.1355849,11.5677187,9.5379701,7.92215908,6.62641143,5.57970055,4.72808958,4.03040373,3.45501722,2.97747811,2.57875262,2.24392369,1.96122214,1.72130154,1.51669235,1.34138847,1.19053202
+E           ```
+E           
+E           #### 回折格子
+E           
+E           格子間隔2 µm、波長0.5 µm。粗い観測格子での最大値を厳密な主極大とみなさず、次数と隣接極小を独立に検査します。
+E           
+E           ```toon
+E           "multi-series":
+E             title: "スリット数と回折強度"
+E             x_title: "回折角 (rad)"
+E             y_title: "正規化強度"
+E             series[2]:
+E               - name: "8本"
+E                 x[49]: 0,0.0125,0.025,0.0375,0.05,0.0625,0.075,0.0875,0.1,0.1125,0.125,0.1375,0.15,0.1625,0.175,0.1875,0.2,0.2125,0.225,0.2375,0.25,0.2625,0.275,0.2875,0.3,0.3125,0.325,0.3375,0.35,0.3625,0.375,0.3875,0.4,0.4125,0.425,0.4375,0.45,0.4625,0.475,0.4875,0.5,0.5125,0.525,0.5375,0.55,0.5625,0.575,0.5875,0.6
+E                 y[49]: 1,0.577538568,0.0565839212,0.0261393588,0.0409918239,0.00000052323830699999997,0.0215207292,0.0070206096,0.00570241232,0.0147185075,0.0000167013343,0.0140300246,0.00687999927,0.00544225744,0.0223275026,0.000368180261,0.0351171624,0.0353367905,0.0255623549,0.457739565,0.977848078,0.734316951,0.149722234,0.00492248185,0.0523367741,0.00849404075,0.0106752211,0.0196276521,0.00013524248,0.013153843,0.00935369656,0.00127093323,0.0159129042,0.00456619354,0.00644981489,0.0225564093,0.00186639434,0.0234332144,0.0497701687,0.000116047332,0.184571967,0.727046415,0.995130066,0.604940123,0.113608092,0.00397202145,0.05187103,0.0212570424,0.0013545278
+E               - name: "16本"
+E                 x[49]: 0,0.0125,0.025,0.0375,0.05,0.0625,0.075,0.0875,0.1,0.1125,0.125,0.1375,0.15,0.1625,0.175,0.1875,0.2,0.2125,0.225,0.2375,0.25,0.2625,0.275,0.2875,0.3,0.3125,0.325,0.3375,0.35,0.3625,0.375,0.3875,0.4,0.4125,0.425,0.4375,0.45,0.4625,0.475,0.4875,0.5,0.5125,0.525,0.5375,0.55,0.5625,0.575,0.5875,0.6
+E                 y[49]: 1,0.0551611353,0.0370205679,0.0171303902,0.00386405959,0.00000052322955499999998,0.00214530259,0.00451986355,0.00382258929,0.00120607822,0.0000166834828,0.00171963379,0.00412743053,0.00392371085,0.0011065279,0.000363722898,0.00658721848,0.0175505373,0.0209650536,0.00372488253,0.912743517,0.245258882,0.0470852364,0.00466270142,0.000964863095,0.00647818496,0.00640749003,0.0017364861,0.000134252274,0.00279137459,0.00382131289,0.00116769074,0.00023301615,0.00336822728,0.0043313065,0.000731592064,0.00174782905,0.00966744178,0.00840838994,0.000115918563,0.0420474754,0.232770413,0.980405221,0.0772460006,0.0482675639,0.00380526689,0.00469641309,0.0097627921,0.00129265606
+E           ```
+E           
+E           #### 気柱共振
+E           
+E           既存FFSSの包絡モデルで有効長により位置を規格化します。端点・節の理論上のゼロはゼロとして記録します。音圧と粒子変位の同一視はしません。
+E           
+E           ```toon
+E           "multi-series":
+E             title: "開閉条件と正規化包絡"
+E             x_title: "位置 / 有効長"
+E             y_title: "正規化包絡"
+E             series[2]:
+E               - name: "片側閉鎖 k=2"
+E                 x[17]: 0,0.0625,0.125,0.1875,0.25,0.3125,0.375,0.4375,0.5,0.5625,0.625,0.6875,0.75,0.8125,0.875,0.9375,1
+E                 y[17]: 0,0.290284677,0.555570233,0.773010453,0.923879533,0.995184727,0.98078528,0.881921264,0.707106781,0.471396737,0.195090322,0.0980171403,0.382683432,0.634393284,0.831469612,0.956940336,1
+E               - name: "両側開口 k=2"
+E                 x[17]: 0,0.0625,0.125,0.1875,0.25,0.3125,0.375,0.4375,0.5,0.5625,0.625,0.6875,0.75,0.8125,0.875,0.9375,1
+E                 y[17]: 0,0.382683432,0.707106781,0.923879533,1,0.923879533,0.707106781,0.382683432,0,0.382683432,0.707106781,0.923879533,1,0.923879533,0.707106781,0.382683432,0
+E           ```
+E           
+E           #### 直列RLC共振
+E           
+E           R=10 Ω、L=0.05 H、C=20 µF。共振角周波数1000 rad/s、半電力幅200 rad/s。半電力は電流振幅の半値ではなく二乗の半値です。
+E           
+E           ```toon
+E           "multi-series":
+E             title: "共振と半電力幅"
+E             x_title: "角周波数 (rad/s)"
+E             y_title: "共振時に対する電力比"
+E             series[2]:
+E               - name: "電力比"
+E                 x[19]: 600,650,700,750,800,850,900,904.987562,950,1000,1050,1100,1104.98756,1150,1200,1250,1300,1350,1400
+E                 y[19]: 0.0339622642,0.0482297333,0.0700750804,0.105186267,0.164948454,0.272882856,0.472992701,0.499999999,0.791558175,1,0.807599863,0.523243243,0.50000001,0.337143995,0.229299363,0.164948454,0.124333272,0.097277011,0.0784
+E               - name: "半電力"
+E                 x[19]: 600,650,700,750,800,850,900,904.987562,950,1000,1050,1100,1104.98756,1150,1200,1250,1300,1350,1400
+E                 y[19]: 0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5
+E           ```
+E           
+E           ### 状態列を比較する
+E           
+E           以下はキャッシュの説明用入力であり、実測結果ではありません。行列の値と表示ラベルを分けて扱います。
+E           
+E           ```toon
+E           panel:
+E             title: 正常な再生成と連続MISS
+E             columns: 1
+E             figures[2]:
+E               - grid:
+E                   title: 正常な再生成
+E                   matrix[1]:
+E                     - [6]: 0,1,0,1,0,1
+E                   items[2]{value,char,label,color}:
+E                     0,M,MISS,"#697589"
+E                     1,H,HIT,"#32834a"
+E                   cell_style: blocks
+E                   show_labels: true
+E                   caption: 異常候補なし
+E               - grid:
+E                   title: 連続したMISS
+E                   matrix[1]:
+E                     - [6]: 1,0,0,0,1,1
+E                   items[2]{value,char,label,color}:
+E                     0,M,MISS,"#697589"
+E                     1,H,HIT,"#32834a"
+E                   cell_style: blocks
+E                   show_labels: true
+E                   caption: 調査候補あり
+E             caption: 連続MISSは調査候補であり、リークの確定診断ではない。
+E           ```
+E           
+E           ### 異常の位置と継続区間を波形で読む
+E           
+E           復元の完全性を 0（完全復元）・1（復元不一致または破損）で示す模式図です。観測列は `[0, 1, 1, 0, 0, 1]`、異常箇所は 1・2・5、連続区間は半開区間 `[1, 3)` と `[5, 6)` です。実測結果ではありません。
+E           
+E           既存の `multi-series` で同じ x 座標を繰り返して垂直な変化を描き、`null` で線を分けます。各セクションの幅は1、中心はセクション番号です。矩形は判定済み区間の表示だけを担い、描画側では異常を推論しません。文字数・容量の波形は完全性の信号とは別のものです。
+E           
+E           ```toon
+E           "multi-series":
+E             title: 復元の完全性（模式）
+E             x_title: セクション番号
+E             y_title: 完全性の異常信号
+E             series[2]:
+E               - name: 完全復元
+E                 x[5]: -0.5,0.5,null,2.5,4.5
+E                 y[5]: 0,0,null,0,0
+E                 color: "#15803d"
+E               - name: 復元不一致・破損
+E                 x[8]: 0.5,0.5,2.5,2.5,null,4.5,4.5,5.5
+E                 y[8]: 0,1,1,0,null,0,1,1
+E                 color: "#b91c1c"
+E             shapes[2]{type,xref,x0,x1,yref,y0,y1,fillcolor,opacity,line{width}}:
+E               rect,x,0.5,2.5,y domain,0,1,"#dc2626",0.12,0
+E               rect,x,4.5,5.5,y domain,0,1,"#dc2626",0.12,0
+E           ```
+E           
+E           ### 分岐と合流を図にする
+E           
+E           同一の到達集合に至る方式の模式図です。狭い画面では名前付きの接続を読み取れます。
+E           
+E           ```toon
+E           diagram:
+E             title: キャッシュ検査の流れ（模式）
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[4]:
+E               - id: q
+E                 label: 検査方式
+E               - id: hit
+E                 label: 結果を復元
+E                 tone: success
+E               - id: miss
+E                 label: 直接探索
+E                 tone: info
+E               - id: out
+E                 label: 厳密到達集合
+E             rows[3]:
+E               - [1]: q
+E               - [2]: hit,miss
+E               - [1]: out
+E             edges[4]:
+E               - source: q
+E                 target: hit
+E                 label: 保存済み
+E                 tone: success
+E               - source: q
+E                 target: miss
+E                 label: 未保存
+E                 style: dashed
+E               - source: hit
+E                 target: out
+E               - source: miss
+E                 target: out
+E           ```
+E           
+E           #### ワークフローの部分再実行
+E           
+E           入力確認から二つの検査に分かれ、検証結果を再び統合する例です。各接続は明示した辺だけを描画します。狭い画面では既存の名前付き接続に切り替わります。
+E           
+E           ```toon
+E           diagram:
+E             title: ワークフローの部分再実行（模式）
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[6]:
+E               - id: input
+E                 label: 入力・変更確認
+E                 tone: neutral
+E               - id: py
+E                 label: Python検査
+E                 tone: warning
+E               - id: js
+E                 label: JS検査
+E                 tone: success
+E               - id: rerun
+E                 label: 関連テスト再実行
+E                 tone: warning
+E                 note: 影響あり・再実行
+E               - id: restore
+E                 label: 検証済み結果復元
+E                 tone: success
+E                 note: 影響なし・再利用候補
+E               - id: join
+E                 label: 検証結果の統合
+E             rows[4]:
+E               - [1]: input
+E               - [2]: py,js
+E               - [2]: rerun,restore
+E               - [1]: join
+E             edges[6]{source,target}:
+E               input,py
+E               input,js
+E               py,rerun
+E               js,restore
+E               rerun,join
+E               restore,join
+E             caption: 再利用は入力・依存関係・実行環境と証跡の同一性を検証できる場合に限る。実際のCI判定ではない。
+E           ```
+E           
+E           ### 分類体系と概念の関係を読む
+E           
+E           既存の集合模式図とカード接続図を組み合わせます。以下は分類の説明用入力であり、実測・推論結果ではありません。
+E           
+E           #### 集合の5関係
+E           
+E           ```toon
+E           panel:
+E             title: RCC-5の集合関係（模式）
+E             columns: 2
+E             figures[5]{"set-relation"{title,a,b,relation}}:
+E               一致,分類A,分類B,equal
+E               真部分集合,分類A,分類B,proper_subset
+E               真上位集合,分類A,分類B,proper_superset
+E               部分重複,分類A,分類B,overlap
+E               排他,分類A,分類B,disjoint
+E             caption: 非空集合の関係を明示する模式図。面積は件数を表さず、未知の所属や排他性を自動判定しません。
+E           ```
+E           
+E           #### 属性表から概念束へ
+E           
+E           | 対象 | 弦楽器 | 電子楽器 |
+E           | --- | --- | --- |
+E           | アコースティックギター | ✓ | — |
+E           | エレキギター | ✓ | ✓ |
+E           | シンセサイザー | — | ✓ |
+E           
+E           ```toon
+E           diagram:
+E             title: 概念束（模式）
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[4]:
+E               - id: all
+E                 label: 楽器全体
+E                 tone: neutral
+E                 note: 対象3件
+E               - id: string
+E                 label: 弦楽器
+E                 tone: info
+E               - id: electronic
+E                 label: 電子楽器
+E                 tone: info
+E               - id: both
+E                 label: エレキギター
+E                 tone: success
+E                 note: 両方の属性
+E             rows[3]:
+E               - [1]: all
+E               - [2]: string,electronic
+E               - [1]: both
+E             edges[4]{source,target}:
+E               all,string
+E               all,electronic
+E               string,both
+E               electronic,both
+E             caption: 表は完全な二値属性の模式例。概念束の辺は包含関係を示し、描画側ではFCAを計算しません。
+E           ```
+E           
+E           #### 分類の分割と統合
+E           
+E           ```toon
+E           diagram:
+E             title: 分類体系の変遷（模式）
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[6]{id,label,tone,note}:
+E               a,分類A,neutral,変更前
+E               b,分類B,neutral,変更前
+E               c,分類C,neutral,変更前
+E               a1,分類A1,info,変更後
+E               a2,分類A2,info,変更後
+E               bc,分類BC,success,変更後
+E             rows[2]:
+E               - [3]: a,b,c
+E               - [3]: a1,a2,bc
+E             edges[4]{source,target,label}:
+E               a,a1,分割
+E               a,a2,分割
+E               b,bc,統合
+E               c,bc,統合
+E             caption: 明示した対応だけを表示。名称変更や所属移動を分割・統合と断定するものではありません。
+E           ```
+E           
+E           #### 専門分野の責務
+E           
+E           ```toon
+E           diagram:
+E             title: 3つの専門体系（模式）
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[3]{id,label,tone,note}:
+E               onto,ONTO — 12分類,neutral,汎用グラフアルゴリズム
+E               tol,TopOntoLogy — 8分類,success,位相・構造・持続性
+E               too,TaxOntOy — 10分類,info,分類・所属・概念体系
+E             rows[2]:
+E               - [1]: onto
+E               - [2]: tol,too
+E             edges[2]{source,target}:
+E               onto,tol
+E               onto,too
+E             caption: 機能分類の設計上の整理。実装の網羅性や依存グラフの実測結果を意味しません。
+E           ```
+E           
+E           ### 時間の動きをコマ送りで読む
+E           
+E           `terminal` は文字の画面を一コマずつ見せます。上のラベルを押すか矢印キーで、時刻を進めたり戻したりできます。勝手には動かないので、自分のペースで量の移り変わりを追えます。以下は受付の待ち行列の模式で、実測ではありません。
+E           
+E           ```toon
+E           terminal:
+E             title: 受付の待ち行列（模式）
+E             frames[3]:
+E               - label: ⏱️ 0分
+E                 lines[3]: 🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜  待ち 6人,⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜  対応済み 0人,受付 → 窓口  0人/分
+E               - label: ⏱️ 5分
+E                 lines[3]: 🟦🟦🟦⬜⬜⬜⬜⬜⬜⬜  待ち 3人,🟦🟦🟦⬜⬜⬜⬜⬜⬜⬜  対応済み 3人,受付 → 窓口  0.6人/分
+E               - label: ⏱️ 10分
+E                 lines[3]:
+E                   - ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜  待ち 0人
+E                   - text: ✅ 🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜  対応済み 6人
+E                     tone: success
+E                     strong: true
+E                   - 受付 → 窓口  0.6人/分
+E           ```
+E           
+E           行は文字のままでも、`text` に `tone`（色）と `strong: true`（強調）を添えても書けます。同じ図を端末で読むと、色と太字は ANSI で出ます。同じ原稿は端末でも読めます。ascii_artist の `figure --to text`（色つきは `--to ansi`）に同じ図を渡すと、各コマを `── ⏱️ 5分 ──` の見出しの下に文字で並べます。
+E           
+E           ### 中心から枝分かれする地図
+E           
+E           `tree` に `layout: branches` を書くと、題を中心に、色のついた分類と、アイコン付きの項目を並べた地図になります。中身はふつうの入れ子のリストなので、読み上げや端末の文字でも同じ順に読めます。以下はこのサイトの道具の分け方の例です。
+E           
+E           ```toon
+E           tree:
+E             title: Better than Word の道具
+E             layout: branches
+E             nodes[3]:
+E               - label: 書く
+E                 tone: info
+E                 children[2]{icon,label,note}:
+E                   📝,Markdown,本文
+E                   🧾,TOON,図の値
+E               - label: 描く
+E                 tone: accent
+E                 children[3]{icon,label,note}:
+E                   🔤,ascii_artist,文字の図
+E                   📈,DRAgoWing,グラフ
+E                   🌊,FFSS,回路の計算
+E               - label: 組む
+E                 tone: success
+E                 children[2]{icon,label,note}:
+E                   🧩,PySaiyanWeBoo,ページ
+E                   💾,HTML,保存
+E           ```
+E           
+E           ### 表で比べ、カードで補足する
+E           
+E           | 観点 | 原稿に書くもの | 表示されるもの |
+E           | --- | --- | --- |
+E           | 本文 | 見出し・段落・リスト | 文書の流れ |
+E           | 状態 | 名前・状態・説明 | 記号付きの一覧 |
+E           | 関係 | 節点・辺・余白 | ラベル付きの図 |
+E           | 補足 | 見出し・説明 | カード |
+E           
+E           &lt;article class="ui-card" markdown="1"&gt;
+E           
+E           #### 原稿を持ち運ぶ
+E           
+E           文章と図の入力を、一つの Markdown ファイルで保存できます。
+E           
+E           &lt;/article&gt;
+E           
+E           :::details 表示に対応していない場所では？
+E           通常の Markdown ビューアーでは、図や数式の入力がコードとして読めます。この画面では対応する描画部品が表示に変換します。
+E           :::
+E           
+E           ### コードを色付きで載せる
+E           
+E           言語名を付けたコードは、ビルド時に色を付けます。色は明るい画面と暗い画面の両方をあらかじめ持っています。
+E           
+E           ```python
+E           def 閉路数(辺: int, 節点: int, 成分: int = 1) -&gt; int:
+E               """グラフの独立な閉路数 β₁ = E − V + C。"""
+E               return 辺 - 節点 + 成分  # &lt;/script&gt; もそのまま文字として表示
+E           ```
+E           
+E           ### 数式を添える
+E           
+E           グラフの独立な閉路数を表す式です。E は辺数、V は節点数、C は連結成分数です。
+E           
+E           ```toon
+E           β_1 = E − V + C
+E           ```
+E           
+E           キーのない `toon` フェンスに、式を1行で書いています。タグを1行ずつ書く形は、下の 🌳 にあります。
+E           
+E           #### TeX で書く
+E           
+E           同じ式を TeX で書くこともできます。ビルド時に MathML へ変換するので、ページに数式用の JavaScript は載りません。
+E           
+E           ```latex
+E           \beta_1 = E - V + C, \qquad x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+E           ```
+E           
+E           ### 数式の表示例
+E           
+E           分数・上下添字・長い数式・行列を同じネイティブMathMLで表示します。原稿はタグを1行ずつ書く形です。幅の狭い画面では縦に並べます。以下は表示検査用の例であり、CIの実測結果ではありません。
+E           
+E           &lt;div class="ui-grid rich-markdown-math-grid" markdown="1"&gt;
+E           
+E           &lt;article class="ui-card" markdown="1"&gt;
+E           
+E           #### 分数
+E           
+E           ```mathml
+E           mfrac
+E             mrow [mi: a, mo: +, mi: b]
+E             mrow [mi: c, mo: +, mi: d]
+E           ```
+E           
+E           分子と分母の位置関係、文字の重なりを確認する例です。
+E           
+E           &lt;/article&gt;
+E           
+E           &lt;article class="ui-card" markdown="1"&gt;
+E           
+E           #### 上下添字
+E           
+E           ```mathml
+E           msub [mi: x, mn: 1]
+E           mo: +
+E           msup [mi: y, mn: 2]
+E           ```
+E           
+E           添字の文字寸法と、基準文字に対する上下の配置を確認する例です。
+E           
+E           &lt;/article&gt;
+E           
+E           &lt;article class="ui-card" markdown="1"&gt;
+E           
+E           #### 長い数式
+E           
+E           ```mathml
+E           &lt;math&gt;&lt;mrow&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;3&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;4&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;5&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;6&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;7&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;8&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;9&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;10&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;11&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;12&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;13&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;14&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;15&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;16&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;17&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;18&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;19&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;20&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;21&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;22&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;23&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;24&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;25&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;26&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;27&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;28&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;29&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;30&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;31&lt;/mn&gt;&lt;/msub&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msub&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mn&gt;32&lt;/mn&gt;&lt;/msub&gt;&lt;/mrow&gt;&lt;/math&gt;
+E           ```
+E           
+E           式を縮小せず、式の領域内を横にスクロールして両端まで読みます。この例は生のタグのまま書いています（どちらでも書けます）。
+E           
+E           &lt;/article&gt;
+E           
+E           &lt;article class="ui-card" markdown="1"&gt;
+E           
+E           #### 行列
+E           
+E           ```mathml
+E           mo: (
+E           mtable
+E             mtr
+E               mtd [mn: 1]
+E               mtd [mn: 2]
+E               mtd [mn: 3]
+E             mtr
+E               mtd [mn: 4]
+E               mtd [mn: 5]
+E               mtd [mn: 6]
+E           mo: )
+E           ```
+E           
+E           セルの順序・行列の配置・重なりを確認する例です。
+E           
+E           &lt;/article&gt;
+E           
+E           &lt;/div&gt;
+E           
+E           ### 🌳 タグを1行ずつ書く（MathML・SVG などの XML）
+E           
+E           `mathml` フェンスは、生のタグのほかに、タグを1行に1つずつ字下げで書く形も読めます。いちばん外の `math` は省けます。この書き方は Ironmate の XML 処理にあるので、SVG やほかの XML も同じ形で書けます。
+E           
+E           | 原稿の行 | 意味 |
+E           | --- | --- |
+E           | `mfrac` | 子を持つタグ。子は次の行から字下げして書く |
+E           | `mi: x` | 中身が文字だけのタグ |
+E           | `msub [mi: a, mn: 1]` | 子を1行に並べる（`,` と `]` を含む文字は `"…"` で囲む） |
+E           | `math display=block` | 属性は `名前=値`。空白を含む値は `"…"` |
+E           | `\| 文字`・`"文字"` | タグとタグのあいだに置く文字 |
+E           | `# メモ` | 行ごとのコメント |
+E           
+E           ````markdown
+E           ```mathml
+E           mfrac
+E             mrow [mi: a, mo: +, mi: b]
+E             mi: c
+E           ```
+E           ````
+E           
+E           ```mathml
+E           mfrac
+E             mrow [mi: a, mo: +, mi: b]
+E             mi: c
+E           ```
+E           
+E           字下げは空白だけで、深さをそろえます。間違えると「何行目の何が変か」が出ます。手元の XML とこの形は、`python -S ironmate.py xml to-nested 式.xml`（XML → 1行ずつ）と `xml from-nested 式.txt`（その逆）で行き来できます。
+E           
+E           ## 🧰 書ける部品の一覧（総動員）
+E           
+E           いま原稿に書けるものを、ひと通り並べました。`toon` フェンスの最初のキーが種類の名前です（`card-board:` のように `-` を含む名前もそのまま書けます）。どれも文字の図や表としてターミナルにも出ます。数字や文字はすべて見本です。
+E           
+E           ### 🔤 Markdown の記法
+E           
+E           文章の中で使える記法です。上が原稿、下が出来上がりです。
+E           
+E           #### 定義リスト
+E           
+E           語の行のすぐ下に `: 説明` を書くと、語と説明の組になります。
+E           
+E           ````markdown
+E           TOON
+E           : 表のように書ける YAML 風の記法
+E           
+E           PSWB
+E           : 共通の Web UI 部品
+E           ````
+E           
+E           TOON
+E           : 表のように書ける YAML 風の記法
+E           
+E           PSWB
+E           : 共通の Web UI 部品
+E           
+E           #### 表の列揃え
+E           
+E           区切り行の `:--` で左、`--:` で右、`:-:` で中央に揃えます。
+E           
+E           ````markdown
+E           | 項目 | 数 | 備考 |
+E           |:--|--:|:-:|
+E           | 記事 | 12 | 月間 |
+E           ````
+E           
+E           | 項目 | 数 | 備考 |
+E           |:--|--:|:-:|
+E           | 記事 | 12 | 月間 |
+E           
+E           #### 表の番号つき見出し
+E           
+E           表のすぐ下（空行なし）に `Table: …` と書くと「表1」の見出しが付きます。
+E           
+E           ````markdown
+E           | 項目 | 数 |
+E           | --- | --- |
+E           | 記事 | 12 |
+E           Table: 今月の数字
+E           ````
+E           
+E           | 項目 | 数 |
+E           | --- | --- |
+E           | 記事 | 12 |
+E           Table: 今月の数字
+E           
+E           #### 色・バッジ
+E           
+E           `[文字]{.success}` で色、`{.badge .warning}` で札になります。色は neutral・accent・info・success・warning・danger。
+E           
+E           ````markdown
+E           状態は [完了]{.success}、ラベルは [要確認]{.badge .warning} と [メモ]{.badge}。
+E           ````
+E           
+E           状態は [完了]{.success}、ラベルは [要確認]{.badge .warning} と [メモ]{.badge}。
+E           
+E           #### インラインの印
+E           
+E           `++キー++` はキー、`==…==` は強調、`^…^` は上付き、`~…~` は下付き、`~~…~~` は取り消し線です。
+E           
+E           ````markdown
+E           ++Ctrl+S++ で保存、==大事なところ==、x^2^ と H~2~O、~~取り消し~~。
+E           ````
+E           
+E           ++Ctrl+S++ で保存、==大事なところ==、x^2^ と H~2~O、~~取り消し~~。
+E           
+E           #### 略語
+E           
+E           `*[語]: 正式名` の行を置くと、本文のその語に正式名が付きます（この行自体は出ません）。
+E           
+E           ````markdown
+E           PSWB の部品と FFSS の計算で描きます。
+E           
+E           *[PSWB]: PySaiyanWeBoo
+E           *[FFSS]: FluidFullSpeedSimulation
+E           ````
+E           
+E           PSWB の部品と FFSS の計算で描きます。
+E           
+E           *[PSWB]: PySaiyanWeBoo
+E           *[FFSS]: FluidFullSpeedSimulation
+E           
+E           #### 画像に説明
+E           
+E           画像だけの行に `"説明"` を付けると、説明つきの図になります。画像はサイト内のパスで指します。
+E           
+E           ````markdown
+E           ![サイトのアイコン](/favicon.ico "説明の文字が図の下に出ます")
+E           ````
+E           
+E           ![サイトのアイコン](/favicon.ico "説明の文字が図の下に出ます")
+E           
+E           #### 画像の番号つき図
+E           
+E           画像のすぐ下に `Figure: …` と書くと「図1」の説明が付きます。
+E           
+E           ````markdown
+E           ![サイトのアイコン](/favicon.ico)
+E           Figure: 番号つきの図
+E           ````
+E           
+E           ![サイトのアイコン](/favicon.ico)
+E           Figure: 番号つきの図
+E           
+E           #### 図フェンスの番号つき図
+E           
+E           図のフェンスのすぐ下に `Figure: …` と書くと、図全体に番号つきの説明が付きます。
+E           
+E           ````markdown
+E           ```toon
+E           icon-array:
+E             title: 3/10
+E             icon: ●
+E             total: 10
+E             lit: 3
+E           ```
+E           Figure: 利用者の割合
+E           ````
+E           
+E           ```toon
+E           icon-array:
+E             title: 3/10
+E             icon: ●
+E             total: 10
+E             lit: 3
+E           ```
+E           Figure: 利用者の割合
+E           
+E           #### ルビ
+E           
+E           `{漢字|よみ}` でふりがなが付きます（表のセルの中では使えません）。
+E           
+E           ````markdown
+E           {名古屋|なごや}の{栄|さかえ}
+E           ````
+E           
+E           {名古屋|なごや}の{栄|さかえ}
+E           
+E           #### GitHub 形式の注意書き
+E           
+E           `&gt; [!NOTE]` で注意書きの枠になります。TIP・IMPORTANT・WARNING・CAUTION も使えます。
+E           
+E           ````markdown
+E           &gt; [!NOTE]
+E           &gt; 公開前に CI を確認します。
+E           ````
+E           
+E           &gt; [!NOTE]
+E           &gt; 公開前に CI を確認します。
+E           
+E           #### Qiita 形式
+E           
+E           `:::note info`（`warn`・`alert`）から `:::` までが注意書きになります。
+E           
+E           ````markdown
+E           :::note warn
+E           注意して書きます。
+E           :::
+E           ````
+E           
+E           :::note warn
+E           注意して書きます。
+E           :::
+E           
+E           #### Zenn 形式
+E           
+E           `:::message`（`:::message alert`）から `:::` までが注意書きになります。
+E           
+E           ````markdown
+E           :::message alert
+E           ここは要確認です。
+E           :::
+E           ````
+E           
+E           :::message alert
+E           ここは要確認です。
+E           :::
+E           
+E           #### 脚注
+E           
+E           本文の `[^名前]` と、下の `[^名前]: …` が結ばれます。
+E           
+E           ````markdown
+E           本文です[^tebiki]。
+E           
+E           [^tebiki]: 脚注の中身です。
+E           ````
+E           
+E           脚注はページの末尾に名札つきで並び、サイトでは同じ手引きを載せたページと名札が重なるので、ここには原稿だけ載せます。
+E           
+E           #### 折りたたみ
+E           
+E           `:::details 見出し` から `:::` までが、開くと見える本文になります（入れ子にはできません）。
+E           
+E           ````markdown
+E           :::details くわしく
+E           開くと見える本文です。
+E           :::
+E           ````
+E           
+E           :::details くわしく
+E           開くと見える本文です。
+E           :::
+E           
+E           #### チェックリスト
+E           
+E           `- [x]` と `- [ ]` でチェック欄つきの箇条書きになります。
+E           
+E           ````markdown
+E           - [x] 原稿
+E           - [ ] 図
+E           ````
+E           
+E           - [x] 原稿
+E           - [ ] 図
+E           
+E           #### 自動リンク
+E           
+E           `&lt;https://…&gt;` と山かっこで囲むとリンクになります。
+E           
+E           ````markdown
+E           &lt;https://example.com/&gt;
+E           ````
+E           
+E           &lt;https://example.com/&gt;
+E           
+E           `$$ … $$` は数式になりません。数式は、キーのない `toon` フェンスに1行で書くか、`math:` の TOON で書きます。手元の MathML は `mathml` フェンス、TeX は `latex` フェンスでも置けます。
+E           
+E           ### ✏️ 文字で組む図（ascii_artist）
+E           
+E           #### `algorithm`：疑似コード（字下げ・注目行つき）
+E           
+E           ```toon
+E           algorithm:
+E             title: 二分探索
+E             input: 昇順の配列 a と 探す値 x
+E             output: x の位置（なければ -1）
+E             lines[6]{indent,text,mark}:
+E               0,lo ← 0、hi ← 長さ − 1,""
+E               0,lo ≤ hi のあいだ繰り返す,""
+E               1,mid ← (lo + hi) ÷ 2,hot
+E               1,a[mid] = x なら mid を返す,""
+E               1,a[mid] &lt; x なら lo ← mid + 1、そうでなければ hi ← mid − 1,""
+E               0,-1 を返す,""
+E           ```
+E           
+E           #### `axis`：1本の数直線に区間と目印を並べる
+E           
+E           ```toon
+E           axis:
+E             title: 室温の目安
+E             min: 10
+E             max: 35
+E             ticks: 6
+E             rows[2]:
+E               - label: 快適
+E                 segments[1]{from,to,tone}:
+E                   20,26,success
+E                 markers[1]{value,label,symbol,tone}:
+E                   23,いま,dot,info
+E               - label: 暑い
+E                 segments[1]{from,to,tone}:
+E                   28,35,danger
+E           ```
+E           
+E           #### `bento`：タイルを並べたダッシュボード風の枠
+E           
+E           ```toon
+E           bento:
+E             title: 今週のふりかえり
+E             columns: 4
+E             cards[3]{id,label,tone,col_span,row_span}:
+E               done,✅ 完了 12件,success,2,1
+E               wip,🔄 進行中 3件,info,1,1
+E               risk,⚠️ 遅れ 1件,warning,1,1
+E           ```
+E           
+E           #### `bits`：ビット列・バイト列の区切り図
+E           
+E           ```toon
+E           bits:
+E             title: 8ビットの内訳
+E             columns: 8
+E             rows[1]:
+E               - label: 値 0xA5
+E                 cells[8]{text,tone}:
+E                   "1",info
+E                   "0",info
+E                   "1",info
+E                   "0",info
+E                   "0",success
+E                   "1",success
+E                   "0",success
+E                   "1",success
+E             spans[2]{from,to,label,tone}:
+E               1,4,上位ニブル,info
+E               5,8,下位ニブル,success
+E           ```
+E           
+E           #### `card-board`：カードを並べた一覧ボード（凡例・バッジつき）
+E           
+E           ```toon
+E           card-board:
+E             title: 公開前チェック
+E             columns: 2
+E             legend[2]{key,label,tone,mark}:
+E               ok,済み,success,✓
+E               ng,要対応,danger,■
+E             cards[2]:
+E               - id: secrets
+E                 title: 秘密情報
+E                 badge: 済み
+E                 badge_tone: success
+E                 lines[1]{text,tone}:
+E                   .env は履歴にない,plain
+E               - id: license
+E                 title: ライセンス
+E                 badge: 要対応
+E                 badge_tone: danger
+E                 lines[1]{text,tone}:
+E                   LICENSE ファイルが未作成,warn
+E           ```
+E           
+E           #### `chat-scene`：チャット画面風の会話
+E           
+E           ```toon
+E           chat-scene:
+E             title: 道案内
+E             cast[1]{id,name,icon}:
+E               guide,案内係,🧭
+E             messages[3]{who,text}:
+E               you,名古屋駅から栄まではどう行けばいい？
+E               guide,地下鉄東山線で2駅、約5分です。
+E               you,ありがとう！
+E           ```
+E           
+E           #### `compare`：2つを左右に並べて比べる
+E           
+E           ```toon
+E           compare:
+E             title: 書き方の比較
+E             sides[2]{label,tone,verdict,body{text}}:
+E               Before,danger,読みにくい,ボタン配置で時刻を切り替える
+E               After,success,すっきり,x軸の範囲をドラッグで動かす
+E           ```
+E           
+E           #### `flow`：入力から手順へ流れるカード
+E           
+E           ```toon
+E           flow:
+E             title: 記事を公開するまで
+E             sources_label: 素材
+E             sources[2]{title,note}:
+E               原稿,Markdown＋TOON
+E               画像,/assets 配下
+E             steps[3]{title,note}:
+E               下書き,プレビューで確認
+E               レビュー,CI の回帰チェック
+E               公開,GitHub Pages
+E           ```
+E           
+E           #### `frames`：前後・段階をコマ送りで見せる
+E           
+E           ```toon
+E           frames:
+E             title: 作業の前と後
+E             frames[2]:
+E               - label: 着手前
+E                 checklist:
+E                   sections[1]:
+E                     - heading: 準備
+E                       items[2]{label,state}:
+E                         原稿を書く,todo
+E                         図を入れる,todo
+E               - label: 完了
+E                 checklist:
+E                   sections[1]:
+E                     - heading: 準備
+E                       items[2]{label,state}:
+E                         原稿を書く,done
+E                         図を入れる,done
+E           ```
+E           
+E           #### `grid`：値ごとに色と文字を割り当てるマス目
+E           
+E           ```toon
+E           grid:
+E             title: 座席表（#=予約済み）
+E             matrix[3]:
+E               - [4]: 0,1,1,0
+E               - [4]: 0,0,1,0
+E               - [4]: 1,0,0,0
+E             items[2]{value,char,color}:
+E               0,.,"#eeeeee"
+E               1,"#","#27865e"
+E           ```
+E           
+E           #### `icon-array`：アイコンを並べて割合を見せる
+E           
+E           ```toon
+E           icon-array:
+E             title: 10人中3人が利用
+E             icon: 👤
+E             total: 10
+E             lit: 3
+E             label: 利用者
+E           ```
+E           
+E           #### `prompt`：指示文（手順と守ること）をそのまま見せる
+E           
+E           ```toon
+E           prompt:
+E             title: レビュー依頼の指示
+E             target: プルリクエスト
+E             steps[3]: 差分を読む,テストを実行する,気になる点を箇条書きで返す
+E             guard: マージはしない
+E           ```
+E           
+E           #### `sequence`：登場人物どうしのやりとり（シーケンス図）
+E           
+E           ```toon
+E           sequence:
+E             title: ログインの流れ
+E             actors[3]{id,label,icon}:
+E               user,利用者,👤
+E               web,画面,🖥️
+E               api,サーバー,🗄️
+E             messages[3]{from,to,label,reply}:
+E               user,web,メールアドレスを入力,false
+E               web,api,確認コードを依頼,false
+E               api,web,コードを送信済み,true
+E           ```
+E           
+E           #### `set-relation`：2つの集合の関係（包含・交差など）
+E           
+E           ```toon
+E           set-relation:
+E             title: 果物と赤いもの
+E             a: 果物
+E             b: 赤いもの
+E             relation: overlap
+E             caption: りんごは両方に入る
+E           ```
+E           
+E           #### `ui-mock`：画面の簡単なモック
+E           
+E           ```toon
+E           ui-mock:
+E             title: 検索画面の案
+E             chrome: window
+E             window_title: 🔍 さがす
+E             parts[3]:
+E               - kind: input
+E                 text: キーワード
+E                 icon: 🔍
+E               - kind: buttons
+E                 items[2]{label,tone}:
+E                   検索,accent
+E                   クリア,neutral
+E               - kind: lines
+E                 count: 3
+E           ```
+E           
+E           よくある画面の形（デザインパターン）も、部品として並べられます。まず絵で試して、使えそうなものを本物の表示機能に育てるための下書きです。押せるボタンや入力欄は出ません（全体が1枚の絵です）。`chrome` を `phone` にするとスマホの画面になります。タブ（`tabs`）、一覧の行（`rows`）、お知らせ（`toast`）、下のナビ（`nav`）の例です。
+E           
+E           ```toon
+E           ui-mock:
+E             title: スマホの一覧画面
+E             chrome: phone
+E             window_title: 受信箱
+E             parts[4]:
+E               - kind: tabs
+E                 items[3]: すべて,未読,重要
+E                 selected: 2
+E               - kind: rows
+E                 items[3]{text,icon,note}:
+E                   見積もりの件,田,"10:24"
+E                   来週の打ち合わせ,佐,昨日
+E                   請求書を送りました,,12/20
+E               - kind: toast
+E                 text: 1件をアーカイブしました
+E                 tone: success
+E                 icon: ✓
+E               - kind: nav
+E                 items[3]{label,icon}:
+E                   ホーム,🏠
+E                   検索,🔍
+E                   設定,⚙
+E                 selected: 1
+E           ```
+E           
+E           
+E           #### スマホの会話・添付・動画のコメント欄（UI設計の見本）
+E           
+E           実際の画面や利用者の会話ではなく、吹き出し・添付候補・処理状態・返信関係の構造を試す架空のモックです。図内のアイコンはボタンではなく、添付・送信・再生・返信を実行しません。背景色は現在の表示テーマに従います。
+E           
+E           会話と添付中の画面を、同じ `phone` の枠で比較します。添付候補は図形のプレースホルダーで表し、入力欄の外に返信状態を置きます。
+E           
+E           ```toon
+E           frames:
+E             title: スマホの会話と添付候補
+E             guide: true
+E             frames[2]:
+E               - label: 会話を表示
+E                 ui-mock:
+E                   chrome: phone
+E                   window_title: ☰ 相談室 ☎
+E                   parts[6]:
+E                     - kind: bubble
+E                       side: right
+E                       text: この図の見方を教えて
+E                     - kind: text
+E                       text: 既読
+E                       look: muted
+E                     - kind: bubble
+E                       text: 横軸は時刻、縦軸は観測値です。
+E                     - kind: chip
+E                       text: ♥ リアクション
+E                     - kind: input
+E                       icon: ＋
+E                       text: メッセージ
+E                     - kind: nav
+E                       items[3]{label,icon}:
+E                         ホーム,🏠
+E                         会話,💬
+E                         一覧,▦
+E                       selected: 2
+E                 note: 送受信を左右に分け、受信した文章とリアクションを区別する。
+E               - label: 添付を準備
+E                 ui-mock:
+E                   chrome: phone
+E                   window_title: ☰ 相談室 ☎
+E                   parts[6]:
+E                     - kind: bubble
+E                       text: 観測グラフを添付すると説明しやすくなります。
+E                     - kind: image
+E                       art: ▦
+E                       text: 添付候補・架空の観測図
+E                     - kind: chip
+E                       text: × 添付候補を外す
+E                     - kind: input
+E                       icon: ＋
+E                       text: 図について質問する
+E                     - kind: buttons
+E                       items[2]{label,tone}:
+E                         🎙 入力,neutral
+E                         ↑ 送信,accent
+E                     - kind: text
+E                       text: 未送信の下書き
+E                       look: muted
+E                 note: 添付の取り消しと送信は別操作。見本の図に実データは含まない。
+E           ```
+E           
+E           長くかかる処理には、アバターを示す記号の下に実行中の状態を置き、会話中の「…」と停止操作を分けます。割合が不明なときは数字を推測しません。次の2コマでは同じ未完了の会話を保ち、かな入力中は下部ナビを出さず、閉じると下部ナビを表示します。実際のキーボードは端末が提供し、アバターは記号で表した略図です。
+E           
+E           ```toon
+E           frames:
+E             title: 作業中の会話・下部表示の切替案
+E             guide: true
+E             frames[2]:
+E               - label: キーボード表示
+E                 ui-mock:
+E                   chrome: phone
+E                   window_title: ☰ 🤖 相談室 ☎
+E                   parts[9]:
+E                     - kind: chip
+E                       text: 🤖 アシスタント・資料を確認中
+E                     - kind: bubble
+E                       side: right
+E                       text: 参照資料を整理して
+E                     - kind: bubble
+E                       text: …
+E                     - kind: input
+E                       icon: ＋
+E                       text: メッセージ
+E                     - kind: buttons
+E                       items[2]{label,tone}:
+E                         🎙 入力,neutral
+E                         ■ 停止,accent
+E                     - kind: buttons
+E                       items[3]{label,tone}:
+E                         あ,neutral
+E                         か,neutral
+E                         さ,neutral
+E                     - kind: buttons
+E                       items[3]{label,tone}:
+E                         た,neutral
+E                         な,neutral
+E                         は,neutral
+E                     - kind: buttons
+E                       items[3]{label,tone}:
+E                         ま,neutral
+E                         や,neutral
+E                         ら,neutral
+E                     - kind: buttons
+E                       items[3]{label,tone}:
+E                         ABC,neutral
+E                         わ,neutral
+E                         ⌫,neutral
+E                 note: 入力中はかなキーの見本。状態と停止の位置は動かさない。
+E               - label: 下部ナビ表示
+E                 ui-mock:
+E                   chrome: phone
+E                   window_title: ☰ 🤖 相談室 ☎
+E                   parts[6]:
+E                     - kind: chip
+E                       text: 🤖 アシスタント・資料を確認中
+E                     - kind: bubble
+E                       side: right
+E                       text: 参照資料を整理して
+E                     - kind: bubble
+E                       text: …
+E                     - kind: input
+E                       icon: ＋
+E                       text: メッセージ
+E                     - kind: buttons
+E                       items[2]{label,tone}:
+E                         🎙 入力,neutral
+E                         ■ 停止,accent
+E                     - kind: nav
+E                       items[5]{label,icon}:
+E                         会話,💬
+E                         資料,📄
+E                         ヒント,💡
+E                         タスク,✅
+E                         一覧,▦
+E                       selected: 1
+E                 note: キーボードを閉じても同じ実行中の表示・停止を残す。下部ナビは図としてだけ描く。
+E           ```
+E           
+E           動画の見本は同じ枠の中に映像・再生位置・コメント欄を置きます。返信の所属は矢印と本文で明示した簡略図です。実際の返信ツリー、動画や音声、時刻リンクはこのモックでは実装しません。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 動画と返信コメントの見本
+E             chrome: phone
+E             window_title: 🎬 学習動画
+E             parts[8]:
+E               - kind: image
+E                 art: ▶
+E                 text: 架空の解説動画
+E               - kind: slider
+E                 value: 65
+E                 text: 03:15 / 05:00
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   ⏮,neutral
+E                   ▶,accent
+E                   ⏭,neutral
+E               - kind: divider
+E                 text: コメント ✕
+E               - kind: segments
+E                 items[2]: 人気順,新着順
+E                 selected: 1
+E               - kind: rows
+E                 items[2]{text,icon,note}:
+E                   "03:10 図の意味が分かりました",👤,親コメント
+E                   ↳ 軸の単位を確認するとよいですね,👤,上のコメントへの返信
+E               - kind: chip
+E                 text: 👍 4　💬 1
+E               - kind: input
+E                 icon: ＋
+E                 text: コメントを書く
+E           ```
+E           
+E           #### 科学・編集工房の設計例
+E           
+E           次の図は既存のTOONで描く構想例で、実稼働の画面、計算結果、外部サービスの実装状況を保証するものではない。図中の入力・再生・コピーなどは操作できない。棒人間の姿勢・丸顔・配色の例は後述の「歩行姿勢のプレビュー」と同じ座標線画を使う。
+E           
+E           計算や取得を共通化する前後は、`diagram` の同じ分岐を並べると担当処理の数を比較できる。RGBから輝度への変換や投影の数学的正しさは別途検証する。
+E           
+E           ```toon
+E           diagram:
+E             title: 変更前・投影別に輝度計算する模式図
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[7]{id,label,tone}:
+E               rgb,元画像,info
+E               a,輝度計算,danger
+E               b,輝度計算,danger
+E               c,輝度計算,danger
+E               scan,走査線,info
+E               region,領域投影,info
+E               angles,多角度投影,info
+E             rows[3]:
+E               - [1]: rgb
+E               - [3]: a,b,c
+E               - [3]: scan,region,angles
+E             edges[6]{source,target}:
+E               rgb,a
+E               rgb,b
+E               rgb,c
+E               a,scan
+E               b,region
+E               c,angles
+E           ```
+E           
+E           ```toon
+E           diagram:
+E             title: 変更後・共通輝度を投影へ渡す模式図
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[5]{id,label,tone}:
+E               rgb,元画像,info
+E               luma,共通輝度波形,success
+E               scan,走査線,info
+E               region,領域投影,info
+E               angles,多角度投影,info
+E             rows[3]:
+E               - [1]: rgb
+E               - [1]: luma
+E               - [3]: scan,region,angles
+E             edges[4]{source,target}:
+E               rgb,luma
+E               luma,scan
+E               luma,region
+E               luma,angles
+E           ```
+E           
+E           波形と入力パネルの見取り図。折れ線の値は描画確認用の架空の無音データであり、音声や周波数の実測・合成ではない。キーや位相・振幅の表示だけを試す。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 波形と入力パネルの見本
+E             chrome: plain
+E             parts[9]:
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   音 OFF,neutral
+E                   保持,accent
+E                   リセット,neutral
+E               - kind: image
+E                 text: 無音の波形模式図
+E                 lines[2]:
+E                   - [18]: 0,0,1,1,2,-1,3,2,4,-2,5,1,6,-1,7,2,8,0
+E                   - [18]: 0,0,1,0.4,2,-0.4,3,0.4,4,-0.4,5,0.4,6,-0.4,7,0.4,8,0
+E               - kind: divider
+E                 text: キー入力（見本）
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   Q,neutral
+E                   W,neutral
+E                   E,neutral
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   A,neutral
+E                   S,accent
+E                   D,neutral
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   Z,neutral
+E                   X,neutral
+E                   C,neutral
+E               - kind: divider
+E                 text: 位相・振幅
+E               - kind: slider
+E                 text: 位相 50%
+E                 value: 50
+E               - kind: slider
+E                 text: 振幅 50%
+E                 value: 50
+E           ```
+E           
+E           シミュレーションはカテゴリ→実験→条件と観測という粒度を検討する。以下のカテゴリは構想例であり、全実験の実装を意味しない。計算は適切な提供元へ委譲する。
+E           
+E           ```toon
+E           ui-mock:
+E             title: シミュレーションのカテゴリ選択案
+E             chrome: plain
+E             parts[5]:
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   🌊 物理,accent
+E                   🧪 化学,neutral
+E                   🧬 生命,neutral
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   🏦 経済,neutral
+E                   🧠 情報,neutral
+E                   🎲 確率,neutral
+E               - kind: divider
+E                 text: 物理の実験候補
+E               - kind: rows
+E                 items[3]{text,note}:
+E                   流体・水循環,▶
+E                   ばね・振子・力学,▶
+E                   波動・熱伝導,▶
+E               - kind: text
+E                 text: 計算担当の候補：FFSS・SSIS
+E                 look: muted
+E           ```
+E           
+E           水槽の液面を配置する見本は標準の `scene` レイヤーで描く。数値は水位の実測ではない。矢印と液面に続く共通の操作・観測パネルは別のUIモックで表す。
+E           
+E           ```toon
+E           scene:
+E             width: 380
+E             height: 135
+E             background: "#f2f6fa"
+E             layers[11]:
+E               - id: tank1
+E                 kind: rect
+E                 x: 16
+E                 y: 10
+E                 w: 92
+E                 h: 100
+E                 fill: "#ffffff"
+E                 stroke: "#334155"
+E                 strokeWidth: 2
+E               - id: water1
+E                 kind: rect
+E                 x: 18
+E                 y: 30
+E                 w: 88
+E                 h: 78
+E                 fill: "#3b82f6"
+E                 stroke: "#3b82f6"
+E                 strokeWidth: 0
+E               - id: tank2
+E                 kind: rect
+E                 x: 144
+E                 y: 10
+E                 w: 92
+E                 h: 100
+E                 fill: "#ffffff"
+E                 stroke: "#334155"
+E                 strokeWidth: 2
+E               - id: water2
+E                 kind: rect
+E                 x: 146
+E                 y: 65
+E                 w: 88
+E                 h: 43
+E                 fill: "#3b82f6"
+E                 stroke: "#3b82f6"
+E                 strokeWidth: 0
+E               - id: tank3
+E                 kind: rect
+E                 x: 272
+E                 y: 10
+E                 w: 92
+E                 h: 100
+E                 fill: "#ffffff"
+E                 stroke: "#334155"
+E                 strokeWidth: 2
+E               - id: water3
+E                 kind: rect
+E                 x: 274
+E                 y: 88
+E                 w: 88
+E                 h: 20
+E                 fill: "#3b82f6"
+E                 stroke: "#3b82f6"
+E                 strokeWidth: 0
+E               - id: arrow1
+E                 kind: arrow
+E                 x: 110
+E                 y: 56
+E                 w: 32
+E                 h: 12
+E                 fill: "#1d4ed8"
+E                 stroke: "#1d4ed8"
+E                 strokeWidth: 0
+E               - id: arrow2
+E                 kind: arrow
+E                 x: 238
+E                 y: 56
+E                 w: 32
+E                 h: 12
+E                 fill: "#1d4ed8"
+E                 stroke: "#1d4ed8"
+E                 strokeWidth: 0
+E               - id: label1
+E                 kind: text
+E                 x: 16
+E                 y: 113
+E                 w: 92
+E                 h: 20
+E                 text: 供給槽
+E                 fontSize: 13
+E                 fill: "#172554"
+E               - id: label2
+E                 kind: text
+E                 x: 144
+E                 y: 113
+E                 w: 92
+E                 h: 20
+E                 text: 観測槽
+E                 fontSize: 13
+E                 fill: "#172554"
+E               - id: label3
+E                 kind: text
+E                 x: 272
+E                 y: 113
+E                 w: 92
+E                 h: 20
+E                 text: 回収槽
+E                 fontSize: 13
+E                 fill: "#172554"
+E           ```
+E           
+E           ```toon
+E           ui-mock:
+E             title: シミュレーション共通操作案
+E             chrome: plain
+E             parts[5]:
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   📂 開く,neutral
+E                   💾 保存,neutral
+E                   ↩ 戻す,neutral
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   ▶ 再生,accent
+E                   Ⅱ 停止,neutral
+E                   ⏭ 次へ,neutral
+E               - kind: segments
+E                 items[4]: 2D,3D,履歴,文書
+E                 selected: 1
+E               - kind: rows
+E                 items[3]{text,note}:
+E                   実験条件,パラメータ
+E                   観測結果,保存則・解析解との差
+E                   提供元,計算と描画
+E               - kind: text
+E                 text: 時間のない実験には再生を置かない
+E                 look: muted
+E           ```
+E           
+E           ボトルネックの模式図。初期滞留0台、14秒間に流入6台/秒・通過上限4台/秒を一定と仮定した単純な収支例。流入84台、流出56台、滞留28台、通過率約67%で、台数保存は84 = 56 + 28。実交通の観測値ではない。
+E           
+E           ```toon
+E           diagram:
+E             title: 流入・滞留・流出のモデル
+E             layout: cards
+E             connections: lines
+E             appearance: tinted
+E             nodes[3]{id,label,tone,note}:
+E               in,流入,info,84台
+E               queue,滞留,warning,28台
+E               out,流出,success,56台
+E             rows[1]:
+E               - [3]: in,queue,out
+E             edges[2]{source,target,label}:
+E               in,queue,6台/秒
+E               queue,out,4台/秒
+E           ```
+E           
+E           ```toon
+E           ui-mock:
+E             title: 流入と通過上限の観測パネル
+E             chrome: plain
+E             parts[5]:
+E               - kind: slider
+E                 text: 流入 6台/秒（上限10）
+E                 value: 60
+E               - kind: slider
+E                 text: 通過上限 4台/秒（上限10）
+E                 value: 40
+E               - kind: stats
+E                 items[3]{label,value}:
+E                   滞留,28台
+E                   通過率,約67%
+E                   状態,滞留あり
+E               - kind: chip
+E                 text: 台数保存 84 = 56 + 28
+E               - kind: text
+E                 text: 14秒後・初期滞留0台・一定流入の模式値
+E                 look: muted
+E           ```
+E           
+E           画像工房のレイヤーと選択を説明する見本。標準の座標図を作り、選択枠は破線ではなく枠線・四隅で簡略表示する。実際のキャンバスの編集機能とは別である。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 画像編集の選択と共通操作案
+E             chrome: window
+E             window_title: 画像工房
+E             parts[5]:
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   📂 開く,neutral
+E                   💾 保存,neutral
+E                   📋 コピー,neutral
+E               - kind: image
+E                 text: 風景のレイヤーと選択枠（線画）
+E                 lines[4]:
+E                   - [6]: 0,0,3,3,6,0
+E                   - [6]: 3,0,7,2,10,0
+E                   - [10]: 0.5,0.5,0.5,3.5,5.5,3.5,5.5,0.5,0.5,0.5
+E                   - [4]: 0,0,10,0
+E                 dots[5]:
+E                   - [3]: 8,3,0.4
+E                   - [3]: 0.5,0.5,0.08
+E                   - [3]: 0.5,3.5,0.08
+E                   - [3]: 5.5,3.5,0.08
+E                   - [3]: 5.5,0.5,0.08
+E               - kind: buttons
+E                 items[3]{label,tone}:
+E                   T 文字,neutral
+E                   図形,neutral
+E                   画像,neutral
+E               - kind: rows
+E                 items[2]{text,note}:
+E                   選択中の図形,上のレイヤー
+E                   背景,下のレイヤー
+E               - kind: buttons
+E                 items[2]{label,tone}:
+E                   ↩ 元に戻す,neutral
+E                   重ね順,accent
+E           ```
+E           
+E           成果物ごとの共通メニュー切り替えは `menu` で候補を示し、選択後の対応形式を一覧にする。追加候補も含むデザイン案で、すべての形式が現行で使えるという意味ではない。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 共通ヘッダー・成果物メニュー案
+E             chrome: window
+E             window_title: 共通ヘッダー
+E             parts[4]:
+E               - kind: menu
+E                 items[5]: 📝 文書生成,🖼 画像・スライド,🎞 動画・GIF,🎵 音楽,⚙ サイト設定
+E                 selected: 2
+E               - kind: divider
+E                 text: 画像の入出力候補
+E               - kind: rows
+E                 items[3]{text,note}:
+E                   開く,画像・編集原稿
+E                   保存,PNG・SVG・TOON
+E                   コピー,画像・Base64
+E               - kind: text
+E                 text: 選択した成果物に必要な操作だけを表示する構想
+E                 look: muted
+E           ```
+E           
+E           
+E           `chrome: browser` はアドレス欄つきのブラウザです。現在地（`breadcrumb`）、数値のタイル（`stats`）、表（`table`、1行目が見出し）、ページ送り（`pagination`）の例です。
+E           
+E           ```toon
+E           ui-mock:
+E             title: ブラウザのダッシュボード
+E             chrome: browser
+E             window_title: example.com/dashboard
+E             parts[4]:
+E               - kind: breadcrumb
+E                 items[3]: ホーム,レポート,12月
+E               - kind: stats
+E                 items[3]{label,value}:
+E                   記事,"12"
+E                   閲覧,"1,240"
+E                   反応,"87"
+E               - kind: table
+E                 rows[3]:
+E                   - [3]: 記事,閲覧,反応
+E                   - [3]: TOON の書き方,"420","31"
+E                   - [3]: 枠と影,"310","22"
+E               - kind: pagination
+E                 count: 5
+E                 selected: 2
+E           ```
+E           
+E           `chrome: dialog` は浮いたダイアログです。手順（`stepper`）、ラベルつきの入力欄（`field`、`invalid: true` でエラーの見た目）、選択肢（`radio`）、進み具合（`progress`）の例です。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 登録のダイアログ
+E             chrome: dialog
+E             window_title: アカウントを作る
+E             parts[6]:
+E               - kind: stepper
+E                 items[3]: 入力,確認,完了
+E                 selected: 2
+E               - kind: field
+E                 label: 名前
+E                 text: みょん
+E               - kind: field
+E                 label: メール
+E                 text: myon@example
+E                 note: 形式が正しくありません
+E                 invalid: true
+E               - kind: radio
+E                 items[2]: 個人,チーム
+E                 selected: 1
+E               - kind: progress
+E                 text: 入力の進み具合
+E                 value: 60
+E               - kind: buttons
+E                 items[2]{label,tone,mark}:
+E                   戻る,neutral,
+E                   次へ,accent,cursor
+E           ```
+E           
+E           設定の画面の例です。スイッチ（`toggle`）、スライダー（`slider`）、区切り（`divider`）、折りたたみ（`accordion`）、評価（`rating`）を使っています。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 設定の画面
+E             window_title: 設定
+E             parts[6]:
+E               - kind: toggle
+E                 text: 通知を受け取る
+E                 on: true
+E               - kind: toggle
+E                 text: 暗いテーマ
+E               - kind: slider
+E                 text: 文字の大きさ
+E                 value: 40
+E               - kind: divider
+E                 text: くわしい設定
+E               - kind: accordion
+E                 items[2]{text,open}:
+E                   プライバシー,true
+E                   データの書き出し,false
+E               - kind: rating
+E                 value: 4
+E                 text: このアプリの評価
+E           ```
+E           
+E           絵のプレビューに操作パネルを付けた形です。`image` の `art` には、🖼 の代わりに出す文字を 4 文字まで書けます（`웃` は棒人間に見える文字です）。`text` の `look: muted` は注記、`segments` は切り替えボタン、`select` はラベルの後ろに閉じたプルダウンを並べます。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 棒人間のプレビューと操作パネル
+E             chrome: plain
+E             parts[6]:
+E               - kind: image
+E                 art: 웃웃웃
+E               - kind: text
+E                 text: 棒人間の構成プレビュー（標準 SVG による試作）
+E                 look: muted
+E               - kind: segments
+E                 items[3]: 発光,カラー,白黒
+E                 selected: 1
+E               - kind: select
+E                 text: 姿勢
+E                 items[2]: 歩行,眼鏡
+E               - kind: slider
+E                 text: Seed
+E                 value: 21
+E               - kind: buttons
+E                 items[2]{label}:
+E                   🔀 配色変更
+E                   ⧉ 生成条件をコピー
+E           ```
+E           
+E           検証する組み合わせをカードで並べる形です。`gallery` はサムネイル・題・補足のカードを `columns` 列（1〜3、省くと 2）に並べ、`thumb: handheld` でサムネイルが小さな携帯機になります。`text` の `look: heading` は見出しです。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 実ブラウザでの検証対象
+E             chrome: plain
+E             parts[4]:
+E               - kind: text
+E                 text: 実ブラウザでの検証対象
+E                 look: heading
+E               - kind: gallery
+E                 thumb: handheld
+E                 items[4]{title,note,art,tone}:
+E                   320 px,modern・検証待ち,웃웃웃,accent
+E                   1280 px,modern・検証待ち,웃웃웃,accent
+E                   320 px,github-like・検証待ち,웃웃웃,neutral
+E                   1280 px,github-like・検証待ち,웃웃웃,neutral
+E               - kind: text
+E                 text: 検証構成のイメージ。実際の CI スクリーンショットではない。
+E                 look: muted
+E               - kind: table
+E                 rows[3]:
+E                   - [2]: 検証項目,試験の登録
+E                   - [2]: 携帯機型・標準型,済み
+E                   - [2]: タッチ・キーボード・方向キー,済み
+E           ```
+E           
+E           `chrome: handheld` にすると、モック全体が携帯機（左に方向キー、右に丸いキー）になります。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 携帯機型の画面
+E             chrome: handheld
+E             parts[2]:
+E               - kind: image
+E                 art: 웃웃웃
+E               - kind: segments
+E                 items[2]: 発光,カラー
+E                 selected: 2
+E           ```
+E           
+E           `image` には、座標から描いた線画も入れられます。`lines` は折れ線（1本は x,y の並び）、`dots` は円（x,y,半径）で、単位は自由、y は上向きです。枠に合わせて拡大縮小されるので、シミュレーションが返す関節の座標をそのまま貼れます。下の3体は、FluidFullSpeedSimulation の歩行モデル（`foot_gait`）が返した歩行・行進・全力走の姿勢（位相 0.3）です。ターミナルでは同じ絵が点字で出ます。`faces` は頭の位置（x,y,半径）で、そこにサイトの丸顔（🫧 と同じ絵）が描かれます。丸い目が眼鏡のように見えます。`face_colors` で顔の部品（`head`・`cheeks`・`eyes`・`mouth`）の色を `#RRGGBB` で変えられます。`face_wear` は顔が身につけるもの（`glasses`・`sunglasses`・`brows`・`mustache`・`beard`・`hat`・`cap`・`crown`・`ribbon`。`hat-left` のような置き方も `face` と同じ。`look-happy` のように書くと表情も変えられます）で、身につけたものにも `face_colors` で色を付けられます。ターミナルでは頭は 😃（眼鏡なら 🤓、サングラスなら 😎、帽子なら 🤠）になります。
+E           
+E           ```toon
+E           ui-mock:
+E             title: 歩行姿勢のプレビュー
+E             chrome: handheld
+E             parts[2]:
+E               - kind: image
+E                 text: 歩行・行進・全力走（位相 0.3）
+E                 lines[9]:
+E                   - [6]: 0,0,-0.24,0.97,0.25,1.84
+E                   - [6]: 0.73,0.1,0.08,0.86,0.25,1.84
+E                   - [4]: 0.25,1.84,0.32,2.44
+E                   - [6]: 1.8,0,1.59,0.98,1.98,1.9
+E                   - [6]: 2.32,0.78,1.37,1.11,1.98,1.9
+E                   - [4]: 1.98,1.9,1.98,2.5
+E                   - [6]: 3.6,0,3.13,0.88,4.06,1.24
+E                   - [6]: 4.93,0.32,3.93,0.25,4.06,1.24
+E                   - [4]: 4.06,1.24,4.57,1.56
+E                 faces[3]:
+E                   - [3]: 0.35,2.66,0.3
+E                   - [3]: 1.98,2.72,0.3
+E                   - [3]: 4.76,1.68,0.3
+E                 face_wear[3]: look-happy,glasses,hat-left
+E                 face_colors:
+E                   head: "#93c5fd"
+E                   hat: "#065f46"
+E               - kind: segments
+E                 items[2]: 発光,カラー
+E                 selected: 2
+E           ```
+E           
+E           #### `text-art`：文字だけで描く図（バナー・箱・表・図形・JSON の木・分かれ道）
+E           
+E           `art` で描き方を選び、その描き方の項目を続けて書きます。HTML でもターミナルでも、同じ文字がそのまま出ます。数字は 0〜80、できあがりは 200 行までです。
+E           
+E           `banner` は大きな文字です（英数字と一部の記号）。`char` で点にする文字、`spacing` で字間を変えられます。
+E           
+E           ```toon
+E           text-art:
+E             art: banner
+E             text: TOON
+E           ```
+E           
+E           `box` は文章を罫線で囲みます。`style` は `single`・`double`・`rounded`・`ascii`・`heavy`、`align` は `left`・`center`・`right`、`box_title` は枠に載せる題です。
+E           
+E           ```toon
+E           text-art:
+E             art: box
+E             title: 箱で囲む
+E             text: "Markdown + TOON\n書いたとおりに描く"
+E             style: rounded
+E             box_title: メモ
+E           ```
+E           
+E           `table` は罫線の表です。数字も文字として書きます。
+E           
+E           ```toon
+E           text-art:
+E             art: table
+E             headers[2]: 月,本数
+E             rows[2]:
+E               - [2]: 4月,"12"
+E               - [2]: 5月,"18"
+E             style: single
+E           ```
+E           
+E           図形は `square`（`size`）・`triangle`（`height`）・`diamond`（`half_height`）の3つで、`char` で描く文字を変えられます。
+E           
+E           ```toon
+E           text-art:
+E             art: diamond
+E             half_height: 3
+E           ```
+E           
+E           `json-tree` は JSON の文字列を木にします。
+E           
+E           ```toon
+E           text-art:
+E             art: json-tree
+E             source: "{\"名前\": \"りんご\", \"色\": [\"赤\", \"緑\"]}"
+E           ```
+E           
+E           `branch` は1つから分かれて、また1つに集まる道です。`target` を省くと分かれるだけになります。
+E           
+E           ```toon
+E           text-art:
+E             art: branch
+E             root: 原稿
+E             branches[2]: HTML,ターミナル
+E             target: 読む人
+E           ```
+E           
+E           #### `diagram-diff`：2つの図の変更点（足した・消した・変えた）
+E           
+E           カードの `diagram` を `before` と `after` に書くと、ノードは id、線は両端とラベルで見比べて、足したものに `+`、消したものに `−`、変えたものに `~` を付けます。
+E           
+E           ```toon
+E           diagram-diff:
+E             title: 手順の変更点
+E             before_label: 変更前
+E             after_label: 変更後
+E             before:
+E               title: 変更前
+E               layout: cards
+E               nodes[2]{id,label}:
+E                 write,書く
+E                 publish,公開する
+E               edges[1]{source,target}:
+E                 write,publish
+E             after:
+E               title: 変更後
+E               layout: cards
+E               nodes[3]{id,label}:
+E                 write,書く
+E                 review,確かめる
+E                 publish,公開する
+E               edges[2]{source,target}:
+E                 write,review
+E                 review,publish
+E           ```
+E           
+E           ### 📈 グラフ（DRAgoWing）
+E           
+E           #### `bar`：棒グラフ
+E           
+E           ```toon
+E           bar:
+E             labels[3]: 4月,5月,6月
+E             values[3]: 12,18,9
+E             title: 月別の記事数
+E             y_title: 本
+E             value_suffix: 本
+E           ```
+E           
+E           #### `clock`：アナログ時計（時刻を明示して描く）
+E           
+E           ```toon
+E           clock:
+E             local_time: "2026-12-18T09:30:00+09:00"
+E             timezone: Asia/Tokyo
+E             title: 開始時刻
+E           ```
+E           
+E           #### `graph`：関係図・遷移図（矢印の太さ）
+E           
+E           `edge_widths` は辺と同じ順の線の太さ（px）です。確率などは書く側が太さに直して並べます。背景は透明です。色に意味があるときは `legend` に `{color, label}` を並べると、ふつうの凡例（節の色は点・辺の色は線）が付きます。
+E           
+E           ```toon
+E           graph:
+E             nodes[3]: a,b,c
+E             edges[4]:
+E               - [2]: a,a
+E               - [2]: a,b
+E               - [2]: b,c
+E               - [2]: c,a
+E             directed: true
+E             edge_labels[4]: 90%,10%,100%,50%
+E             edge_widths[4]: 7.2,0.8,8,4
+E             title: 遷移の確率
+E           ```
+E           
+E           #### `matrix`：ヒートマップ
+E           
+E           ```toon
+E           matrix:
+E             title: 曜日×時間帯の混雑
+E             x[3]: 朝,昼,夜
+E             y[2]: 平日,休日
+E             z[2]:
+E               - [3]: 8,5,3
+E               - [3]: 2,7,9
+E             colorbar_title: 人数
+E           ```
+E           
+E           #### `needle`：針メーター
+E           
+E           ```toon
+E           needle:
+E             value: 72
+E             lo: 0
+E             hi: 100
+E             title: 進み具合
+E             unit: "%"
+E           ```
+E           
+E           #### `pie`：円グラフ・ドーナツ
+E           
+E           `hole` を 0 より大きくするとドーナツになります。背景は透明です。
+E           
+E           ```toon
+E           pie:
+E             labels[3]: 開発,レビュー,会議
+E             values[3]: 5,3,2
+E             hole: 0.4
+E             title: 時間の割合
+E           ```
+E           
+E           #### `series`：折れ線（1系列）
+E           
+E           ```toon
+E           series:
+E             x[5]: 0,1,2,3,4
+E             y[5]: 0,6,12,18,24
+E             name: 滞留台数
+E             x_title: 経過時間 (s)
+E             y_title: 台
+E             title: 待ち行列の伸び
+E           ```
+E           
+E           #### `spatial`：基準点と図形の空間図
+E           
+E           ```toon
+E           spatial:
+E             title: 部屋の配置
+E             anchors:
+E               入口[2]: 0,0
+E               窓[2]: 4,3
+E             elements[2]:
+E               - type: polygon
+E                 points[4]:
+E                   - 入口
+E                   - [2]: 4,0
+E                   - 窓
+E                   - [2]: 0,3
+E                 name: 部屋
+E               - type: circle
+E                 center[2]: 2,1.5
+E                 rx: 0.5
+E                 name: テーブル
+E           ```
+E           
+E           #### `stacked-bar`：積み上げ棒グラフ
+E           
+E           ```toon
+E           stacked-bar:
+E             labels[2]: 4月,5月
+E             title: 作業時間の内訳
+E             x_title: 時間
+E             series[2]:
+E               - name: 開発
+E                 values[2]: 30,25
+E               - name: レビュー
+E                 values[2]: 10,15
+E           ```
+E           
+E           #### `gif-series`：系列が線を引いていく GIF
+E           
+E           📏 の決まりどおり、手引きの図は動かしません。動く GIF の2つは原稿だけ載せます（📝 Better than Word に貼ると描けます）。`frames` はコマ数、`delay_cs` は1コマの長さ（1/100秒）、`smear: true` で残像、`highlights` で目印を付けます。
+E           
+E           ````markdown
+E           ```toon
+E           gif-series:
+E             series[1]:
+E               - name: 軌道
+E                 x[5]: 0,1,2,3,4
+E                 y[5]: 0,3,4,3,0
+E             title: 投げたボールの軌道
+E             x_title: 距離
+E             y_title: 高さ
+E             frames: 12
+E           ```
+E           ````
+E           
+E           #### `gif-chain`：関節つきの鎖が動く GIF
+E           
+E           `frames` の1項目が1コマで、節の座標 `[x, y]` を先頭から並べます。節の数はどのコマも同じにします。
+E           
+E           ````markdown
+E           ```toon
+E           gif-chain:
+E             frames[3]:
+E               - [3]:
+E                 - [2]: 0,0
+E                 - [2]: 1,0
+E                 - [2]: 2,0
+E               - [3]:
+E                 - [2]: 0,0
+E                 - [2]: 1,0.5
+E                 - [2]: 2,0
+E               - [3]:
+E                 - [2]: 0,0
+E                 - [2]: 1,1
+E                 - [2]: 2,0
+E             title: 3つの節が曲がる
+E           ```
+E           ````
+E           
+E           #### `grid-height`：行列の値を高さにした立体のグラフ
+E           
+E           立体のグラフ（これと、`graph` に `dims: 3` を足したもの）は Plotly を載せたページだけで描けるので、原稿だけ載せます。行列は 64×64 まで。`connect: true` で隣どうしを線で結びます。
+E           
+E           ````markdown
+E           ```toon
+E           grid-height:
+E             matrix[3]:
+E               - [3]: 1,2,1
+E               - [3]: 2,4,2
+E               - [3]: 1,2,1
+E             title: 3×3 の高さ
+E             connect: true
+E           ```
+E           ````
+E           
+E           #### `sankey`：流れの分かれ方（サンキー図）
+E           
+E           `flows` に「どこから・どこへ・どれだけ」を書きます。箱は出てきた順に左から並び、箱のラベルは名前と、入りと出の大きい方です。値はそのまま使い、釣り合わせたりまとめたりしません。もとへ戻る流れ（循環）は描けません。単位は題に書きます。`colors` で箱ごとの色、`value_format` でラベルの数字の書式（既定 `.1f`）を変えられます。
+E           
+E           ```toon
+E           sankey:
+E             title: 燃料 100 の行き先（%）
+E             flows[5]{source,target,value}:
+E               燃料,ボイラ,100
+E               ボイラ,蒸気,88
+E               ボイラ,煙突,12
+E               蒸気,送電,41
+E               蒸気,海,47
+E           ```
+E           
+E           #### `waterfall`：合計から次の合計までの段（ウォーターフォール）
+E           
+E           `values` を順に足し引きして、棒を前の合計の高さから描きます。`measures` は段ごとの扱いで、`relative`（既定。前の合計に足す）、`absolute`（そこから新しく始める）、`total`（そこまでの合計。値は使わない）です。
+E           
+E           ```toon
+E           waterfall:
+E             title: 売上から営業利益まで
+E             y_title: 億円
+E             labels[4]: 売上,原価,販管費,営業利益
+E             values[4]: 100,-62,-23,0
+E             measures[4]: absolute,relative,relative,total
+E           ```
+E           
+E           #### 📋 ほかのリポジトリが作った記録を描く（8つ）
+E           
+E           ここからの8つは、SSIS・PythDRagoras・Aoi が出した記録をそのまま渡して描く部品です。値は作り直さず、判定もやり直しません。ふだんは道具が出した記録を貼りますが、形が合えば手で書いても描けます。
+E           
+E           #### `contact-distance`：原子どうしの距離の分布（SSIS の記録）
+E           
+E           `geometry` に SSIS の `structure-geometry/1`（または `structure-graph/1`）を渡します。`distance_histogram` の `counts` の合計が `contact_count` と合わないと描きません。
+E           
+E           ```toon
+E           contact-distance:
+E             geometry:
+E               schema: structure-geometry/1
+E               contact_count: 6
+E               distance_histogram:
+E                 bin_angstrom: 0.5
+E                 counts[6]: 0,0,1,3,2,0
+E           ```
+E           
+E           #### `range-screen`：範囲のふるい分けの記録（PythDRagoras の記録）
+E           
+E           `report` に PythDRagoras の範囲スクリーニングの結果を渡します。`active` が効いている決まり（`hard` は越えられない、`typical` は目安）、`candidates` が調べた値とその結果です。片側だけの範囲は、ある側の端だけを描きます。
+E           
+E           ```toon
+E           range-screen:
+E             report:
+E               unit: degC
+E               status: ok
+E               active[2]:
+E                 - id: 絶対零度
+E                   kind: hard
+E                   unit: degC
+E                   source: 物理の下限
+E                   lower: -273.15
+E                   upper: null
+E                   lower_closed: true
+E                   upper_closed: true
+E                 - id: 室温
+E                   kind: typical
+E                   unit: degC
+E                   source: 目安
+E                   lower: 10
+E                   upper: 30
+E                   lower_closed: true
+E                   upper_closed: true
+E               skipped[0]:
+E               candidates[3]:
+E                 - value: -300
+E                   status: rejected
+E                   violated_hard[1]: 絶対零度
+E                   outside_typical[1]: 室温
+E                 - value: 50
+E                   status: outside_reference
+E                   violated_hard[0]:
+E                   outside_typical[1]: 室温
+E                 - value: 20
+E                   status: not_excluded
+E                   violated_hard[0]:
+E                   outside_typical[0]:
+E           ```
+E           
+E           #### `rank-trajectory`：得点順位 × 失点順位の軌跡（Aoi の記録）
+E           
+E           `rows` はシーズンの記録です。同じ `league`・`team` の点を `season` の順につなぎ、色は `upper_half`（A クラスか）で分けます。
+E           
+E           ```toon
+E           rank-trajectory:
+E             rows[4]{league,team,team_name,season,rank_rf,rank_ra,upper_half}:
+E               C,d,中日,2023,6,2,false
+E               C,d,中日,2024,5,3,false
+E               C,t,阪神,2023,1,1,true
+E               C,t,阪神,2024,2,1,true
+E           ```
+E           
+E           #### `team-heatmap`：球団 × 年の色分け（Aoi の記録）
+E           
+E           `column` に色にする列の名前を書きます（既定は `wins_vs_pythag`）。`team_order` で上から並べる球団の順を決められます。
+E           
+E           ```toon
+E           team-heatmap:
+E             column: wins_vs_pythag
+E             rows[4]{league,team,team_name,season,upper_half,wins_vs_pythag}:
+E               C,d,中日,2023,false,-1.5
+E               C,d,中日,2024,false,0.5
+E               C,t,阪神,2023,true,2
+E               C,t,阪神,2024,true,-0.5
+E           ```
+E           
+E           #### `region-grid`：条件の重なりを格子に置く（PythDRagoras の記録）
+E           
+E           `overlap` の `conditions` が条件、`regions` が「どの条件に入るか（`bits`）」ごとの件数です。条件は2〜8個で、隣のマスは条件が1つだけ違う並びになります。
+E           
+E           ```toon
+E           region-grid:
+E             overlap:
+E               conditions[2]{col,op,value,label}:
+E                 runs,&gt;,450,得点&gt;450
+E                 upper_half,==,false,B
+E               regions[4]:
+E                 - name: どちらでもない
+E                   bits[2]: false,false
+E                   count: 0
+E                 - name: 得点が多い・A クラス
+E                   bits[2]: true,false
+E                   count: 3
+E                 - name: 得点が少ない・B クラス
+E                   bits[2]: false,true
+E                   count: 2
+E                 - name: 得点が多い・B クラス
+E                   bits[2]: true,true
+E                   count: 1
+E           ```
+E           
+E           #### `region-breakdown`：重なりの内訳を積み上げ棒にする（PythDRagoras の記録）
+E           
+E           同じ `overlap` の `units`（1件ずつの記録）を、`by` の列（`team`・`team_name`・`league`・`season`・`upper_half`）で色分けします。値が7つを超えると残りは「その他」にまとめ、`keep` に書いた値は必ず別の色で残します。
+E           
+E           ```toon
+E           region-breakdown:
+E             by: team_name
+E             overlap:
+E               units[6]:
+E                 - unit: d-2023
+E                   league: C
+E                   team: d
+E                   team_name: 中日
+E                   season: 2023
+E                   upper_half: false
+E                   in_set[2]: false,true
+E                 - unit: d-2024
+E                   league: C
+E                   team: d
+E                   team_name: 中日
+E                   season: 2024
+E                   upper_half: false
+E                   in_set[2]: false,true
+E                 - unit: t-2023
+E                   league: C
+E                   team: t
+E                   team_name: 阪神
+E                   season: 2023
+E                   upper_half: true
+E                   in_set[2]: true,false
+E                 - unit: t-2024
+E                   league: C
+E                   team: t
+E                   team_name: 阪神
+E                   season: 2024
+E                   upper_half: true
+E                   in_set[2]: true,false
+E                 - unit: g-2023
+E                   league: C
+E                   team: g
+E                   team_name: 巨人
+E                   season: 2023
+E                   upper_half: false
+E                   in_set[2]: true,true
+E                 - unit: g-2024
+E                   league: C
+E                   team: g
+E                   team_name: 巨人
+E                   season: 2024
+E                   upper_half: true
+E                   in_set[2]: true,false
+E               regions[4]:
+E                 - name: どちらでもない
+E                   bits[2]: false,false
+E                   count: 0
+E                   unit_index[0]:
+E                 - name: 得点が多い・A クラス
+E                   bits[2]: true,false
+E                   count: 3
+E                   unit_index[3]: 2,3,5
+E                 - name: 得点が少ない・B クラス
+E                   bits[2]: false,true
+E                   count: 2
+E                   unit_index[2]: 0,1
+E                 - name: 得点が多い・B クラス
+E                   bits[2]: true,true
+E                   count: 1
+E                   unit_index[1]: 4
+E           ```
+E           
+E           #### `xyz`：表の行の XYZ 座標（立体）
+E           
+E           `points` の行から `columns`（既定は `x`・`y`・`z`）の3列を点にします。`label` に点の名前にする列を書けます。立体なので Plotly を載せたページだけで描け、ここには原稿だけ載せます。
+E           
+E           ````markdown
+E           ```toon
+E           xyz:
+E             label: name
+E             points[3]{x,y,z,name}:
+E               0,0,0,原点
+E               1,2,3,A
+E               2,1,0,B
+E           ```
+E           ````
+E           
+E           #### `structure`：分子の構造（SSIS の構造グラフ、立体）
+E           
+E           `graph` に SSIS の `structure-graph/1`（単位は Å）を渡します。原子は測った座標のまま置き、線は渡された接触（`nearAtom`）と `backbone_paths` だけで、結合は推し量りません。`group_by` は色分け（`element`・`chain`）です。これも立体なので原稿だけです。
+E           
+E           ````markdown
+E           ```toon
+E           structure:
+E             group_by: element
+E             graph:
+E               schema: structure-graph/1
+E               unit: angstrom
+E               model: "1"
+E               contact_count: 1
+E               nodes[2]{id,type,chain,residue,residue_id,element,name,altloc,x,y,z}:
+E                 a0,Atom,A,CYS,"3",S,SG,"",1,2,3
+E                 a1,Atom,A,CYS,"40",S,SG,"",1,2,5
+E               edges[1]:
+E                 - source: a0
+E                   target: a1
+E                   relation: nearAtom
+E                   distance_angstrom: 2
+E                   labels[1]: disulfide-candidate
+E           ```
+E           ````
+E           
+E           ### 🧱 そのほかの部品
+E           
+E           #### `caption`：画像や枠に重ねるテロップ
+E           
+E           ```toon
+E           caption:
+E             runs[2]:
+E               - text: "速報 "
+E                 tone: red
+E                 size: large
+E               - text: 新しいページを公開しました
+E             surface: band
+E             position: bottom
+E           ```
+E           
+E           #### `document-block`：名前を付けた文章のかたまり（色・書体・大きさ）
+E           
+E           `id` を付けた文章に、まとめて見た目を付けます。`text` は Markdown、`appearance` は `color`・`font`・`size`（px、1〜512）・`bold`・`italic` で、どれも省けます。📝 Better than Word の「文書ブロック」では、この `id` を選んで色・書体・大きさを直せます。ここには原稿だけ載せます（📝 Better than Word に貼ると描けます）。
+E           
+E           ````markdown
+E           ```toon
+E           document-block:
+E             id: lead
+E             label: リード文
+E             text: "**今月の要点**：記事を 12 本公開しました。"
+E             appearance:
+E               color: "#194566"
+E               size: 18
+E               bold: true
+E           ```
+E           ````
+E           
+E           #### `hypothesis`：仮説・変数・軸をまとめた検証計画
+E           
+E           ```toon
+E           hypothesis:
+E             title: 水やりと成長
+E             phenomenon: 水が多いほど早く育つ
+E             criterion: 2週間で高さの差が1cm以上
+E             variables[2]{id,label,unit}:
+E               water,水やり量,mL
+E               height,高さ,cm
+E             axes:
+E               x: water
+E               y: height
+E           ```
+E           
+E           #### `preview`：複数の画面を切り替えて見せるプレビュー
+E           
+E           サイトでは別のページの同じ部品と名札が重なるので、ここには原稿だけ載せます（📝 Better than Word に貼ると描けます）。
+E           
+E           ````markdown
+E           ```toon
+E           preview:
+E             revision: demo-1
+E             frames[2]:
+E               - label: 前
+E                 screen:
+E                   icon-array:
+E                     title: 3/10
+E                     icon: ●
+E                     total: 10
+E                     lit: 3
+E               - label: 後
+E                 screen:
+E                   icon-array:
+E                     title: 7/10
+E                     icon: ●
+E                     total: 10
+E                     lit: 7
+E           ```
+E           ````
+E           
+E           #### `frame`：枠線・影・背景で中身を強調する（画像の枠も）
+E           
+E           囲む中身を1つ（`markdown` か部品の名前）書き、飾りを足します。`border` は枠線の太さ（px）、`line` は線の種類、`color` は線の色（省くと文字の色なので、暗いテーマでも見えます）、`radius` は角の丸み、`shadow` は影の深さ、`background` は背景色、`padding` は内側の余白です。色は `#RRGGBB` で書き、`#RRGGBBAA` と後ろに2桁足すと透けます。
+E           
+E           ```toon
+E           frame:
+E             border: 2
+E             radius: 8
+E             shadow: soft
+E             markdown: "**お知らせ**：枠線と影で囲みました。"
+E           ```
+E           
+E           影は `soft`（うすい）・`lifted`（浮いて見える）・`hard`（ずらしたくっきりした影）の3つです。図やグラフもそのまま囲めます。
+E           
+E           ```toon
+E           frame:
+E             border: 4
+E             line: double
+E             color: "#C0392B"
+E             shadow: hard
+E             background: "#FFF8E180"
+E             padding: 24
+E             bar:
+E               labels[3]: 4月,5月,6月
+E               values[3]: 12,18,9
+E               title: 月別の記事数
+E           ```
+E           
+E           枠の画像を使うときは `image` と `slice` を書きます（線の代わりに画像が枠になり、`shadow`・`radius`・`background`・`padding` は一緒に使えます）。
+E           
+E           ```toon
+E           frame:
+E             image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAFklEQVR4nGOQdE2DIAYg/v//P5QFQQCGaQkeKntkzAAAAABJRU5ErkJggg=="
+E             slice: 1
+E             markdown: "**お知らせ**：枠の中は普通の Markdown です。"
+E           ```
+E           
+E           #### `blocks`：PSWB のページ部品（見出し・表・数値タイルなど）
+E           
+E           ```toon
+E           blocks[3]:
+E             - type: heading
+E               text: 今月の数字
+E               level: 3
+E             - type: stats
+E               items[2]:
+E                 - [2]: 記事,12
+E                 - [2]: 閲覧,"1,240"
+E             - type: kv
+E               rows[2]:
+E                 - [2]: 更新日,2026-12-18
+E                 - [2]: 担当,Myon
+E           ```
+E           
+E           `blocks` の `type` は、上の `heading`・`stats`・`kv` のほかに次のものがあります。`details`・`card`・`section` の中には、さらに `blocks` を置けます。
+E           
+E           ```toon
+E           blocks[9]:
+E             - type: text
+E               text: 本文の段落です。
+E             - type: text
+E               text: 補足は muted で薄くします。
+E               muted: true
+E             - type: output
+E               text: "$ python -m pytest\n3 passed"
+E             - type: table
+E               caption: 月別の本数
+E               headers[2]: 月,本数
+E               rows[2]:
+E                 - [2]: 4月,12
+E                 - [2]: 5月,18
+E             - type: badges
+E               items[3]:
+E                 - 下書き
+E                 - text: 合格
+E                   status: pass
+E                 - text: 不合格
+E                   status: fail
+E             - type: links
+E               items[1]{label,href}:
+E                 書き方の手引き,"#better-than-word?edit=handbook"
+E             - type: revision
+E               old: 12本
+E               new: 18本
+E             - type: details
+E               summary: くわしく見る
+E               blocks[1]:
+E                 - type: text
+E                   text: 折りたたみの中にも部品を置けます。
+E             - type: card
+E               title: カード
+E               text: 見出しと本文をひとまとめにします。
+E           ```
+E           
+E           サイトの丸顔（ヘッダーの 🫧 と同じ絵）は `face` で置けます。`wear` に身につけるものを書くと、書いた順に上へ重ねて描きます。選べるのは `glasses` 👓・`sunglasses` 🕶️・`brows`（眉）🤨・`mustache`（口ひげ）🥸・`beard`（あごひげ）🧔・`tear`（涙）💧・`sweat`（汗）💦・`mask` 😷・`heart` 💕・`monocle` 🧐・`bowtie` 🤵・`headphones` 🎧・`beret` 🧢・`hat` 🎩・`cap` 🧢・`crown` 👑・`ribbon` 🎀 です。頭にかぶるもの（`hat`・`cap`・`crown`・`ribbon`・`beret`）は、右上に小さく載ります。名前の後ろに `-left` を付けると左上、`-eyes` で目が隠れるように深くかぶり、`-full` で頭の上にフルサイズになります。`colors` は顔の部品（`head`・`cheeks`・`eyes`・`mouth`）と身につけたものの色、`size` は幅（px）、`label` は絵の名前です。`shape` は輪郭（`round`・`blob`・`cloud`・`flower`・`square`・`triangle`・`diamond`・`heart`・`drop`）、`style` は描き方（`flat`・`solid`・`kaomoji`）です。ターミナルでは `😃👓🎩 案内役` のように絵文字で出ます。
+E           
+E           ```toon
+E           blocks[7]:
+E             - type: face
+E               label: ふつうの顔
+E             - type: face
+E               wear[2]: glasses,hat
+E               label: 案内役
+E             - type: face
+E               wear[1]: hat-left
+E               label: 左上に載せる
+E             - type: face
+E               wear[1]: hat-eyes
+E               label: 目深にかぶる
+E             - type: face
+E               wear[3]: glasses,brows,mustache
+E               label: 変装
+E             - type: face
+E               wear[2]: sunglasses,cap
+E               colors:
+E                 cap: "#be123c"
+E               label: 休日
+E             - type: face
+E               wear[2]: crown-full,ribbon-left
+E               colors:
+E                 head: "#93c5fd"
+E               size: 128
+E               label: 王さま
+E           ```
+E           
+E           丸顔の表情は `expression` で選びます。`happy` 😄・`calm` 😌・`wink` 😉・`love` 😍・`star` 🤩・`sleepy` 😴・`surprised` 😲・`neutral` 😐・`sad` 🙁・`worried` 😟・`dizzy` 😵・`eyeroll` 🙄・`smirk` 😏・`tongue` 😜・`grimace` 😬・`silent` 😶・`zipped` 🤐・`cry` 😭・`kiss` 😘 があり、書かなければいつもの笑顔（`smile`）です。身につけるものや色とそのまま組み合わせられます。
+E           
+E           ```toon
+E           blocks[8]:
+E             - type: face
+E               expression: happy
+E               label: うれしい
+E             - type: face
+E               expression: wink
+E               label: ウインク
+E             - type: face
+E               expression: love
+E               label: 大好き
+E             - type: face
+E               expression: surprised
+E               label: びっくり
+E             - type: face
+E               expression: sad
+E               wear[1]: tear
+E               label: かなしい
+E             - type: face
+E               expression: sleepy
+E               wear[1]: mask
+E               label: おやすみ
+E             - type: face
+E               expression: star
+E               wear[2]: glasses,crown-left
+E               colors:
+E                 head: "#93c5fd"
+E               label: きらきら
+E             - type: face
+E               expression: smirk
+E               wear[3]: brows,mustache,hat
+E               label: にやり
+E           ```
+E           
+E           目と口を別々に選ぶこともできます。`eyes` は `open`・`happy`・`closed`・`wink`・`wide`・`dots`・`oval`・`x`・`up`・`side`・`hearts`・`stars`・`crying`、`mouth` は `smile`・`grin`・`flat`・`frown`・`open`・`small`・`wavy`・`smirk`・`tongue`・`teeth`・`zip`・`wail`・`kiss`・`none` です。`oval` は縦長の目で、色は `colors` の `eyes` です。頬は `cheeks` で、`round` がいつもの頬、`none` は頬を描きません。`expression` と一緒に書くと、その部分だけが入れ替わります。丸顔にない表情は、`emoji` に絵文字を1つ書けば文字のまま置けます（見た目は端末ごとに変わり、身につけるもの・色・表情は付けられません）。
+E           
+E           かつてのヘッダーの丸顔も、同じ `face` で置けます。水色の頭、縦長の目、口なし、頬なしです。
+E           
+E           ```toon
+E           blocks[1]:
+E             - type: face
+E               shape: blob
+E               style: solid
+E               eyes: oval
+E               mouth: none
+E               cheeks: none
+E               colors:
+E                 head: "#83deed"
+E                 eyes: "#172f40"
+E               label: 旧い丸顔
+E           ```
+E           
+E           
+E           ```toon
+E           blocks[4]:
+E             - type: face
+E               eyes: x
+E               mouth: grin
+E               label: 目がバツで笑う
+E             - type: face
+E               expression: happy
+E               mouth: tongue
+E               label: 笑って舌を出す
+E             - type: face
+E               eyes: up
+E               mouth: wavy
+E               wear[1]: sweat
+E               label: 困った
+E             - type: face
+E               emoji: 🥳
+E               label: お祝い
+E           ```
+E           
+E           気持ちや場面の言葉から顔を選ぶこともできます。`mood` に言葉を書くと、その言葉に結びついた顔が出ます。言葉は、ひらがな・カタカナの読み（「かなしい」）でも、送り仮名ちがい（「悲しみ」）でも引けます。丸顔で描ける顔（28 個）は丸顔で、まだ描けない顔は絵文字のまま出ます。同じ言葉が複数の顔にあるときは、最初の顔になります（「悲しい」は 🙁、もっと泣かせたいときは「号泣」で 😭）。描ける顔には `wear` や `colors` を足せます。
+E           
+E           ```toon
+E           blocks[6]:
+E             - type: face
+E               mood: 悲しい
+E               label: 悲しい
+E             - type: face
+E               mood: 号泣
+E               label: 号泣
+E             - type: face
+E               mood: ファンサ
+E               label: ファンサ
+E             - type: face
+E               mood: 冷や汗
+E               label: 冷や汗
+E             - type: face
+E               mood: 変装
+E               wear[1]: hat-left
+E               label: 変装
+E             - type: face
+E               mood: お祝い
+E               label: お祝い
+E           ```
+E           
+E           | 顔 | 感情 | 場面 |
+E           | --- | --- | --- |
+E           | 😃 | 笑顔 | あいさつ・こんにちは |
+E           | 😄 | うれしい・楽しい・喜び | — |
+E           | 😌 | 安心・穏やか | ほっとした |
+E           | 😉 | 冗談 | ウインク・内緒 |
+E           | 😍 | 大好き・ときめき | 推し |
+E           | 🤩 | 憧れ・感激 | すごい |
+E           | 😘 | 愛情表現 | ファンサ・投げキッス |
+E           | 😴 | 眠い | おやすみ・就寝 |
+E           | 😲 | 驚き・びっくり | 発見 |
+E           | 😐 | 無表情・真顔 | どちらでもない |
+E           | 🙁 | 悲しい・残念 | しょんぼり |
+E           | 😢 | 悲しい | 涙・ほろり |
+E           | 😭 | 悲しい・感動 | 号泣・大泣き |
+E           | 😟 | 心配・不安・気がかり | — |
+E           | 😵 | 混乱 | 目が回る・限界 |
+E           | 🙄 | あきれた・うんざり | やれやれ |
+E           | 😏 | 得意 | にやり・たくらみ |
+E           | 😜 | おどけ | いたずら・てへぺろ |
+E           | 😬 | 気まずい | やらかした・苦笑い |
+E           | 😶 | 絶句 | 無言・ノーコメント |
+E           | 🤐 | — | 秘密・口外禁止・黙秘 |
+E           | 😅 | あせあせ | 冷や汗・危なかった |
+E           | 😷 | — | 風邪・マスク・予防 |
+E           | 🤓 | — | 勉強・解説・メガネ |
+E           | 😎 | 余裕・かっこいい | 夏 |
+E           | 🥸 | — | 変装・なりすまし・お忍び |
+E           | 🤠 | 陽気 | 冒険・西部 |
+E           | 🤴 | — | 王さま・優勝・一番 |
+E           
+E           ここまでが丸顔で描ける顔です。次の顔は、いまは絵文字のまま出ます。顔と言葉の対応は TaxOntOy の語彙表（`taxolib/emoji-moods.toon`）にあり、言葉は「感情」と「場面」に分けてあります。
+E           
+E           | 顔 | 感情 | 場面 |
+E           | --- | --- | --- |
+E           | 🥳 | — | お祝い・誕生日・達成 |
+E           | 🤔 | 疑問 | 考え中・検討 |
+E           | 😂 | ウケる | 爆笑・笑い泣き |
+E           | 🥺 | うるうる | お願い・懇願 |
+E           | 😤 | やる気 | ふんす・鼻息 |
+E           | 😱 | 恐怖 | 絶叫・ホラー |
+E           | 🥶 | 寒い | 凍える・冷房 |
+E           | 🥵 | 暑い | のぼせ・猛暑 |
+E           | 🤯 | 衝撃 | 頭が爆発・キャパオーバー |
+E           | 😳 | 照れ・恥ずかしい | 赤面 |
+E           | 🤗 | ありがとう | ハグ・歓迎 |
+E           | 🤫 | — | 静かに・しーっ・図書館 |
+E           | 🤭 | — | うふふ・くすくす・口元を隠す |
+E           | 🫣 | こわごわ | 見ちゃった・チラ見 |
+E           | 🫠 | 脱力 | 溶ける・とろける |
+E           | 🥱 | 退屈・眠気 | あくび |
+E           | 🤧 | — | くしゃみ・花粉・鼻水 |
+E           | 🤒 | — | 発熱・体調不良・病欠 |
+E           | 😇 | — | 善行・天使・いい子 |
+E           | 😈 | いたずら心 | 小悪魔・わるだくみ |
+E           | 🙃 | 皮肉・やけくそ | 逆さ |
+E           | 🥲 | 強がり・じーん | 泣き笑顔 |
+E           | 😋 | おいしい | ごはん・舌つづみ |
+E           | 🥰 | しあわせ・ほっこり | 愛されてる |
+E           | 😩 | 疲れた | ぐったり・もう無理 |
+E           | 😔 | 落ち込み | 反省・しゅん |
+E           | 😒 | 不満 | じと目・しらけ |
+E           | 😮‍💨 | ひと安心・疲労 | ため息 |
+E           | 🤥 | — | うそ・ごまかし・鼻が伸びる |
+E           | 🫨 | — | 震える・激震・がくがく |
+E           | 🤪 | — | はちゃめちゃ・ふざけ・テンション高い |
+E           | 😺 | 上機嫌 | ねこ・にゃー |
+E           
+E           `ui-mock` で絵として試した形のうち、お知らせ（`notice`）・手順（`stepper`）・行の一覧（`list`）は、本物の部品として書けます。モックと違って文字を選んだり読み上げたりでき、`list` の `href` を書いた行はリンクになります。`stepper` の `current` は今の手順の番号（1から）で、それより前には ✓ が付きます。
+E           
+E           ```toon
+E           blocks[4]:
+E             - type: stepper
+E               steps[3]: 入力,確認,完了
+E               current: 2
+E             - type: notice
+E               title: 確認
+E               text: 入力した内容を確かめてください。
+E             - type: notice
+E               tone: warn
+E               text: メールの形式が正しくありません。
+E             - type: list
+E               items[3]:
+E                 - text: 書き方の手引き
+E                   icon: 📗
+E                   note: 原稿
+E                   href: "#better-than-word?edit=handbook"
+E                 - text: 見積もりの件
+E                   icon: 田
+E                   note: "10:24"
+E                 - text: 請求書を送りました
+E                   note: 12/20
+E           ```
+E           
+E           `media-timeline` は、トラックとクリップを時間の帯に並べます。時間はマイクロ秒（1秒 = 1000000）です。
+E           
+E           ```toon
+E           blocks[1]:
+E             - type: media-timeline
+E               label: 動画の構成
+E               duration_us: 6000000
+E               position_us: 1000000
+E               tracks[2]:
+E                 - id: video
+E                   label: 映像
+E                   clips[2]{id,label,start_us,duration_us}:
+E                     intro,導入,0,2000000
+E                     body,本編,2000000,4000000
+E                 - id: audio
+E                   label: 音
+E                   clips[1]{id,label,start_us,duration_us}:
+E                     bgm,BGM,0,6000000
+E           ```
+E           
+E           `tool-screen` は、道具の画面の型を `pattern` で選びます（`kanban`・`gantt`・`calendar`・`timeline`・`master-detail`・`inline-table`・`inbox`・`wizard`・`dashboard`・`facets`・`bulk`・`history`）。置くのは形だけで、カードを動かすなどの操作は付きません。
+E           
+E           ```toon
+E           blocks[1]:
+E             - type: tool-screen
+E               pattern: kanban
+E               columns[2]:
+E                 - id: todo
+E                   title: これから
+E                   items[1]{id,title}:
+E                     a,原稿を書く
+E                 - id: done
+E                   title: 済み
+E                   items[1]{id,title}:
+E                     b,図を描く
+E           ```
+E           
+E           `tabs`（2〜8枚）と `progress` は、ページの中で1つだけの `id` が要るので、原稿だけ載せます。`section` は大きな見出し（h2）の付いた区画で、ページの見出しと並んでしまうので、これも原稿だけです。`progress` の `shape` は `bar`・`ring`・`ticks`・`tank`・`waffle` です。`image` は `src`・`alt`・`width`・`height`、`params` はスライダーやボタンの枠（動かすのは道具の側）です。`runbook`・`journal`・`study`・`file-capacity` は道具のページ専用で、原稿のフェンスには置けません。
+E           
+E           ````markdown
+E           ```toon
+E           blocks[3]:
+E             - type: section
+E               title: 区画
+E               blocks[1]:
+E                 - type: kv
+E                   rows[1]:
+E                     - [2]: 状態,公開中
+E             - type: tabs
+E               id: months
+E               tabs[2]:
+E                 - label: 4月
+E                   blocks[1]:
+E                     - type: text
+E                       text: 12本
+E                 - label: 5月
+E                   blocks[1]:
+E                     - type: text
+E                       text: 18本
+E             - type: progress
+E               id: writing
+E               label: 進み具合
+E               value: 7
+E               maximum: 10
+E               shape: ticks
+E           ```
+E           ````
+E           
+E           #### `onto`：型つきの知識グラフ（ONTO が確かめて、カードの図にする）
+E           
+E           ノードと関係を表で書きます。ONTO が id の重なりと行き先のない関係を確かめ、通ったものを ascii_artist のカードの図にします。カードは名前（`name`）と型（`type`）、線のラベルは関係（`relation`）で、書いた順のまま、何も推し量りません。
+E           
+E           ```toon
+E           onto:
+E             title: りんごの知識グラフ
+E             nodes[4]{id,type,name}:
+E               apple,Food,りんご
+E               orange,Food,みかん
+E               fruit,Class,果物
+E               vitc,Nutrient,ビタミンC
+E             edges[4]{source,relation,target}:
+E               apple,is_a,fruit
+E               orange,is_a,fruit
+E               apple,contains,vitc
+E               orange,contains,vitc
+E           ```
+E           
+E           `focus` にノードの id を書くと、そのまわりだけを残します。`depth` は何歩先までか、`direction` はたどる向き、`relations` はたどる関係です。
+E           
+E           ```toon
+E           onto:
+E             title: りんごのまわりだけ
+E             focus: apple
+E             depth: 1
+E             nodes[4]{id,type,name}:
+E               apple,Food,りんご
+E               orange,Food,みかん
+E               fruit,Class,果物
+E               vitc,Nutrient,ビタミンC
+E             edges[4]{source,relation,target}:
+E               apple,is_a,fruit
+E               orange,is_a,fruit
+E               apple,contains,vitc
+E               orange,contains,vitc
+E           ```
+E           
+E           #### `slides`：画像・スライド工房のレイヤーでスライドを描く（同じ寸法で1〜20枚）
+E           
+E           ```toon
+E           slides[2]:
+E             - width: 320
+E               height: 180
+E               layers[1]{id,kind,x,y,w,h,text,fontSize,fill}:
+E                 a,text,24,60,272,60,変更前,28,"#194566"
+E             - width: 320
+E               height: 180
+E               layers[1]{id,kind,x,y,w,h,text,fontSize,fill}:
+E                 b,text,24,60,272,60,変更後,28,"#157047"
+E           ```
+E           
+E           ### 📖 項目の一覧（部品ごと・全部）
+E           
+E           上の見本に出てこない項目も含め、`toon` で書ける項目を部品ごとに全部並べます。「必ず書く」が欠けたり、ここにない項目を書いたりしたブロックは描かれません。`└` の行は、その並びの1件の中身です。
+E           
+E           どの部品にも共通の決まりは3つです。`title` は図の題、`caption` は図の下の説明です。`tone` は色の調子で、`neutral`・`accent`・`info`・`success`・`warning`・`danger` から選びます（`axis` は `accent` なし）。`icon`・`mark`・`glyph` は絵文字1〜2つです。
+E           
+E           #### ✏️ ascii_artist の図
+E           
+E           | 部品 | 必ず書く | 省ける |
+E           | --- | --- | --- |
+E           | `flow` | `sources`・`steps` | `title`、`sources_label`、`connector`（`down`・`both`）、`align`（`center`・`start`） |
+E           | └ `sources`・`steps` の1件 | `title` | `note` |
+E           | `axis` | `title`・`min`・`max`・`rows`（1〜12） | `caption`、`direction`（`ltr`・`rtl`）、`align`（`left`・`center`・`right`）、`ticks`（1〜10）、`tick_labels`（`ticks`+1 個）、`regions`（16まで）、`legend`（12まで） |
+E           | └ `rows` の1件 | `label` | `segments`（16まで）、`markers`（32まで） |
+E           | └ `segments` の1件 | `from`・`to` | `style`（`solid`・`dashed`）、`closed_start`、`closed_end`、`arrow`（`none`・`start`・`end`・`both`）、`tone`、`endpoints` |
+E           | └ `markers` の1件 | `value` | `label`、`symbol`（`dot`・`ring`・`cross`・`diamond`）、`tone` |
+E           | └ `regions` の1件 | `from`・`to` | `label`、`style`、`tone` |
+E           | └ `legend` の1件 | `label` | `tone` |
+E           | `checklist` | `title`・`sections`（1〜12） | `caption`、`align`、`progress`（`true` で進み具合を出す） |
+E           | └ `sections` の1件 | `heading`・`items`（1〜32、全体で120まで） | |
+E           | └ `items` の1件 | `label`・`state`（`done`・`doing`・`todo`・`blocked`・`info`） | `note`、`url` |
+E           | `diagram` | `title`・`nodes`（1〜64）・`edges`（256まで） | `layout`（`layered`・`adjacency`）、`charset`（`unicode`・`ascii`） |
+E           | └ `nodes` の1件 | `id`・`label` | |
+E           | └ `edges` の1件 | `source`・`target` | |
+E           | `diagram`（`layout: cards`） | `title`・`nodes`・`edges`・`layout` | `rows`、`connections`（`local`・`lines`）、`appearance`（`cards`・`tinted`・`compact`）、`caption` |
+E           | └ `nodes` の1件 | `id`・`label` | `note`、`tone`、`icon`、`rows`（入れ子は6段まで）、`step`（1〜999）、`density`（`tiles`） |
+E           | └ `edges` の1件 | `source`・`target` | `label`、`style`（`solid`・`dashed`）、`tone` |
+E           | `diagram`（`layout: strip`） | `title`・`nodes`・`rows`・`layout` | `edges`、`caption`、`boxes`（1〜16） |
+E           | └ `nodes` の1件 | `id`・`label` | `note`、`tone`、`icon`、`shape`（`decision`・`barrier`・`meter`・`chip`）、`value`（0〜100）、`threshold`、`display`、`active`、`chosen`、`items`（1〜8） |
+E           | └ `edges` の1件 | `source`・`target` | `label`、`style`、`tone`、`return`、`limit`（1〜99）、`skip` |
+E           | └ `boxes` の1件 | `label`・`members`（1〜16） | `tone` |
+E           | `grid` | `matrix`（長方形、各辺64まで） | `title`、`caption`、`items`（1〜95）、`colors`、`show_values`、`show_labels`、`row_labels`、`column_labels`、`cell_style`（`square`・`blocks`） |
+E           | └ `items` の1件 | `value`・`char`（半角1文字）・`color` | `label`、`note`、`glyph` |
+E           | `panel` | `title`・`figures`（1〜8、各項目は部品名1つをキーとする。panel の入れ子不可） | `columns`（1〜4）、`formula`、`caption` |
+E           | `set-relation` | `title`・`a`・`b`・`relation`（`intersects`・`contains_all`・`equal`・`proper_subset`・`proper_superset`・`overlap`・`disjoint`） | `caption` |
+E           | `card-board` | `title`・`cards`（1〜16） | `caption`、`legend`（8まで）、`columns`（1〜4）、`table`、`layout`（`grid`・`rows`）、`numbered`、`tags`（8まで）、`footer`、`groups`（1〜16） |
+E           | └ `cards` の1件 | `id`・`title`・`lines`（1〜3） | `badge`、`badge_tone`、`diagram`（`layout: strip` のもの）、`ui-mock`、`facts`、`href` |
+E           | └ `lines` の1件 | `text` | `tone`（`plain`・`warn`・`tip`） |
+E           | └ `legend` の1件 | `key`・`label`・`tone`・`mark` | |
+E           | └ `table` | `columns`（1〜6、1件は `key`・`label`、省ける `scale` は `text`・`ordinal`） | `title`、`scale`、`row_label` |
+E           | └ `groups` の1件 | `label`・`ids` | |
+E           | `frames` | `title`・`frames`（2〜8） | `caption`、`numbered`、`tabs`（1〜6、1件は `label`、省ける `active`）、`guide` |
+E           | └ `frames` の1件 | `label` と、`diagram`・`grid`・`checklist`・`sequence`・`icon-array`・`terminal`・`ui-mock`・`bento` のどれか1つ | `note`、`duration_ms`、`reply` |
+E           | `chat-scene` | `title`・`cast`（1〜8）・`messages`（1〜32） | `caption`、`stage`（`none`・`dim_others`・`darken_others`・`gray_others`）、`speaker` |
+E           | └ `cast` の1件 | `id`（`you` は使えない）・`name` | `icon` |
+E           | └ `messages` の1件 | `who`・`text` | `side`（`left`・`right`） |
+E           | `sequence` | `title`・`actors`（2〜5）・`messages`（1〜24） | `caption`、`phases`（8まで、1件は `label`・`from`・`to`） |
+E           | └ `actors` の1件 | `id`・`label` | `tone`、`icon` |
+E           | └ `messages` の1件 | `from`・`to`・`label` | `note`、`reply`、`lost`、`tone` |
+E           | `bits` | `title`・`rows`（1〜16） | `caption`、`columns`（1〜16）、`spans`（16まで） |
+E           | └ `rows` の1件 | `cells`（`columns` と同じ数、1件は `text`、省ける `tone`） | `label` |
+E           | └ `spans` の1件 | `from`・`to`・`label` | `tone` |
+E           | `icon-array` | `title`・`icon`・`total`（1〜200） | `lit`（0〜`total`）、`label`、`caption` |
+E           | `compare` | `title`・`sides`（ちょうど2つ） | `caption` |
+E           | └ `sides` の1件 | `label` | `tone`、`verdict`、`body`（`text` か、`diagram`・`grid`・`checklist`・`sequence`・`icon-array`・`bits` のどれか1つ） |
+E           | `tree` | `title`・`nodes` | `caption`、`layout`（`list`・`branches`） |
+E           | └ `nodes` の1件 | `label` | `tag`、`tone`、`note`、`icon`、`children`（深さ6・全体で128まで） |
+E           | `prompt` | `title`・`steps`（1〜12） | `target`、`guard`、`caption` |
+E           | `terminal` | `title` | `command`、`body`、`frames`（1〜64）、`log`（40まで）、`status`（8まで）、`legend`（8まで）、`caption`、`tabs` |
+E           | └ `frames` の1件 | `label`・`lines`（200まで、1件は `text`、省ける `tone`・`strong`） | |
+E           | └ `log` の1件 | `time`・`actor`・`text` | `tone` |
+E           | └ `status` の1件 | `key`・`value` | `tone` |
+E           | └ `legend` の1件 | `key`・`label`・`tone`・`mark` | |
+E           | `algorithm` | `title`・`lines`（1〜40） | `input`、`output`、`caption` |
+E           | └ `lines` の1件 | `text` | `indent`（0〜4）、`mark`（`hot`） |
+E           | `ui-mock` | `title`・`parts`（1〜10） | `chrome`（`window`・`phone`・`browser`・`dialog`・`handheld`・`note`・`plain`）、`window_title`（`handheld`・`note`・`plain` では書けない） |
+E           | └ `parts` の1件 | `kind` と、その種類の項目（下の表） | |
+E           | `bento` | `title`・`cards`（1〜16） | `columns`、`narrow`（中は `columns`）、`layout`（`grid`・`hub`）、`center` |
+E           | └ `cards` の1件 | `id`・`label` | `tone`、`col_span`、`row_span`、`body`（`diagram`・`checklist`・`ui-mock`・`bits` のどれか1つ） |
+E           | `bento`（`layout: hub`） | `title`・`cards`（2〜24）・`layout`・`center`（`terminal`・`diagram`・`tree`・`ui-mock` のどれか1つ） | |
+E           | └ `cards` の1件 | `id`・`label` | `number`、`tag`、`tone`、`done`、`href` |
+E           | `text-art` | `art`（`banner`・`box`・`table`・`square`・`triangle`・`diamond`・`json-tree`・`branch`）と、その描き方の項目（下の表） | `title`、`caption` |
+E           | `diagram-diff` | `before`・`after`（どちらもカードの `diagram`） | `title`、`before_label`、`after_label` |
+E           
+E           `ui-mock` の `parts` は、`kind` ごとに書く項目が決まっています。
+E           
+E           | `kind` | 必ず書く | 省ける |
+E           | --- | --- | --- |
+E           | `text` | `text` | `look`（`muted`・`heading`） |
+E           | `chip` | `text` | |
+E           | `bubble` | `text` | `side`（`left`・`right`） |
+E           | `input` | | `text`、`icon` |
+E           | `buttons` | `items`（1件は `label`、省ける `tone`・`mark`（`cursor`）） | |
+E           | `menu` | `items` | `selected`（何番目か） |
+E           | `checklist` | `items`（1件は `text`、省ける `checked`） | |
+E           | `lines` | `count`（1〜6） | |
+E           | `image` | | `text`、`broken`、`art`（🖼 の代わりの 1〜4 文字）、`lines`（折れ線 1〜16 本。1本は x,y を 2〜16 点）、`dots`（円 1〜8 個。x,y,半径）、`faces`（頭 1〜8 個。x,y,半径。丸顔が描かれる）、`face_wear`（顔が身につけるもの 1〜4 個: `glasses`・`sunglasses`・`brows`・`mustache`・`beard`・`tear`・`sweat`・`mask`・`monocle`・`bowtie`・`headphones`・`beret`・`hat`・`cap`・`crown`・`ribbon`。表情は `look-happy`・`eyes-wide`・`eyes-oval`・`mouth-frown`・`cheeks-none` のように同じ並びに書く）、`face_colors`（丸顔の部品 `head`・`cheeks`・`eyes`・`mouth` と、身につけたものごとの `#RRGGBB`）。`art`・線画・`broken` はどれか1つ |
+E           | `tabs` | `items`（2〜5） | `selected`（何番目か。省くと1番目） |
+E           | `radio` | `items`（2〜5） | `selected`（省くとどれも選ばれていない） |
+E           | `breadcrumb` | `items`（2〜5。最後が今のページ） | |
+E           | `stepper` | `items`（2〜5） | `selected`（今の手順。それより前は ✓） |
+E           | `pagination` | `count`（2〜9） | `selected` |
+E           | `toggle` | `text` | `on` |
+E           | `slider`・`progress` | `value`（0〜100） | `text` |
+E           | `rating` | `value`（0〜5） | `text` |
+E           | `toast` | `text` | `tone`、`icon` |
+E           | `field` | `label` | `text`、`note`、`invalid` |
+E           | `rows` | `items`（1〜5。1件は `text`、省ける `icon`・`note`） | |
+E           | `table` | `rows`（2〜6行。1行は同じ数の 2〜4 個、1行目が見出し） | |
+E           | `stats` | `items`（1〜3。1件は `label`・`value`） | |
+E           | `nav` | `items`（2〜5。1件は `label`、省ける `icon`） | `selected` |
+E           | `accordion` | `items`（1〜5。1件は `text`、省ける `open`） | |
+E           | `divider` | | `text` |
+E           | `segments` | `items`（2〜4） | `selected`（省くと1番目） |
+E           | `select` | `items`（1〜3。1つが1個のプルダウン） | `text`（前に置くラベル） |
+E           | `gallery` | `items`（1〜6。1件は `title`、省ける `note`・`art`・`tone`） | `columns`（1〜3）、`thumb`（`image`・`handheld`） |
+E           
+E           `grid` は `items` と `colors` を併用できません。`show_labels: true` はラベル付きの `items`、`cell_style: blocks` が必要で、`show_values: true` との併用はできません。部品の合成例（`panel`）では各子に部品名を付けます。
+E           
+E           ```toon
+E           panel:
+E             title: グリッドと個数の合成
+E             figures[2]:
+E               - grid:
+E                   matrix[1]:
+E                     - [1]: 1
+E               - icon-array:
+E                   title: 個数
+E                   icon: ●
+E                   total: 1
+E                   lit: 1
+E           ```
+E           
+E           [子の構造（PSWB）](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/4b869ce4ac646c2e0e5a77cf8bfce07f89602751/pswlib/render_market.py#L357-L377)・[グリッドの条件（ascii_artist）](https://github.com/myon-bioinformatics/ascii_artist/blob/2d3b457a0a101c61462a32e8ef00a72784120944/ascii_artist.py#L3488-L3554)
+E           
+E           `text-art` は、`art` ごとに書く項目が決まっています。数字は 0〜80 です。
+E           
+E           | `art` | 必ず書く | 省ける |
+E           | --- | --- | --- |
+E           | `banner` | `text` | `char`、`spacing`、`fallback`（描けない字の代わり） |
+E           | `box` | `text` | `padding`、`style`（`single`・`double`・`rounded`・`ascii`・`heavy`）、`align`（`left`・`center`・`right`）、`box_title`、`width`、`shadow` |
+E           | `table` | `rows`（64行・16列まで） | `headers`、`style`、`align`、`padding` |
+E           | `square` | `size` | `char` |
+E           | `triangle` | `height` | `char` |
+E           | `diamond` | `half_height` | `char` |
+E           | `json-tree` | `source`（JSON の文字列） | `charset`（`unicode`・`ascii`） |
+E           | `branch` | `root`・`branches` | `target`、`charset` |
+E           
+E           #### 📈 DRAgoWing のグラフ
+E           
+E           `annotations` はグラフに重ねる注記、`axes` は軸の設定、`value_format`・`tick_format` は数字の書式（`",.2f"` など）です。どの部品にも `ink`（`#RRGGBB`）を書くと、図の文字と目盛の線がその色になります（暗いテーマでは、同じ画像に入れた明るい文字の1枚がかわりに見えます）。
+E           
+E           | 部品 | 必ず書く | 省ける（かっこは既定） |
+E           | --- | --- | --- |
+E           | `bar` | `labels`・`values` | `title`、`name`、`x_title`、`y_title`、`value_prefix`、`value_suffix`、`value_format`、`orientation`（`v`）、`annotations` |
+E           | `stacked-bar` | `labels`・`series`（1件は `name`・`values`、省ける `color`） | `title`、`orientation`（`h`）、`x_title`、`y_title`、`value_prefix`、`value_suffix`、`value_format`、`barmode`（`stack`、ほかに `relative`・横に並べる `group`）、`annotations` |
+E           | `pie` | `labels`・`values` | `title`、`colors`（`#RRGGBB` を項目の数だけ）、`hole`（0、0.9 未満でドーナツ）、`textinfo`（`label+percent`）、`sort`（`false`）、`annotations` |
+E           | `series` | `x`・`y` | `name`、`title`、`x_title`、`y_title`、`mode`（`lines+markers`）、`x_guides`・`y_guides`（下・中央・上の3つ）、`point_labels`、`axes`、`annotations` |
+E           | `multi-series` | `series`（1件は `name`・`x`・`y`、省ける `mode`・`color`・`dash`・`point_labels`） | `title`、`x_title`、`y_title`、`shapes`、`axes`、`annotations` |
+E           | `gif-series` | `series` | `title`、`x_title`、`y_title`、`width`（360）、`height`（200）、`frames`（24）、`delay_cs`（8）、`smear`（`false`）、`highlights` |
+E           | `gif-chain` | `frames` | `title`、`x_title`、`y_title`、`width`（360）、`height`（200）、`delay_cs`（8）、`smear`（`false`）、`color`（`#38bdf8`）、`axes` |
+E           | `needle` | `value`・`lo`・`hi` | `title`、`unit`、`ticks`（省くと5等分）、`value_format`、`tick_format` |
+E           | `clock` | `local_time`（時差つきの ISO 時刻） | `timezone`、`title` |
+E           | `matrix` | `x`・`y`・`z` | `title`、`x_title`、`y_title`、`color_range`、`axes`、`matrix_order`（`yx`）、`colorbar_title`、`annotations` |
+E           | `graph` | `nodes`・`edges` | `values`、`dims`（2、立体は 3）、`title`、`positions`、`directed`（`false`）、`spine`、`labels`（`all`、ほかに `spine`・`center`）、`node_labels`、`edge_labels`（2D は節点・線・ほかの数字に重なるものだけ自動で自分の辺の近くへずらす）、`node_colors`、`edge_colors`、`edge_widths`（辺ごとの太さ px、0.5〜16）、`node_size`（節の大きさ px、2〜32、既定 16）、`margin`、`edge_dashes`、`annotations`、`center`、`steps`、`layout`（`brain`）、`shell`、`legend`（色の意味 `{color, label}` の列、色は `node_colors`・`edge_colors` のどれか）、`legend_orientation`（凡例の並び `h`・`v`、`legend` と一緒に）、`edge_opacity`（辺と矢じりの透明度 0〜1、上の数字を読みやすくする。省くと `edge_labels` があれば 0.45 で `edge_widths` のない辺は 3 px、なければ 1 と 2 px）、`edge_outline`（辺・矢じり・自己ループの枠線の色 `#RRGGBB`、片側 2 px。線は透明度のぶん白へ寄せた不透明な色になり枠が透けない。`auto` は 2D で 4 px 以上の帯を閉じた 1 つの形（矢じりも同じ輪）にし、輪郭は自分の色相を 2 割暗くした 1 px、中は色相の本物の透明度 0.25（`edge_opacity` で変更）で下のページが透ける（4 px 未満は色相のまま透明度 0.45、破線は色そのまま、暗いページ＝明るい `ink` では輪郭を明るく）。2D で `edge_labels` があり `edge_opacity`・`edge_outline` を置かなければ `auto`、ほかは省くと枠なし。このとき節点名・辺の数字は種類ごとに WCAG 4.5:1 に届くまで文字色 `#1a1a1a`→縁取り（文字の輪郭）の弱・中・強のうち届くいちばん弱いものを機械的に足し、届く種類は縁取りなし。縁取りの色は文字色から遠い白か黒）、`text_halo`（縁取りの強さを固定 `none`・`weak`・`medium`・`strong`、既定 `auto`。2D で `edge_labels` と一緒に） |
+E           | `grid-height` | `matrix`（64×64 まで） | `title`、`connect`（`false`） |
+E           | `sankey` | `flows`（1〜256、1件は `source`・`target`・`value`） | `title`、`colors`（箱の名前ごとの色）、`value_format`（`.1f`） |
+E           | `waterfall` | `labels`・`values`（1〜64） | `title`、`measures`（`relative`・`absolute`・`total`）、`y_title`、`value_format` |
+E           | `xyz` | `points` | `columns`（`x`・`y`・`z`）、`label` |
+E           | `structure` | `graph`（SSIS の `structure-graph/1`） | `group_by`（`element`、ほかに `chain`）、`backbone_paths` |
+E           | `contact-distance` | `geometry`（SSIS の `structure-geometry/1`） | |
+E           | `region-grid` | `overlap`（`conditions` と `regions`） | |
+E           | `region-breakdown` | `overlap`（`units` と `regions`） | `by`（`team`、ほかに `team_name`・`league`・`season`・`upper_half`）、`keep` |
+E           | `rank-trajectory` | `rows`（`league`・`team`・`team_name`・`season`・`rank_rf`・`rank_ra`・`upper_half`） | |
+E           | `team-heatmap` | `rows`（`league`・`team`・`team_name`・`season` と色にする列） | `column`（`wins_vs_pythag`）、`team_order` |
+E           | `range-screen` | `report`（`unit`・`status`・`active`・`candidates`・`skipped`） | |
+E           | `spatial` | | `anchors`、`elements`、`dims`（2）、`title`、`x_title`、`y_title`、`z_title`、`show_anchors`（`true`）、`anchor_labels`（`true`）、`margin`、`timeline`、`aspect`（立体だけ。箱の辺の比 `x`・`y`・`z`、省くとデータの実寸比）、`legend_orientation`（凡例の並び `h`・`v`） |
+E           
+E           #### 🧱 そのほかの部品
+E           
+E           | 部品 | 必ず書く | 省ける |
+E           | --- | --- | --- |
+E           | キーなし（数式） | 式を1行 | |
+E           | `math` | 式の木。節は `frac`・`sub`・`sup`・`root`・`under`・`over`（子2つ）、`subsup`・`underover`（子3つ）、`sqrt`・`strike`（子1つ）、`row`（並び）、`matrix`（行の並び）、`op`・`text`（文字） | |
+E           | `caption` | `text` か `runs`（1〜16、合計600字まで）のどちらか | `image`、`ratio`（`16:9`・`9:16`）、`position`（`top`・`center`・`bottom`）、`align`（`start`・`center`・`end`）、`surface`（`none`・`white`・`black`・`band`・`translucent`・`outline`・`blue`）、`outline`（`none`・`thin`・`thick`） |
+E           | └ `runs` の1件 | `text` | `tone`（`normal`・`yellow`・`red`・`blue`）、`size`（`normal`・`large`） |
+E           | `frame` | 囲む中身を1つ（`markdown` か部品の名前）と、見える飾りを1つ以上（`border`・`shadow`・`background`、または `image` と `slice`） | `border`（0〜16 px）、`line`（`solid`・`dashed`・`dotted`・`double`）、`color`、`radius`（0〜64 px）、`shadow`（`soft`・`lifted`・`hard`）、`background`（`#RRGGBB`、透かすなら `#RRGGBBAA`）、`padding`（0〜64 px、既定 16）。画像の枠なら `image`・`slice`（1〜4個、それぞれ 1〜64）、`repeat`（`round`・`repeat`・`stretch`・`space`）、`fill` |
+E           | `montage` | `items`（1〜16） | `title`、`columns`（1〜4、既定 3） |
+E           | └ `items` の1件 | 部品を1〜3個（部品の名前がキー） | `tag` |
+E           | `document-block` | `id`・`text` | `label`、`appearance`（`color`・`font`・`size`・`bold`・`italic`） |
+E           | `hypothesis` | `title`・`phenomenon`・`variables`・`axes`（`x` と `y`） | `substance`、`arguments`、`conditions`、`criterion` |
+E           | └ `variables`・`arguments` の1件 | `id`・`label` | `unit`、`value`（`arguments` だけ） |
+E           | `preview` | `revision`・`frames`（1〜32、1件は `label` と `screen`） | `layout`（`standard`・`handheld`）、`seed`、`direction`、`slider`、`choices`、`buttons`（4つまで、1件は `action`・`label`）、`spell` |
+E           | `scene` | `width`・`height`（64〜4096、掛けて 4MP まで）・`layers`（100まで） | `background`（既定 `#FFFFFF`） |
+E           | └ `layers` の1件 | `id`・`kind`（`rect`・`ellipse`・`triangle`・`text`・`image`・`heatmap`・`arrow`・`clock`）・`x`・`y`・`w`・`h` | `rotation`（-360〜360、既定 0）、`opacity`（0〜1、既定 1）、`mono` |
+E           | └ `kind: text` | `text`（2000字まで）・`fontSize`（4〜512）・`fill` | `wrap`、`bold`、`font`（`sans`・`mono`） |
+E           | └ `kind: image` | `src`（埋め込みの PNG） | `cell`（1〜512、既定 1）、`levels`（2〜256、既定 256）、`sampling`（`pixelated`・`smooth`） |
+E           | └ `kind: heatmap` | `z`・`low`・`high` | `xlabels`、`ylabels`、`levels`、`palette` |
+E           | └ `kind: rect`・`ellipse`・`triangle`・`arrow`・`clock` | `fill`・`stroke`・`strokeWidth`（0〜64）。`clock` は `hour`（0〜23）・`minute`（0〜59）も | `arrow` は `headSize`（既定 28）、`headPlacement`（既定 `tip`）、`headStyle`（`triangle`・`beginner`） |
+E           | `slides` | `scene` と同じものを 1〜20 枚（同じ寸法） | |
+E           | `ffss` | 回路と条件（🪄 4次元ポケットシミュレーションの見本の項目） | `checkpoints`、`x_axis`（`time`・`step`） |
+E           | `onto` | `nodes`・`edges` | `title`、`caption`、`focus`、`depth`（既定 1）、`direction`（`both`・`in`・`out`）、`relations` |
+E           | └ `nodes` の1件 | `id` | `name`、`type` |
+E           | └ `edges` の1件 | `source`・`target` | `relation` |
+E           | `hints` | 💡 の行の並び（`title`・`target`・`text`） | |
+E           
+E           `blocks` の1件は `type` で種類を選びます。
+E           
+E           | `type` | 必ず書く | 省ける |
+E           | --- | --- | --- |
+E           | `heading` | `text` | `level` |
+E           | `text` | `text` | `muted` |
+E           | `output` | `text` | |
+E           | `table` | `headers`・`rows` | `caption` |
+E           | `kv` | `rows`（1件は2つの値） | |
+E           | `stats` | `items`（1件は 名前・値・省ける補足 の並び） | |
+E           | `notice` | `text` | `title`、`tone`（`info`・`warn`・`block`） |
+E           | `face` | | `mood`（気持ち・場面の言葉。`expression`・`emoji` と一緒には書けない）、`expression`（表情の名前）、`eyes`・`mouth`（目・口の種類）、`emoji`（絵文字1つを文字のまま。ほかの見た目の項目と一緒には書けない）、`wear`（`glasses`・`sunglasses`・`brows`・`mustache`・`beard`・`tear`・`sweat`・`mask`・`hat`・`cap`・`crown`・`ribbon`。かぶるものは `-left`・`-right`・`-eyes`・`-full` で置き方を選べる）、`colors`（部品か身につけたものごとの `#RRGGBB`）、`size`（32〜256 px、既定 96）、`label` |
+E           | `stepper` | `steps`（2〜8） | `current`（今の手順。1から）、`label` |
+E           | `list` | `items`（1〜100。1件は `text`、省ける `icon`・`note`・`href`） | |
+E           | `badges` | `items`（文字か、`text` と `status`） | |
+E           | `links` | `items`（1件は `label`・`href`） | |
+E           | `image` | `src`・`alt` | `width`、`height` |
+E           | `revision` | `old`・`new` | `id`、`old_label`、`new_label` |
+E           | `details` | `summary`・`blocks` | `open` |
+E           | `card`・`section` | `title` | `text`、`blocks` |
+E           | `tabs` | `tabs`（2〜8、1件は `label`・`blocks`） | `id`、`title` |
+E           | `progress` | `id`・`label` | `value`、`maximum`、`shape`、`indeterminate` |
+E           | `media-timeline` | `tracks`・`duration_us` | `label`、`position_us` |
+E           | `tool-screen` | `pattern` と、その型の項目 | `id` |
+E           | `params` | `controls` | `id`、`title`、`fields`、`choices`、`buttons`、`metrics`、`note`、`note_id` |
+E           
+E           #### 🧰 サイトの原稿だけで使うもの
+E           
+E           | 部品 | 書くもの |
+E           | --- | --- |
+E           | `app` | `app: &lt;道具の id&gt;`。その下に、道具が読む TOON を続けて書ける |
+E           | `gather` | `kind: &lt;部品の名前&gt;`、`manuscripts: site`、`pages: site` のどれか1つ |
+E           | `video` | `appearance` と `tracks`（1件は `id`・`appearance`）。どちらも省ける |
+E           | `hints` | 道具のページの 💡 に出す行 |
+E           
+E           ### 🏷️ フェンスの言語
+E           
+E           フェンスの1行目に書く言語名で、描き方が決まります。
+E           
+E           | 言語名 | 描かれ方 |
+E           | --- | --- |
+E           | `toon` | 最初のキーが部品の名前。キーがなく式が1行なら数式 |
+E           | `mathml` | MathML の数式（1行1タグの字下げでも書ける） |
+E           | `latex` | TeX の数式。ビルド時に MathML になる |
+E           | `python`・`markdown` など | コード。ビルド時に色が付く |
+E           | `text`・言語名なし | そのままの文字 |
+E           | `ascii-figure`・`dragowing-figure`・`pswb-blocks` | `toon` と同じ部品を JSON で書く形。新しく書くときは `toon` を使う |
+E           
+E           ## 🧰 道具のページを足す・作り直す
+E           
+E           ```toon
+E           checklist:
+E             title: 道具のページは原稿1枚
+E             sections[1]:
+E               - heading: 足す順番
+E                 items[4]{label,state,note}:
+E                   1. カードを足す,done,docs/site.md の 🧰 Tools の tools に1行（id・名前・説明）。words に訳語の1行。
+E                   2. ページを足す,done,同じ TOON の pages に1行（id・作りに使ったリポジトリ）。
+E                   3. 原稿を書く,done,docs/site.md の最後に --- の行と「# 」とカードの名前の行を足し、あとは文章と toon フェンス。
+E                   4. 動く道具なら,todo,道具を置きたい場所に app: &lt;id&gt; のフェンスを1つ。その上と下の文章が道具の上と下に出る。道具の言葉は同じフェンスの app: の下に TOON で書ける（📍 地図は words と tokyo）。
+E           ```
+E           
+E           動く道具の原稿は、こう書きます（📍 地図の例）。
+E           
+E           ````markdown
+E           # 📍 地図URL・座標ピン留め
+E           
+E           実在の緯度・経度から地図の URL を作ります。
+E           
+E           ```toon
+E           app: maps
+E           ```
+E           
+E           ここに書いた文章は道具の下に出ます。
+E           ````
+E           
+E           使い方とヒントは、原稿の中の `## ❓` と `## 💡` の節に書きます。ページの中には出ず、サイドの ❓ と 💡 から開きます（そのページを見ているあいだだけ出ます）。💡 は `toon` フェンスに、指したい場所（CSS のセレクター）・題・説明を1行ずつ。
+E           
+E           ````markdown
+E           ## ❓ 使い方
+E           
+E           | 操作 | できること |
+E           | --- | --- |
+E           | 📍 | 緯度・経度からピンを立てる |
+E           
+E           ## 💡 ヒント
+E           
+E           ```toon
+E           hints[1]{target,title,text}:
+E             "#maps-lat",緯度,ここに緯度を入れます。
+E           ```
+E           ````
+E           
+E           ノートにある図を集めたページは `gather:` で作れます。ビルドのときに、その場所がほかの原稿の中身に置き換わります。`kind: &lt;部品の名前&gt;` はノートにあるその部品をすべて（🪄 シミュレーション工房は `kind: ffss` で、ノートの回路をすべて並べています）、`manuscripts: site` は下の「どこを直すと何が変わるか」の表、`pages: site` はサイトの全ページです。
+E           
+E           ````markdown
+E           ```toon
+E           gather:
+E             kind: ffss
+E           ```
+E           ````
+E           
+E           バッククォート4つのフェンスの中は書き方の見本として扱われ、`gather:`・`ffss:`・`app:`・`video:` もそこでは動きません。
+E           
+E           ## 🗺️ どこを直すと何が変わるか
+E           
+E           | どこ | 原稿 | 書き方 |
+E           | --- | --- | --- |
+E           | 🏠 トップ：👋 Hello | `docs/site.md` | 文章と TOON の表 |
+E           | 🏠 トップ：🗺️ Page | `docs/site.md` | 文章と TOON の表 |
+E           | 🏠 トップ：🐦 About | `docs/site.md` | 文章と TOON の表 |
+E           | 🏠 トップ：🧑‍💻 Profile | `docs/site.md` | 文章と TOON の表 |
+E           | 🏠 トップ：📦 Projects | `docs/site.md` | 文章と TOON の表 |
+E           | 🏠 トップ：🧰 Tools | `docs/site.md` | 文章と TOON の表 |
+E           | 🧰 道具：📝 Better than Word | `docs/site.md#better-than-word` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：📄 PDF工房 | `docs/site.md#pdf-studio` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：📽️ 画像・スライド工房 | `docs/site.md#slide-studio` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🧮 表作成工房 | `docs/site.md#simplex-cells` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🧊 3D工房 | `docs/site.md#model-studio` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：📍 地図URL・座標ピン留め | `docs/site.md#maps` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🪐 仮想・拡張エリア | `docs/site.md#worlds` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：💬 横断チャット | `docs/site.md#chat` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🎬 動画・GIF工房 | `docs/site.md#motion` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🪄 シミュレーション工房 | `docs/site.md#simulation` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🎵 音楽工房 | `docs/site.md#listen-compose` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：⚛️ 分子ビューア | `docs/site.md#molecule` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🔺 ピラミッドソート・ウェーブ | `docs/site.md#pyramid-sort-wave` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：🧱 テトリス風盤面 | `docs/site.md#tetris-board` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：✏️ バーチャル・マジックスケッチ | `docs/site.md#etch-sketch` | 道具（app:）の上と下に文章 |
+E           | 🧰 道具：⚖️ 多角的判断工房 | `docs/site.md#search` | 道具（app:）の上と下に文章 |
+E           | 📄 ページ：📗 書き方の手引き | `docs/site.md#📗 書き方の手引き` | TOON の原稿 |
+E           | 📄 ページ：💬 横断チャットのコマンド | `docs/site.md#💬 横断チャットのコマンド` | TOON の原稿 |
+E           | 📄 ページ：📚 文書ライブラリ | `docs/site.md#📚 文書ライブラリ` | TOON の原稿 |
+E           | 🪐 ワールド：🌆 パラレルな街（東京・大阪・ロンドン・パリ） | `docs/world-cities.md` | TOON の原稿 |
+E           | 🪐 ワールド：🌍 World (prototype) | `docs/world-demo.md` | TOON の原稿 |
+E           | 🪐 ワールド：🏫 黒板の問題 | `docs/world-lessons.md` | TOON の原稿 |
+E           | 🪐 ワールド：🏯 世界の尾張 | `docs/world-nagoya.md` | TOON の原稿 |
+E           | 🪐 ワールド：🌍 村 | `docs/world-overworld.md` | TOON の原稿 |
+E           | 🪐 ワールド：🏫 Quiz School | `docs/world-school.md` | TOON の原稿 |
+E           | 🪐 ワールド：🌐 ワールドの文言 | `docs/world-text.md` | TOON の原稿 |
+E           | 📚 ノート：📗 書き方の手引き | `docs/site.md#handbook` | 解説ノート |
+E           | 📚 ノート：📚 文書ライブラリ（事例集） | `docs/site.md#document-library` | 解説ノート |
+E           | 📚 ノート：🗂️ サイトの全ページ | `docs/site-pages.md` | 解説ノート |
+E           | 📚 ノート：⚗️ 化学と物理の代表的な式 | `docs/chemistry-physics-formulas.md` | 解説ノート |
+E           | 📚 ノート：🌿 Git の合流と巻き戻し | `docs/git-merge-strategies.md` | 解説ノート |
+E           | 📚 ノート：🤖 AI エージェントの設計パターン | `docs/ai-agent-design-patterns.md` | 解説ノート |
+E           | 📚 ノート：📖 エージェント開発の用語集 | `docs/agent-terms-glossary.md` | 解説ノート |
+E           | 📚 ノート：🧭 エージェント運用パターン12・早見表 | `docs/agent-pattern-sheet.md` | 解説ノート |
+E           | 📚 ノート：💣 AI開発の公開前チェック 12 | `docs/pre-publish-landmines.md` | 解説ノート |
+E           | 📚 ノート：💬 会話シーンの演出名 | `docs/chat-scene-staging.md` | 解説ノート |
+E           | 🪄 ノート：🌀 重ねた 2 物体の分離と再衝突 | `docs/stacked-spring.md` | 解説ノート |
+E           | 🪄 ノート：🎢 半円レールの水平投射・飛距離比 | `docs/semicircular-rail.md` | 解説ノート |
+E           | 🪄 ノート：📏 倒立振子の安定化 | `docs/inverted-pendulum.md` | 解説ノート |
+E           | 🪄 ノート：📐 振子と壁の接触 | `docs/pendulum-wall.md` | 解説ノート |
+E           | 🪄 ノート：🐟 流動性ろ材 vs ロールろ材 | `docs/fluidized-filter.md` | 解説ノート |
+E           | 🪄 ノート：🚧 ボトルネック通過と滞留の保存則 | `docs/bottleneck-queue.md` | 解説ノート |
+E           | 🪄 ノート：❄️ エアコンのヒートポンプ | `docs/heat-pump.md` | 解説ノート |
+E           | 🪄 ノート：💧 腎臓のろ過と再吸収 | `docs/nephron-filtration.md` | 解説ノート |
+E           | 🪄 ノート：💊 薬剤師国家試験の式 | `docs/pharmacist-exam-formulas.md` | 解説ノート |
+E           | 🪄 ノート：🩺 看護師国家試験の式 | `docs/nursing-exam-formulas.md` | 解説ノート |
+E           | 🪄 ノート：🤲 介護福祉士試験の式 | `docs/care-worker-exam-formulas.md` | 解説ノート |
+E           | 🪄 ノート：🧸 保育士試験の式 | `docs/nursery-teacher-exam-formulas.md` | 解説ノート |
+E           | 🪄 ノート：🏛️ 公務員試験の式 | `docs/civil-service-exam-formulas.md` | 解説ノート |
+E           | 🪄 ノート：🔌 コンデンサの放電と一次の緩和 | `docs/first-order-relaxation.md` | 解説ノート |
+E           | 🪄 ノート：🔋 ダニエル電池と素焼き板 | `docs/daniell-cell.md` | 解説ノート |
+E           | 🪄 ノート：⚡ 高電圧送電と電力損失 | `docs/ac-transmission.md` | 解説ノート |
+E           
+E           ## 📏 決まりごと
+E           
+E           - 原稿の1行目は `# ` とページの名前。道具のページはカードの名前と同じにします。
+E           - 道具のカードの説明は70字まで。
+E           - 図は動かさず、1枚で変化が分かる形にします（動く GIF は DRAgoWing の書き出しで別に作ります）。
+E           - GIF 工房の残像オプションはコマを増やさず、移動が大きいコマで先端を強調します。確かめるときは GIF 工房で画像を読み込み、残像をオンにして保存します。GIF の容量は絵柄で変わり、この手引きでは自動再生しません。
+E           - 公開している JSON（`profile.json`・`projects.json`）は `docs/site.md` のトップから作るので、JSON は直接直しません。
+E           
+E           ## ❓ 使い方
+E           
+E           | 見るところ | できること |
+E           | --- | --- |
+E           | 🗺️ どこを直すと何が変わるか | ページごとに、直す原稿の場所が分かる |
+E           | 🧰 道具のページを足す・作り直す | 道具を足す順番と、原稿の形 |
+E           | 🧩 図・表・数式 | どの書き方も、原稿と出来上がりを並べてある |
+E           | 📚 📗 → 💾 | この手引きを 📝 Better than Word で開いて書き換え、保存する |
+E           | ❓ 💡 の書き方 | 原稿の `## ❓` と `## 💡` に書くと、サイドの ❓ 💡 から開ける。💡 は指す場所（CSS のセレクター）・題・説明を1行ずつ |
+E           | 🧮 数式・コード | 数式は、キーのない `toon` フェンスの1行か `math:` の TOON で書き、MathML や TeX も置けます。言語名を付けたコードはビルド時に色が付く |
+E           | 🌳 タグを1行ずつ | MathML・SVG などの XML を、字下げした1行1タグで書く |
+E           | 🧰 書ける部品の一覧 | いま書ける図・グラフ・部品・記法を、原稿と出来上がりで全部見る |
+E           | 📏 | 決まりごと: 1行目はページの名前、道具のカードの説明は70字まで、公開 JSON は直接直さない |
+E           
+E           ## 💡 ヒント
+E           
+E           ```toon
+E           hints[4]{target,title,text}:
+E             "#rich-markdown-document table",どこを直すか,ページと、それを作る原稿の一覧です。
+E             "#rich-markdown-document .ascii-artist-checklist",道具を足す,カード・ページ・原稿の順に1行ずつ足します。
+E             "#rich-markdown-document pre",原稿の例,この形で書くと、すぐ下の出来上がりになります。
+E             "#rich-markdown-document .ui-math-scroll",数式,TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。
+E           ```
+E           
+E           ## 追記 **太字**
+E           
+E           &lt;div id="trap" onclick="parent.trapped = 1"&gt;raw&lt;/div&gt;
+E           
+E           [外へ](https://example.com/)
+E           
+E           ```mathml
+E           &lt;math&gt;&lt;mi&gt;z&lt;/mi&gt;&lt;/math&gt;
+E           ```
+E           
+E           ```dragowing-figure
+E           {half typed
+E           ```
+E           ")
+E             - attempting fill action
+E               - waiting for element to be visible, enabled and editable
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase></testsuite></testsuites>
