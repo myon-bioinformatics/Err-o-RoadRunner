@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="42" tests="3872" time="114.227" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_nagoyaction" name="test_show_formatting_text_and_json" time="0.018"><failure message="RuntimeError: unexpected TOON codec">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw1/test_show_formatting_text_and_0')
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x&lt;addr&gt;&gt;
+
+    def test_show_formatting_text_and_json(tmp_path, capsys):
+        p = na.load(write(tmp_path, BASIC))
+    
+        out_text = na.show(p)
+        assert "Pipeline: t" in out_text
+        assert "Requires:" in out_text
+        assert "Tools: git" in out_text
+        assert "Vars:" in out_text
+        assert "x = hello" in out_text
+        assert "1. [net] (network)" in out_text
+        assert "command: fetch hello" in out_text
+        assert "outputs: out.txt" in out_text
+        assert "2. [local]" in out_text
+        assert "command: echo hello" in out_text
+    
+        out_json_str = na.show(p, json_output=True)
+        data = json.loads(out_json_str)
+        assert data["name"] == "t"
+        assert data["requires"]["tools"] == ["git"]
+        assert data["vars"]["x"] == "hello"
+        assert len(data["steps"]) == 2
+        assert data["steps"][0]["name"] == "net"
+        assert data["steps"][0]["network"] is True
+        assert data["steps"][0]["expanded_run"] == ["fetch", "hello"]
+        assert data["steps"][0]["outputs"] == ["out.txt"]
+        assert data["steps"][1]["name"] == "local"
+        assert data["steps"][1]["network"] is False
+        assert data["steps"][1]["expanded_run"] == ["echo", "hello"]
+    
+        assert na.main(["show", str(p["_path"])]) == 0
+        captured = capsys.readouterr().out
+        assert "Pipeline: t" in captured
+    
+        assert na.main(["show", str(p["_path"]), "--json"]) == 0
+        captured_json = capsys.readouterr().out
+        assert json.loads(captured_json)["name"] == "t"
+    
+        # --format json is the canonical spelling; --json stays as shorthand, before or after the subcommand.
+        for argv in (["show", str(p["_path"]), "--format", "json"], ["--format=json", "show", str(p["_path"])]):
+            assert na.main(argv) == 0
+            assert json.loads(capsys.readouterr().out) == json.loads(captured_json)
+        assert na.main(["show", str(p["_path"]), "--format", "text"]) == 0
+        assert "Pipeline: t" in capsys.readouterr().out
+        with pytest.raises(SystemExit) as usage:  # a usage error under --format json is one JSON object on stderr
+            na.main(["--format", "json", "show"])
+        assert usage.value.code == 2
+        assert json.loads(capsys.readouterr().err)["error"]["code"] == "usage"
+        # 📜 --format toon: the same documents through Ironmate's vendored json_structure (show / doctor / run).
+        from nagoyalib import load_json_structure
+        toon = load_json_structure()
+        for argv in (["show", str(p["_path"])], ["doctor", str(p["_path"])], ["run", str(p["_path"]), "--dry-run"]):
+            assert na.main([*argv, "--json"]) in (0, 1)
+            as_json = json.loads(capsys.readouterr().out)
+&gt;           assert na.main(["--format=toon", *argv]) in (0, 1)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+nagoyaction/tests/test_nagoyaction.py:252: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+nagoyaction/nagoyaction.py:5898: in main
+    print(show(p, var_overrides=var_overrides, json_output=json_mode))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+nagoyaction/nagoyaction.py:338: in show
+    return _doc_text(data, json_output, indent=2)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+nagoyaction/nagoyaction.py:1148: in _doc_text
+    return _json_structure().dump_toon(doc).rstrip("\n")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+nagoyaction/vendor/ironlib/json_structure.py:198: in dump_toon
+    text = _toon().dumps(value, delimiter=delimiter)
+           ^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _toon():
+        here = Path(__file__).resolve().parents[1]
+        package = next((path for path in (here / "vendor/toon_format/__init__.py", here / "toon_format/__init__.py")
+                        if path.is_file()), None)
+        if package is None:
+            raise FileNotFoundError("pinned TOON codec is missing")
+        module = sys.modules.get("toon_format")
+        if module is not None:
+            if Path(module.__file__).resolve() != package.resolve():
+&gt;               raise RuntimeError("unexpected TOON codec")
+E               RuntimeError: unexpected TOON codec
+
+nagoyaction/vendor/ironlib/json_structure.py:104: RuntimeError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

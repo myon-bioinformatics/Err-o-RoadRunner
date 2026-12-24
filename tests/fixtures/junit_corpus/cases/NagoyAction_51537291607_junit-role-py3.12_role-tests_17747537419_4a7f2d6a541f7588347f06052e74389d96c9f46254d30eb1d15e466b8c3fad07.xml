@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="99" time="6.447" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_role_tests.RoleTestsIntegration" name="test_real_dragowing_keeps_role_ids_and_relations" time="0.075"><failure message="FileNotFoundError: static_svg.py is missing: &lt;runner-work&gt;/.test-deps/dra/dragolib/static_svg.py">self = &lt;test_role_tests.RoleTestsIntegration testMethod=test_real_dragowing_keeps_role_ids_and_relations&gt;
+
+    def test_real_dragowing_keeps_role_ids_and_relations(self):
+        dra = self.optional_provider("RFP_DRA_SOURCE", "nagoya_role_tests_dragowing")
+        projected = self.projected()
+        nodes = [row["id"] for row in projected["graph"]["nodes"]]
+        triples = projected["graph"]["edges"]
+        edges = [(source, target) for source, _, target in triples]
+        relations = [relation for _, relation, _ in triples]
+&gt;       spec = dra.graph_figure(nodes, edges, directed=True, edge_labels=relations,
+                                title="Synthetic role plan: declared relations")
+
+tests/test_role_tests.py:726: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.test-deps/dra/dragowing.py:3338: in graph_figure
+    sv, size = static_svg(), 12
+               ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @lru_cache(maxsize=1)
+    def static_svg():
+        """dragolib/static_svg.py（DRAgoWing が正本、Chrome なし）。名前は子どうしでぶつからないように。"""
+        path = Path(__file__).resolve().parent / "dragolib" / "static_svg.py"
+        if not path.is_file():
+&gt;           raise FileNotFoundError(f"static_svg.py is missing: {path}")
+E           FileNotFoundError: static_svg.py is missing: &lt;runner-work&gt;/.test-deps/dra/dragolib/static_svg.py
+
+.test-deps/dra/dragowing.py:1303: FileNotFoundError</failure></testcase></testsuite></testsuites>

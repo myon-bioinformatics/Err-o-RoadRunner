@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="28" tests="1071" time="85.544" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_science_docs" name="test_the_handbook_lists_every_field_a_figure_takes" time="0.947"><failure message="AssertionError: assert (173 &gt; 100 and not (({'a', 'accordion', 'active', 'actor', 'actors', 'after', ...} - {'data', 'schema'}) - {'\n\n[子の構造（PSWB）](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/4b869ce4ac646c2e0e5a77cf8bfce07f89602751/...)\n\n', ' |\n| ', ' | ', ' | 必ず書く | 省ける |\n| --- | --- | --- |\n| ', ' ごとに書く項目が決まっています。数字は 0〜80 です。\n\n| ', ' は、', ...}))&#10; +  where 173 = len({'a', 'accordion', 'active', 'actor', 'actors', 'after', ...})&#10;[+1 more line; full report in element text]">def test_the_handbook_lists_every_field_a_figure_takes() -&gt; None:
+        """📖 The handbook's 項目の一覧 is the whole list of what a ``toon`` figure can carry: every field name ascii_artist's
+        validators accept is in its table, and each DRAgoWing constructor's row names all of its arguments, the ones without a
+        default under 必ず書く. A field a provider adds fails here until the handbook lists it."""
+        import ast
+        import inspect
+    
+        import ascii_artist as aa
+    
+        dragowing = rich_markdown._dragowing()
+        source = rich_markdown.preset_documents()[rich_markdown.SOURCE]
+        listed = source[source.index("### 📖 項目の一覧"):source.index("### 🏷️ フェンスの言語")]
+        tables = dict(re.findall(r"^#### ([^\n]+)\n(.*?)(?=^#### |\Z)", listed, re.M | re.S))
+        ticked = lambda text: set(re.findall(r"`([^`]+)`", text))  # noqa: E731
+    
+        fields = {"title", "sources_label", "sources", "steps", "connector", "align", *aa._FLOW_FIELDS, *aa._FRAME_BODIES}
+        for call in ast.walk(ast.parse(inspect.getsource(aa))):
+            if isinstance(call, ast.Call) and getattr(call.func, "id", "") in ("_figure_fields", "_axis_fields"):
+                fields |= {node.value for arg in call.args[1:] for node in ast.walk(arg)
+                           if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        for kind, (required, optional) in aa._MOCK_PART_FIELDS.items():
+            fields |= {kind, *required, *optional}
+&gt;       assert len(fields) &gt; 100 and not fields - {"schema", "data"} - ticked(tables["✏️ ascii_artist の図"])
+E       AssertionError: assert (173 &gt; 100 and not (({'a', 'accordion', 'active', 'actor', 'actors', 'after', ...} - {'data', 'schema'}) - {'\n\n[子の構造（PSWB）](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/4b869ce4ac646c2e0e5a77cf8bfce07f89602751/...)\n\n', ' |\n| ', ' | ', ' | 必ず書く | 省ける |\n| --- | --- | --- |\n| ', ' ごとに書く項目が決まっています。数字は 0〜80 です。\n\n| ', ' は、', ...}))
+E        +  where 173 = len({'a', 'accordion', 'active', 'actor', 'actors', 'after', ...})
+E        +  and   {'\n\n[子の構造（PSWB）](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/4b869ce4ac646c2e0e5a77cf8bfce07f89602751/...)\n\n', ' |\n| ', ' | ', ' | 必ず書く | 省ける |\n| --- | --- | --- |\n| ', ' ごとに書く項目が決まっています。数字は 0〜80 です。\n\n| ', ' は、', ...} = &lt;function test_the_handbook_lists_every_field_a_figure_takes.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;('\n| 部品 | 必ず書く | 省ける |\n| --- | --- | --- |\n| `flow` | `sources`・`steps` | `title`、`sources_label`、`connector`（`down`...ree` | `source`（JSON の文字列） | `charset`（`unicode`・`ascii`） |\n| `branch` | `root`・`branches` | `target`、`charset` |\n\n')
+
+tests/test_science_docs.py:267: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,834 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="12" skipped="0" tests="152" time="31.381" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_sculta_native_module" time="2.011"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_sculta_native_module0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    def test_sculta_native_module(tmp_path, observe_module):
+        """Use the native GPL source locally; only the observation is a CI artifact."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        tool = Path(tool).resolve()
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        provider = builder["ADOPTED"]["sculta"]
+        adopt, local, repeat = tmp_path / "adopt", tmp_path / "local", tmp_path / "repeat"
+        builder["prepare_adopted"]("sculta", adopt, tool)
+        receipt = builder["build_adopted"]("sculta", local, adopt, tool)
+        assert builder["build_adopted"]("sculta", repeat, adopt, tool) == receipt
+        assert {p.name for p in local.iterdir()} == {"sculta.mjs", "sculta.LICENSE.txt", "sculta.build.json"}
+        for path in local.iterdir():
+            assert path.read_bytes() == (repeat / path.name).read_bytes()
+        data = (local / "sculta.mjs").read_bytes()
+        assert data == (adopt / provider["files"]["sculta"][1]).read_bytes()
+        assert receipt["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+        assert b"GNU GENERAL PUBLIC LICENSE" in (local / "sculta.LICENSE.txt").read_bytes()
+        origin = provider["origin"]
+        # The matching GPL runtime stays in the temporary workspace, never in
+        # test-results. The receipt separately identifies the exact test binary.
+        CLI.run_command(CLI.Command([sys.executable, "-S", str(tool), "--root", str(adopt),
+                                      "add", origin["repository"], origin["ref"], "wasm/sculta.wasm",
+                                      "--name", "sculta-test-wasm", "--dest", "assets/sculta",
+                                      "--license", origin["license"], "--allow-license"]),
+                        cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
+        wasm = (adopt / "assets/sculta/sculta.wasm").read_bytes()
+        assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\0" + wasm).hexdigest() == (
+            "48c3e1498bf185e954d1af8a9bd56edf15ae418a")
+        (local / "sculta.wasm").write_bytes(wasm)
+        source = entry_module({"./sculta.mjs": ("loadSculta", "renderPng", "drawSvg")}, r"""
+    const code = 'part = box(2, 3, 4)';
+    const wasm = await WebAssembly.compileStreaming(fetch('./sculta.wasm'));
+    const engine = await loadSculta(wasm);
+    const session = engine.createSession();
+    let geometry, glb, invalid = false;
+    try {
+        const obs = session.eval(code, {strict: true});
+        geometry = {ok: obs.ok, approximate: obs.boolean_approximate, ...session.invariants('part')};
+        const bytes = session.exportBytes('glb');
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        glb = view.getUint32(0, true) === 0x&lt;addr&gt; &amp;&amp; view.getUint32(4, true) === 2 &amp;&amp;
+              view.getUint32(8, true) === bytes.length;
+        try {
+            invalid = session.eval('part = unknown_function(1)', {strict: true}).ok === false;
+        } catch (_) { invalid = true; }
+    } finally { session.free(); }
+    let corrupt = false;
+    try { await loadSculta(new Uint8Array([0, 1, 2])); } catch (_) { corrupt = true; }
+    const png = await renderPng(code, 128, {wasm, strict: true});
+    const svg = await drawSvg(code, {wasm, strict: true});
+    window.receipt = {geometry, glb, invalid, corrupt, imports: WebAssembly.Module.imports(wasm).length,
+        png: [137,80,78,71,13,10,26,10].every((value, i) =&gt; png[i] === value),
+        svg: /&lt;svg\b/.test(svg), noGlobal: typeof window.ScultaEngine === 'undefined'};
+    """)
+&gt;       cases = observe_module(local, ("sculta.mjs", "sculta.wasm"), source, '&lt;div&gt;&lt;/div&gt;')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1081: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_p2l_native_module" time="1.521"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_p2l_native_module0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    def test_p2l_native_module(tmp_path, observe_module):
+        """Import the real MIT player; the pinned WASM is a temporary test input only."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        tool = Path(tool).resolve()
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        provider = builder["ADOPTED"]["p2l"]
+        adopt, repeat = tmp_path / "adopt", tmp_path / "repeat"
+        output = ROOT / "test-results/browser-modules/p2l"
+        builder["prepare_adopted"]("p2l", adopt, tool)
+        receipt = builder["build_adopted"]("p2l", output, adopt, tool)
+        assert builder["build_adopted"]("p2l", repeat, adopt, tool) == receipt
+        assert {p.name for p in repeat.iterdir()} == {"p2l.mjs", "p2l.LICENSE.txt", "p2l.build.json"}
+        for p in repeat.iterdir():
+            assert p.read_bytes() == (output / p.name).read_bytes()
+        data = (output / "p2l.mjs").read_bytes()
+        assert data == (adopt / provider["files"]["p2l"][1]).read_bytes()
+        assert receipt["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+        assert receipt["module"]["bytes"] == len(data)
+        assert "PSD2Live contributors" in (output / "p2l.LICENSE.txt").read_text(encoding="utf-8")
+    
+        # Acquire the separate upstream MIT runtime only for the test, outside
+        # test-results (the CI publication directory). No model/artwork is needed.
+        wasm_path = "targets/web/src/main/resources/io/github/psd2live/targets/web/p2l_runtime.wasm"
+        origin = provider["origin"]
+        CLI.run_command(CLI.Command([sys.executable, "-S", str(tool), "--root", str(adopt),
+                                      "add", origin["repository"], origin["ref"], wasm_path,
+                                      "--name", "p2l-test-runtime", "--dest", "assets/p2l", "--license", "MIT"]),
+                        cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
+        wasm = (adopt / "assets/p2l/p2l_runtime.wasm").read_bytes()
+        assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\0" + wasm).hexdigest() == (
+            "d36e0bcf4648dd95105223fbd5dceffb86888402")
+        (repeat / "p2l_runtime.wasm").write_bytes(wasm)
+        source = entry_module({"./p2l.mjs": ("P2LPlayer",)}, """
+    const response = await fetch('./p2l_runtime.wasm');
+    const {instance} = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+    let rejected = false;
+    try {
+        await P2LPlayer.fromBytes(document.querySelector('canvas'), instance.exports, new Uint8Array([1,2,3,4]));
+    } catch (error) {
+        rejected = String(error).includes('The rig could not be loaded:');
+    }
+    window.receipt = {
+        exports: Object.keys(await import('./p2l.mjs')),
+        api: ['create', 'fromBytes'].every(key =&gt; typeof P2LPlayer[key] === 'function'),
+        motion: ['play', 'lookAt', 'lipSync'].every(key =&gt; typeof P2LPlayer.prototype[key] === 'function'),
+        noGlobal: typeof window.P2LPlayer === 'undefined',
+        rejected,
+    };
+    """)
+&gt;       cases = observe_module(repeat, ("p2l.mjs", "p2l_runtime.wasm"), source, '&lt;canvas&gt;&lt;/canvas&gt;')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_browser_module_shared_launch_keeps_receipts_independent" time="0.322"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_browser_module_shared_lau0')
+
+    def test_browser_module_shared_launch_keeps_receipts_independent(tmp_path):
+        if not os.environ.get("MAKIMONO_JS_ADOPT"):
+            pytest.skip("real npm asset lane not requested")
+        (tmp_path / "fixture.mjs").write_text("export const label = '日本語';", encoding="utf-8")
+        source = entry_module({"./fixture.mjs": ("label",)}, """
+    const previous = localStorage.getItem('prior');
+    localStorage.setItem('prior', label);
+    window.receipt = {label, previous, globals: Object.hasOwn(window, 'oldModule')};
+    window.oldModule = label;
+    """)
+        def observe(browser_for):
+            return _observe_module(tmp_path, "fixture.mjs", source, "&lt;main&gt;Fixture&lt;/main&gt;",
+                                   browser_for=browser_for)
+        with _module_browsers() as independent:
+&gt;           expected = observe(independent)
+                       ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1604: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1601: in observe
+    return _observe_module(tmp_path, "fixture.mjs", source, "&lt;main&gt;Fixture&lt;/main&gt;",
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[fflate-fflate-0.8.3-esm/browser.js-MIT]" time="0.950"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'fflate', package = 'fflate', version = '0.8.3'
+member = 'esm/browser.js', license_id = 'MIT'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1748: in check_fflate_browser
+    cases = observe_module(output, module, source, "&lt;main&gt;ZIP&lt;/main&gt;")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[wavesurfer-wavesurfer.js-8.1.2-dist/wavesurfer.esm.js-BSD-3-Clause]" time="0.997"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'wavesurfer', package = 'wavesurfer.js', version = '8.1.2'
+member = 'dist/wavesurfer.esm.js', license_id = 'BSD-3-Clause'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1691: in check_wavesurfer_browser
+    cases = observe_module(output, module, source, '&lt;main id="waveform"&gt;&lt;/main&gt;', "#waveform{width:100%;min-width:0}")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[3dmol-3dmol-2.5.5-build/3Dmol.es6-min.js-BSD-3-Clause]" time="1.247"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = '3dmol', package = '3dmol', version = '2.5.5'
+member = 'build/3Dmol.es6-min.js', license_id = 'BSD-3-Clause'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1786: in check_3dmol_browser
+    cases = observe_module(output, module, source, '&lt;main id="molecule" aria-label="Molecule"&gt;&lt;/main&gt;',
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = True
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[temml-temml-0.14.0-dist/temml.mjs-MIT]" time="1.172"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'temml', package = 'temml', version = '0.14.0', member = 'dist/temml.mjs'
+license_id = 'MIT'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1831: in check_temml_browser
+    cases = observe_module(output, module, source, '&lt;main id="formula" aria-label="Formula"&gt;&lt;/main&gt;')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[flechette-@uwdata/flechette-2.8.1-dist/flechette.mjs-BSD-3-Clause]" time="1.211"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'flechette', package = '@uwdata/flechette', version = '2.8.1'
+member = 'dist/flechette.mjs', license_id = 'BSD-3-Clause'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1863: in check_flechette_browser
+    cases = observe_module(output, module, source, "&lt;main&gt;Arrow IPC&lt;/main&gt;")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[numpy-ts-numpy-ts-1.8.0-dist/numpy-ts.browser.js-MIT]" time="1.343"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'numpy-ts', package = 'numpy-ts', version = '1.8.0'
+member = 'dist/numpy-ts.browser.js', license_id = 'MIT'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1898: in check_numpy_ts_browser
+    cases = observe_module(output, module, source, "&lt;main&gt;numpy-ts&lt;/main&gt;")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[transformers-@huggingface/transformers-4.3.2-dist/transformers.min.js-Apache-2.0]" time="1.228"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'transformers', package = '@huggingface/transformers', version = '4.3.2'
+member = 'dist/transformers.min.js', license_id = 'Apache-2.0'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1938: in check_transformers_browser
+    cases = observe_module(output, module, source, "&lt;main&gt;Transformers.js&lt;/main&gt;", absent="engine/")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_native_browser_modules[rapier-@dimforge/rapier3d-compat-0.21.0-dist/rapier.mjs-Apache-2.0]" time="1.586"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">name = 'rapier', package = '@dimforge/rapier3d-compat', version = '0.21.0'
+member = 'dist/rapier.mjs', license_id = 'Apache-2.0'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    @pytest.mark.parametrize("name,package,version,member,license_id", [
+        ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+        ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
+        ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
+        ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
+        ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
+        ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
+        ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+        ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
+    ])
+    def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+        """Adopt official ESM byte-for-byte without any JS build."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        output = ROOT / "test-results/browser-modules/native" / name
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        with monkeypatch.context() as no_node:
+            no_node.setenv("PATH", "")
+            builder["prepare_adopted"](name, output, tool)
+            built = builder["build_adopted"](name, output / "site", output, tool)
+        lock = json.loads((output / "js.lock.json").read_text(encoding="utf-8"))
+        rows = {row["name"]: row for row in lock["files"]}
+        assert set(rows) == {name, name + "-license"} and len(lock["files"]) == 2
+        row = rows[name]
+        adopted = "assets/" + name + ".mjs"
+        assert (row["package"], row["version"], row["path"], row["destination"]) == (package, version, member, adopted)
+        assert row["license"] == rows[name + "-license"]["license"] == license_id
+        assert row["tarball_integrity"] == rows[name + "-license"]["tarball_integrity"]
+        data = (output / adopted).read_bytes()
+        assert len(data) == row["bytes"]
+        assert hashlib.sha256(data).hexdigest() == row["sha256"]
+        module = "site/" + name + ".mjs"
+        assert built["native"] and built["module"]["sha256"] == row["sha256"]
+        assert (output / module).read_bytes() == data and (output / "site" / (name + ".LICENSE.txt")).is_file()
+        assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
+        if name == "fflate":
+            assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
+&gt;       cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1656: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1718: in check_rapier_browser
+    cases = observe_module(output, module, source, "&lt;main&gt;Rapier&lt;/main&gt;")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_browser_engines" time="13.887"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_browser_engines0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    def test_browser_engines(tmp_path, observe_module):
+        """🦆🤗 The two .wasm engines run for real in Chromium, from exactly the delivered files."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                        timeout=180, check=True, max_output_bytes=4_000_000)
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        output, adopt = tmp_path / "site", tmp_path / "adopt"     # 64 MB of .wasm: only the receipt is kept as evidence
+        from time import perf_counter
+    
+        names = ("duckdb", "duckdb-eh", "flechette", "transformers", "onnxruntime-web")
+        built, adoption_seconds = {}, {}
+        for name in names:
+            started = perf_counter()
+            builder["prepare_adopted"](name, adopt, tool)
+            adoption_seconds[name] = perf_counter() - started
+            built[name] = builder["build_adopted"](name, output, adopt, tool)
+        # The temporary adoption root shares CCCC across recipes, not just across files.
+        # Bind each actual cache file to the exact upstream integrity from the verified lock.
+        rows = json.loads((adopt / "js.lock.json").read_text(encoding="utf-8"))["files"]
+        identities = {r["tarball_integrity"] for r in rows if r.get("source") == "npm"}
+        assert len(identities) == 4  # DuckDB module and engine share one tarball.
+        keys = {hashlib.sha256(identity.encode("utf-8")).hexdigest() + ".ccz" for identity in identities}
+        cache_files = {path.name: path.stat().st_size for path in (adopt / ".js-adopt-cache").glob("*.ccz")}
+        assert set(cache_files) == keys
+        duckdb_rows = [r for r in rows if r.get("package") == "@duckdb/duckdb-wasm"]
+        assert len(duckdb_rows) == 3 and len({r["tarball_integrity"] for r in duckdb_rows}) == 1
+        duckdb_key = hashlib.sha256(duckdb_rows[0]["tarball_integrity"].encode("utf-8")).hexdigest() + ".ccz"
+        # Same recipe again: no new cache file, unchanged adopted bytes and receipt.
+        started = perf_counter()
+        builder["prepare_adopted"]("duckdb", adopt, tool)
+        warm_seconds = perf_counter() - started
+        assert {path.name: path.stat().st_size for path in (adopt / ".js-adopt-cache").glob("*.ccz")} == cache_files
+        after = json.loads((adopt / "js.lock.json").read_text(encoding="utf-8"))["files"]
+        assert sorted(after, key=lambda r: r["name"]) == sorted(rows, key=lambda r: r["name"])
+        builder["build_adopted"]("duckdb", tmp_path / "repeat", adopt, tool)     # the stubbed bundle is reproducible
+        assert (output / "duckdb.mjs").read_bytes() == (tmp_path / "repeat/duckdb.mjs").read_bytes()
+        for name in ("duckdb", "duckdb-eh", "onnxruntime-web"):                  # the license adopted from the release commit
+            assert "Permission is hereby granted" in (output / (name + ".LICENSE.txt")).read_text(encoding="utf-8")
+&gt;       cases = {"duckdb": check_duckdb_engine(output, built, observe_module), "onnxruntime-web": check_onnx_engine(output, built, observe_module),
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 "all-MiniLM-L6-v2": check_pretrained_model(output, built, observe_module)}
+
+tests/test_browser_modules.py:1993: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:2086: in check_duckdb_engine
+    cases = observe_module(output, ("duckdb.mjs", "flechette.mjs", "duckdb-eh/duckdb-browser-eh.worker.js",
+tests/test_browser_modules.py:1543: in _observe_module
+    browser = browser_for(software_gl)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+software_gl = False
+
+    def browser_for(software_gl=False):
+        nonlocal playwright
+        if software_gl not in browsers:
+            from playwright.sync_api import sync_playwright
+            import pysaiyanweboo as ui
+            if playwright is None:
+                playwright = stack.enter_context(sync_playwright())
+            args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+&gt;           browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                                                        ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'launch_chromium'
+
+tests/test_browser_modules.py:1518: AttributeError</failure></testcase></testsuite></testsuites>

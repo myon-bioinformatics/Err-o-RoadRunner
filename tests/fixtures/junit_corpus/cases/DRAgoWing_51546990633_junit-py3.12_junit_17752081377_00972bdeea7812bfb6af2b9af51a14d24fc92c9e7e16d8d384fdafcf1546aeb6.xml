@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="1011" time="27.658" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_graph_spine.SpineLayoutTests" name="test_actual_onto_graph_can_be_sliced_and_drawn_without_reinterpretation" time="0.041"><failure message="AssertionError: Tuples differ: ('#7794a0', '#7794a0') != ('#c2cfd4', '#7794a0')&#10;&#10;First differing element 0:&#10;'#7794a0'&#10;'#c2cfd4'&#10;&#10;- ('#7794a0', '#7794a0')&#10;?    ^^^ --&#10;&#10;+ ('#c2cfd4', '#7794a0')&#10;?    ^^^^^">self = &lt;test_graph_spine.SpineLayoutTests testMethod=test_actual_onto_graph_can_be_sliced_and_drawn_without_reinterpretation&gt;
+
+    def test_actual_onto_graph_can_be_sliced_and_drawn_without_reinterpretation(self):
+        import importlib.util
+        import os
+        from pathlib import Path
+        import xml.etree.ElementTree as ET
+        value = os.environ.get("DRAGOWING_ONTO_ROOT")
+        if not value:
+            self.skipTest("explicit pinned ONTO test source not staged")
+        root = Path(value)
+        def staged_module(name):
+            path = root / f"{name}.py"
+            spec = importlib.util.spec_from_file_location(name, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            self.assertEqual(Path(module.__file__).resolve(), path.resolve())
+            return module
+    
+        kg = staged_module("knowledgegraph")
+        algorithms = staged_module("graph_algorithms")
+        graph = kg.build_graph(
+            [{"id": "a", "name": "申込"}, {"id": "b", "name": "審査"},
+             {"id": "c", "name": "差戻し"}, {"id": "d", "name": "無関係"}],
+            [{"source": "a", "target": "b", "relation": "precedes"},
+             {"source": "b", "target": "c", "relation": "returns"},
+             {"source": "c", "target": "a", "relation": "retry"}])
+        selected = kg.slice_graph(graph, "a", depth=2)
+        self.assertTrue(algorithms.relation_cycles(selected["edges"]))
+        nodes = [n["id"] for n in selected["nodes"]]
+        edges = [(e["source"], e["target"]) for e in selected["edges"]]
+        relations = [e["relation"] for e in selected["edges"]]
+        names = {n["id"]: n["name"] for n in selected["nodes"]}
+        spec = graph_figure(nodes, edges, node_labels=names, edge_labels=relations,
+                            directed=True, spine=["a"])
+        self.assertEqual(spec["data"][2]["text"], relations)
+        # 🫥 labelled edges: thick and light by default (2D: opaque .45 of the hue, edge_outline "auto")
+        self.assertEqual([spec["data"][0]["meta"].pop(k) for k in ("hue", "pale", "framed")], ["#7794a0", .45, False])
+        plain = graph_figure(nodes, edges, directed=True, spine=["a"])["data"][0]
+&gt;       self.assertEqual((spec["data"][0]["line"].pop("color"), plain["line"].pop("color")),
+                         (_mix("#7794a0", "#ffffff", .45), "#7794a0"))
+E       AssertionError: Tuples differ: ('#7794a0', '#7794a0') != ('#c2cfd4', '#7794a0')
+E       
+E       First differing element 0:
+E       '#7794a0'
+E       '#c2cfd4'
+E       
+E       - ('#7794a0', '#7794a0')
+E       ?    ^^^ --
+E       
+E       + ('#c2cfd4', '#7794a0')
+E       ?    ^^^^^
+
+tests/test_graph_spine.py:267: AssertionError</failure></testcase></testsuite></testsuites>

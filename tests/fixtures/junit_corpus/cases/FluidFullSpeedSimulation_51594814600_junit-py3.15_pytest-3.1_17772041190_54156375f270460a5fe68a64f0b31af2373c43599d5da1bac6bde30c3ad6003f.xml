@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="7689" time="63.144" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_klein_gordon_packet.KleinGordonPacketDocsTests" name="test_rich_export" time="0.265"><failure message="AssertionError: '# Kl[1639 chars]599142e-7\n        - [2]: -24.68553459119497,7[24272 chars]う。\n' != '# Kl[1639 chars]59914e-7\n        - [2]: -24.68553459119497,7.[24271 chars]う。\n'&#10;Diff is 31285 characters long. Set self.maxDiff to None to see it.">self = &lt;test_klein_gordon_packet.KleinGordonPacketDocsTests testMethod=test_rich_export&gt;
+
+    def test_rich_export(self) -&gt; None:
+        try:
+            import toon_format as toon
+        except ModuleNotFoundError as error:
+            if error.name != "toon_format":
+                raise
+            self.skipTest("Portfolio TOON required for export verification")
+        from scripts.klein_gordon_packet import rich_markdown
+    
+        text = rich_markdown(observations(), toon=toon)
+&gt;       self.assertEqual(text, DOC.read_text(encoding="utf-8"))
+E       AssertionError: '# Kl[1639 chars]599142e-7\n        - [2]: -24.68553459119497,7[24272 chars]う。\n' != '# Kl[1639 chars]59914e-7\n        - [2]: -24.68553459119497,7.[24271 chars]う。\n'
+E       Diff is 31285 characters long. Set self.maxDiff to None to see it.
+
+tests/test_klein_gordon_packet.py:147: AssertionError</failure></testcase></testsuite></testsuites>

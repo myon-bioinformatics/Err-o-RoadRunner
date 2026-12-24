@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="995" time="28.303" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_graph_spine.SpineLayoutTests" name="test_actual_onto_graph_can_be_sliced_and_drawn_without_reinterpretation" time="0.042"><failure message="AssertionError: {'typ[546 chars]99999999999, -1.1099999999999999, -1.23, None], 'opacity': 0.6} != {'typ[546 chars]99999999999, -1.1099999999999999, -1.23, None]}&#10;Diff is 1004 characters long. Set self.maxDiff to None to see it.">self = &lt;test_graph_spine.SpineLayoutTests testMethod=test_actual_onto_graph_can_be_sliced_and_drawn_without_reinterpretation&gt;
+
+    def test_actual_onto_graph_can_be_sliced_and_drawn_without_reinterpretation(self):
+        import importlib.util
+        import os
+        from pathlib import Path
+        import xml.etree.ElementTree as ET
+        value = os.environ.get("DRAGOWING_ONTO_ROOT")
+        if not value:
+            self.skipTest("explicit pinned ONTO test source not staged")
+        root = Path(value)
+        def staged_module(name):
+            path = root / f"{name}.py"
+            spec = importlib.util.spec_from_file_location(name, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            self.assertEqual(Path(module.__file__).resolve(), path.resolve())
+            return module
+    
+        kg = staged_module("knowledgegraph")
+        algorithms = staged_module("graph_algorithms")
+        graph = kg.build_graph(
+            [{"id": "a", "name": "申込"}, {"id": "b", "name": "審査"},
+             {"id": "c", "name": "差戻し"}, {"id": "d", "name": "無関係"}],
+            [{"source": "a", "target": "b", "relation": "precedes"},
+             {"source": "b", "target": "c", "relation": "returns"},
+             {"source": "c", "target": "a", "relation": "retry"}])
+        selected = kg.slice_graph(graph, "a", depth=2)
+        self.assertTrue(algorithms.relation_cycles(selected["edges"]))
+        nodes = [n["id"] for n in selected["nodes"]]
+        edges = [(e["source"], e["target"]) for e in selected["edges"]]
+        relations = [e["relation"] for e in selected["edges"]]
+        names = {n["id"]: n["name"] for n in selected["nodes"]}
+        spec = graph_figure(nodes, edges, node_labels=names, edge_labels=relations,
+                            directed=True, spine=["a"])
+        self.assertEqual(spec["data"][2]["text"], relations)
+&gt;       self.assertEqual(spec["data"][0], graph_figure(nodes, edges, directed=True, spine=["a"])["data"][0])
+E       AssertionError: {'typ[546 chars]99999999999, -1.1099999999999999, -1.23, None], 'opacity': 0.6} != {'typ[546 chars]99999999999, -1.1099999999999999, -1.23, None]}
+E       Diff is 1004 characters long. Set self.maxDiff to None to see it.
+
+tests/test_graph_spine.py:255: AssertionError</failure></testcase></testsuite></testsuites>
