@@ -106,6 +106,10 @@ def test_traceback_location_shortcut_keeps_dart_and_python_locations() -> None:
 
 @pytest.mark.sentinel
 def test_normalize_signature_strips_did_you_mean() -> None:
+    import erroroadrunner
+    from errlib import error_input
+
+    assert erroroadrunner.normalize_signature is error_input.normalize_signature is squad.normalize_signature
     a = squad.normalize_signature("No module named 'sets'")
     b = squad.normalize_signature("No module named 'sets'. Did you mean: 'tests'?")
     assert a == b
