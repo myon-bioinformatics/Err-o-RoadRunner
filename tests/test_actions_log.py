@@ -258,13 +258,19 @@ def test_capture_real_goldens_script_smoke() -> None:
 # ──── step_scan_reuse ─────────────────────────────────────────────
 
 class StepScanTests(unittest.TestCase):
-    def test_combined_collector_matches_separate_definitions(self):
+    def test_combined_collector_extracts_all_three_streams(self):
         body=['normal','##[error]message','::error file=test.py,line=12::problem',
               'FAILED tests/test_x.py::test_x - assertion','FAILED odd',
               '##[error]The operation was canceled.',
               'Process completed with exit code 1.']
-        self.assertEqual(a._collect_log_wide(body),
-            (a._collect_official_error_messages(body),a._collect_workflow_errors(body),a._collect_pytest_failed(body)))
+        self.assertEqual(
+            a._collect_log_wide(body),
+            (
+                ['message', 'The operation was canceled.'],
+                [a._WorkflowError(message='problem', file='test.py', line=12)],
+                ['FAILED tests/test_x.py::test_x - assertion', 'FAILED odd'],
+            ),
+        )
         meta=a._analyze_step('job','Run test',body)
         self.assertTrue(meta.cancel_or_timeout)
         self.assertTrue(meta.is_failure_evidence())
