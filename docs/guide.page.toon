@@ -1,0 +1,58 @@
+schema: pswb-page/1
+title: Err-o-RoadRunner 利用ガイド
+theme: modern
+description: 普段は何もせず、エラーが起きたあとにだけ動くツール。失敗の情報（stderr・終了コード・JUnit・ログ）を読み、調べる手がかりを返します。
+icon: ./icon.png
+favicon: ./favicon.png
+blocks[3]:
+  - type: badges
+    items[3]: 🚨 失敗したときだけ動く,👀 読み取り専用,🐍 Python 3.12+
+  - type: tabs
+    id: guide
+    tabs[2]:
+      - label: 🧩 機能一覧
+        blocks[2]:
+          - type: section
+            title: 📥 取得
+            blocks[2]{type,text}:
+              text,Python 3.12+、git、uv が必要です。以下の例はリポジトリ全体を取得して実行します。
+              output,"git clone https://github.com/myon-bioinformatics/Err-o-RoadRunner.git\ncd Err-o-RoadRunner"
+          - type: section
+            title: ▶️ 実行
+            blocks[3]:
+              - type: card
+                title: 📦 準備
+                text: 依存を入れます。
+                blocks[1]{type,text}:
+                  output,$ uv sync
+              - type: card
+                title: 🔎 失敗を調べる
+                text: 🔎 今は原因の候補を探す段階です。「検証ガイド」では、yaml が見つからないという架空のエラーを作って試せます。自分のログは不要です。実際の調査では、元のエラーと表示された候補を一緒に残します。候補が出たら、次は実行した人が元のエラーと照合します。修復を確かめるのは、対処後に同じ操作をもう一度試したときです。
+                blocks[1]{type,text}:
+                  output,"$ uv run erroroadrunner --exit-code \"$?\" --stderr /path/to/stderr.txt --junit reports/junit.xml"
+              - type: card
+                title: ❓ ヘルプ
+                text: 引数の一覧です。
+                blocks[1]{type,text}:
+                  output,$ uv run erroroadrunner --help
+      - label: 🔬 検証ガイド
+        blocks[1]:
+          - type: runbook
+            id: verify
+            books[1]:
+              - label: ⚡ uv（プロジェクト）
+                intro: 🤖 のついた手順は CI で実際に動かし、出た結果をそのまま載せています。
+                runbook:
+                  key: err-o-roadrunner/uv
+                  steps[2]{id,title,command,run}:
+                    help,❓ ヘルプ,uv run erroroadrunner --help,true
+                    triage,🔎 失敗を調べる,"printf 'ModuleNotFoundError: No module named \"yaml\"\\n' > stderr.txt\nuv run erroroadrunner --exit-code 1 --stderr stderr.txt",true
+  - type: section
+    title: 🔗 リンク
+    blocks[1]:
+      - type: links
+        items[4]{label,href}:
+          📦 リポジトリ,"https://github.com/myon-bioinformatics/Err-o-RoadRunner"
+          📖 README,"https://github.com/myon-bioinformatics/Err-o-RoadRunner#readme"
+          📄 erroroadrunner.py,"https://github.com/myon-bioinformatics/Err-o-RoadRunner/blob/main/erroroadrunner.py"
+          🧯 ブラウザで調べる（ポートフォリオの 💬 /triage）,"https://myon-bioinformatics.github.io/tools/#chat?triage"
