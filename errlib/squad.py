@@ -7,6 +7,7 @@ from concurrent.futures import as_completed, ThreadPoolExecutor; from dataclasse
 
 from functools import lru_cache
 
+from errlib.error_input import _SIGNATURE_PATH_RE, normalize_signature
 from errlib.junit_redact import redact_text
 from errlib.triage import _junit_case_label, parse_junit_file
 
@@ -621,15 +622,6 @@ _JUNIT_MSG_EXCEPTION_RE = re.compile(
     r"^([A-Za-z_][\w.]*(?:Error|Exception|Failed|Timeout|Exit))(?:\s*:\s*|$)"
 )
 _JUNIT_BARE_EXCEPTION_RE = re.compile(r"^[A-Za-z_][\w.]+$")
-_SIGNATURE_PATH_RE = re.compile(
-    r"(?:/[\w.~$-]+)+|(?:[A-Za-z]:\\[\w.~$-\\]+)+|<repo>[\w./-]*"
-)
-_SIGNATURE_NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
-_SIGNATURE_UUID_RE = re.compile(
-    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-    re.I,
-)
-_SIGNATURE_HEX_RE = re.compile(r"\b0x[0-9a-f]+\b", re.I)
 _ASSERT_EQ_RE = re.compile(
     r"(?:AssertionError:\s*)?assert\s+(.+?)\s+==\s+(.+?)\s*$",
     re.I,
@@ -640,10 +632,6 @@ _ASSERT_IS_NONE_RE = re.compile(
 )
 _METADATA_HINT_RE = re.compile(r"(version|metadata|pyproject)", re.I)
 _OPERAND_MAX_LEN = 80
-_DID_YOU_MEAN_SUFFIX_RE = re.compile(
-    r"\.\s*Did you mean:\s*(?:'[^']*'|\"[^\"]*\"|\S.*)?$",
-    re.I,
-)
 _MODULE_NOT_FOUND_RE = re.compile(
     r"No module named ['\"](?P<mod>[^'\"]+)['\"]", re.I
 )
@@ -707,19 +695,6 @@ def extract_assert_operands(message: str, blob: str, first_line: str) -> tuple[s
         if match:
             return _cap_redacted_operand(match.group(1)), _cap_redacted_operand(match.group(2))
     return None, None
-
-
-def normalize_signature(message: str) -> str:
-    text = message.strip()
-    text = _DID_YOU_MEAN_SUFFIX_RE.sub("", text).strip()
-    text = _SIGNATURE_PATH_RE.sub("<path>", text)
-    text = _SIGNATURE_UUID_RE.sub("<id>", text)
-    text = _SIGNATURE_HEX_RE.sub("<id>", text)
-    text = _SIGNATURE_NUMBER_RE.sub("<n>", text)
-    text = " ".join(text.split())
-    if len(text) > 160:
-        text = text[:159] + "…"
-    return text or "generic"
 
 
 def _variant_from_pytest_junit(path: str) -> str | None:

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence, TYPE_CHECKING
 
+from errlib.error_input import normalize_signature
 from errlib.project_version import resolve_version
 from errlib.sentinel import (
     DEFAULT_RING_BYTES, EXIT_MODE_CHILD, EXIT_MODE_SIGNAL, EXIT_USAGE,
@@ -313,19 +314,6 @@ def _language_hints() -> tuple[tuple[re.Pattern[str], str], ...]:
 
 
 @functools.lru_cache(maxsize=1)
-def _signature_patterns() -> tuple[re.Pattern[str], ...]:
-    return (
-        re.compile(r"(?:/[\w.~$-]+)+|(?:[A-Za-z]:\\[\w.~$-\\]+)+|<repo>[\w./-]*"),
-        re.compile(r"\b\d+(?:\.\d+)?\b"),
-        re.compile(
-            r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-            re.I,
-        ),
-        re.compile(r"\b0x[0-9a-f]+\b", re.I),
-    )
-
-
-@functools.lru_cache(maxsize=1)
 def _location_line_patterns() -> tuple[re.Pattern[str], ...]:
     return (
         re.compile(r"python traceback frame \(first\): (?P<loc>[^:]+):(?P<line>\d+)"),
@@ -549,19 +537,6 @@ def parse_group_by(value: str) -> tuple[str, ...]:
     if invalid:
         raise ValueError(f"invalid --group-by keys: {', '.join(invalid)}")
     return tuple(keys)
-
-
-def normalize_signature(message: str) -> str:
-    text = message.strip()
-    path_re, number_re, uuid_re, hex_re = _signature_patterns()
-    text = path_re.sub("<path>", text)
-    text = uuid_re.sub("<id>", text)
-    text = hex_re.sub("<id>", text)
-    text = number_re.sub("<n>", text)
-    text = " ".join(text.split())
-    if len(text) > 160:
-        text = text[:159] + "…"
-    return text or "generic"
 
 
 def _classify_error_type_language(text: str) -> tuple[str, str]:
