@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from errlib import knowledgegraph, ontology
+from errlib import ontology, relation_mermaid
 from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.error_input import report_richness
 from scripts.cli_support import read_toon
@@ -567,20 +567,20 @@ def case_markdown(graph, revision):
 
 
 def mermaid_from_graph(graph):
-    """Return a fenced Mermaid document from ONTO knowledgegraph.graph_mermaid."""
-    return knowledgegraph.graph_mermaid(graph)
+    """Return a fenced Mermaid document from DRAgoWing relation_mermaid.graph_mermaid."""
+    return relation_mermaid.graph_mermaid(graph)
 
 
 def html_from_graph(graph, title):
-    """HTML page that draws the graph with ONTO's Mermaid renderer module."""
-    diagram = knowledgegraph.graph_mermaid(graph)
+    """HTML page that draws the graph with DRAgoWing's Mermaid renderer module."""
+    diagram = relation_mermaid.graph_mermaid(graph)
     lines = diagram.splitlines()
     if lines and lines[0].startswith("```"):
         lines = lines[1:]
     if lines and lines[-1].startswith("```"):
         lines = lines[:-1]
     source = "\n".join(lines).strip() + "\n"
-    renderer = knowledgegraph.mermaid_renderer_js()
+    renderer = relation_mermaid.mermaid_renderer_js()
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -590,7 +590,7 @@ def html_from_graph(graph, title):
 </head>
 <body>
 <h1>%s</h1>
-<p>Drawn with ONTO knowledgegraph.graph_mermaid and mermaid_renderer_js.</p>
+<p>Drawn with DRAgoWing relation_mermaid.graph_mermaid and mermaid_renderer_js.</p>
 <div id="diagram"></div>
 <script type="application/json" id="diagram-source">%s</script>
 <script type="module">
@@ -643,14 +643,14 @@ def check_footprint(doc, events=None):
 
 
 def markdown_view(doc, diagram):
-    """Markdown page: the ONTO diagram plus the counts a reader needs beside it."""
+    """Markdown page: the Mermaid diagram plus the counts a reader needs beside it."""
     totals = doc["totals"]
     lines = [
         "# ErrORR fleet footprint",
         "",
         "Point-in-time snapshot (`%s`, observed %s). Regenerate with" % (doc["schema"], doc.get("observed_at") or "unknown"),
         "`python3 -S scripts/usage_graph.py from-checkout` from the repository root.",
-        "The diagram is ONTO `knowledgegraph.graph_mermaid` output. It is not a live counter.",
+        "The diagram is DRAgoWing `relation_mermaid.graph_mermaid` output. It is not a live counter.",
         "",
         diagram.rstrip(),
         "",
