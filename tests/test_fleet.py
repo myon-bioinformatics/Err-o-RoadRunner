@@ -132,12 +132,9 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         fleet.check_ci(fleet.repo_root(__file__))
 
     def test_root_scripts_import_only_the_standard_library(self):
-        root = fleet.repo_root(__file__)
-        for path in sorted(root.glob("*.py")):
-            if path.name != "conftest.py":
-                # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
-                # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, only dependency_report imports ontolib.knowledgegraph lazily.
-                fleet.check_imports(root, path.name, allow=("ironlib", "onto", "ontolib"))
+        # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
+        # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, only dependency_report imports ontolib.knowledgegraph lazily.
+        fleet.check_imports(fleet.repo_root(__file__), "*.py", allow=("ironlib", "onto", "ontolib"))
 
     def test_ontolib_import_is_local_to_unused_dependency_report(self):
         tree = ast.parse((ROOT / "errlib/graph_algorithms.py").read_text(encoding="utf-8"))
