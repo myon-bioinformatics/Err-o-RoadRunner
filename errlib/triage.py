@@ -887,6 +887,20 @@ def _junit_representative_message_line(message: str, blob: str, limit: int = 300
     return sanitize_report_text(first)[:limit]
 
 
+def _junit_exception_from_message(message: str) -> str | None:
+    """Exception named by a JUnit message's first line: ``Name: ...``, or a bare capitalised dotted name."""
+    msg = (message or "").strip()
+    if not msg:
+        return None
+    head = msg.splitlines()[0]
+    m = JUNIT_MSG_EXCEPTION_RE.match(head)
+    if m:
+        return m.group(1)
+    if JUNIT_BARE_EXCEPTION_NAME_RE.match(head.strip()) and head.strip()[0].isupper():
+        return head.strip()
+    return None
+
+
 def _junit_exception_type_for_type_key(message: str, blob: str, first_line: str) -> str:
     for line in blob.splitlines():
         m = PYTEST_E_EXC_LINE_RE.match(line)
@@ -896,14 +910,9 @@ def _junit_exception_type_for_type_key(message: str, blob: str, first_line: str)
         return "AssertionError"
     if first_line.startswith("Error when"):
         return "Error"
-    msg = (message or "").strip()
-    if msg:
-        head = msg.splitlines()[0]
-        m = JUNIT_MSG_EXCEPTION_RE.match(head)
-        if m:
-            return m.group(1)
-        if JUNIT_BARE_EXCEPTION_NAME_RE.match(head.strip()) and head.strip()[0].isupper():
-            return head.strip()
+    exc = _junit_exception_from_message(message)
+    if exc:
+        return exc
     m = JUNIT_MSG_EXCEPTION_RE.match(first_line)
     if m:
         return m.group(1)
