@@ -116,6 +116,12 @@ def load_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def load_toon(path):
+    """📜 A TOON original (the adoption snapshot), read with Ironmate's pinned reader."""
+    from scripts.cli_support import load_toon as reader
+    return reader().parse_toon(Path(path).read_text(encoding="utf-8"))
+
+
 def _sha256(path):
     digest = hashlib.sha256()
     digest.update(Path(path).read_bytes())
@@ -705,7 +711,7 @@ def markdown_view(doc, diagram):
 
 
 def from_checkout(adoption_path, corpus, harvest_path=None, footprint_path=None, events_path=None, view_path=None):
-    adoption = load_json(adoption_path)
+    adoption = load_toon(adoption_path)
     harvest = harvest_sources() if harvest_path is None else load_json(harvest_path)
     events, manifest_stats = events_from_corpus(corpus)
     unavailable_path = Path(corpus) / "unavailable-evidence.json"
@@ -740,7 +746,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
 
     build = sub.add_parser("from-checkout", help="derive the current footprint; export only explicitly requested files")
-    build.add_argument("--adoption", type=Path, default=ROOT / "docs" / "usage" / "adoption.json")
+    build.add_argument("--adoption", type=Path, default=ROOT / "docs" / "usage" / "adoption.toon")
     build.add_argument("--corpus", type=Path, default=ROOT / "tests" / "fixtures" / "junit_corpus")
     build.add_argument("--harvest-sources", type=Path,
                        help="optional external JSON source list; defaults to the canonical harvest policy")

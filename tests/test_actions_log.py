@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-import json, unittest
+import unittest
 
 try:
     import pytest
@@ -22,6 +22,7 @@ except ImportError:  # `python -S` (no site-packages): only the unittest.TestCas
 
 from errlib import actions_log as a
 from errlib.actions_log import normalize_actions_log_line, preprocess_actions_log
+from scripts.cli_support import load_toon
 from tests.support import (
     assert_report_has_exact_line,
     FIXTURES,
@@ -37,7 +38,7 @@ from errlib.triage import MAX_READ_BYTES, triage
 
 FIX = FIXTURES / "actions_logs"
 REAL = FIX / "real"
-REAL_MANIFEST = REAL / "manifest.json"
+REAL_MANIFEST = REAL / "manifest.toon"  # 📜 TOON original
 
 
 def _lines(report) -> list[str]:
@@ -163,13 +164,13 @@ def test_actions_log_truncated_traceback_not_found_as_exception() -> None:
 
 @pytest.fixture(scope="module")
 def real_manifest() -> list[dict]:
-    return json.loads(REAL_MANIFEST.read_text(encoding="utf-8"))
+    return load_toon().parse_toon(REAL_MANIFEST.read_text(encoding="utf-8"))
 
 
 @pytest.mark.actions
 @pytest.mark.parametrize(
     "entry",
-    json.loads(REAL_MANIFEST.read_text(encoding="utf-8")) if REAL_MANIFEST.exists() else [],
+    load_toon().parse_toon(REAL_MANIFEST.read_text(encoding="utf-8")) if REAL_MANIFEST.exists() else [],
     ids=lambda e: e["id"],
 )
 def test_actions_log_real_golden(entry: dict) -> None:
@@ -248,7 +249,7 @@ def test_substring_found_does_not_match_not_found_regression() -> None:
 @pytest.mark.actions
 def test_capture_real_goldens_script_smoke() -> None:
     """Guardrail: real goldens must be generated from triage_actions_log_cli."""
-    entry = json.loads(REAL_MANIFEST.read_text(encoding="utf-8"))[0]
+    entry = load_toon().parse_toon(REAL_MANIFEST.read_text(encoding="utf-8"))[0]
     log_path = REAL / entry["log"]
     cli = normalize_report(triage_actions_log_cli(log_path))
     api = normalize_report(triage_actions_log(log_path))

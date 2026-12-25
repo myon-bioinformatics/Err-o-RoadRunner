@@ -1,7 +1,6 @@
 """Replay selected public setup failures using synthetic, local-only evidence."""
 
 from pathlib import Path
-import json
 import os
 import sys
 from xml.etree import ElementTree as ET
@@ -10,6 +9,7 @@ import pytest
 
 from errlib.junit_redact import find_corpus_leaks
 from scripts import harvest_corpus
+from scripts.cli_support import load_toon
 from tests.support import FIXTURES, ROOT, triage_actions_log_cli
 
 
@@ -20,8 +20,8 @@ Command = _cli_args.Command
 run_cli = _cli_args.run_cli
 run_command = _cli_args.run_command
 
-CASES = json.loads(
-    (FIXTURES / "actions_logs/synthetic/apt-setup-timeouts.json").read_text(encoding="utf-8")
+CASES = load_toon().parse_toon(  # 📜 TOON original
+    (FIXTURES / "actions_logs/synthetic/apt-setup-timeouts.toon").read_text(encoding="utf-8")
 )["cases"]
 
 

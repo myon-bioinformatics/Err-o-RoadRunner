@@ -7,10 +7,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-import json, os
+import os
 
 import pytest
 
+from scripts.cli_support import load_toon
 from tests.support import EMPTY, FIXTURES, normalize_report, ROOT, triage_cli
 
 
@@ -22,7 +23,7 @@ fleet = load_vendored("err_o_roadrunner_fleet_check", "vendor/fleet_check.py")
 # ──── failure_suite_golden ────────────────────────────────────────
 
 SUITE = FIXTURES / "failure_suite"
-SUITE_MANIFEST = SUITE / "manifest.json"
+SUITE_MANIFEST = SUITE / "manifest.toon"  # 📜 TOON, written by scripts/capture_goldens.py
 
 
 def run_entry(entry: dict) -> str:
@@ -41,7 +42,7 @@ def run_entry(entry: dict) -> str:
 @pytest.mark.failure_suite
 @pytest.mark.parametrize(
     "entry",
-    json.loads(SUITE_MANIFEST.read_text(encoding="utf-8")) if SUITE_MANIFEST.exists() else [],
+    load_toon().parse_toon(SUITE_MANIFEST.read_text(encoding="utf-8")) if SUITE_MANIFEST.exists() else [],
     ids=lambda e: e["id"],
 )
 def test_failure_suite_golden(entry: dict) -> None:
@@ -55,7 +56,7 @@ def test_failure_suite_golden(entry: dict) -> None:
 # ──── readme_golden ───────────────────────────────────────────────
 
 README_FIX = FIXTURES / "readme"
-README_MANIFEST = README_FIX / "manifest.json"
+README_MANIFEST = README_FIX / "manifest.toon"  # 📜 TOON, written by scripts/capture_goldens.py
 EMPTY_ROOT = README_FIX / "empty_root"
 
 
@@ -83,7 +84,7 @@ def run_example(entry: dict) -> str:
     return triage_cli(*cmd, project_root=EMPTY_ROOT)
 
 
-@pytest.mark.parametrize("entry", json.loads(README_MANIFEST.read_text(encoding="utf-8")), ids=lambda e: e["id"])
+@pytest.mark.parametrize("entry", load_toon().parse_toon(README_MANIFEST.read_text(encoding="utf-8")), ids=lambda e: e["id"])
 def test_readme_golden_example(entry: dict) -> None:
     if entry["id"].startswith("node_") and not fleet.node(minimum=0, ci_jobs=()):
         pytest.skip("node not available")

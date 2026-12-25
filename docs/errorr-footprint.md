@@ -49,7 +49,7 @@ is not a key: a matrix run has several artifacts.
 
 ## `errorr-footprint/v1` (JSON)
 
-Aggregates the events with the adoption snapshot (`docs/usage/adoption.json`):
+Aggregates the events with the adoption snapshot (`docs/usage/adoption.toon`, 📜 TOON original):
 
 - `totals` — case counts and exception-type counts
 - `repositories[]` — `harvest_source`, `uses[]` (`feature`, `kind`, `evidence`), `triage`
