@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="75" tests="736" time="40.130" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_accepted_commits" time="0.003"><failure message="AssertionError: assert 'ef628efd133b...32bdeb99787f7' == '4d96f13c0073...c896c292920a4'&#10;  &#10;  - 4d96f13c0073b6f96be89c817e6c896c292920a4&#10;  + ef628efd133b3fa49722acc97c532bdeb99787f7">def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
+        sources = {
+            "vendor/aoi-LICENSE": (AOI, "LICENSE"),
+            "vendor/aoi/scripts/shrink_module.py": (AOI, "scripts/shrink_module.py"),
+            "vendor/aoi/scripts/shrink_polars.py": (AOI, "scripts/shrink_polars.py"),
+            "vendor/aoi/shrink/polars_min.py": (fleet.PARENT, "tools/stdlib_min/polars_min.py"),
+            "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
+            "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/agents/NagoyAction.md"),
+            "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
+            "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/gh_identity.py": ("myon-bioinformatics/gh_identity", "gh_identity.py"),
+            "vendor/gh_identity-LICENSE": ("myon-bioinformatics/gh_identity", "LICENSE"),
+            "vendor/queryu.py": ("myon-bioinformatics/QueRyu", "queryu.py"),
+            "vendor/QueRyu-LICENSE": ("myon-bioinformatics/QueRyu", "LICENSE"),
+            "vendor/makimonolib/_cacherecycle.py": ("myon-bioinformatics/CaChereCyCle", "cccc.py"),
+            "vendor/CaChereCyCle-LICENSE": ("myon-bioinformatics/CaChereCyCle", "LICENSE"),
+            "vendor/makimonolib/__init__.py": ("myon-bioinformatics/MAKIMONO", "makimonolib/__init__.py"),
+            "vendor/makimonolib/model_runtime.py": ("myon-bioinformatics/MAKIMONO", "makimonolib/model_runtime.py"),
+            "vendor/makimonolib/model_prepare.py": ("myon-bioinformatics/MAKIMONO", "makimonolib/model_prepare.py"),
+            "vendor/MAKIMONO-LICENSE": ("myon-bioinformatics/MAKIMONO", "LICENSE"),
+            "vendor/yourself.py": ("myon-bioinformatics/yourself", "yourself.py"),
+            "vendor/yourself-LICENSE": ("myon-bioinformatics/yourself", "LICENSE"),
+            "vendor/ironlib/json_structure.py": ("myon-bioinformatics/Ironmate", "ironlib/json_structure.py"),  # 📜 TOON
+            "vendor/Ironmate-LICENSE": ("myon-bioinformatics/Ironmate", "LICENSE"),
+            **{f"vendor/toon_format/{name}": ("toon-format/toon-python", ("" if name == "LICENSE" else "src/toon_format/") + name)
+               for name in ("__init__.py", "_api.py", "_decoder.py", "_encoder.py", "_errors.py", "_text.py", "LICENSE")},
+        }
+        rows = fleet.check_lock(ROOT, sources=sources)
+        assert set(rows) == set(sources)  # no row from any other repository either
+        for source, license_path in (
+            ("vendor/gh_identity.py", "vendor/gh_identity-LICENSE"),
+            ("vendor/queryu.py", "vendor/QueRyu-LICENSE"),
+            ("vendor/makimonolib/_cacherecycle.py", "vendor/CaChereCyCle-LICENSE"),
+            ("vendor/makimonolib/__init__.py", "vendor/MAKIMONO-LICENSE"),
+            ("vendor/makimonolib/model_runtime.py", "vendor/MAKIMONO-LICENSE"),
+            ("vendor/makimonolib/model_prepare.py", "vendor/MAKIMONO-LICENSE"),
+            ("vendor/yourself.py", "vendor/yourself-LICENSE"),
+            ("vendor/ironlib/json_structure.py", "vendor/Ironmate-LICENSE"),
+            ("vendor/toon_format/__init__.py", "vendor/toon_format/LICENSE"),
+        ):
+&gt;           assert rows[source]["commit"] == rows[license_path]["commit"]
+E           AssertionError: assert 'ef628efd133b...32bdeb99787f7' == '4d96f13c0073...c896c292920a4'
+E             
+E             - 4d96f13c0073b6f96be89c817e6c896c292920a4
+E             + ef628efd133b3fa49722acc97c532bdeb99787f7
+
+nagoyaction/tests/test_fleet.py:91: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="12" tests="544" time="26.318" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workflows" name="test_native_failure_evidence[True]" time="1.437"><failure message="assert 2 == 1">tmp_path = WindowsPath('C:&lt;user-home&gt;/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/popen-gw0/test_native_failure_evidence_T0')
+junit = True
+
+    @pytest.mark.parametrize("junit", [False, True])
+    def test_native_failure_evidence(tmp_path, junit):
+        suite = tmp_path / 'test_sample.py'
+        suite.write_text('''import pytest
+    import sys
+    import yourself
+    # All private values below are dummy sentinels.
+    @pytest.mark.parametrize('expected', ['private_parameter_one', 'private_parameter_two'])
+    def test_failure(expected):
+        print('private_stdout')
+        print('private_stderr', file=sys.stderr)
+        assert yourself.to_json({'ok': True}) == expected, 'private diagnostic'
+    @pytest.mark.xfail(reason="private reason")
+    def test_known_gap():
+        assert False
+    @pytest.mark.xfail(strict=True)
+    def test_unexpected_pass():
+        pass
+    @pytest.fixture
+    def resource():
+        yield
+        raise RuntimeError("private teardown")
+    def test_cleanup(resource):
+        pass
+    @pytest.fixture
+    def broken_setup():
+        assert yourself.to_json({'ok': True}) == 'private_setup'
+    def test_setup(broken_setup): pass
+    def test_pass():
+        assert 'true' in yourself.to_json({'ok': True})
+    @pytest.mark.skip(reason='private_skip')
+    def test_skip(): pass''', encoding='utf-8')
+        destination = tmp_path / 'events.jsonl'
+        env = build_env({'PYTHONPATH': str(ROOT), 'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1'})
+        env.pop('PYTEST_ADDOPTS', None)
+        (tmp_path / "conftest.py").write_text(
+            "from scripts.yourself_support import load_vendored\n"
+            'load_vendored("yourself_xprobe_pytest", "vendor/xprobe_pytest.py")\n'
+            'pytest_plugins = ["yourself_xprobe_pytest"]\n',
+            encoding="utf-8")
+        result = run_command(pytest_command([str(suite)], extra=[
+            '-c', os.devnull, '--rootdir=' + str(tmp_path),
+            '--xprobe-jsonl=' + str(destination), '--xprobe-repository=myon-bioinformatics/yourself',
+            '--xprobe-run-id=controlled-child',
+            *(['--junitxml=' + str(tmp_path / 'junit.xml'), '-o', 'junit_logging=all'] if junit else []),
+        ]), cwd=tmp_path, env=env, timeout=30)
+        # Save available raw evidence before importer/receipt/assertion failures.
+        evidence = None
+        target = os.environ.get('FAILURE_EVIDENCE_DIR') if junit else None
+        if target:
+            evidence = Path(target)
+            evidence.mkdir(parents=True)
+            (evidence / 'child-exit.json').write_text(
+                json.dumps({'returncode': result.returncode}) + '\n', encoding='utf-8')
+            for name in ('events.jsonl', 'junit.xml'):
+                if (tmp_path / name).exists():
+                    shutil.copyfile(tmp_path / name, evidence / name)
+        if junit:
+            raw = (tmp_path / 'junit.xml').read_bytes()
+            root = parse_xml_element(raw, max_bytes=1_000_000)
+            xml = raw.decode('utf-8')  # Original redaction sentinels only.
+            report = xprobe.cases_from_junit(root, repository='myon-bioinformatics/yourself',
+                                           report_id='controlled-child')
+            compact = xprobe.corpus_to_json(report['cases'], jsonl=True)
+            if evidence is not None:
+                (evidence / 'failures.jsonl').write_text(compact, encoding='utf-8')
+        text = destination.read_text(encoding='utf-8')
+        receipt = xprobe.pytest_receipt(text, expected_context={
+            'repository': 'myon-bioinformatics/yourself', 'commit_sha': None,
+            'report_id': 'controlled-child'})
+        if evidence is not None:
+            (evidence / 'receipt.json').write_text(
+                json.dumps(receipt, sort_keys=True, indent=2) + '\n', encoding='utf-8')
+&gt;       assert result.returncode == receipt['exitstatus'] == 1
+E       assert 2 == 1
+
+tests\test_workflows.py:375: AssertionError</failure></testcase></testsuite></testsuites>

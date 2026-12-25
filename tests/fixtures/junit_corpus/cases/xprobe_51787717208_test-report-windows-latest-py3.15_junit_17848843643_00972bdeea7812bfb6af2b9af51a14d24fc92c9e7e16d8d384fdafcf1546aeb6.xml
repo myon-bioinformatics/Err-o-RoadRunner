@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="3865" time="42.574" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_stdlib_runtime_and_os_test_matrix_use_python_315" time="0.002"><failure message="AssertionError: ci.yml: job test: must fail closed without continue-on-error">def test_stdlib_runtime_and_os_test_matrix_use_python_315():
+&gt;       assert fleet.python_floor(ROOT, job='test', workflow='ci.yml') == ('3.12', ['3.15'])
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_fleet.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+root = WindowsPath('D:/a/xprobe/xprobe'), job = 'test', workflow = 'ci.yml'
+
+    def python_floor(root, job="runtime", workflow="ci.yml") -&gt; tuple:
+        """``(floor, versions)``: the supported Python floor and a CI job's version list.
+    
+        ``[project] requires-python`` of ``pyproject.toml`` is ``&gt;=FLOOR`` and equals
+        the ``requires-python`` of ``uv.lock``; the job's matrix ``python`` (or
+        ``python-version``) list never goes below that floor, every ``include`` row
+        names a listed version, and the job has no ``continue-on-error``.
+        Test-runner and stdlib-isolation checks belong to the consumer, not this
+        version policy. ``"3.x"`` is the newest 3.x. The list may start above
+        the floor (tests follow the newest version; older ones are confirmed by the
+        ``python-result-parity`` SHA comparison). The matrix itself stays the child's expectation.
+        """
+        root = Path(root)
+        section = re.split(r"(?m)^\[", ("\n" + (root / "pyproject.toml").read_text(encoding="utf-8")).partition("\n[project]\n")[2])[0]
+        project = re.search(r'(?m)^requires-python\s*=\s*"(&gt;=(\d+\.\d+))"', section)
+        assert project, "pyproject.toml: [project] requires-python is not &gt;=X.Y"
+        lock = re.search(r'(?m)^requires-python\s*=\s*"([^"]*)"', (root / "uv.lock").read_text(encoding="utf-8"))
+        assert lock and lock[1] == project[1], f"uv.lock requires-python differs from pyproject.toml {project[1]}"
+        body, where = workflow_job(root, job, workflow), f"{workflow}: job {job}"
+        listed = re.search(r"(?m)^\s+python(?:-version)?:\s*\[([^\]]*)\]", body)
+        versions = re.findall(r"\d+\.(?:\d+|x)", listed[1]) if listed else []
+        rank = lambda version: tuple(float("inf") if part == "x" else int(part) for part in version.split("."))
+        assert versions and min(map(rank, versions)) &gt;= rank(project[2]), f"{where}: matrix {versions} goes below the floor {project[2]}"
+        extra = set(re.findall(r"(?m)^\s+python(?:-version)?:\s*['\"]?(\d+\.(?:\d+|x))['\"]?\s*$", body)) - set(versions)
+        assert not extra, f"{where}: include rows outside the matrix list: {sorted(extra)}"
+&gt;       assert "continue-on-error" not in body, f"{where}: must fail closed without continue-on-error"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ci.yml: job test: must fail closed without continue-on-error
+
+vendor\fleet_check.py:538: AssertionError</failure></testcase></testsuite></testsuites>

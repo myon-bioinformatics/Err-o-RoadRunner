@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="5329" time="30.150" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet.SharedJUnitHandoffTests" name="test_single_native_junit_suite_and_failure_handoff" time="0.001"><failure message="AssertionError: &quot;if: ${{ !cancelled() &amp;&amp; ((needs.test.result != 'skipped' &amp;&amp; github.event.schedule != '51 0-19,21-23 * * *') || needs.actionlint.result == 'failure' || needs.python-result-parity.result == 'failure') }}&quot; not found in '    needs: [follow-main, test, actionlint, python-result-parity]\n    # A skipped main test has no JUnit. Keep the canonical failure-safe gate;\n    # the shared collector handles skipped report lanes as log-only, while\n    # the dedicated candidate collector below retains the follow-main JUnit.\n    if: ${{ !cancelled() }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ needs.test.outputs.commit-sha }}\n      log-only: ${{ needs.test.result == \'skipped\' }}\n      expected-reports: ${{ needs.test.result == \'skipped\' &amp;&amp; \'[]\' || \'[&quot;junit-py3.x/junit.xml&quot;]\' }}\n      artifact-pattern: &quot;junit-py*&quot;\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main\n'">self = &lt;test_fleet.SharedJUnitHandoffTests testMethod=test_single_native_junit_suite_and_failure_handoff&gt;
+
+    def test_single_native_junit_suite_and_failure_handoff(self):
+        job = fleet.workflow_job(ROOT, "test")
+        self.assertEqual(job.count("scripts/ci_checks.py coverage --junitxml=reports/junit.xml"), 1)
+        self.assertIn("name: Run tests with native JUnit and coverage", job)
+        self.assertIn("--with pytest==9.1.1 --with pytest-xdist==3.9.0 --with coverage==7.13.1", job)
+        self.assertNotIn("-m pytest", job)
+        self.assertEqual(job.count("scripts/ci_checks.py coverage"), 1)
+        self.assertNotIn("-m unittest discover", job)
+        self.assertNotIn("steps.stdlib.outcome", job)
+        self.assertIn("python -S scripts/ci_checks.py inference", job)
+        inference = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8").split("def cmd_inference(", 1)[1].split("\ndef ", 1)[0]
+        self.assertNotIn('"-m", "unittest"', inference)
+        self.assertEqual(inference.count('sys.executable, "-S"'), 1)
+        self.assertIn("python -S scripts/ci_checks.py regenerate", job)
+        self.assertNotIn("continue-on-error: true", job)
+        upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
+        self.assertIn("if: ${{ !cancelled() }}", upload)
+        self.assertIn("name: junit-py${{ matrix.python }}", upload)
+        self.assertIn("path: reports/junit.xml", upload)
+        self.assertIn("if-no-files-found: error", upload)
+        self.assertIn("retention-days: 14", upload)
+        parity = fleet.workflow_job(ROOT, "python-result-parity")
+        self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
+        self.assertIn('candidate-versions: "3.12"', parity)
+        self.assertIn("compare-python-results@main", parity)
+        lint = fleet.workflow_job(ROOT, "actionlint")
+        self.assertIn("reusable-actionlint.yml@main", lint)
+        self.assertIn("enforce-rfp: true", lint)
+        # pushes land the tree the PR already linted; the daily schedule keeps a main-side lint
+        self.assertIn("if: github.event_name == 'pull_request' || github.event.schedule == '51 20 * * *'", lint)
+        collector = fleet.workflow_job(ROOT, "failure-identity")
+        for expected in ("needs: [follow-main, test, actionlint, python-result-parity]",
+                         "if: ${{ !cancelled() &amp;&amp; ((needs.test.result != 'skipped' &amp;&amp; github.event.schedule != '51 0-19,21-23 * * *') || needs.actionlint.result == 'failure' || needs.python-result-parity.result == 'failure') }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}",
+                         "commit-sha: ${{ needs.test.outputs.commit-sha }}", "junit-py3.x/junit.xml",
+                         "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
+&gt;           self.assertIn(expected, collector)
+E           AssertionError: "if: ${{ !cancelled() &amp;&amp; ((needs.test.result != 'skipped' &amp;&amp; github.event.schedule != '51 0-19,21-23 * * *') || needs.actionlint.result == 'failure' || needs.python-result-parity.result == 'failure') }}" not found in '    needs: [follow-main, test, actionlint, python-result-parity]\n    # A skipped main test has no JUnit. Keep the canonical failure-safe gate;\n    # the shared collector handles skipped report lanes as log-only, while\n    # the dedicated candidate collector below retains the follow-main JUnit.\n    if: ${{ !cancelled() }}\n    permissions:\n      contents: read\n      actions: read\n    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main\n    with:\n      producer-failed: ${{ contains(needs.*.result, \'failure\') }}\n      commit-sha: ${{ needs.test.outputs.commit-sha }}\n      log-only: ${{ needs.test.result == \'skipped\' }}\n      expected-reports: ${{ needs.test.result == \'skipped\' &amp;&amp; \'[]\' || \'["junit-py3.x/junit.xml"]\' }}\n      artifact-pattern: "junit-py*"\n      output-artifact: failure-identity\n\n  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main\n'
+
+tests/test_fleet.py:90: AssertionError</failure></testcase></testsuite></testsuites>

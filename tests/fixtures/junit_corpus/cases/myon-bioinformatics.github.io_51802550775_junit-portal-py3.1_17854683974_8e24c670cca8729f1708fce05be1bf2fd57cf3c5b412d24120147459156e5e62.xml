@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="30" tests="1100" time="111.406" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_placeholders" name="test_text_fields_have_placeholders" time="0.005"><failure message="AssertionError: ['world.py:2570 &lt;input name=&quot;emoji&quot; maxlength=&quot;32&quot; size=&quot;8&quot; autocomplete=&quot;off&quot; enterkeyhint=&quot;don', 'world.py:2573 &lt;input name=&quot;emoji&quot; maxlength=&quot;32&quot; size=&quot;8&quot; autocomplete=&quot;off&quot; enterkeyhint=&quot;don']&#10;assert not ['world.py:2570 &lt;input name=&quot;emoji&quot; maxlength=&quot;32&quot; size=&quot;8&quot; autocomplete=&quot;off&quot; enterkeyhint=&quot;don', 'world.py:2573 &lt;input name=&quot;emoji&quot; maxlength=&quot;32&quot; size=&quot;8&quot; autocomplete=&quot;off&quot; enterkeyhint=&quot;don']">def test_text_fields_have_placeholders():
+        missing = []
+        for path in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "tools").glob("*.py")]:
+            src = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"&lt;(?:input|textarea)\b[^&gt;]*?&gt;", src, re.S):
+                tag = m.group(0)
+                if "placeholder" not in tag and not SKIP.search(tag):
+                    missing.append(f"{path.name}:{src[:m.start()].count(chr(10)) + 1} {tag[:80]}")
+&gt;       assert not missing, missing
+E       AssertionError: ['world.py:2570 &lt;input name="emoji" maxlength="32" size="8" autocomplete="off" enterkeyhint="don', 'world.py:2573 &lt;input name="emoji" maxlength="32" size="8" autocomplete="off" enterkeyhint="don']
+E       assert not ['world.py:2570 &lt;input name="emoji" maxlength="32" size="8" autocomplete="off" enterkeyhint="don', 'world.py:2573 &lt;input name="emoji" maxlength="32" size="8" autocomplete="off" enterkeyhint="don']
+
+tests/test_placeholders.py:17: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,1058 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="59" skipped="14" tests="1804" time="55.972" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_evidence" name="test_png_header_dimensions" time="0.000"><failure message="TypeError: 'module' object is not callable">def test_png_header_dimensions() -&gt; None:
+&gt;       assert btk.png_dimensions(png(390, 844)) == (390, 844)
+                                  ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:155: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_rejects_missing_iend" time="0.000"><failure message="TypeError: 'module' object is not callable">def test_rejects_missing_iend() -&gt; None:
+        with pytest.raises(ValueError, match="IEND"):
+&gt;           btk.png_dimensions(png()[:-12])
+                               ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:168: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[crc-ihdr-CRC]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'crc-ihdr', reason = 'CRC'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[crc-idat-CRC]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'crc-idat', reason = 'CRC'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[crc-iend-CRC]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'crc-iend', reason = 'CRC'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[missing-idat-IDAT]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'missing-idat', reason = 'IDAT'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[duplicate-ihdr-IHDR]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'duplicate-ihdr', reason = 'IHDR'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[trailing-IEND]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'trailing', reason = 'IEND'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_png_structure_rejects_corruption[truncated-truncated]" time="0.001"><failure message="TypeError: 'module' object is not callable">mutation = 'truncated', reason = 'truncated'
+
+    @pytest.mark.parametrize("mutation,reason", [
+        ("crc-ihdr", "CRC"), ("crc-idat", "CRC"), ("crc-iend", "CRC"),
+        ("missing-idat", "IDAT"), ("duplicate-ihdr", "IHDR"),
+        ("trailing", "IEND"), ("truncated", "truncated"),
+    ])
+    def test_png_structure_rejects_corruption(mutation, reason):
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:177: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_preserves_existing_consumer_contract[playwright]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_preserv0')
+engine = 'playwright'
+
+    @pytest.mark.parametrize("engine", ["playwright", "stagehand"])
+    def test_record_screenshot_preserves_existing_consumer_contract(tmp_path, engine):
+        image = tmp_path / "nested" / "capture.png"
+        image.parent.mkdir()
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:200: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_preserves_existing_consumer_contract[stagehand]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_preserv1')
+engine = 'stagehand'
+
+    @pytest.mark.parametrize("engine", ["playwright", "stagehand"])
+    def test_record_screenshot_preserves_existing_consumer_contract(tmp_path, engine):
+        image = tmp_path / "nested" / "capture.png"
+        image.parent.mkdir()
+&gt;       data = png()
+               ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:200: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_rejects_invalid_identity[changes0]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_rejects0')
+changes = {'engine': 'unknown'}
+
+    @pytest.mark.parametrize("changes", [
+        {"engine": "unknown"}, {"run_id": ""}, {"run_id": " "},
+        {"head_sha": "a" * 39}, {"head_sha": "A" * 40},
+    ])
+    def test_record_screenshot_rejects_invalid_identity(tmp_path, changes):
+        image = tmp_path / "capture.png"
+&gt;       image.write_bytes(png())
+                          ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:218: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_rejects_invalid_identity[changes1]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_rejects1')
+changes = {'run_id': ''}
+
+    @pytest.mark.parametrize("changes", [
+        {"engine": "unknown"}, {"run_id": ""}, {"run_id": " "},
+        {"head_sha": "a" * 39}, {"head_sha": "A" * 40},
+    ])
+    def test_record_screenshot_rejects_invalid_identity(tmp_path, changes):
+        image = tmp_path / "capture.png"
+&gt;       image.write_bytes(png())
+                          ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:218: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_rejects_invalid_identity[changes2]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_rejects2')
+changes = {'run_id': ' '}
+
+    @pytest.mark.parametrize("changes", [
+        {"engine": "unknown"}, {"run_id": ""}, {"run_id": " "},
+        {"head_sha": "a" * 39}, {"head_sha": "A" * 40},
+    ])
+    def test_record_screenshot_rejects_invalid_identity(tmp_path, changes):
+        image = tmp_path / "capture.png"
+&gt;       image.write_bytes(png())
+                          ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:218: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_rejects_invalid_identity[changes3]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_rejects3')
+changes = {'head_sha': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+
+    @pytest.mark.parametrize("changes", [
+        {"engine": "unknown"}, {"run_id": ""}, {"run_id": " "},
+        {"head_sha": "a" * 39}, {"head_sha": "A" * 40},
+    ])
+    def test_record_screenshot_rejects_invalid_identity(tmp_path, changes):
+        image = tmp_path / "capture.png"
+&gt;       image.write_bytes(png())
+                          ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:218: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_rejects_invalid_identity[changes4]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_rejects4')
+changes = {'head_sha': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'}
+
+    @pytest.mark.parametrize("changes", [
+        {"engine": "unknown"}, {"run_id": ""}, {"run_id": " "},
+        {"head_sha": "a" * 39}, {"head_sha": "A" * 40},
+    ])
+    def test_record_screenshot_rejects_invalid_identity(tmp_path, changes):
+        image = tmp_path / "capture.png"
+&gt;       image.write_bytes(png())
+                          ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:218: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_record_screenshot_rejects_corrupt_and_outside_files" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_record_screenshot_rejects5')
+
+    def test_record_screenshot_rejects_corrupt_and_outside_files(tmp_path):
+        root = tmp_path / "evidence"
+        root.mkdir()
+&gt;       original = png()
+                   ^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:228: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_check_png_cli_prints_dimensions" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_check_png_cli_prints_dime0')
+
+    def test_check_png_cli_prints_dimensions(tmp_path):
+&gt;       data = png(390, 844)
+               ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:248: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_every_expected_node_project_passes" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_every_expected_node_proje0')
+
+    def test_every_expected_node_project_passes(tmp_path: Path) -&gt; None:
+        for project in NODE_PROJECTS:
+&gt;           node_evidence(tmp_path, project)
+
+tests/python/test_evidence.py:286: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_every_expected_node_proje0')
+project = 'chromium', attempt = '', image_bytes = None, extra = {}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_missing_desktop_evidence_fails_even_when_mobile_evidence_exists" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_missing_desktop_evidence_0')
+
+    def test_missing_desktop_evidence_fails_even_when_mobile_evidence_exists(tmp_path: Path) -&gt; None:
+&gt;       node_evidence(tmp_path, "mobile-chromium")
+
+tests/python/test_evidence.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_missing_desktop_evidence_0')
+project = 'mobile-chromium', attempt = '', image_bytes = None, extra = {}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_every_retry_artifact_is_validated" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_every_retry_artifact_is_v0')
+
+    def test_every_retry_artifact_is_validated(tmp_path: Path) -&gt; None:
+&gt;       node_evidence(tmp_path, "chromium")
+
+tests/python/test_evidence.py:301: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_every_retry_artifact_is_v0')
+project = 'chromium', attempt = '', image_bytes = None, extra = {}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_complete_record_without_its_png_fails" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_complete_record_without_i0')
+
+    def test_complete_record_without_its_png_fails(tmp_path: Path) -&gt; None:
+&gt;       directory = node_evidence(tmp_path, "firefox")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:311: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_complete_record_without_i0')
+project = 'firefox', attempt = '', image_bytes = None, extra = {}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_python_layout_failure_records_do_not_count" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_python_layout_failure_rec0')
+
+    def test_python_layout_failure_records_do_not_count(tmp_path: Path) -&gt; None:
+&gt;       (tmp_path / "webkit-desktop.png").write_bytes(png(1280, 720))
+                                                      ^^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:319: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_recorded_dimensions_must_match_the_png" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_recorded_dimensions_must_0')
+
+    def test_recorded_dimensions_must_match_the_png(tmp_path: Path) -&gt; None:
+&gt;       node_evidence(tmp_path, "webkit", width=100, height=200)
+
+tests/python/test_evidence.py:335: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_recorded_dimensions_must_0')
+project = 'webkit', attempt = '', image_bytes = None
+extra = {'width': 100, 'height': 200}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_project_names_match_exactly_and_extras_are_noted" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_project_names_match_exact0')
+
+    def test_project_names_match_exactly_and_extras_are_noted(tmp_path: Path) -&gt; None:
+&gt;       node_evidence(tmp_path, "mobile-chromium")
+
+tests/python/test_evidence.py:351: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_project_names_match_exact0')
+project = 'mobile-chromium', attempt = '', image_bytes = None, extra = {}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_cli_exit_codes_without_site_packages" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_exit_codes_without_si0')
+
+    def test_cli_exit_codes_without_site_packages(tmp_path: Path) -&gt; None:
+&gt;       node_evidence(tmp_path, "chromium")
+
+tests/python/test_evidence.py:364: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_exit_codes_without_si0')
+project = 'chromium', attempt = '', image_bytes = None, extra = {}
+
+    def node_evidence(root: Path, project: str, *, attempt: str = "", image_bytes: bytes | None = None, **extra) -&gt; Path:
+        directory = root / f"smoke-shared-fixture-{project}{attempt}"
+        directory.mkdir(parents=True)
+&gt;       (directory / "evidence.png").write_bytes(png(390, 844) if image_bytes is None else image_bytes)
+                                                 ^^^^^^^^^^^^^
+E       TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:273: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_matrix_retries_and_flutter_legacy_shape" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_matrix_retries_and_flutte0')
+
+    def test_matrix_retries_and_flutter_legacy_shape(tmp_path):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:416: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_matrix_retries_and_flutte0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_bad_receipt_is_not_covered[sha-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere0')
+field = 'sha', value = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
+    @pytest.mark.parametrize("field,value", [("sha", "b" * 40), ("committed_at", "stale"),
+                                            ("generated_at", "stale"), ("captures", None),
+                                            ("project", None)])
+    def test_bad_receipt_is_not_covered(tmp_path, field, value):
+&gt;       receipt(tmp_path, **{field: value}) if field != "project" else receipt(tmp_path, project="chromium")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere0')
+project = 'chromium', attempt = ''
+changes = {'sha': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_bad_receipt_is_not_covered[committed_at-stale]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere1')
+field = 'committed_at', value = 'stale'
+
+    @pytest.mark.parametrize("field,value", [("sha", "b" * 40), ("committed_at", "stale"),
+                                            ("generated_at", "stale"), ("captures", None),
+                                            ("project", None)])
+    def test_bad_receipt_is_not_covered(tmp_path, field, value):
+&gt;       receipt(tmp_path, **{field: value}) if field != "project" else receipt(tmp_path, project="chromium")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere1')
+project = 'chromium', attempt = '', changes = {'committed_at': 'stale'}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_bad_receipt_is_not_covered[generated_at-stale]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere2')
+field = 'generated_at', value = 'stale'
+
+    @pytest.mark.parametrize("field,value", [("sha", "b" * 40), ("committed_at", "stale"),
+                                            ("generated_at", "stale"), ("captures", None),
+                                            ("project", None)])
+    def test_bad_receipt_is_not_covered(tmp_path, field, value):
+&gt;       receipt(tmp_path, **{field: value}) if field != "project" else receipt(tmp_path, project="chromium")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere2')
+project = 'chromium', attempt = '', changes = {'generated_at': 'stale'}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_bad_receipt_is_not_covered[captures-None]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere3')
+field = 'captures', value = None
+
+    @pytest.mark.parametrize("field,value", [("sha", "b" * 40), ("committed_at", "stale"),
+                                            ("generated_at", "stale"), ("captures", None),
+                                            ("project", None)])
+    def test_bad_receipt_is_not_covered(tmp_path, field, value):
+&gt;       receipt(tmp_path, **{field: value}) if field != "project" else receipt(tmp_path, project="chromium")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere3')
+project = 'chromium', attempt = '', changes = {'captures': None}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_bad_receipt_is_not_covered[project-None]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere4')
+field = 'project', value = None
+
+    @pytest.mark.parametrize("field,value", [("sha", "b" * 40), ("committed_at", "stale"),
+                                            ("generated_at", "stale"), ("captures", None),
+                                            ("project", None)])
+    def test_bad_receipt_is_not_covered(tmp_path, field, value):
+&gt;       receipt(tmp_path, **{field: value}) if field != "project" else receipt(tmp_path, project="chromium")
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_bad_receipt_is_not_covere4')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[missing]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi0')
+change = 'missing'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[duplicate]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi1')
+change = 'duplicate'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi1')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[hash]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi2')
+change = 'hash'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi2')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[size]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi3')
+change = 'size'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi3')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[bool-size]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi4')
+change = 'bool-size'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi4')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[width]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi5')
+change = 'width'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi5')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[corrupt]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi6')
+change = 'corrupt'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi6')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[zero]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi7')
+change = 'zero'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi7')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[crc]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi8')
+change = 'crc'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi8')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[missing-idat]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi9')
+change = 'missing-idat'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi9')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[trailing]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi10')
+change = 'trailing'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi10')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[escape]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi11')
+change = 'escape'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi11')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[absolute]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi12')
+change = 'absolute'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi12')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_capture_cannot_hide_behind_valid_retry[symlink]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi13')
+change = 'symlink'
+
+    @pytest.mark.parametrize("change", ["missing", "duplicate", "hash", "size", "bool-size", "width", "corrupt", "zero", "crc", "missing-idat", "trailing", "escape", "absolute", "symlink"])
+    def test_invalid_capture_cannot_hide_behind_valid_retry(tmp_path, change):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:439: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_capture_cannot_hi13')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_partial_receipts_do_not_combine_into_complete_scenario_set" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_partial_receipts_do_not_c0')
+
+    def test_partial_receipts_do_not_combine_into_complete_scenario_set(tmp_path):
+        for attempt, index in [("", 0), ("-retry", 1)]:
+&gt;           directory, value = receipt(tmp_path, attempt=attempt)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_evidence.py:482: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_partial_receipts_do_not_c0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_failure_receipt_ignored_and_missing_project_fails" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_failure_receipt_ignored_a0')
+
+    def test_failure_receipt_ignored_and_missing_project_fails(tmp_path):
+&gt;       receipt(tmp_path)
+
+tests/python/test_evidence.py:489: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_failure_receipt_ignored_a0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_run_identity" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_run_identity0')
+
+    def test_run_identity(tmp_path):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project, run_id="123", run_attempt="2")
+
+tests/python/test_evidence.py:498: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_run_identity0')
+project = 'chromium', attempt = ''
+changes = {'run_id': '123', 'run_attempt': '2'}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_canonical_shape[None]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_N0')
+canonical = None
+
+    @pytest.mark.parametrize("canonical", [None, {}, [], {**CANONICAL, "head": {"sha": "b" * 40}}])
+    def test_invalid_canonical_shape(tmp_path, canonical):
+&gt;       receipt(tmp_path)
+
+tests/python/test_evidence.py:506: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_N0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_canonical_shape[canonical1]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_c0')
+canonical = {}
+
+    @pytest.mark.parametrize("canonical", [None, {}, [], {**CANONICAL, "head": {"sha": "b" * 40}}])
+    def test_invalid_canonical_shape(tmp_path, canonical):
+&gt;       receipt(tmp_path)
+
+tests/python/test_evidence.py:506: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_c0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_canonical_shape[canonical2]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_c1')
+canonical = []
+
+    @pytest.mark.parametrize("canonical", [None, {}, [], {**CANONICAL, "head": {"sha": "b" * 40}}])
+    def test_invalid_canonical_shape(tmp_path, canonical):
+&gt;       receipt(tmp_path)
+
+tests/python/test_evidence.py:506: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_c1')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_invalid_canonical_shape[canonical3]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_c2')
+canonical = {'head': {'sha': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}, 'generated_at': '2026-09-30T02:00:00Z'}
+
+    @pytest.mark.parametrize("canonical", [None, {}, [], {**CANONICAL, "head": {"sha": "b" * 40}}])
+    def test_invalid_canonical_shape(tmp_path, canonical):
+&gt;       receipt(tmp_path)
+
+tests/python/test_evidence.py:506: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_invalid_canonical_shape_c2')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_cli_without_site_packages_and_exit_codes" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_without_site_packages0')
+
+    def test_cli_without_site_packages_and_exit_codes(tmp_path):
+        for project in ["chromium", "webkit"]:
+&gt;           receipt(tmp_path, project)
+
+tests/python/test_evidence.py:513: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cli_without_site_packages0')
+project = 'chromium', attempt = '', changes = {}
+
+    def receipt(root, project="chromium", attempt="", **changes):
+        directory = root / (project + attempt)
+        directory.mkdir(parents=True)
+        records = []
+        for filename in FILES:
+&gt;           data = png()
+                   ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:396: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected[names0]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_bundle_can_be_seal0')
+names = ['original.png', 'roundtrip.png']
+
+    @pytest.mark.parametrize("names", [
+        ["original.png", "roundtrip.png"],
+        [f"ironmate-{i}.png" for i in range(6)],
+        [f"web-ui-{i}.png" for i in range(6)],
+        ["pixiv-pages-desktop.png", "repository-diagnostics-desktop.png", "pixiv-pages-mobile.png"],
+        ["pixiv-live-desktop.png", "pixiv-live-mobile.png"],
+    ])
+    def test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected(tmp_path, names):
+        for name in names:
+&gt;           (tmp_path / name).write_bytes(png())
+                                          ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:544: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected[names1]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_bundle_can_be_seal1')
+names = ['ironmate-0.png', 'ironmate-1.png', 'ironmate-2.png', 'ironmate-3.png', 'ironmate-4.png', 'ironmate-5.png']
+
+    @pytest.mark.parametrize("names", [
+        ["original.png", "roundtrip.png"],
+        [f"ironmate-{i}.png" for i in range(6)],
+        [f"web-ui-{i}.png" for i in range(6)],
+        ["pixiv-pages-desktop.png", "repository-diagnostics-desktop.png", "pixiv-pages-mobile.png"],
+        ["pixiv-live-desktop.png", "pixiv-live-mobile.png"],
+    ])
+    def test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected(tmp_path, names):
+        for name in names:
+&gt;           (tmp_path / name).write_bytes(png())
+                                          ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:544: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected[names2]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_bundle_can_be_seal2')
+names = ['web-ui-0.png', 'web-ui-1.png', 'web-ui-2.png', 'web-ui-3.png', 'web-ui-4.png', 'web-ui-5.png']
+
+    @pytest.mark.parametrize("names", [
+        ["original.png", "roundtrip.png"],
+        [f"ironmate-{i}.png" for i in range(6)],
+        [f"web-ui-{i}.png" for i in range(6)],
+        ["pixiv-pages-desktop.png", "repository-diagnostics-desktop.png", "pixiv-pages-mobile.png"],
+        ["pixiv-live-desktop.png", "pixiv-live-mobile.png"],
+    ])
+    def test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected(tmp_path, names):
+        for name in names:
+&gt;           (tmp_path / name).write_bytes(png())
+                                          ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:544: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected[names3]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_bundle_can_be_seal3')
+names = ['pixiv-pages-desktop.png', 'repository-diagnostics-desktop.png', 'pixiv-pages-mobile.png']
+
+    @pytest.mark.parametrize("names", [
+        ["original.png", "roundtrip.png"],
+        [f"ironmate-{i}.png" for i in range(6)],
+        [f"web-ui-{i}.png" for i in range(6)],
+        ["pixiv-pages-desktop.png", "repository-diagnostics-desktop.png", "pixiv-pages-mobile.png"],
+        ["pixiv-live-desktop.png", "pixiv-live-mobile.png"],
+    ])
+    def test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected(tmp_path, names):
+        for name in names:
+&gt;           (tmp_path / name).write_bytes(png())
+                                          ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:544: TypeError</failure></testcase><testcase classname="tests.python.test_evidence" name="test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected[names4]" time="0.001"><failure message="TypeError: 'module' object is not callable">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_actual_bundle_can_be_seal4')
+names = ['pixiv-live-desktop.png', 'pixiv-live-mobile.png']
+
+    @pytest.mark.parametrize("names", [
+        ["original.png", "roundtrip.png"],
+        [f"ironmate-{i}.png" for i in range(6)],
+        [f"web-ui-{i}.png" for i in range(6)],
+        ["pixiv-pages-desktop.png", "repository-diagnostics-desktop.png", "pixiv-pages-mobile.png"],
+        ["pixiv-live-desktop.png", "pixiv-live-mobile.png"],
+    ])
+    def test_actual_bundle_can_be_sealed_and_all_four_corruptions_rejected(tmp_path, names):
+        for name in names:
+&gt;           (tmp_path / name).write_bytes(png())
+                                          ^^^^^
+E           TypeError: 'module' object is not callable
+
+tests/python/test_evidence.py:544: TypeError</failure></testcase></testsuite></testsuites>

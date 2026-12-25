@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="61" tests="3473" time="93.423" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ci_status_label.ScanTests" name="test_completion_allowlist_matches_workflow_inventory" time="0.001"><failure message="AssertionError: Items in the second set but not the first:&#10;'Season simulator'">self = &lt;test_ci_status_label.ScanTests testMethod=test_completion_allowlist_matches_workflow_inventory&gt;
+
+    def test_completion_allowlist_matches_workflow_inventory(self):
+        workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
+        text = (workflows / 'ci-status-label.yml').read_text(encoding='utf-8')
+        block = text.split('    workflows:\n', 1)[1].split('    types:', 1)[0]
+        allowed = [ast.literal_eval(line.removeprefix('      - '))
+                   for line in block.splitlines() if line.strip()]
+        names = [re.search(r'^name: (.+)$', path.read_text(encoding='utf-8'), re.M)[1]
+                 for path in workflows.glob('*.yml')]
+        excluded = {'CI failure label (add only)', 'Aoi question inbox'}
+        self.assertEqual(len(names), len(set(names)), 'Workflow names must be unique')
+        self.assertEqual(len(allowed), len(set(allowed)))
+&gt;       self.assertEqual(set(allowed), set(names) - excluded)
+E       AssertionError: Items in the second set but not the first:
+E       'Season simulator'
+
+tests/test_ci_status_label.py:149: AssertionError</failure></testcase></testsuite></testsuites>

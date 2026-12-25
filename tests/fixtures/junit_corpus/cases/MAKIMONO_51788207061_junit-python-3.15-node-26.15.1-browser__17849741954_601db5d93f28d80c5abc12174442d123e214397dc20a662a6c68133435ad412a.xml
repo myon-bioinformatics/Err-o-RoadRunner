@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="171" time="214.872" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_cvat_canvas_browser" time="8.637"><failure message="ValueError: cvat-canvas build needs the locked Sass compiler and Fabric browser build; run npm ci">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cvat_canvas_browser0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    def test_cvat_canvas_browser(tmp_path, observe_module):
+        """CVAT's 2D canvas draws a caller-supplied rectangle; the server and UI stay out."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                        timeout=180, check=True)
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        root = tmp_path / "adopt"
+        builder["prepare_adopted"]("cvat-canvas", root, tool)
+        output = ROOT / "test-results/browser-modules/cvat-canvas"
+&gt;       built = builder["build_adopted"]("cvat-canvas", output, root, tool)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:2391: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:1730: in build_adopted
+    entry = provider["stage"](adopt_root / "assets" / name, work)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cvat_canvas_browser0/adopt/assets/cvat-canvas')
+work = PosixPath('/tmp/tmpj61b7bog')
+
+    def _cvat_canvas_stage(root, work):
+        """Stage the pinned canvas sources. Annotation drawing stays in CVAT."""
+        sass = HERE / "node_modules/sass/sass.js"
+        fabric = HERE / "node_modules/fabric/dist/fabric.min.js"
+        if not sass.is_file() or not fabric.is_file():
+&gt;           raise ValueError("cvat-canvas build needs the locked Sass compiler and Fabric browser build; run npm ci")
+E           ValueError: cvat-canvas build needs the locked Sass compiler and Fabric browser build; run npm ci
+
+tools/build/browser-modules/build.py:1581: ValueError</failure></testcase></testsuite></testsuites>
