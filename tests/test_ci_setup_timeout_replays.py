@@ -9,7 +9,7 @@ import pytest
 
 from errlib.junit_redact import find_corpus_leaks
 from scripts import harvest_corpus
-from scripts.cli_support import load_toon
+from scripts.cli_support import read_toon
 from tests.support import FIXTURES, ROOT, triage_actions_log_cli
 
 
@@ -20,9 +20,7 @@ Command = _cli_args.Command
 run_cli = _cli_args.run_cli
 run_command = _cli_args.run_command
 
-CASES = load_toon().parse_toon(  # 📜 TOON original
-    (FIXTURES / "actions_logs/synthetic/apt-setup-timeouts.toon").read_text(encoding="utf-8")
-)["cases"]
+CASES = read_toon(FIXTURES / "actions_logs/synthetic/apt-setup-timeouts.toon")["cases"]  # 📜 TOON original
 
 
 @pytest.fixture(params=CASES, ids=lambda case: case["id"])

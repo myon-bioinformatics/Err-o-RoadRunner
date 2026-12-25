@@ -17,3 +17,8 @@ def load_toon():
     """📜 Ironmate's pinned TOON reader and writer (vendor/ironmate, locked in vendor.lock.json): parse_toon / dump_toon."""
     return load_cli_args().load_vendored("err_o_roadrunner_json_structure",
                                          ROOT / "vendor/ironmate/ironlib/json_structure.py")
+
+
+def read_toon(path):
+    """📜 One TOON original file (manifests, the adoption snapshot, replay cases), read with load_toon's parse_toon."""
+    return load_toon().parse_toon(Path(path).read_text(encoding="utf-8"))

@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import redact_xml_document
-from scripts.cli_support import load_toon
+from scripts.cli_support import load_toon, read_toon
 from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, corpus_triage, mask_repo, triage_cli as _triage_cli
 
 README_FIX = FIXTURES / "readme"
@@ -436,7 +436,7 @@ def trim_input(path: Path, max_lines: int = 8) -> str:
 
 def render_readme_section() -> str:
     """``readme-section``: the README 'Real report examples' section from captured goldens."""
-    entries = {e["id"]: e for e in load_toon().parse_toon((README_FIX / "manifest.toon").read_text(encoding="utf-8"))}
+    entries = {e["id"]: e for e in read_toon(README_FIX / "manifest.toon")}
     parts = [
         "## Real report examples",
         "",

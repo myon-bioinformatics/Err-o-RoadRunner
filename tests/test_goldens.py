@@ -11,7 +11,7 @@ import os
 
 import pytest
 
-from scripts.cli_support import load_toon
+from scripts.cli_support import read_toon
 from tests.support import EMPTY, FIXTURES, normalize_report, ROOT, triage_cli
 
 
@@ -42,7 +42,7 @@ def run_entry(entry: dict) -> str:
 @pytest.mark.failure_suite
 @pytest.mark.parametrize(
     "entry",
-    load_toon().parse_toon(SUITE_MANIFEST.read_text(encoding="utf-8")) if SUITE_MANIFEST.exists() else [],
+    read_toon(SUITE_MANIFEST) if SUITE_MANIFEST.exists() else [],
     ids=lambda e: e["id"],
 )
 def test_failure_suite_golden(entry: dict) -> None:
@@ -84,7 +84,7 @@ def run_example(entry: dict) -> str:
     return triage_cli(*cmd, project_root=EMPTY_ROOT)
 
 
-@pytest.mark.parametrize("entry", load_toon().parse_toon(README_MANIFEST.read_text(encoding="utf-8")), ids=lambda e: e["id"])
+@pytest.mark.parametrize("entry", read_toon(README_MANIFEST), ids=lambda e: e["id"])
 def test_readme_golden_example(entry: dict) -> None:
     if entry["id"].startswith("node_") and not fleet.node(minimum=0, ci_jobs=()):
         pytest.skip("node not available")
