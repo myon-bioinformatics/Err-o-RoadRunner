@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="49" time="179.600" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_rich_markdown_preserves_source_and_native_figure_size[320-terminal]" time="3.096"><failure message="ValueError: string argument should contain only ASCII characters">s = '%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22700%22 height=%22500%22 viewBox=%220 0 700 500%22%3E%3Crect wi...serif%2522 font-size=%252212%2522 fill=%2522%2523d1f7c4%2522%253E異常%253C/text%253E%253C/svg%253E%250A%22/%3E%3C/svg%3E'
+
+    def _bytes_from_decode_data(s):
+        if isinstance(s, str):
+            try:
+&gt;               return s.encode('ascii')
+                       ^^^^^^^^^^^^^^^^^
+E               UnicodeEncodeError: 'ascii' codec can't encode characters in position 284-287: ordinal not in range(128)
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/base64.py:35: UnicodeEncodeError
+
+During handling of the above exception, another exception occurred:
+
+page = &lt;Page url='http://127.0.0.1:40383/tools/#better-than-word'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_rich_markdown_preserves_source_and_native_figure_size(page, width, theme):
+        """The published view renders all providers, preserves native graph text and copies the exact author source."""
+        from xml.etree import ElementTree as ET
+        from btklib.platform_adapter import contains_box, horizontal_scroll_checkpoint, layout_checkpoint
+    
+        from tools import rich_markdown as rich
+    
+        source = rich.preset_documents()[rich.SOURCE]
+        evidence = ROOT / "test-results/rich-markdown"
+        evidence.mkdir(parents=True, exist_ok=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        # Only the host clipboard is replaced; PSWB's shared header reads the live source.
+        page.add_init_script("""window.richMarkdownCopies = [];
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text =&gt; { window.richMarkdownCopies.push(text); }
+    }});""")
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        expect(page).to_have_title("📝 Better than Word")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        workspace = page.locator("#rich-markdown-workspace")
+        expect(page.locator("#rich-markdown-source")).to_be_hidden()
+        assert abs(workspace.bounding_box()["width"] - page.locator("#rich-markdown-preview").bounding_box()["width"]) &lt;= 1
+        illustration = article.locator("img.rich-studio-image").first
+        expect(illustration).to_have_js_property("naturalWidth", 400)
+        assert illustration.bounding_box()["width"] &lt;= workspace.bounding_box()["width"] + 1
+        expect(page.locator("#slide-studio iframe")).to_have_count(0)
+        workspace.locator("&gt; details &gt; summary").press("Enter")
+        expect(page.locator("#rich-markdown-source")).to_be_visible()
+        for selector in ("table", ".ascii-artist-checklist", ".dragowing-figure img", ".ui-card", "math"):
+            assert article.locator(selector).count(), selector
+        for fence in ("ascii-figure", "dragowing-figure", "mathml", "toon"):
+            assert not article.locator(f"code.language-{fence}").count(), fence
+        images = article.locator(".dragowing-figure img")
+        page.wait_for_function("""() =&gt; [...document.querySelectorAll('#rich-markdown-document .dragowing-figure img')]
+          .every(img =&gt; img.complete &amp;&amp; img.naturalWidth &gt; 0)""")
+        long_label = "申請状態ABC123長い日本語ラベル"
+        found_label = False
+        illustrations = {}
+        for image in images.all():
+            geometry = image.evaluate("""img =&gt; ({width: img.getBoundingClientRect().width, native: img.naturalWidth,
+              card: img.closest('.ui-montage .ui-card')?.getBoundingClientRect().width ?? null})""")
+            if geometry["card"] is None:   # a figure on its own keeps its native size and scrolls sideways
+                assert geometry["width"] == pytest.approx(geometry["native"], abs=1), geometry
+            else:                          # 🗂 a figure in a montage shrinks to its card instead
+                assert 0 &lt; geometry["width"] &lt;= min(geometry["native"], geometry["card"]) + 1, geometry
+&gt;           svg = ET.fromstring(base64.b64decode(image.get_attribute("src").partition(",")[2]))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_front_page.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/base64.py:95: in b64decode
+    s = _bytes_from_decode_data(s)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+s = '%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22700%22 height=%22500%22 viewBox=%220 0 700 500%22%3E%3Crect wi...serif%2522 font-size=%252212%2522 fill=%2522%2523d1f7c4%2522%253E異常%253C/text%253E%253C/svg%253E%250A%22/%3E%3C/svg%3E'
+
+    def _bytes_from_decode_data(s):
+        if isinstance(s, str):
+            try:
+                return s.encode('ascii')
+            except UnicodeEncodeError:
+&gt;               raise ValueError('string argument should contain only ASCII characters')
+E               ValueError: string argument should contain only ASCII characters
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/base64.py:37: ValueError</failure></testcase></testsuite></testsuites>

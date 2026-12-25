@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="17" tests="3670" time="23.625" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_caller_kinds_join_the_value_renderers_and_never_replace_a_provider" time="0.001"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_caller_kinds_join_the_value_renderers_and_never_replace_a_provider&gt;
+
+    def test_caller_kinds_join_the_value_renderers_and_never_replace_a_provider(self):
+        callback = Mock(return_value="&lt;p&gt;dispatched&lt;/p&gt;")
+        factory = Mock(return_value=callback)
+        markdown = SimpleNamespace(toon_fence_renderer=factory)
+        simulation = Mock(return_value="&lt;figure&gt;run&lt;/figure&gt;")
+&gt;       renderers = market.fence_renderers(markdown=markdown, toon=object(), blocks=False,
+                                           kinds={"ffss": simulation})
+
+tests/test_render_market_toon.py:247: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+markdown = namespace(toon_fence_renderer=&lt;Mock id='140699260457984'&gt;)
+ascii_artist = None, dragowing = None, toon = &lt;object object at 0x&lt;addr&gt;&gt;
+figure_renderer = None, blocks = False
+kinds = {'ffss': &lt;Mock id='140699260456976'&gt;}, moods = None
+
+    def fence_renderers(*, markdown=None, ascii_artist=None, dragowing=None, toon=None, figure_renderer=None, blocks=True,
+                        kinds=None, moods=None):
+        """Return a fresh map of trusted callbacks for the selected providers.
+    
+        Unregistered fences remain the Markdown owner's responsibility. An optional
+        trusted figure_renderer(spec, *, div_id) receives the validated figure and
+        owns its rendering and module selection; otherwise use the provider's SVG.
+        Markdown owns the optional named TOON fence and dispatch. The host supplies
+        the explicit codec and selected HTML/value callbacks. blocks=False omits
+        page blocks without importing the full PSWB host in lightweight editors.
+        Optional kinds maps further TOON names to the caller's owners: each
+        callback receives the decoded value and returns trusted HTML (for
+        example a simulation that its owner computes and DRAgoWing draws). A
+        name already taken by a selected provider is refused, not replaced.
+        """
+        if figure_renderer is not None and (dragowing is None or not callable(figure_renderer)):
+            raise ValueError("figure_renderer requires a callable and a DRAgoWing provider")
+        kinds = _validate_fence_options(kinds, toon, markdown)
+    
+        renderers = {"mathml": mathml_block_html}
+        if blocks:
+            import pysaiyanweboo as ui
+            renderers["pswb-blocks"] = ui.page_fence_html if moods is None else (lambda body: ui.page_fence_html(_faces_by_mood(body, moods)))
+        if ascii_artist is not None:
+            renderers["ascii-figure"] = ascii_artist.figure_fence_html
+        charts = None
+        if dragowing is not None:
+            if figure_renderer is not None:
+                sequence = count(1)
+    
+                def charts(body):
+                    return figure_renderer(
+                        dragowing.figure_fence_spec(body),
+                        div_id=f"market-figure-{next(sequence)}",
+                    )
+            else:
+                charts = dragowing.figure_fence_html
+            renderers["dragowing-figure"] = charts
+        if toon is not None:
+            previews = count(1)
+            renderers["toon"] = _toon_fence_renderer(
+                markdown=markdown, toon=toon, kinds=kinds, blocks=blocks,
+                blocks_renderer=renderers.get("pswb-blocks"),
+                ascii_artist=ascii_artist,
+                ascii_draw=(lambda record: _round_faces(ascii_artist.figure_fence_html(
+                    json.dumps(record, ensure_ascii=False, allow_nan=False)))) if ascii_artist is not None else None,
+                dragowing=dragowing, chart_draw=charts,
+                math_draw=mathml_block_html,
+&gt;               frame_prose=markdown.markdown_to_html, frame_terminal=False,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+                caption_draw=lambda value: caption_html(value, markdown=markdown),
+                doc_block_draw=lambda value: document_block_html(value, markdown=markdown),
+                montage_draw=montage_html,
+                preview_draw=lambda value, draw, names: preview_html(value, draw, names, id=f"market-preview-{next(previews)}"),
+            )
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'
+
+pswlib/render_market.py:680: AttributeError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_conflicting_provider_names_are_rejected_before_dispatch" time="0.001"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_conflicting_provider_names_are_rejected_before_dispatch&gt;
+
+    def test_conflicting_provider_names_are_rejected_before_dispatch(self):
+        markdown = SimpleNamespace(toon_fence_renderer=Mock())
+        ascii_artist = SimpleNamespace(FIGURE_KINDS=("bar",), figure_fence_html=Mock())
+        dragowing = SimpleNamespace(FIGURE_KINDS=("bar", "graph"), figure_fence_html=Mock())
+        with self.assertRaisesRegex(ValueError, "conflicting TOON figure names"):
+&gt;           market.fence_renderers(markdown=markdown, toon=object(),
+                                   ascii_artist=ascii_artist, dragowing=dragowing)
+
+tests/test_render_market_toon.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def fence_renderers(*, markdown=None, ascii_artist=None, dragowing=None, toon=None, figure_renderer=None, blocks=True,
+                        kinds=None, moods=None):
+        """Return a fresh map of trusted callbacks for the selected providers.
+    
+        Unregistered fences remain the Markdown owner's responsibility. An optional
+        trusted figure_renderer(spec, *, div_id) receives the validated figure and
+        owns its rendering and module selection; otherwise use the provider's SVG.
+        Markdown owns the optional named TOON fence and dispatch. The host supplies
+        the explicit codec and selected HTML/value callbacks. blocks=False omits
+        page blocks without importing the full PSWB host in lightweight editors.
+        Optional kinds maps further TOON names to the caller's owners: each
+        callback receives the decoded value and returns trusted HTML (for
+        example a simulation that its owner computes and DRAgoWing draws). A
+        name already taken by a selected provider is refused, not replaced.
+        """
+        if figure_renderer is not None and (dragowing is None or not callable(figure_renderer)):
+            raise ValueError("figure_renderer requires a callable and a DRAgoWing provider")
+        kinds = _validate_fence_options(kinds, toon, markdown)
+    
+        renderers = {"mathml": mathml_block_html}
+        if blocks:
+            import pysaiyanweboo as ui
+            renderers["pswb-blocks"] = ui.page_fence_html if moods is None else (lambda body: ui.page_fence_html(_faces_by_mood(body, moods)))
+        if ascii_artist is not None:
+            renderers["ascii-figure"] = ascii_artist.figure_fence_html
+        charts = None
+        if dragowing is not None:
+            if figure_renderer is not None:
+                sequence = count(1)
+    
+                def charts(body):
+                    return figure_renderer(
+                        dragowing.figure_fence_spec(body),
+                        div_id=f"market-figure-{next(sequence)}",
+                    )
+            else:
+                charts = dragowing.figure_fence_html
+            renderers["dragowing-figure"] = charts
+        if toon is not None:
+            previews = count(1)
+            renderers["toon"] = _toon_fence_renderer(
+                markdown=markdown, toon=toon, kinds=kinds, blocks=blocks,
+                blocks_renderer=renderers.get("pswb-blocks"),
+                ascii_artist=ascii_artist,
+                ascii_draw=(lambda record: _round_faces(ascii_artist.figure_fence_html(
+                    json.dumps(record, ensure_ascii=False, allow_nan=False)))) if ascii_artist is not None else None,
+                dragowing=dragowing, chart_draw=charts,
+                math_draw=mathml_block_html,
+&gt;               frame_prose=markdown.markdown_to_html, frame_terminal=False,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+                caption_draw=lambda value: caption_html(value, markdown=markdown),
+                doc_block_draw=lambda value: document_block_html(value, markdown=markdown),
+                montage_draw=montage_html,
+                preview_draw=lambda value, draw, names: preview_html(value, draw, names, id=f"market-preview-{next(previews)}"),
+            )
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'
+
+pswlib/render_market.py:680: AttributeError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_hypothesis_plan_and_recorded_timeline_share_axis_definitions" time="0.001"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_hypothesis_plan_and_recorded_timeline_share_axis_definitions&gt;
+
+    def test_hypothesis_plan_and_recorded_timeline_share_axis_definitions(self):
+        plan = {"title": "変化を比べる", "substance": "A &amp; B", "phenomenon": "&lt;増加&gt;",
+                "conditions": "短時間と持続", "criterion": "最大値を比べる",
+                "variables": [{"id": "t", "label": "経過", "unit": "min"},
+                              {"id": "n", "label": "在庫", "unit": "個"}],
+                "arguments": [{"id": "a", "label": "初期量", "value": 0},
+                              {"id": "b", "label": "係数", "value": None}]}
+        plan["axes"] = {"x": "t", "y": "n"}
+        factory = Mock()
+        md = SimpleNamespace(toon_fence_renderer=factory)
+        outputs = []
+        for register in (market.fence_renderers, market.terminal_fence_renderers):
+&gt;           register(markdown=md, toon=object())
+
+tests/test_render_market_toon.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+markdown = namespace(toon_fence_renderer=&lt;Mock id='140699260459328'&gt;)
+ascii_artist = None, dragowing = None, toon = &lt;object object at 0x&lt;addr&gt;&gt;
+figure_renderer = None, blocks = True, kinds = {}, moods = None
+
+    def fence_renderers(*, markdown=None, ascii_artist=None, dragowing=None, toon=None, figure_renderer=None, blocks=True,
+                        kinds=None, moods=None):
+        """Return a fresh map of trusted callbacks for the selected providers.
+    
+        Unregistered fences remain the Markdown owner's responsibility. An optional
+        trusted figure_renderer(spec, *, div_id) receives the validated figure and
+        owns its rendering and module selection; otherwise use the provider's SVG.
+        Markdown owns the optional named TOON fence and dispatch. The host supplies
+        the explicit codec and selected HTML/value callbacks. blocks=False omits
+        page blocks without importing the full PSWB host in lightweight editors.
+        Optional kinds maps further TOON names to the caller's owners: each
+        callback receives the decoded value and returns trusted HTML (for
+        example a simulation that its owner computes and DRAgoWing draws). A
+        name already taken by a selected provider is refused, not replaced.
+        """
+        if figure_renderer is not None and (dragowing is None or not callable(figure_renderer)):
+            raise ValueError("figure_renderer requires a callable and a DRAgoWing provider")
+        kinds = _validate_fence_options(kinds, toon, markdown)
+    
+        renderers = {"mathml": mathml_block_html}
+        if blocks:
+            import pysaiyanweboo as ui
+            renderers["pswb-blocks"] = ui.page_fence_html if moods is None else (lambda body: ui.page_fence_html(_faces_by_mood(body, moods)))
+        if ascii_artist is not None:
+            renderers["ascii-figure"] = ascii_artist.figure_fence_html
+        charts = None
+        if dragowing is not None:
+            if figure_renderer is not None:
+                sequence = count(1)
+    
+                def charts(body):
+                    return figure_renderer(
+                        dragowing.figure_fence_spec(body),
+                        div_id=f"market-figure-{next(sequence)}",
+                    )
+            else:
+                charts = dragowing.figure_fence_html
+            renderers["dragowing-figure"] = charts
+        if toon is not None:
+            previews = count(1)
+            renderers["toon"] = _toon_fence_renderer(
+                markdown=markdown, toon=toon, kinds=kinds, blocks=blocks,
+                blocks_renderer=renderers.get("pswb-blocks"),
+                ascii_artist=ascii_artist,
+                ascii_draw=(lambda record: _round_faces(ascii_artist.figure_fence_html(
+                    json.dumps(record, ensure_ascii=False, allow_nan=False)))) if ascii_artist is not None else None,
+                dragowing=dragowing, chart_draw=charts,
+                math_draw=mathml_block_html,
+&gt;               frame_prose=markdown.markdown_to_html, frame_terminal=False,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+                caption_draw=lambda value: caption_html(value, markdown=markdown),
+                doc_block_draw=lambda value: document_block_html(value, markdown=markdown),
+                montage_draw=montage_html,
+                preview_draw=lambda value, draw, names: preview_html(value, draw, names, id=f"market-preview-{next(previews)}"),
+            )
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'
+
+pswlib/render_market.py:680: AttributeError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_lightweight_selection_never_imports_the_page_host" time="0.084"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;&lt;string&gt;&quot;, line 12, in &lt;module&gt;&#10;    live = market.fence_renderers(&#10;        markdown=SimpleNamespace(toon_fence_renderer=dispatch), toon=object(), blocks=False)&#10;  File &quot;/tmp/tmpgj95vyaq/pswlib/render_market.py&quot;, line 680, in fence_renderers&#10;    frame_prose=markdown.markdown_to_html, frame_terminal=False,&#10;                ^^^^^^^^^^^^^^^^^^^^^^^^^&#10;AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_lightweight_selection_never_imports_the_page_host&gt;
+
+        def test_lightweight_selection_never_imports_the_page_host(self):
+            code = r'''
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, sys.argv[1])
+    from pswlib import render_market as market
+    assert set(market.fence_renderers(blocks=False)) == {"mathml"}
+    assert "&lt;mfrac&gt;" in market.mathml_block_html(market.formula({"frac": ["x", 2]}))
+    from types import SimpleNamespace
+    def dispatch(codec, *, text_renderers, value_renderers, plain_renderer):
+        assert not text_renderers
+        return value_renderers["caption"]
+    live = market.fence_renderers(
+        markdown=SimpleNamespace(toon_fence_renderer=dispatch), toon=object(), blocks=False)
+    assert set(live) == {"mathml", "toon"}
+    assert live["toon"]({"text": "字幕", "surface": "band"}) == market.caption_html(
+        {"text": "字幕", "surface": "band"})
+    assert ".ui-caption" in market.caption_css()
+    
+    spec = {"sup": [{"row": ["a", {"op": "+"}, "b"]}, 2]}
+    terminal = market.terminal_fence_renderers(blocks=False)
+    assert terminal["mathml"](market.formula(spec)) == "(a + b)²"
+    assert terminal["mathml"](market.formula({"sqrt": {"row": ["a", "b"]}})) == "√(ab)"
+    assert terminal["mathml"](market.formula({"root": [{"sup": ["x", 2]}, 3]})) == "³√(x²)"
+    
+    assert "pysaiyanweboo" not in sys.modules
+    assert not (Path(sys.argv[1]) / "pysaiyanweboo.py").exists()
+    '''
+            with tempfile.TemporaryDirectory() as directory:
+                target = Path(directory) / "pswlib"
+                target.mkdir()
+                for name in ("render_market.py", "interactive_preview.py", "html.py", "mathml.py"):
+                    (target / name).write_bytes((ROOT / "pswlib" / name).read_bytes())
+                result = cli_args.run_cli("-c", code, directory,
+                                          python_options=("-I", "-S"), cwd=directory)
+&gt;           self.assertEqual(result.returncode, 0, result.stderr)
+E           AssertionError: 1 != 0 : Traceback (most recent call last):
+E             File "&lt;string&gt;", line 12, in &lt;module&gt;
+E               live = market.fence_renderers(
+E                   markdown=SimpleNamespace(toon_fence_renderer=dispatch), toon=object(), blocks=False)
+E             File "/tmp/tmpgj95vyaq/pswlib/render_market.py", line 680, in fence_renderers
+E               frame_prose=markdown.markdown_to_html, frame_terminal=False,
+E                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'
+
+tests/test_render_market_toon.py:228: AssertionError</failure></testcase><testcase classname="tests.test_render_market_toon.ToonBoundaryTests" name="test_montage_places_named_blocks_with_their_owners_and_refuses_strays" time="0.001"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'">self = &lt;test_render_market_toon.ToonBoundaryTests testMethod=test_montage_places_named_blocks_with_their_owners_and_refuses_strays&gt;
+
+    def test_montage_places_named_blocks_with_their_owners_and_refuses_strays(self):
+        factory = Mock(side_effect=lambda codec, *, text_renderers, value_renderers, plain_renderer: (text_renderers, value_renderers))
+        markdown = SimpleNamespace(toon_fence_renderer=factory)
+        drawn = []
+        def chart(body):
+            drawn.append(json.loads(body))
+            return '&lt;figure class="dragowing-figure"&gt;chart&lt;/figure&gt;'
+        dragowing = SimpleNamespace(FIGURE_KINDS=("graph",), figure_fence_html=chart)
+        simulation = Mock(return_value="&lt;p&gt;run&lt;/p&gt;")
+&gt;       texts, values = market.fence_renderers(markdown=markdown, toon=object(), blocks=False,
+                                               dragowing=dragowing, kinds={"ffss": simulation})["toon"]
+
+tests/test_render_market_toon.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+markdown = namespace(toon_fence_renderer=&lt;Mock id='140699260456640'&gt;)
+ascii_artist = None
+dragowing = namespace(FIGURE_KINDS=('graph',), figure_fence_html=&lt;function ToonBoundaryTests.test_montage_places_named_blocks_with_their_owners_and_refuses_strays.&lt;locals&gt;.chart at 0x&lt;addr&gt;&gt;)
+toon = &lt;object object at 0x&lt;addr&gt;&gt;, figure_renderer = None, blocks = False
+kinds = {'ffss': &lt;Mock id='140699260456976'&gt;}, moods = None
+
+    def fence_renderers(*, markdown=None, ascii_artist=None, dragowing=None, toon=None, figure_renderer=None, blocks=True,
+                        kinds=None, moods=None):
+        """Return a fresh map of trusted callbacks for the selected providers.
+    
+        Unregistered fences remain the Markdown owner's responsibility. An optional
+        trusted figure_renderer(spec, *, div_id) receives the validated figure and
+        owns its rendering and module selection; otherwise use the provider's SVG.
+        Markdown owns the optional named TOON fence and dispatch. The host supplies
+        the explicit codec and selected HTML/value callbacks. blocks=False omits
+        page blocks without importing the full PSWB host in lightweight editors.
+        Optional kinds maps further TOON names to the caller's owners: each
+        callback receives the decoded value and returns trusted HTML (for
+        example a simulation that its owner computes and DRAgoWing draws). A
+        name already taken by a selected provider is refused, not replaced.
+        """
+        if figure_renderer is not None and (dragowing is None or not callable(figure_renderer)):
+            raise ValueError("figure_renderer requires a callable and a DRAgoWing provider")
+        kinds = _validate_fence_options(kinds, toon, markdown)
+    
+        renderers = {"mathml": mathml_block_html}
+        if blocks:
+            import pysaiyanweboo as ui
+            renderers["pswb-blocks"] = ui.page_fence_html if moods is None else (lambda body: ui.page_fence_html(_faces_by_mood(body, moods)))
+        if ascii_artist is not None:
+            renderers["ascii-figure"] = ascii_artist.figure_fence_html
+        charts = None
+        if dragowing is not None:
+            if figure_renderer is not None:
+                sequence = count(1)
+    
+                def charts(body):
+                    return figure_renderer(
+                        dragowing.figure_fence_spec(body),
+                        div_id=f"market-figure-{next(sequence)}",
+                    )
+            else:
+                charts = dragowing.figure_fence_html
+            renderers["dragowing-figure"] = charts
+        if toon is not None:
+            previews = count(1)
+            renderers["toon"] = _toon_fence_renderer(
+                markdown=markdown, toon=toon, kinds=kinds, blocks=blocks,
+                blocks_renderer=renderers.get("pswb-blocks"),
+                ascii_artist=ascii_artist,
+                ascii_draw=(lambda record: _round_faces(ascii_artist.figure_fence_html(
+                    json.dumps(record, ensure_ascii=False, allow_nan=False)))) if ascii_artist is not None else None,
+                dragowing=dragowing, chart_draw=charts,
+                math_draw=mathml_block_html,
+&gt;               frame_prose=markdown.markdown_to_html, frame_terminal=False,
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+                caption_draw=lambda value: caption_html(value, markdown=markdown),
+                doc_block_draw=lambda value: document_block_html(value, markdown=markdown),
+                montage_draw=montage_html,
+                preview_draw=lambda value, draw, names: preview_html(value, draw, names, id=f"market-preview-{next(previews)}"),
+            )
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'markdown_to_html'
+
+pswlib/render_market.py:680: AttributeError</failure></testcase></testsuite></testsuites>

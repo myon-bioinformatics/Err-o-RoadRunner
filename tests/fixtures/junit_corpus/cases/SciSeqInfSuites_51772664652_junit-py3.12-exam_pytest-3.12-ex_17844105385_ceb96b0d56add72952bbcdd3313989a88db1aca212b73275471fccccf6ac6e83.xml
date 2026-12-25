@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="1" tests="4185" time="41.704" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_exam_science_cross_five_waves.FiveWaves" name="test_pointwise_laws_and_integrated_trajectories" time="3.720"><failure message="AssertionError: ({'error': 9.215184171296187e-12}, {'matched': False})">self = &lt;test_exam_science_cross_five_waves.FiveWaves testMethod=test_pointwise_laws_and_integrated_trajectories&gt;
+
+    def test_pointwise_laws_and_integrated_trajectories(self):
+        self.assertEqual(len({case[0] for case in CASES}), 25)
+        self.assertEqual(len({case[1] for case in CASES}), 25)
+        for model, sim, axis, low, high, fields in CASES:
+            with self.subTest(model=model):
+                run, rows = self.sample(sim, axis, low, high)
+                key = "altitude_m" if model == "thermal_wind_shear" else REFERENCE_KEYS.get(axis, axis)
+                refs = []
+                for row in rows:
+                    x = row[axis]
+                    if axis in ("num_polarizers", "atomic_number"):
+                        self.assertEqual(int(x), x)
+                        x = int(x)
+                    refs.append(solve(model, **{key: x}))
+                for field in fields.split():
+                    expected = [r[REFERENCE_KEYS.get(field, field)] for r in refs]
+                    if field == "sqrt_frequency_hz_half":
+                        expected = list(map(math.sqrt, expected))
+                    # Drag's reported invariant is actually a velocity residual.
+                    tol = 2e-8 if model == "quadratic_drag_fall" else ROUND_OFF
+&gt;                   self.match(expected, [r[field] for r in rows], tol)
+
+tests/test_exam_science_cross_five_waves.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_exam_science_cross_five_waves.py:86: in match
+    cross.check({"error": error}, {"matched": ("error", "&lt;=", tolerance)})
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+facts = {'error': 9.215184171296187e-12}
+expected = {'matched': ('error', '&lt;=', 1.4210854715202004e-14)}
+
+    def check(facts, expected):
+        verdicts = _conditions.compare_conditions(
+            facts, {name: {"col": col, "op": op, "value": value}
+                    for name, (col, op, value) in expected.items()})
+        if not all(value is True for value in verdicts.values()):
+&gt;           raise AssertionError((facts, verdicts))
+E           AssertionError: ({'error': 9.215184171296187e-12}, {'matched': False})
+
+tests/test_exam_science_cross_repo.py:102: AssertionError</failure><failure message="AssertionError: ({'error': 4.095001004955634e-10}, {'matched': False})">self = &lt;test_exam_science_cross_five_waves.FiveWaves testMethod=test_pointwise_laws_and_integrated_trajectories&gt;
+
+    def test_pointwise_laws_and_integrated_trajectories(self):
+        self.assertEqual(len({case[0] for case in CASES}), 25)
+        self.assertEqual(len({case[1] for case in CASES}), 25)
+        for model, sim, axis, low, high, fields in CASES:
+            with self.subTest(model=model):
+                run, rows = self.sample(sim, axis, low, high)
+                key = "altitude_m" if model == "thermal_wind_shear" else REFERENCE_KEYS.get(axis, axis)
+                refs = []
+                for row in rows:
+                    x = row[axis]
+                    if axis in ("num_polarizers", "atomic_number"):
+                        self.assertEqual(int(x), x)
+                        x = int(x)
+                    refs.append(solve(model, **{key: x}))
+                for field in fields.split():
+                    expected = [r[REFERENCE_KEYS.get(field, field)] for r in refs]
+                    if field == "sqrt_frequency_hz_half":
+                        expected = list(map(math.sqrt, expected))
+                    # Drag's reported invariant is actually a velocity residual.
+                    tol = 2e-8 if model == "quadratic_drag_fall" else ROUND_OFF
+&gt;                   self.match(expected, [r[field] for r in rows], tol)
+
+tests/test_exam_science_cross_five_waves.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_exam_science_cross_five_waves.py:86: in match
+    cross.check({"error": error}, {"matched": ("error", "&lt;=", tolerance)})
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+facts = {'error': 4.095001004955634e-10}
+expected = {'matched': ('error', '&lt;=', 1.4210854715202004e-14)}
+
+    def check(facts, expected):
+        verdicts = _conditions.compare_conditions(
+            facts, {name: {"col": col, "op": op, "value": value}
+                    for name, (col, op, value) in expected.items()})
+        if not all(value is True for value in verdicts.values()):
+&gt;           raise AssertionError((facts, verdicts))
+E           AssertionError: ({'error': 4.095001004955634e-10}, {'matched': False})
+
+tests/test_exam_science_cross_repo.py:102: AssertionError</failure><failure message="AssertionError: ({'error': 1.8430368342592374e-11}, {'matched': False})">self = &lt;test_exam_science_cross_five_waves.FiveWaves testMethod=test_pointwise_laws_and_integrated_trajectories&gt;
+
+    def test_pointwise_laws_and_integrated_trajectories(self):
+        self.assertEqual(len({case[0] for case in CASES}), 25)
+        self.assertEqual(len({case[1] for case in CASES}), 25)
+        for model, sim, axis, low, high, fields in CASES:
+            with self.subTest(model=model):
+                run, rows = self.sample(sim, axis, low, high)
+                key = "altitude_m" if model == "thermal_wind_shear" else REFERENCE_KEYS.get(axis, axis)
+                refs = []
+                for row in rows:
+                    x = row[axis]
+                    if axis in ("num_polarizers", "atomic_number"):
+                        self.assertEqual(int(x), x)
+                        x = int(x)
+                    refs.append(solve(model, **{key: x}))
+                for field in fields.split():
+                    expected = [r[REFERENCE_KEYS.get(field, field)] for r in refs]
+                    if field == "sqrt_frequency_hz_half":
+                        expected = list(map(math.sqrt, expected))
+                    # Drag's reported invariant is actually a velocity residual.
+                    tol = 2e-8 if model == "quadratic_drag_fall" else ROUND_OFF
+&gt;                   self.match(expected, [r[field] for r in rows], tol)
+
+tests/test_exam_science_cross_five_waves.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_exam_science_cross_five_waves.py:86: in match
+    cross.check({"error": error}, {"matched": ("error", "&lt;=", tolerance)})
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+facts = {'error': 1.8430368342592374e-11}
+expected = {'matched': ('error', '&lt;=', 1.4210854715202004e-14)}
+
+    def check(facts, expected):
+        verdicts = _conditions.compare_conditions(
+            facts, {name: {"col": col, "op": op, "value": value}
+                    for name, (col, op, value) in expected.items()})
+        if not all(value is True for value in verdicts.values()):
+&gt;           raise AssertionError((facts, verdicts))
+E           AssertionError: ({'error': 1.8430368342592374e-11}, {'matched': False})
+
+tests/test_exam_science_cross_repo.py:102: AssertionError</failure></testcase><testcase classname="tests.test_exam_science_wave_cross_repo.WaveCrossRepo" name="test_pointwise_sweeps" time="2.086"><failure message="AssertionError: ({'error': 6.647071781884506e-12}, {'tolerance': False})">self = &lt;test_exam_science_wave_cross_repo.WaveCrossRepo testMethod=test_pointwise_sweeps&gt;
+
+    def test_pointwise_sweeps(self):
+        for model, axis, start, end, coordinate, fields in SWEEPS:
+            with self.subTest(model=model):
+                duration = end - start if model == "boltzmann_ion_channel" else end
+                result, rows = self.observations(model, start, end, axis=axis, duration=duration)
+                def param(row):
+                    value = row[axis]
+                    if model == "water_wave_dispersion":
+                        value = 2 * math.pi / value
+                    elif model == "marcus_electron_transfer":
+                        value = -value
+                    return value
+                expected = [solve(model, **{coordinate: param(row)}) for row in rows]
+&gt;               self.compare_rows(expected, rows, fields, 2e-12)
+
+tests/test_exam_science_wave_cross_repo.py:301: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_exam_science_wave_cross_repo.py:280: in compare_rows
+    return max(self.assert_series([r[key] for r in expected], [r[key] for r in observed], tolerance)
+tests/test_exam_science_wave_cross_repo.py:280: in &lt;genexpr&gt;
+    return max(self.assert_series([r[key] for r in expected], [r[key] for r in observed], tolerance)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_exam_science_wave_cross_repo.py:276: in assert_series
+    cross.check({"error": error}, {"tolerance": ("error", "&lt;=", tolerance)})
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+facts = {'error': 6.647071781884506e-12}
+expected = {'tolerance': ('error', '&lt;=', 2e-12)}
+
+    def check(facts, expected):
+        verdicts = _conditions.compare_conditions(
+            facts, {name: {"col": col, "op": op, "value": value}
+                    for name, (col, op, value) in expected.items()})
+        if not all(value is True for value in verdicts.values()):
+&gt;           raise AssertionError((facts, verdicts))
+E           AssertionError: ({'error': 6.647071781884506e-12}, {'tolerance': False})
+
+tests/test_exam_science_cross_repo.py:102: AssertionError</failure></testcase></testsuite></testsuites>

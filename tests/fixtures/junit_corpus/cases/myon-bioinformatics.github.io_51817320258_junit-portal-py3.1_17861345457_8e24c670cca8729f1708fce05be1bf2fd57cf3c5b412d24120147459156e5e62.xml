@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="33" tests="1103" time="89.930" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="11.511"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 3083, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 3073, in main&#10;      build(args.output)&#10;      ~~~~~^^^^^^^^^^^^^&#10;[+19 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'uv.lock', 'vendor.lock.json', 'profile.json', 'services.json', 'projects.json',
+            'api/repos.json',
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py', 'scripts/search_tool.py', 'scripts/cli_support.py',   # 📦 the sibling-module loader (#622)
+            'tools/rich_markdown.py', 'docs/better-than-word-presets.toon', 'docs/site.md', 'docs/intro.ja.md',
+            *(path for path, _ in load_module('fixture_rich_markdown_presets', 'tools/rich_markdown.py').preset_entries() if '#' not in path),
+            *(path for path, _ in load_module('fixture_rich_markdown_simulations', 'tools/rich_markdown.py').simulation_entries()),
+            'scripts/london-dragon.toon', 'scripts/chat.py', 'scripts/honesty.py', 'scripts/publish_composition.py', 'scripts/song_toon.py',
+            'tools/vendor/lab/mcp_inprocess.py', 'tools/vendor/lab/LICENSE',                    # the chat's required stdlib provider
+            'vendor/xprobe.py', 'vendor/xprobe-LICENSE',                                      # the chat's canonical search provider
+            'vendor/fleet_check.py',                                                          # 🔍 the parent's check_imports: which errlib modules the chat's room needs
+            'scripts/listen_lab.py', 'vendor/ssislib/__init__.py', 'vendor/ssislib/wave.py', 'vendor/ssislib/result_summary.py', 'vendor/ssislib/signal.py',   # 🎧 the listen card's maker and what it loads
+            'scripts/motion_lab.py', 'scripts/model_studio.py', 'scripts/pocket_lab.py', 'scripts/sort_wave_lab.py',                                                               # 🎬 the video &amp; GIF workshop panel
+            *(row['destination'] for row in json.loads((ROOT / 'vendor.lock.json').read_text())['files']
+              if row['destination'].startswith('vendor/dragowing/')),  # same locked drawing layout as the editor room
+            'vendor/fluidlib/moniac_engine.py', 'vendor/fluidlib/fixedq.py', 'vendor/fluidlib/fluids.py',   # 🪄 FFSS's circuit engine
+            'vendor/ontolib/knowledgegraph.py',                                                     # 🕸️ ONTO checks an onto fence
+            'vendor/taxolib/emoji_moods.py', 'vendor/taxolib/emoji-moods.toon',                            # 💭 TaxOntOy's emoji vocabulary (a face's mood)
+            'vendor/pyramid_sort_wave_ffss.py',                                                     # 🔺 FFSS's sort traces (sort_wave_lab.py)
+            'vendor/tetris-board-trace.json',                                                      # 🧱 FFSS's board frames (sort_wave_lab.py)
+            'scripts/unit_studio.py', 'vendor/unitcalc.py', 'vendor/units-in-use.toon',            # 📐 Aoi's unit calculator and its record of the units in use
+            'vendor/ssislib/centroid.py', 'vendor/ssislib/structure_tools.py',                        # 📏 the molecule viewer's Python (python.json)
+            'vendor/browser_entry.py',                                                             # ⚛️ the molecule viewer's entry (MAKIMONO)
+            'vendor/queryu.py', 'vendor/ironlib/music_xml.py', 'vendor/ironlib/xml_structure.py',  # 🎵 the composer's row ordering and MusicXML (python.json)
+            'vendor/ironlib/page_ooxml.py', 'vendor/ironlib/xlsx_ooxml.py', 'vendor/ironlib/xlsx_spec.py',   # 💾 Ironmate's page writer (tools/save/python.json)
+            'vendor/ironlib/json_structure.py',                                                    # 📜 Ironmate's TOON reader/writer (🧊 🎬 originals)
+            'vendor/ironlib/pptx_mapping.py', 'vendor/ironlib/slide_shell.json',                  # 📝 and its slide writer (tools/rich-markdown/python.json)
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))),
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'docs').glob('world-*.md'))),   # 📝 the worlds' manuscripts
+            'docs/icons.md',                                                                       # 🛖 the world's own icon registry (scripts/world.py)
+            'pipelines/pages-browser-modules.toml',                                                # 📜 which modules' OSS the side's 🚪 lists
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / relative, directory)
+        # The isolated build must load the same pinned TOON package as the full checkout.
+        shutil.copytree(ROOT / 'vendor/toon_format', root / 'vendor/toon_format',
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        if (ROOT / '.test-deps/makimono').is_dir():        # 🎨🧮 the same build-time renderers for both builds, when this checkout has them
+            (root / '.test-deps').mkdir()
+            (root / '.test-deps/makimono').symlink_to(ROOT / '.test-deps/makimono', target_is_directory=True)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-content', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 3083, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 3073, in main
+E             build(args.output)
+E             ~~~~~^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2647, in build
+E             _write_site(output, root, generate(root))
+E             ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2840, in _write_site
+E             front_html, tools_html = bind_page_centrality(payload['index.html'].decode('utf-8'), shell_html, published_tools_html(shell_html, payload))
+E                                      ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2792, in bind_page_centrality
+E             scores = measure_page_centrality(front_html, published_html or tools_html)
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2733, in measure_page_centrality
+E             Graph, algorithms = _onto_centrality()
+E                                 ~~~~~~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 2652, in _onto_centrality
+E             onto = load_module('onto', 'vendor/onto.py')
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/scripts/cli_support.py", line 18, in load_module
+E             raise FileNotFoundError(f"Vendor module file not found: {path}")
+E         FileNotFoundError: Vendor module file not found: &lt;pytest-tmp&gt;/pytest-0/popen-gw3/test_refresh_and_cli_output_ar0/source/vendor/onto.py
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...pen-gw3/test_refresh_and_cli_output_ar0/source/vendor/onto.py\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:642: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="642" time="11.839" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_vendor_lock_matches_checked_in_bytes_and_accepted_commits" time="0.001"><failure message="AssertionError: assert ('myon-bioinf...2bdeb99787f7') == ('myon-bioinf...e.py', 'main')&#10;  &#10;  At index 2 diff: 'ef628efd133b3fa49722acc97c532bdeb99787f7' != 'main'&#10;  &#10;  Full diff:&#10;    (&#10;        'myon-bioinformatics/Ironmate',&#10;        'ironlib/json_structure.py',&#10;  -     'main',&#10;  +     'ef628efd133b3fa49722acc97c532bdeb99787f7',&#10;    )">def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
+        rows = fleet.check_lock(ROOT)
+        assert set(rows) == set(ACCEPTED)
+        row = rows["vendor/fleet_check.py"]
+        assert (row["repository"], row["source"]) == (fleet.PARENT, "tools/fleet_check.py")
+        row = rows["vendor/xprobe.py"]
+        assert (row["repository"], row["source"]) == ("myon-bioinformatics/xprobe", "xprobe.py")
+        assert row["ref"] == "main"  # 🔁 own sources follow main
+        row = rows["vendor/ironlib/json_structure.py"]
+&gt;       assert (row["repository"], row["source"], row["ref"]) == ("myon-bioinformatics/Ironmate", "ironlib/json_structure.py", "main")
+E       AssertionError: assert ('myon-bioinf...2bdeb99787f7') == ('myon-bioinf...e.py', 'main')
+E         
+E         At index 2 diff: 'ef628efd133b3fa49722acc97c532bdeb99787f7' != 'main'
+E         
+E         Full diff:
+E           (
+E               'myon-bioinformatics/Ironmate',
+E               'ironlib/json_structure.py',
+E         -     'main',
+E         +     'ef628efd133b3fa49722acc97c532bdeb99787f7',
+E           )
+
+tests/test_fleet.py:52: AssertionError</failure></testcase></testsuite></testsuites>

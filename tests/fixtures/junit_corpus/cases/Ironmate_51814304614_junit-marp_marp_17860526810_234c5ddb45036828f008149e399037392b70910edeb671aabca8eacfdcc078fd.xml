@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="16" time="40.386" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pptx_web_review_fixture" name="test_real_pptx_tracking" time="0.540"><failure message="ValueError: invalid figure JSON or TOON">build/ci-tracking/dragowing/dragowing.py:4008: in _figure_record
+    record = _json_structure().parse_json_or_toon(source)
+             ^^^^^^^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:75: in _json_structure
+    return _dragolib().load_vendored("dragowing_json_structure", _distribution_source(
+           ^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:1384: in _dragolib
+    spec.loader.exec_module(module)
+E   FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/build/ci-tracking/dragowing/dragolib/__init__.py'
+
+The above exception was the direct cause of the following exception:
+tests/test_pptx_web_review_fixture.py:352: in test_real_pptx_tracking
+    _verify_tracking(ont, tc, dw, root, manifest, _PPTX_PARTS, tmp_path, replay=replay)
+tests/test_pptx_web_review_fixture.py:382: in _verify_tracking
+    _history_figure(dw, restored_graph, restored_batches, graph)
+tests/test_pptx_web_review_fixture.py:273: in _history_figure
+    markdown = dw.figure_markdown("graph", nodes=nodes, edges=edges,
+build/ci-tracking/dragowing/dragowing.py:4087: in figure_markdown
+    figure_fence_spec(source)
+build/ci-tracking/dragowing/dragowing.py:4026: in figure_fence_spec
+    record = _figure_record(source)
+             ^^^^^^^^^^^^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:4010: in _figure_record
+    raise ValueError("invalid figure JSON or TOON") from exc
+E   ValueError: invalid figure JSON or TOON</failure></testcase><testcase classname="tests.test_pptx_web_review_fixture" name="test_real_xlsx_tracking" time="0.619"><failure message="AttributeError: module 'dragolib' has no attribute 'load_vendored'">tests/test_pptx_web_review_fixture.py:572: in test_real_xlsx_tracking
+    _native_tracking(tmp_path, "xlsx")
+tests/test_pptx_web_review_fixture.py:568: in _native_tracking
+    _verify_tracking(ont, tc, dw, root, manifest, _native_parts(kind), tmp_path, replay=replay)
+tests/test_pptx_web_review_fixture.py:382: in _verify_tracking
+    _history_figure(dw, restored_graph, restored_batches, graph)
+tests/test_pptx_web_review_fixture.py:273: in _history_figure
+    markdown = dw.figure_markdown("graph", nodes=nodes, edges=edges,
+build/ci-tracking/dragowing/dragowing.py:4087: in figure_markdown
+    figure_fence_spec(source)
+build/ci-tracking/dragowing/dragowing.py:4026: in figure_fence_spec
+    record = _figure_record(source)
+             ^^^^^^^^^^^^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:4008: in _figure_record
+    record = _json_structure().parse_json_or_toon(source)
+             ^^^^^^^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:75: in _json_structure
+    return _dragolib().load_vendored("dragowing_json_structure", _distribution_source(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'dragolib' has no attribute 'load_vendored'</failure></testcase><testcase classname="tests.test_pptx_web_review_fixture" name="test_real_docx_tracking" time="0.379"><failure message="AttributeError: module 'dragolib' has no attribute 'load_vendored'">tests/test_pptx_web_review_fixture.py:576: in test_real_docx_tracking
+    _native_tracking(tmp_path, "docx")
+tests/test_pptx_web_review_fixture.py:568: in _native_tracking
+    _verify_tracking(ont, tc, dw, root, manifest, _native_parts(kind), tmp_path, replay=replay)
+tests/test_pptx_web_review_fixture.py:382: in _verify_tracking
+    _history_figure(dw, restored_graph, restored_batches, graph)
+tests/test_pptx_web_review_fixture.py:273: in _history_figure
+    markdown = dw.figure_markdown("graph", nodes=nodes, edges=edges,
+build/ci-tracking/dragowing/dragowing.py:4087: in figure_markdown
+    figure_fence_spec(source)
+build/ci-tracking/dragowing/dragowing.py:4026: in figure_fence_spec
+    record = _figure_record(source)
+             ^^^^^^^^^^^^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:4008: in _figure_record
+    record = _json_structure().parse_json_or_toon(source)
+             ^^^^^^^^^^^^^^^^^
+build/ci-tracking/dragowing/dragowing.py:75: in _json_structure
+    return _dragolib().load_vendored("dragowing_json_structure", _distribution_source(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'dragolib' has no attribute 'load_vendored'</failure></testcase></testsuite></testsuites>

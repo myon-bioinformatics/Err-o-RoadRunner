@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="129" time="68.748" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_layout_checkpoint" name="test_recovered_100ms_ancestor_transparency_remains_a_failure[webkit]" time="6.375"><failure message="assert 9 &lt; 9">checkpoint_page = &lt;Page url='about:blank'&gt;
+
+    @pytest.mark.browser
+    def test_recovered_100ms_ancestor_transparency_remains_a_failure(checkpoint_page):
+        page = checkpoint_page
+        page.evaluate("""() =&gt; {
+          const request = window.requestAnimationFrame.bind(window);
+          let frame = 0;
+          window.fade = {started: null, ended: null};
+          window.requestAnimationFrame = callback =&gt; request(now =&gt; {
+            if (++frame === 3) {
+              document.body.style.opacity = '0';
+              window.fade.started = performance.now();
+              setTimeout(() =&gt; {
+                document.body.style.removeProperty('opacity');
+                window.fade.ended = performance.now();
+              }, 100);
+            }
+            callback(now);
+          });
+        }""")
+        result = pa.layout_checkpoint(page, ["#a"], duration_ms=300)
+        assert result["complete"] and not result["ok"] and result["failed"] == ["invisible:#a"]
+        assert result["boxes"] == result["final_boxes"] == [BOX]
+        event, = result["events"]
+&gt;       assert 1 &lt; event["frame"] &lt;= event["last_frame"] &lt; result["frames"]
+E       assert 9 &lt; 9
+
+tests/python/test_layout_checkpoint.py:246: AssertionError</failure></testcase></testsuite></testsuites>
