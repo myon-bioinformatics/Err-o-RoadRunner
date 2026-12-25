@@ -45,18 +45,6 @@ TB_LINE = "line"
 TB_NO = "no"
 TB_STYLES = (TB_SHORT, TB_LINE, TB_NO)
 CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
-FIX_KINDS = (
-    "python_import",
-    "missing_command",
-    "permission",
-    "timeout",
-    "node_module",
-    "assertion",
-    "junit",
-    "syntax",
-    "actions_step",
-    "generic",
-)
 GROUP_BY_KEYS = (
     "error_type",
     "language",
