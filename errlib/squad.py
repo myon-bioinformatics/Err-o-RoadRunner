@@ -2182,98 +2182,51 @@ def merge_squad_hypotheses(
     return ordered
 
 
-FixRule = Callable[[list[dict[str, Any]], Sequence[Mapping[str, Any]]], list[dict[str, Any]] | None]
-
-
-def rule_fix_import_cascade(
-    candidates: list[dict[str, Any]],
-    hypotheses: Sequence[Mapping[str, Any]],
-) -> list[dict[str, Any]] | None:
-    for hyp in hypotheses:
-        if hyp.get("summary") != "import-path contamination":
-            continue
-        out = list(candidates)
-        squads = list(hyp.get("source_squads") or [])
-        entry = {
-            "id": f"F{len(out) + 1}",
-            "kind": "import_cascade",
-            "confidence": hyp.get("confidence", "medium"),
-            "evidence": [f"hypothesis {hyp.get('id')}: import-path contamination"],
-            "location": {},
-            "suggestion": (
-                "Treat as import-path cascade: isolate the failing test module imports and "
-                "remove sys.path / sys.modules side effects in tests or conftest."
-            ),
-            "verify_command": out[0].get("verify_command", "") if out else "",
-            "source_squads": squads,
-        }
-        out.insert(0, entry)
-        return out
-    return None
-
-
-def rule_fix_dart_missing_import(
-    candidates: list[dict[str, Any]],
-    hypotheses: Sequence[Mapping[str, Any]],
-) -> list[dict[str, Any]] | None:
-    for hyp in hypotheses:
-        if hyp.get("summary") != "dart-compile-cascade":
-            continue
-        out = list(candidates)
-        squads = list(hyp.get("source_squads") or [])
-        entry = {
-            "id": f"F{len(out) + 1}",
-            "kind": "dart_import",
-            "confidence": hyp.get("confidence", "medium"),
-            "evidence": [f"hypothesis {hyp.get('id')}: dart-compile-cascade"],
-            "location": {},
-            "suggestion": (
-                "Restore or rename the missing Dart import target, then run "
-                "flutter analyze to confirm the project compiles."
-            ),
-            "verify_command": "flutter analyze",
-            "source_squads": squads,
-        }
-        out.insert(0, entry)
-        return out
-    return None
-
-
-def rule_fix_reinstall_editable(
-    candidates: list[dict[str, Any]],
-    hypotheses: Sequence[Mapping[str, Any]],
-) -> list[dict[str, Any]] | None:
-    for hyp in hypotheses:
-        if hyp.get("summary") != "stale installed metadata or env override":
-            continue
-        out = list(candidates)
-        squads = list(hyp.get("source_squads") or [])
-        entry = {
-            "id": f"F{len(out) + 1}",
-            "kind": "stale_metadata",
-            "confidence": hyp.get("confidence", "medium"),
-            "evidence": [
-                f"hypothesis {hyp.get('id')}: stale installed metadata or env override"
-            ],
-            "location": {},
-            "suggestion": (
-                "Reinstall the package in editable mode (`pip install -e .` or "
-                "`uv sync --reinstall`) and compare `importlib.metadata.version(...)` "
-                "against the version in pyproject.toml / source."
-            ),
-            "verify_command": out[0].get("verify_command", "") if out else "",
-            "source_squads": squads,
-        }
-        out.insert(0, entry)
-        return out
-    return None
-
-
-FIX_RULES: list[FixRule] = [
-    rule_fix_import_cascade,
-    rule_fix_dart_missing_import,
-    rule_fix_reinstall_editable,
+# One fix per hypothesis summary, put first: (summary, fix kind, suggestion, verify command).
+# A verify command of None keeps the first existing candidate's.
+FIX_RULES: list[tuple[str, str, str, str | None]] = [
+    ("import-path contamination", "import_cascade",
+     "Treat as import-path cascade: isolate the failing test module imports and "
+     "remove sys.path / sys.modules side effects in tests or conftest.", None),
+    ("dart-compile-cascade", "dart_import",
+     "Restore or rename the missing Dart import target, then run "
+     "flutter analyze to confirm the project compiles.", "flutter analyze"),
+    ("stale installed metadata or env override", "stale_metadata",
+     "Reinstall the package in editable mode (`pip install -e .` or "
+     "`uv sync --reinstall`) and compare `importlib.metadata.version(...)` "
+     "against the version in pyproject.toml / source.", None),
+    ("platform-specific failure", "platform_specific",
+     "Treat as OS-specific behaviour on Windows: check symlink handling, "
+     "exclusive file creation, x-mode permissions, path separators, and "
+     "line-ending assumptions before changing shared logic.", None),
 ]
+
+
+def _fix_for(
+    candidates: list[dict[str, Any]],
+    hypotheses: Sequence[Mapping[str, Any]],
+    summary: str,
+    kind: str,
+    suggestion: str,
+    verify_command: str | None,
+) -> list[dict[str, Any]] | None:
+    """Put the fix for the first hypothesis with this summary in front of the candidates."""
+    hyp = next((h for h in hypotheses if h.get("summary") == summary), None)
+    if hyp is None:
+        return None
+    out = list(candidates)
+    out.insert(0, {
+        "id": f"F{len(out) + 1}",
+        "kind": kind,
+        "confidence": hyp.get("confidence", "medium"),
+        "evidence": [f"hypothesis {hyp.get('id')}: {summary}"],
+        "location": {},
+        "suggestion": suggestion,
+        "verify_command": verify_command if verify_command is not None
+        else (out[0].get("verify_command", "") if out else ""),
+        "source_squads": list(hyp.get("source_squads") or []),
+    })
+    return out
 
 
 _DID_NOT_RAISE_RE = re.compile(
@@ -2593,37 +2546,6 @@ HYPOTHESIS_RULES.append(rule_platform_specific)
 HYPOTHESIS_RULES.append(rule_matrix_invariance)
 
 
-def rule_fix_platform_specific(
-    candidates: list[dict[str, Any]],
-    hypotheses: Sequence[Mapping[str, Any]],
-) -> list[dict[str, Any]] | None:
-    for hyp in hypotheses:
-        if hyp.get("summary") != "platform-specific failure":
-            continue
-        out = list(candidates)
-        squads = list(hyp.get("source_squads") or [])
-        entry = {
-            "id": f"F{len(out) + 1}",
-            "kind": "platform_specific",
-            "confidence": hyp.get("confidence", "medium"),
-            "evidence": [f"hypothesis {hyp.get('id')}: platform-specific failure"],
-            "location": {},
-            "suggestion": (
-                "Treat as OS-specific behaviour on Windows: check symlink handling, "
-                "exclusive file creation, x-mode permissions, path separators, and "
-                "line-ending assumptions before changing shared logic."
-            ),
-            "verify_command": out[0].get("verify_command", "") if out else "",
-            "source_squads": squads,
-        }
-        out.insert(0, entry)
-        return out
-    return None
-
-
-FIX_RULES.append(rule_fix_platform_specific)
-
-
 def enrich_fix_candidates(
     candidates: list[dict[str, Any]],
     hypotheses: Sequence[Mapping[str, Any]],
@@ -2632,7 +2554,7 @@ def enrich_fix_candidates(
         return candidates
     out = list(candidates)
     for rule in FIX_RULES:
-        updated = rule(out, hypotheses)
+        updated = _fix_for(out, hypotheses, *rule)
         if updated is not None:
             out = updated
     if any(cand.get("kind") == "dart_import" for cand in out):
