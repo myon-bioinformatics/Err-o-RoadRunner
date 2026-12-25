@@ -455,10 +455,6 @@ def download_artifact(
     return True
 
 
-def find_junit_xml(folder: Path) -> list[Path]:
-    return sorted(folder.rglob("*.xml"))
-
-
 def _clone_element(elem: ET.Element) -> ET.Element:
     tag = elem.tag.split("}")[-1]
     attribs = {k: redact_attribute(k, v) for k, v in elem.attrib.items()}

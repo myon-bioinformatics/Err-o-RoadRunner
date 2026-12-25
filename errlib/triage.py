@@ -233,10 +233,6 @@ def parse_exception_summary_line(line: str) -> tuple[str, str] | None:
     return exc, (match.group("msg") or "").strip()
 
 
-def strip_ansi(text: str) -> str:
-    return strip_terminal_controls(text)
-
-
 def safe_read_text(path: Path, report: Report, *, exact_utf8: bool = False) -> str | None:
     """Read a bounded user path safely; never follow symlinks.
 
@@ -555,21 +551,6 @@ def parse_python_traceback(text: str, report: Report, label: str = "") -> None:
     if last_type or last_msg:
         keywords = " ".join(part for part in (last_type, last_msg) if part)
         report.add_hint(f"web search keywords: {keywords[:500]}")
-
-
-def parse_syntax_error(text: str, report: Report) -> None:
-    for line in text.splitlines():
-        m = SYNTAX_ERROR_LINE_RE.match(line.strip())
-        if m:
-            report.add_found(f"python exception type: {m.group('exc')}")
-            msg = (m.group("msg") or "").strip()
-            if msg:
-                report.add_found(f"python exception message: {msg}")
-            else:
-                report.add_not_found("python exception message")
-            report.add_hint(f"web search keywords: SyntaxError {msg[:400]}")
-            return
-    report.add_not_found("python syntax error")
 
 
 def _node_syntax_user_location(text: str) -> StackFrame | None:
