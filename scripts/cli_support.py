@@ -11,3 +11,9 @@ def load_cli_args():
     source = ROOT / "vendor/cli_args.py"
     load = getattr(sys.modules.get("err_o_roadrunner_cli_args"), "load_vendored", None) or runpy.run_path(str(source))["load_vendored"]
     return load("err_o_roadrunner_cli_args", source)
+
+
+def load_toon():
+    """📜 Ironmate's pinned TOON reader and writer (vendor/ironmate, locked in vendor.lock.json): parse_toon / dump_toon."""
+    return load_cli_args().load_vendored("err_o_roadrunner_json_structure",
+                                         ROOT / "vendor/ironmate/ironlib/json_structure.py")

@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from errlib.corpus import read_corpus_rows
 from errlib.junit_redact import redact_xml_document
+from scripts.cli_support import load_toon
 from tests.support import EMPTY, FIXTURES, RUNTIME_LINE_PREFIXES, corpus_triage, mask_repo, triage_cli as _triage_cli
 
 README_FIX = FIXTURES / "readme"
@@ -50,7 +51,7 @@ def triage_golden(project_root: Path, *args: object, exit_code: int = 1) -> str:
 def capture_failure_suite() -> None:
     """``failure-suite``: provoke real failures, store inputs, goldens and the manifest."""
     SUITE = FIXTURES / "failure_suite"
-    INPUTS, GOLDEN, MANIFEST = SUITE / "inputs", SUITE / "golden", SUITE / "manifest.json"
+    INPUTS, GOLDEN, MANIFEST = SUITE / "inputs", SUITE / "golden", SUITE / "manifest.toon"
 
     def triage_out(**kwargs: object) -> str:
         args: list[object] = []
@@ -167,13 +168,13 @@ def capture_failure_suite() -> None:
                 }
             )
 
-    write(MANIFEST, json.dumps(examples, indent=2) + "\n")
+    write(MANIFEST, load_toon().dump_toon(examples))  # 📜 TOON original
     print(f"Wrote {len(examples)} failure suite examples")
 
 
 def capture_readme_examples() -> None:
     """``readme``: provoke the README example failures, store inputs, goldens and the manifest."""
-    INPUTS, GOLDEN, EMPTY_ROOT, MANIFEST = (README_FIX / name for name in ("inputs", "golden", "empty_root", "manifest.json"))
+    INPUTS, GOLDEN, EMPTY_ROOT, MANIFEST = (README_FIX / name for name in ("inputs", "golden", "empty_root", "manifest.toon"))
 
     def triage_cli(*, exit_code: int, stderr: Path | None = None, log: Path | None = None, junit: list[Path] | None = None) -> str:
         args: list[object] = []
@@ -415,7 +416,7 @@ def capture_readme_examples() -> None:
                 }
             )
 
-    write(MANIFEST, json.dumps(examples, indent=2) + "\n")
+    write(MANIFEST, load_toon().dump_toon(examples))  # 📜 TOON original
     print(f"Captured {len(examples)} examples -> {MANIFEST}")
 
 
@@ -435,7 +436,7 @@ def trim_input(path: Path, max_lines: int = 8) -> str:
 
 def render_readme_section() -> str:
     """``readme-section``: the README 'Real report examples' section from captured goldens."""
-    entries = {e["id"]: e for e in json.loads((README_FIX / "manifest.json").read_text(encoding="utf-8"))}
+    entries = {e["id"]: e for e in load_toon().parse_toon((README_FIX / "manifest.toon").read_text(encoding="utf-8"))}
     parts = [
         "## Real report examples",
         "",

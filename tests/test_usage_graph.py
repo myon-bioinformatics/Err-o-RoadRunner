@@ -15,6 +15,7 @@ from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.error_input import report_richness
 
 
+from scripts.cli_support import load_toon
 from tests.support import load_vendored
 
 run_cli = load_vendored("err_o_roadrunner_cli_args", "vendor/cli_args.py").run_cli
@@ -59,8 +60,8 @@ def _corpus(tmp: Path) -> Path:
 
 
 def _adoption(tmp: Path) -> Path:
-    path = tmp / "adoption.json"
-    path.write_text(json.dumps({
+    path = tmp / "adoption.toon"
+    path.write_text(load_toon().dump_toon({
         "schema": "errorr-adoption/v1",
         "observed_at": "2026-11-24",
         "scope": "fixture",
@@ -81,7 +82,7 @@ def _adoption(tmp: Path) -> Path:
         }],
         "vendor_consumers": {"entries_sourcing_errorr": 0, "evidence": "https://example.test/vendor"},
         "workflow_scan": {"invocations_outside_errorr": []},
-    }), encoding="utf-8")
+    }), encoding="utf-8")  # 📜 TOON original
     return path
 
 
@@ -229,9 +230,9 @@ def test_checkout_events_match_canonical_richness_and_onto_vocabulary(checkout_e
         entry = by_id[event["case_id"]]
         golden = (ROOT / "tests" / "fixtures" / "junit_corpus" / entry["golden"]).read_text(encoding="utf-8")
         assert {key: event[key] for key in ("classification", "found_keys")} == report_richness(golden.splitlines())
-    adoption = ROOT / "docs" / "usage" / "adoption.json"
+    adoption = ROOT / "docs" / "usage" / "adoption.toon"
     doc = usage_graph.footprint_from_parts(
-        usage_graph.load_json(adoption),
+        usage_graph.load_toon(adoption),
         harvest_corpus.harvest_sources(),
         events,
         stats,
@@ -322,7 +323,7 @@ def test_renamed_harvest_source_keeps_historical_cases_under_canonical_name(chec
     assert len(events) == 2
     before = [e.copy() for e in events]
     doc = usage_graph.footprint_from_parts(
-        usage_graph.load_json(usage / "adoption.json"),
+        usage_graph.load_toon(usage / "adoption.toon"),
         harvest_corpus.harvest_sources(),
         events,
     )
@@ -351,7 +352,7 @@ def test_makimono_rename_keeps_historical_cases_under_the_new_name(checkout_even
     events = [e for e in checkout_events[0] if e["repository"] == old]
     assert events
     doc = usage_graph.footprint_from_parts(
-        usage_graph.load_json(usage / "adoption.json"),
+        usage_graph.load_toon(usage / "adoption.toon"),
         harvest_corpus.harvest_sources(),
         events,
     )
