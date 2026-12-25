@@ -9,7 +9,8 @@ from functools import lru_cache
 
 from errlib.error_input import _SIGNATURE_PATH_RE, normalize_signature
 from errlib.junit_redact import redact_text
-from errlib.triage import _junit_case_label, parse_junit_file
+from errlib.triage import (DART_COMPILER_ERROR_RE, JUNIT_MSG_EXCEPTION_RE, PYTHON_FRAME_RE, _junit_case_label,
+                           _junit_exception_from_message, parse_junit_file)
 
 DEFAULT_SQUAD_TIMEOUT = 10.0
 DEFAULT_SQUAD_BUDGET = 30.0
@@ -591,9 +592,6 @@ _PYTEST_VARIANT_RE = re.compile(r"junit-(py3\.(?:\d+|x(?![a-z0-9])))", re.I)
 _FLUTTER_CORE_VARIANT_RE = re.compile(r"junit-flutter-core-(\d+)", re.I)
 _FLUTTER_REFACTOR_VARIANT_RE = re.compile(r"junit-flutter-refactor", re.I)
 _PLAYWRIGHT_E2E_VARIANT_RE = re.compile(r"junit-playwright-e2e", re.I)
-_DART_COMPILER_ERROR_RE = re.compile(
-    r"^(?P<file>\S+\.dart):(?P<line>\d+):(?P<col>\d+):\s*Error:\s*(?P<rest>.+)$"
-)
 _DART_READ_ERROR_RE = re.compile(
     r"Error when reading ['\"](?P<path>[^'\"]+)['\"]\s*:\s*No such file or directory",
     re.I,
@@ -611,17 +609,10 @@ _DART_COMPILATION_FAILED_RE = re.compile(
     r"Compilation failed for testPath=",
     re.I,
 )
-_PYTHON_FRAME_RE = re.compile(
-    r'^  File "(?P<file>[^"]+)", line (?P<line>\d+)(?:, in (?P<func>.*))?$'
-)
 _PYTEST_FILE_LINE_RE = re.compile(r"^(?P<file>[^\s:]+\.py):(?P<line>\d+):\s*$")
 _PYTEST_E_EXC_LINE_RE = re.compile(
     r"^\s*E\s+(?P<exc>[A-Za-z_][\w.]*(?:Error|Exception|Failed|Timeout|Exit))(?:\s*:|$)"
 )
-_JUNIT_MSG_EXCEPTION_RE = re.compile(
-    r"^([A-Za-z_][\w.]*(?:Error|Exception|Failed|Timeout|Exit))(?:\s*:\s*|$)"
-)
-_JUNIT_BARE_EXCEPTION_RE = re.compile(r"^[A-Za-z_][\w.]+$")
 _ASSERT_EQ_RE = re.compile(
     r"(?:AssertionError:\s*)?assert\s+(.+?)\s+==\s+(.+?)\s*$",
     re.I,
@@ -815,20 +806,11 @@ def _exc_from_assert_prefix(message: str, blob: str, first_line: str) -> str | N
 
 
 def _exc_from_message_attr(message: str, blob: str, first_line: str) -> str | None:
-    msg = (message or "").strip()
-    if not msg:
-        return None
-    head = msg.splitlines()[0]
-    match = _JUNIT_MSG_EXCEPTION_RE.match(head)
-    if match:
-        return match.group(1)
-    if _JUNIT_BARE_EXCEPTION_RE.match(head.strip()) and head.strip()[0].isupper():
-        return head.strip()
-    return None
+    return _junit_exception_from_message(message)
 
 
 def _exc_from_first_line(message: str, blob: str, first_line: str) -> str | None:
-    match = _JUNIT_MSG_EXCEPTION_RE.match(first_line)
+    match = JUNIT_MSG_EXCEPTION_RE.match(first_line)
     if match:
         return match.group(1)
     return None
@@ -843,7 +825,7 @@ def parse_dart_error(message: str, blob: str, first_line: str) -> str | None:
     if _DART_COMPILATION_FAILED_RE.search(text):
         return "DartCompileError"
     for line in text.splitlines():
-        if _DART_COMPILER_ERROR_RE.match(line.strip()):
+        if DART_COMPILER_ERROR_RE.match(line.strip()):
             return "DartCompileError"
     return None
 
@@ -871,7 +853,7 @@ def _exception_type(message: str, blob: str, first_line: str) -> str:
 
 def _parse_message_text(message: str, blob: str) -> str:
     first = _message_first_line(message, blob)
-    match = _JUNIT_MSG_EXCEPTION_RE.match(first)
+    match = JUNIT_MSG_EXCEPTION_RE.match(first)
     if match and first.startswith(f"{match.group(1)}:"):
         rest = first[match.end() :].strip()
         return rest or first
@@ -938,7 +920,7 @@ def _dart_error_locations(
             primary = (site.group("file"), int(site.group("line")))
     for line in blob.splitlines():
         stripped = line.strip()
-        match = _DART_COMPILER_ERROR_RE.match(stripped) or _DART_COMPILER_ERROR_RE.search(
+        match = DART_COMPILER_ERROR_RE.match(stripped) or DART_COMPILER_ERROR_RE.search(
             stripped
         )
         if not match:
@@ -952,7 +934,7 @@ def _dart_error_locations(
     if not primary[0]:
         for line in blob.splitlines():
             stripped = line.strip()
-            match = _DART_COMPILER_ERROR_RE.match(stripped) or _DART_COMPILER_ERROR_RE.search(
+            match = DART_COMPILER_ERROR_RE.match(stripped) or DART_COMPILER_ERROR_RE.search(
                 stripped
             )
             if match:
@@ -971,14 +953,14 @@ def _dart_record_message(blob: str) -> str:
         )
     for line in blob.splitlines():
         stripped = line.strip()
-        if _DART_COMPILER_ERROR_RE.match(stripped):
+        if DART_COMPILER_ERROR_RE.match(stripped):
             return stripped[:500]
     return ""
 
 
 def _tb_from_python_frame(blob: str) -> tuple[str, int | None] | None:
     for line in blob.splitlines():
-        match = _PYTHON_FRAME_RE.match(line)
+        match = PYTHON_FRAME_RE.match(line)
         if match:
             return match.group("file"), int(match.group("line"))
     return None
@@ -1060,7 +1042,7 @@ def parse_junit_failure_records(
                 if dart_message:
                     message = dart_message
             if not message and message_attr:
-                match = _JUNIT_MSG_EXCEPTION_RE.match(message_attr.splitlines()[0])
+                match = JUNIT_MSG_EXCEPTION_RE.match(message_attr.splitlines()[0])
                 message = (
                     message_attr.split(":", 1)[1].strip()
                     if match and ":" in message_attr
