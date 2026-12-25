@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from scripts import harvest_corpus
-from errlib import knowledgegraph, ontology
+from errlib import ontology, relation_mermaid
 from errlib.corpus import read_corpus_rows, read_rows, write_rows_atomic
 from errlib.error_input import report_richness
 
@@ -141,11 +141,11 @@ def test_fixture_footprint_graph_and_cli(tmp_path: Path):
         env={**os.environ, "PYTHONPATH": str(empty)},
     )
     assert rendered.returncode == 0, rendered.stderr
-    assert rendered.stdout == knowledgegraph.graph_mermaid(graph)
+    assert rendered.stdout == relation_mermaid.graph_mermaid(graph)
 
 
 def test_mermaid_and_html_use_pinned_onto_even_with_shadow_module(tmp_path: Path):
-    for name in ("knowledgegraph", "ontology"):
+    for name in ("knowledgegraph", "ontology", "relation_mermaid"):
         (tmp_path / (name + ".py")).write_text(
             "raise AssertionError('ambient ONTO module must not be imported')\n", encoding="utf-8",
         )
@@ -159,7 +159,7 @@ def test_mermaid_and_html_use_pinned_onto_even_with_shadow_module(tmp_path: Path
     )
     assert rendered.returncode == 0, rendered.stderr
     graph = usage_graph.graph_from_footprint(json.loads(footprint.read_text(encoding="utf-8")))
-    assert rendered.stdout == knowledgegraph.graph_mermaid(graph)
+    assert rendered.stdout == relation_mermaid.graph_mermaid(graph)
     page = tmp_path / "fleet.html"
     written = run_cli(
         SCRIPT, "html", str(footprint), "-o", str(page), python_options=("-S",), cwd=ROOT,
@@ -167,7 +167,7 @@ def test_mermaid_and_html_use_pinned_onto_even_with_shadow_module(tmp_path: Path
     )
     assert written.returncode == 0, written.stderr
     text = page.read_text(encoding="utf-8")
-    assert knowledgegraph.mermaid_renderer_js() in text and "flowchart TD" in text
+    assert relation_mermaid.mermaid_renderer_js() in text and "flowchart TD" in text
     assert "ambient ONTO" not in text
 
 

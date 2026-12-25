@@ -413,7 +413,7 @@ A test that asserts on an error's text stays in the class it raised
 (`AssertionError`). `explain(text, guide)` and `markdown(hits)` read only the
 JSON guide, so a page running Python (Pyodide) answers from a stored guide.
 `errlib/knowledgegraph.py` and `errlib/graph_algorithms.py` (cycle samples) are
-ONTO's modules, copied flat so `errlib/` ships whole.
+ONTO's modules, and `errlib/relation_mermaid.py` (the usage diagram) is DRAgoWing's, copied flat so `errlib/` ships whole.
 
 ## Real report examples
 

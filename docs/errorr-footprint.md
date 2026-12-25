@@ -64,7 +64,7 @@ It is an observation label, not proof that a step ran on a given day.
 ## ONTO graph
 
 `usage_graph.py graph` prints `{nodes, edges}` for `ontology.violations` and
-`knowledgegraph.graph_mermaid`.
+DRAgoWing's `relation_mermaid.graph_mermaid` (`errlib/relation_mermaid.py`, locked).
 
 | Relation | From | To | `basis` |
 | --- | --- | --- | --- |
@@ -79,8 +79,8 @@ use, no harvest listing, and no triage cases stay in the JSON inventory and out
 of the diagram, so the picture stays the path from repositories through ErrORR
 features to outcomes.
 
-`knowledgegraph.graph_mermaid` does not draw the node `type`. The `name` is the
-label. No ONTO change is required for that; a type badge on the node would be
+`relation_mermaid.graph_mermaid` does not draw the node `type`. The `name` is the
+label. No DRAgoWing change is required for that; a type badge on the node would be
 the only addition worth making there later.
 
 ## Case-level provenance

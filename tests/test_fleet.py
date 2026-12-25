@@ -81,6 +81,7 @@ ERRLIB_MODULES = (
     "junit_redact.py",
     "knowledgegraph.py",
     "project_version.py",
+    "relation_mermaid.py",
     "sentinel.py",
     "squad.py",
     "triage.py",
