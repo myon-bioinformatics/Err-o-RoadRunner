@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-import argparse, json, os, subprocess, sys, textwrap
+import argparse, os, subprocess, sys, textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
