@@ -77,6 +77,7 @@ def test_latest_python_policy_is_applied_during_setup_only():
 
 def test_duplicate_python_version_needs_the_same_executable(monkeypatch):
     from io import StringIO
+    import json
     from types import SimpleNamespace
     from scripts import ci_test_runner as runner
 
@@ -88,10 +89,24 @@ def test_duplicate_python_version_needs_the_same_executable(monkeypatch):
         executable="/managed/python", stderr=StringIO(),
     )
     monkeypatch.setattr(runner, "sys", inputs)
-    for same, expected in ((True, "3.15.3"), (False, "")):
-        monkeypatch.setattr(runner.subprocess, "run", lambda *args, **kwargs: None)
+    for versions, same, expected in (
+        (["3.16.0a2", "3.15.3"], True, "3.15.3"),
+        (["3.15.3"], False, ""),
+        (["3.15.3", "3.16.0"], True, ""),  # cached 3.15 must not conceal a new minor
+        ([], True, ""),
+    ):
+        rows = [{"version": version, "implementation": "cpython", "variant": "default"} for version in versions]
+        invocations = []
+
+        def run(args, **kwargs):
+            invocations.append(args[1:3])
+            return SimpleNamespace(stdout=json.dumps(rows))
+
+        monkeypatch.setattr(runner.subprocess, "run", run)
         monkeypatch.setattr(Path, "samefile", lambda self, other: same and other == inputs.executable)
         assert runner.duplicate_python_version() == expected
+        if not versions or "3.16.0" in versions:
+            assert invocations == [["python", "list"]]
 
     def unavailable(*args, **kwargs):
         raise runner.subprocess.TimeoutExpired(args[0], kwargs["timeout"])

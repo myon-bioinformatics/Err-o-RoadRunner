@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -78,6 +80,23 @@ def duplicate_python_version() -> str:
     if sys.implementation.name != "cpython" or v[:2] != (3, 15) or v.releaselevel != "final":
         return ""
     try:
+        listed = subprocess.run(
+            ["uv", "python", "list", "cpython@3", "--only-downloads", "--output-format", "json"],
+            cwd=ROOT, check=True, timeout=10, text=True, stdout=subprocess.PIPE,
+        )
+        # An already installed 3.15 can win the local resolution even when uv
+        # could choose a newer stable minor on a clean runner.
+        available = json.loads(listed.stdout)
+        if not isinstance(available, list) or any(not isinstance(row, dict) for row in available):
+            return ""
+        stable = []
+        for row in available:
+            version = row.get("version")
+            if (row.get("implementation") == "cpython" and row.get("variant") == "default"
+                    and isinstance(version, str) and re.fullmatch(r"3\.\d+\.\d+", version)):
+                stable.append(tuple(map(int, version.split("."))))
+        if max(stable, default=()) != v[:3]:
+            return ""
         with tempfile.TemporaryDirectory(prefix="eorr-python-") as directory:
             env = Path(directory)
             subprocess.run(
@@ -86,7 +105,7 @@ def duplicate_python_version() -> str:
             )
             latest = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
             return f"{v.major}.{v.minor}.{v.micro}" if latest.samefile(sys.executable) else ""
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, ValueError):
         print("Latest managed Python identity unconfirmed; retain its test lane.", file=sys.stderr)
         return ""
 
