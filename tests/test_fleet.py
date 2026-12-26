@@ -184,6 +184,14 @@ class SharedFailureHandoffTests(unittest.TestCase):
             self.assertNotIn(": write", job)
         with self.subTest(collector="setup-identity"):
             job = fleet.workflow_job(ROOT, "setup-identity", "ci.yml")
+            vendor = fleet.workflow_job(ROOT, "vendor-locked", "ci.yml")
+            self.assertIn("setup-artifact-id: ${{ steps.setup_artifact.outputs.artifact-id }}", vendor)
+            preserve = vendor.split("- name: Preserve setup JUnit", 1)[1]
+            self.assertIn("id: setup_artifact", preserve)
+            self.assertIn("name: junit-setup-vendor", preserve)
+            self.assertIn("artifact-id: ${{ needs.vendor-locked.outputs.setup-artifact-id }}", job)
+            self.assertIn("exact-artifact-name: junit-setup-vendor", job)
+            self.assertIn("require-artifact-id: true", job)
             self.assertIn("needs: [changes, vendor-locked, test]", job)
             self.assertIn("if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}", job)
             self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
