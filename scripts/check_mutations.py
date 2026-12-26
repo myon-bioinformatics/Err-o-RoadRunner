@@ -191,16 +191,10 @@ PARTIAL_MUTATIONS: list[Mutation] = [
         "    if attr:",
     ),
     Mutation(
-        "type_attr_from_last_failure",
+        "type_attr_from_last_failing",
         ROOT / "errlib" / "triage.py",
-        "                        if not failure_blobs:\n                            primary_type_attr = child.attrib.get(\"type\") or \"\"\n                        failure_blobs.append(blob)\n                        failures.append(",
-        "                        if True:\n                            primary_type_attr = child.attrib.get(\"type\") or \"\"\n                        failure_blobs.append(blob)\n                        failures.append(",
-    ),
-    Mutation(
-        "type_attr_from_last_error",
-        ROOT / "errlib" / "triage.py",
-        "                        if not failure_blobs:\n                            primary_type_attr = child.attrib.get(\"type\") or \"\"\n                        failure_blobs.append(blob)\n                        errors.append(",
-        "                        if True:\n                            primary_type_attr = child.attrib.get(\"type\") or \"\"\n                        failure_blobs.append(blob)\n                        errors.append(",
+        "                        if not failure_blobs:\n                            primary_type_attr = child.attrib.get(\"type\") or \"\"",
+        "                        if True:\n                            primary_type_attr = child.attrib.get(\"type\") or \"\"",
     ),
     Mutation(
         "type_attr_not_passed",
