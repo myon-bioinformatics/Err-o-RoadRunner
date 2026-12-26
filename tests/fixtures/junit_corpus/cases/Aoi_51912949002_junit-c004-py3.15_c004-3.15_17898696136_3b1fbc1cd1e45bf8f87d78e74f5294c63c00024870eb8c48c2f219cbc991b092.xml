@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="143" time="28.840" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ssis_vacuum_real_integration.C004RealVacuumPipeline" name="test_exam_science_provider_grid" time="26.700"><failure message="AssertionError: False is not True">self = &lt;test_ssis_vacuum_real_integration.C004RealVacuumPipeline testMethod=test_exam_science_provider_grid&gt;
+
+        def test_exam_science_provider_grid(self):
+            """Run the canonical SSIS/FFSS cross-check once per C004 Python lane."""
+            # Keep the existing provider test source and its independent assertions.
+            # A fresh stdlib-only subprocess avoids Aoi's imports and pytest plugins
+            # influencing the external package or its fixed FFSS checkout.
+            cli = load_cli_args()
+            required = {
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_magnetic_braking_integrated_relaxation",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_exact_trajectories",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_mutual_inductance_fast_quarter_period",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_shared_rk4_rl_and_henry_analytic_trajectories",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_shared_rk4_two_stage_rc_exact_decay_modes",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_adiabatic_piston_linearized_and_nonlinear",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_cart_pendulum_linearized_and_nonlinear",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_driven_oscillator_steady_and_transient",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_kepler_elements_and_circular_trajectory",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_predator_prey_equilibrium_and_nonlinear",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_sir_invariant_peak_and_time_convergence",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_bouncing_ball_rest_matches_closed_form",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_fabry_perot_sampled_fwhm_and_fsr",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_fabry_perot_off_grid_absolute_half_maximum",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_planck_spectrum_pointwise_units_peak_and_band",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_grating_nongrazing_orders_and_neighboring_minima",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_acoustic_modes_effective_length_and_end_conditions",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_rlc_steady_state_half_power_and_bandwidth",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_rayleigh_to_shockley_every_observation",
+                "test_exam_science_cross_repo.ExamScienceCrossRepo.test_domain_and_sampling_boundaries",
+                "test_exam_science_cross_repo.EvidenceTests.test_exam_checkout_rejects_wrong_revision_missing_and_modified_source",
+                "test_exam_science_cross_repo.EvidenceTests.test_missing_and_old_current_fail_even_if_energy_passes",
+                "test_exam_science_cross_five_waves.FiveWaves.test_normalized_roundoff_boundary",
+                "test_exam_science_cross_five_waves.FiveWaves.test_pointwise_laws_and_integrated_trajectories",
+                "test_exam_science_cross_five_waves.FiveWaves.test_equilibrium_between_samples",
+                "test_exam_science_cross_five_waves.FiveWaves.test_threshold_and_charge",
+                "test_exam_science_cross_five_waves.FiveWaves.test_radiative_energy_and_decay",
+                "test_exam_science_cross_five_waves.FiveWaves.test_steady_state_only",
+                "test_exam_science_cross_five_waves.FiveWaves.test_rare_allele_approximation",
+                "test_exam_science_cross_five_waves.FiveWaves.test_drag_refinement_and_corrupt_observations",
+                "test_exam_science_wave_cross_repo.WaveRegistrationTests.test_ssis_registration_and_duplicate_rejection",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_invalid_inputs_rejected_by_both_dispatchers",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_dispatch_rejects_unknown_id_and_invalid_sampling",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_ffss_discovery_and_duplicate_rejection",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_pointwise_sweeps",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_eddington_and_davenport_equilibrium",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_rk4_closed_form_and_balances",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_gauss_radial_integration",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_coriolis_first_order_not_exact",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_luria_expected_events_not_mutant_count",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_bergman_steady_state_not_transient",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_seir_linearized_growth_and_population",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_coupled_pendulum_linear_modes_and_verlet_energy",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_renal_clearance_to_washout_balance",
+                "test_exam_science_wave_cross_repo.WaveCrossRepo.test_crossed_eb_cycloid_and_work",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_pointwise_sweeps_and_empirical_laws",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_gauss_numeric_potential_including_surface",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_eddington_force_and_davenport_equilibrium",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_exact_rk4_trajectories_and_conservation",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_beer_lambert_and_windkessel_restricted_exact_solutions",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_coupled_pendulum_linear_model",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_approximate_coriolis_and_steady_bergman",
+                "test_exam_science_cross_wave_helmholtz_lithosphere.HelmholtzLithosphereCrossRepo.test_luria_renal_and_seir_distinct_contracts",
+            }
+            script = """
+    import json, sys, unittest
+    suite = unittest.defaultTestLoader.discover("tests", pattern="test_exam_science*cross*.py")
+    ids = [case.id() for module in suite for group in module for case in group]
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    with open(sys.argv[1], "x", encoding="utf-8") as stream:
+        json.dump({"cases": ids, "tests_run": result.testsRun,
+                   "successful": result.wasSuccessful(),
+                   "skipped": len(result.skipped), "failures": len(result.failures),
+                   "errors": len(result.errors), "unexpected_successes": len(result.unexpectedSuccesses),
+                   "expected_failures": len(result.expectedFailures)}, stream, sort_keys=True)
+    """
+            env = dict(os.environ, SSIS_EXAM_PROVIDER_ROOT=str(self.ffss_root))
+            if self.source_identity is not None:
+                env["SSIS_EXAM_PROVIDER_SHA"] = self.source_identity["external_checkouts"]["ffss"]["commit_sha"]
+            receipt = self.outdir / "exam-cases.json"
+            run = cli.run_command(cli.Command([sys.executable, "-E", "-S", "-B", "-c", script,
+                                               str(receipt)]), cwd=self.ssis_root,
+                                  env=env, timeout=240, max_output_bytes=2_000_000)
+            (self.outdir / "exam-run.json").write_text(json.dumps({
+                "returncode": run.returncode, "timed_out": run.timed_out,
+                "output_limited": run.output_limited, "stdout": run.stdout, "stderr": run.stderr,
+            }, sort_keys=True), encoding="utf-8")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertFalse(run.timed_out or run.output_limited)
+            observed = json.loads(receipt.read_text(encoding="utf-8"))
+            cases = observed["cases"]
+            self.assertEqual(len(cases), len(set(cases)))
+            self.assertLessEqual(required, set(cases))
+            self.assertEqual(observed["tests_run"], len(cases))
+&gt;           self.assertIs(observed["successful"], True)
+E           AssertionError: False is not True
+
+tests/test_ssis_vacuum_real_integration.py:426: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_physics_root_identities_2.PhysicsRootIdentities2Tests" name="test_ssis_crosscheck_passes" time="0.072"><failure message="AssertionError: 1 != 0 : OK PR2I1 gravity_error=0.000e+00 (limit 1e-12)&#10;OK PR2I2 hooke_error=0.000e+00 (limit 1e-12)&#10;OK PR2I3 hydro_error=0.000e+00 (limit 1e-12)&#10;OK PR2I4 capacitor_error=1.668e-16 (limit 1e-12)&#10;OK PR2I5 lorentz_error=1.034e-25 (limit 1e-12)&#10;OK PR2I6 half_error=0.000e+00 (limit 1e-12)&#10;OK PR2I7 broglie_error=0.000e+00 (limit 1e-12)&#10;OK PR2I8 continuity_error=0.000e+00 (limit 1e-12)&#10;OK PR2I9 centripetal_error=0.000e+00 (limit 1e-12)&#10;OK PR2I10 thermal_error=0.000e+00 (limit 1e-12)&#10;OK PR2I11 latent_error=0.000e+00 (limit 1e-12)&#10;OK PR2I12 kinetic_error=0.000e+00 (limit 1e-12)&#10;OK PR2I13 elastic_error=0.000e+00 (limit 1e-12)&#10;OK PR2I14 lens_error=0.000e+00 (limit 1e-12)&#10;OK PR2I15 nuclear_error=0.000e+00 (limit 1e-12)&#10;OK PR2X1 ssis_gravity_error=0.000e+00 (limit 1e-12)&#10;OK PR2X2 ssis_hooke_error=0.000e+00 (limit 1e-12)&#10;OK PR2X3 ssis_hydro_error=0.000e+00 (limit 1e-12)&#10;OK PR2X4 ssis_capacitor_error=0.000e+00 (limit 1e-12)&#10;OK PR2X5 ssis_lorentz_error=1.034e-25 (limit 1e-12)&#10;OK PR2X6 ssis_half_error=0.000e+00 (limit 1e-12)&#10;OK PR2X7 ssis_broglie_error=0.000e+00 (limit 1e-12)&#10;OK PR2X8 ssis_continuity_error=0.000e+00 (limit 1e-12)&#10;OK PR2X9 ssis_centripetal_error=0.000e+00 (limit 1e-12)&#10;OK PR2X10 ssis_thermal_error=0.000e+00 (limit 1e-12)&#10;OK PR2X11 ssis_latent_error=0.000e+00 (limit 1e-12)&#10;FAIL PR2X12 ssis_kinetic_error=1.843e-11 (limit 1e-12)&#10;OK PR2X13 ssis_elastic_error=0.000e+00 (limit 1e-12)&#10;OK PR2X14 ssis_lens_error=0.000e+00 (limit 1e-12)&#10;OK PR2X15 ssis_nuclear_error=0.000e+00 (limit 1e-12)&#10;failed: PR2X12">self = &lt;test_physics_root_identities_2.PhysicsRootIdentities2Tests testMethod=test_ssis_crosscheck_passes&gt;
+
+    @unittest.skipUnless(
+        os.environ.get("AOI_C004_REAL_INTEGRATION") == "1" or _real_ssis_ready(),
+        "SSIS physics-root-2 reference modules not checked out",
+    )
+    def test_ssis_crosscheck_passes(self):
+        self.assertTrue(_real_ssis_ready(), "required SSIS checkout missing")
+        proc = subprocess.run(
+            [sys.executable, "-S", str(SCRIPT), "--ssis", str(SSIS_ROOT), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+&gt;       self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+E       AssertionError: 1 != 0 : OK PR2I1 gravity_error=0.000e+00 (limit 1e-12)
+E       OK PR2I2 hooke_error=0.000e+00 (limit 1e-12)
+E       OK PR2I3 hydro_error=0.000e+00 (limit 1e-12)
+E       OK PR2I4 capacitor_error=1.668e-16 (limit 1e-12)
+E       OK PR2I5 lorentz_error=1.034e-25 (limit 1e-12)
+E       OK PR2I6 half_error=0.000e+00 (limit 1e-12)
+E       OK PR2I7 broglie_error=0.000e+00 (limit 1e-12)
+E       OK PR2I8 continuity_error=0.000e+00 (limit 1e-12)
+E       OK PR2I9 centripetal_error=0.000e+00 (limit 1e-12)
+E       OK PR2I10 thermal_error=0.000e+00 (limit 1e-12)
+E       OK PR2I11 latent_error=0.000e+00 (limit 1e-12)
+E       OK PR2I12 kinetic_error=0.000e+00 (limit 1e-12)
+E       OK PR2I13 elastic_error=0.000e+00 (limit 1e-12)
+E       OK PR2I14 lens_error=0.000e+00 (limit 1e-12)
+E       OK PR2I15 nuclear_error=0.000e+00 (limit 1e-12)
+E       OK PR2X1 ssis_gravity_error=0.000e+00 (limit 1e-12)
+E       OK PR2X2 ssis_hooke_error=0.000e+00 (limit 1e-12)
+E       OK PR2X3 ssis_hydro_error=0.000e+00 (limit 1e-12)
+E       OK PR2X4 ssis_capacitor_error=0.000e+00 (limit 1e-12)
+E       OK PR2X5 ssis_lorentz_error=1.034e-25 (limit 1e-12)
+E       OK PR2X6 ssis_half_error=0.000e+00 (limit 1e-12)
+E       OK PR2X7 ssis_broglie_error=0.000e+00 (limit 1e-12)
+E       OK PR2X8 ssis_continuity_error=0.000e+00 (limit 1e-12)
+E       OK PR2X9 ssis_centripetal_error=0.000e+00 (limit 1e-12)
+E       OK PR2X10 ssis_thermal_error=0.000e+00 (limit 1e-12)
+E       OK PR2X11 ssis_latent_error=0.000e+00 (limit 1e-12)
+E       FAIL PR2X12 ssis_kinetic_error=1.843e-11 (limit 1e-12)
+E       OK PR2X13 ssis_elastic_error=0.000e+00 (limit 1e-12)
+E       OK PR2X14 ssis_lens_error=0.000e+00 (limit 1e-12)
+E       OK PR2X15 ssis_nuclear_error=0.000e+00 (limit 1e-12)
+E       failed: PR2X12
+
+tests/test_physics_root_identities_2.py:342: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_physics_root_identities_3.PhysicsRootIdentities3Tests" name="test_ssis_crosscheck_passes" time="0.080"><failure message="AssertionError: 1 != 0 : OK PR3I1 calorimetry_error=1.267e-16 (limit 1e-12)&#10;OK PR3I2 conduction_error=0.000e+00 (limit 1e-12)&#10;OK PR3I3 cooling_error=0.000e+00 (limit 1e-12)&#10;OK PR3I4 resistivity_error=0.000e+00 (limit 1e-12)&#10;OK PR3I5 refraction_error=0.000e+00 (limit 1e-12)&#10;OK PR3I6 photon_error=0.000e+00 (limit 1e-12)&#10;OK PR3I7 friction_error=0.000e+00 (limit 1e-12)&#10;OK PR3I8 work_energy_error=0.000e+00 (limit 1e-12)&#10;OK PR3I9 rotational_error=0.000e+00 (limit 1e-12)&#10;OK PR3I10 kinematics_error=0.000e+00 (limit 1e-12)&#10;OK PR3I11 wave_error=0.000e+00 (limit 1e-12)&#10;OK PR3I12 sound_error=0.000e+00 (limit 1e-12)&#10;OK PR3I13 gauss_error=0.000e+00 (limit 1e-12)&#10;OK PR3I14 lc_error=0.000e+00 (limit 1e-12)&#10;OK PR3I15 uncertainty_error=0.000e+00 (limit 1e-12)&#10;OK PR3I16 capillarity_error=0.000e+00 (limit 1e-12)&#10;OK PR3I17 viscous_error=0.000e+00 (limit 1e-12)&#10;OK PR3I18 entropy_error=0.000e+00 (limit 1e-12)&#10;OK PR3I19 ideal_gas_error=2.136e-16 (limit 1e-12)&#10;OK PR3I20 circuit_error=0.000e+00 (limit 1e-12)&#10;OK PR3I21 magnetostatic_error=0.000e+00 (limit 1e-12)&#10;OK PR3I22 nuclear_error=0.000e+00 (limit 1e-12)&#10;OK PR3X1 ssis_calorimetry_error=0.000e+00 (limit 1e-12)&#10;OK PR3X2 ssis_conduction_error=0.000e+00 (limit 1e-12)&#10;OK PR3X3 ssis_cooling_error=0.000e+00 (limit 1e-12)&#10;OK PR3X4 ssis_resistivity_error=0.000e+00 (limit 1e-12)&#10;OK PR3X5 ssis_refraction_error=0.000e+00 (limit 1e-12)&#10;OK PR3X6 ssis_photon_error=0.000e+00 (limit 1e-12)&#10;OK PR3X7 ssis_friction_error=0.000e+00 (limit 1e-12)&#10;OK PR3X8 ssis_work_energy_error=0.000e+00 (limit 1e-12)&#10;OK PR3X9 ssis_rotational_error=0.000e+00 (limit 1e-12)&#10;OK PR3X10 ssis_kinematics_error=0.000e+00 (limit 1e-12)&#10;OK PR3X11 ssis_wave_error=0.000e+00 (limit 1e-12)&#10;OK PR3X12 ssis_sound_error=0.000e+00 (limit 1e-12)&#10;OK PR3X13 ssis_gauss_error=0.000e+00 (limit 1e-12)&#10;OK PR3X14 ssis_lc_error=0.000e+00 (limit 1e-12)&#10;OK PR3X15 ssis_uncertainty_error=0.000e+00 (limit 1e-12)&#10;OK PR3X16 ssis_capillarity_error=0.000e+00 (limit 1e-12)&#10;OK PR3X17 ssis_viscous_error=0.000e+00 (limit 1e-12)&#10;FAIL PR3X18 ssis_entropy_error=1.843e-11 (limit 1e-12)&#10;FAIL PR3X19 ssis_ideal_gas_error=1.843e-11 (limit 1e-12)&#10;OK PR3X20 ssis_circuit_error=0.000e+00 (limit 1e-12)&#10;OK PR3X21 ssis_magnetostatic_error=0.000e+00 (limit 1e-12)&#10;OK PR3X22 ssis_nuclear_error=0.000e+00 (limit 1e-12)&#10;failed: PR3X18, PR3X19">self = &lt;test_physics_root_identities_3.PhysicsRootIdentities3Tests testMethod=test_ssis_crosscheck_passes&gt;
+
+    @unittest.skipUnless(
+        os.environ.get("AOI_C004_REAL_INTEGRATION") == "1" or _real_ssis_ready(),
+        "SSIS physics-root-3 reference modules not checked out",
+    )
+    def test_ssis_crosscheck_passes(self):
+        self.assertTrue(_real_ssis_ready(), "required SSIS checkout missing")
+        proc = subprocess.run(
+            [sys.executable, "-S", str(SCRIPT), "--ssis", str(SSIS_ROOT), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+&gt;       self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+E       AssertionError: 1 != 0 : OK PR3I1 calorimetry_error=1.267e-16 (limit 1e-12)
+E       OK PR3I2 conduction_error=0.000e+00 (limit 1e-12)
+E       OK PR3I3 cooling_error=0.000e+00 (limit 1e-12)
+E       OK PR3I4 resistivity_error=0.000e+00 (limit 1e-12)
+E       OK PR3I5 refraction_error=0.000e+00 (limit 1e-12)
+E       OK PR3I6 photon_error=0.000e+00 (limit 1e-12)
+E       OK PR3I7 friction_error=0.000e+00 (limit 1e-12)
+E       OK PR3I8 work_energy_error=0.000e+00 (limit 1e-12)
+E       OK PR3I9 rotational_error=0.000e+00 (limit 1e-12)
+E       OK PR3I10 kinematics_error=0.000e+00 (limit 1e-12)
+E       OK PR3I11 wave_error=0.000e+00 (limit 1e-12)
+E       OK PR3I12 sound_error=0.000e+00 (limit 1e-12)
+E       OK PR3I13 gauss_error=0.000e+00 (limit 1e-12)
+E       OK PR3I14 lc_error=0.000e+00 (limit 1e-12)
+E       OK PR3I15 uncertainty_error=0.000e+00 (limit 1e-12)
+E       OK PR3I16 capillarity_error=0.000e+00 (limit 1e-12)
+E       OK PR3I17 viscous_error=0.000e+00 (limit 1e-12)
+E       OK PR3I18 entropy_error=0.000e+00 (limit 1e-12)
+E       OK PR3I19 ideal_gas_error=2.136e-16 (limit 1e-12)
+E       OK PR3I20 circuit_error=0.000e+00 (limit 1e-12)
+E       OK PR3I21 magnetostatic_error=0.000e+00 (limit 1e-12)
+E       OK PR3I22 nuclear_error=0.000e+00 (limit 1e-12)
+E       OK PR3X1 ssis_calorimetry_error=0.000e+00 (limit 1e-12)
+E       OK PR3X2 ssis_conduction_error=0.000e+00 (limit 1e-12)
+E       OK PR3X3 ssis_cooling_error=0.000e+00 (limit 1e-12)
+E       OK PR3X4 ssis_resistivity_error=0.000e+00 (limit 1e-12)
+E       OK PR3X5 ssis_refraction_error=0.000e+00 (limit 1e-12)
+E       OK PR3X6 ssis_photon_error=0.000e+00 (limit 1e-12)
+E       OK PR3X7 ssis_friction_error=0.000e+00 (limit 1e-12)
+E       OK PR3X8 ssis_work_energy_error=0.000e+00 (limit 1e-12)
+E       OK PR3X9 ssis_rotational_error=0.000e+00 (limit 1e-12)
+E       OK PR3X10 ssis_kinematics_error=0.000e+00 (limit 1e-12)
+E       OK PR3X11 ssis_wave_error=0.000e+00 (limit 1e-12)
+E       OK PR3X12 ssis_sound_error=0.000e+00 (limit 1e-12)
+E       OK PR3X13 ssis_gauss_error=0.000e+00 (limit 1e-12)
+E       OK PR3X14 ssis_lc_error=0.000e+00 (limit 1e-12)
+E       OK PR3X15 ssis_uncertainty_error=0.000e+00 (limit 1e-12)
+E       OK PR3X16 ssis_capillarity_error=0.000e+00 (limit 1e-12)
+E       OK PR3X17 ssis_viscous_error=0.000e+00 (limit 1e-12)
+E       FAIL PR3X18 ssis_entropy_error=1.843e-11 (limit 1e-12)
+E       FAIL PR3X19 ssis_ideal_gas_error=1.843e-11 (limit 1e-12)
+E       OK PR3X20 ssis_circuit_error=0.000e+00 (limit 1e-12)
+E       OK PR3X21 ssis_magnetostatic_error=0.000e+00 (limit 1e-12)
+E       OK PR3X22 ssis_nuclear_error=0.000e+00 (limit 1e-12)
+E       failed: PR3X18, PR3X19
+
+tests/test_physics_root_identities_3.py:355: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_physics_root_identities_5.PhysicsRootIdentities5Tests" name="test_ssis_crosscheck_passes" time="0.070"><failure message="AssertionError: 1 != 0 : OK PR5I1 gravity_error=1.291e-16 (limit 1e-12)&#10;OK PR5I2 coulomb_error=0.000e+00 (limit 1e-12)&#10;OK PR5I3 field_error=0.000e+00 (limit 1e-12)&#10;OK PR5I4 young_error=2.891e-16 (limit 1e-12)&#10;OK PR5I5 gas_error=0.000e+00 (limit 1e-12)&#10;OK PR5I6 joule_error=0.000e+00 (limit 1e-12)&#10;OK PR5I7 quantum_error=0.000e+00 (limit 1e-12)&#10;OK PR5I8 relativistic_error=0.000e+00 (limit 1e-12)&#10;OK PR5I9 landscape_error=0.000e+00 (limit 1e-12)&#10;OK PR5I10 ensemble_error=0.000e+00 (limit 1e-12)&#10;OK PR5I11 thermal_error=1.828e-16 (limit 1e-12)&#10;OK PR5I12 ising_error=0.000e+00 (limit 1e-12)&#10;OK PR5X1 ssis_gravity_error=1.291e-16 (limit 1e-12)&#10;OK PR5X2 ssis_coulomb_error=0.000e+00 (limit 1e-12)&#10;OK PR5X3 ssis_field_error=0.000e+00 (limit 1e-12)&#10;OK PR5X4 ssis_young_error=2.891e-16 (limit 1e-12)&#10;FAIL PR5X5 ssis_gas_error=1.843e-11 (limit 1e-12)&#10;OK PR5X6 ssis_joule_error=0.000e+00 (limit 1e-12)&#10;OK PR5X7 ssis_quantum_error=0.000e+00 (limit 1e-12)&#10;OK PR5X8 ssis_relativistic_error=0.000e+00 (limit 1e-12)&#10;OK PR5X9 ssis_landscape_error=0.000e+00 (limit 1e-12)&#10;OK PR5X10 ssis_ensemble_error=1.232e-16 (limit 1e-12)&#10;OK PR5X11 ssis_thermal_error=3.655e-16 (limit 1e-12)&#10;OK PR5X12 ssis_ising_error=0.000e+00 (limit 1e-12)&#10;failed: PR5X5">self = &lt;test_physics_root_identities_5.PhysicsRootIdentities5Tests testMethod=test_ssis_crosscheck_passes&gt;
+
+    @unittest.skipUnless(
+        os.environ.get("AOI_C004_REAL_INTEGRATION") == "1"
+        or os.environ.get("AOI_PHYSICS_ROOT_5_REAL_INTEGRATION") == "1"
+        or _real_ssis_ready(),
+        "SSIS physics-root-5 reference modules not checked out",
+    )
+    def test_ssis_crosscheck_passes(self):
+        self.assertTrue(_real_ssis_ready(), "required SSIS checkout missing")
+        proc = subprocess.run(
+            [sys.executable, "-S", str(SCRIPT), "--ssis", str(SSIS_ROOT), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+&gt;       self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+E       AssertionError: 1 != 0 : OK PR5I1 gravity_error=1.291e-16 (limit 1e-12)
+E       OK PR5I2 coulomb_error=0.000e+00 (limit 1e-12)
+E       OK PR5I3 field_error=0.000e+00 (limit 1e-12)
+E       OK PR5I4 young_error=2.891e-16 (limit 1e-12)
+E       OK PR5I5 gas_error=0.000e+00 (limit 1e-12)
+E       OK PR5I6 joule_error=0.000e+00 (limit 1e-12)
+E       OK PR5I7 quantum_error=0.000e+00 (limit 1e-12)
+E       OK PR5I8 relativistic_error=0.000e+00 (limit 1e-12)
+E       OK PR5I9 landscape_error=0.000e+00 (limit 1e-12)
+E       OK PR5I10 ensemble_error=0.000e+00 (limit 1e-12)
+E       OK PR5I11 thermal_error=1.828e-16 (limit 1e-12)
+E       OK PR5I12 ising_error=0.000e+00 (limit 1e-12)
+E       OK PR5X1 ssis_gravity_error=1.291e-16 (limit 1e-12)
+E       OK PR5X2 ssis_coulomb_error=0.000e+00 (limit 1e-12)
+E       OK PR5X3 ssis_field_error=0.000e+00 (limit 1e-12)
+E       OK PR5X4 ssis_young_error=2.891e-16 (limit 1e-12)
+E       FAIL PR5X5 ssis_gas_error=1.843e-11 (limit 1e-12)
+E       OK PR5X6 ssis_joule_error=0.000e+00 (limit 1e-12)
+E       OK PR5X7 ssis_quantum_error=0.000e+00 (limit 1e-12)
+E       OK PR5X8 ssis_relativistic_error=0.000e+00 (limit 1e-12)
+E       OK PR5X9 ssis_landscape_error=0.000e+00 (limit 1e-12)
+E       OK PR5X10 ssis_ensemble_error=1.232e-16 (limit 1e-12)
+E       OK PR5X11 ssis_thermal_error=3.655e-16 (limit 1e-12)
+E       OK PR5X12 ssis_ising_error=0.000e+00 (limit 1e-12)
+E       failed: PR5X5
+
+tests/test_physics_root_identities_5.py:324: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_physics_root_identities.PhysicsRootIdentitiesTests" name="test_ssis_crosscheck_passes" time="0.062"><failure message="AssertionError: 1 != 0 : OK PRI1 coulomb_error=1.295e-16 (limit 1e-12)&#10;OK PRI2 magnet_error=0.000e+00 (limit 1e-18)&#10;OK PRI3 circuit_error=0.000e+00 (limit 1e-12)&#10;OK PRI4 gas_error=1.421e-14 (limit 1e-10)&#10;OK PRI5 sound_error=5.684e-14 (limit 1e-10)&#10;OK PRI6 archimedes_error=0.000e+00 (limit 1e-12)&#10;OK PRI7 young_error=0.000e+00 (limit 1e-09)&#10;OK PRI8 mirror_error=1.110e-16 (limit 1e-12)&#10;OK PRI9 nuclear_error=0.000e+00 (limit 1e-12)&#10;OK PRIX1 ssis_coulomb_error=1.295e-16 (limit 1e-12)&#10;OK PRIX2 ssis_magnet_error=0.000e+00 (limit 1e-12)&#10;OK PRIX3 ssis_circuit_error=1.110e-16 (limit 1e-12)&#10;FAIL PRIX4 ssis_gas_error=1.843e-11 (limit 1e-12)&#10;FAIL PRIX5 ssis_sound_error=1.843e-11 (limit 1e-12)&#10;OK PRIX6 ssis_archimedes_error=0.000e+00 (limit 1e-12)&#10;OK PRIX7 ssis_young_error=0.000e+00 (limit 1e-12)&#10;OK PRIX8 ssis_mirror_error=0.000e+00 (limit 1e-12)&#10;OK PRIX9 ssis_nuclear_error=0.000e+00 (limit 1e-12)&#10;failed: PRIX4, PRIX5">self = &lt;test_physics_root_identities.PhysicsRootIdentitiesTests testMethod=test_ssis_crosscheck_passes&gt;
+
+    @unittest.skipUnless(
+        os.environ.get("AOI_C004_REAL_INTEGRATION") == "1" or _real_ssis_ready(),
+        "SSIS physics-root reference modules not checked out",
+    )
+    def test_ssis_crosscheck_passes(self):
+        self.assertTrue(_real_ssis_ready(), "required SSIS checkout missing")
+        proc = subprocess.run(
+            [sys.executable, "-S", str(SCRIPT), "--ssis", str(SSIS_ROOT), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+&gt;       self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+E       AssertionError: 1 != 0 : OK PRI1 coulomb_error=1.295e-16 (limit 1e-12)
+E       OK PRI2 magnet_error=0.000e+00 (limit 1e-18)
+E       OK PRI3 circuit_error=0.000e+00 (limit 1e-12)
+E       OK PRI4 gas_error=1.421e-14 (limit 1e-10)
+E       OK PRI5 sound_error=5.684e-14 (limit 1e-10)
+E       OK PRI6 archimedes_error=0.000e+00 (limit 1e-12)
+E       OK PRI7 young_error=0.000e+00 (limit 1e-09)
+E       OK PRI8 mirror_error=1.110e-16 (limit 1e-12)
+E       OK PRI9 nuclear_error=0.000e+00 (limit 1e-12)
+E       OK PRIX1 ssis_coulomb_error=1.295e-16 (limit 1e-12)
+E       OK PRIX2 ssis_magnet_error=0.000e+00 (limit 1e-12)
+E       OK PRIX3 ssis_circuit_error=1.110e-16 (limit 1e-12)
+E       FAIL PRIX4 ssis_gas_error=1.843e-11 (limit 1e-12)
+E       FAIL PRIX5 ssis_sound_error=1.843e-11 (limit 1e-12)
+E       OK PRIX6 ssis_archimedes_error=0.000e+00 (limit 1e-12)
+E       OK PRIX7 ssis_young_error=0.000e+00 (limit 1e-12)
+E       OK PRIX8 ssis_mirror_error=0.000e+00 (limit 1e-12)
+E       OK PRIX9 ssis_nuclear_error=0.000e+00 (limit 1e-12)
+E       failed: PRIX4, PRIX5
+
+tests/test_physics_root_identities.py:279: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_einstein_predictions_research.EinsteinPredictionsResearchTests" name="test_einstein_math_against_sibling_ssis" time="0.069"><failure message="AssertionError: 1 != 0 : Traceback (most recent call last):&#10;  File &quot;&lt;runner-work&gt;/research/einstein_math.py&quot;, line 105, in &lt;module&gt;&#10;    raise SystemExit(main())&#10;                     ~~~~^^&#10;  File &quot;&lt;runner-work&gt;/research/einstein_math.py&quot;, line 99, in main&#10;    ref, calculus = load_ssis(args.ssis.resolve())&#10;                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;&lt;runner-work&gt;/research/einstein_math.py&quot;, line 34, in load_ssis&#10;    ref = _load_module(root / &quot;ssislib&quot; / &quot;einstein_gr_reference.py&quot;, &quot;aoi_ssis_einstein&quot;)&#10;  File &quot;&lt;runner-work&gt;/research/einstein_math.py&quot;, line 28, in _load_module&#10;    spec.loader.exec_module(module)&#10;    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^&#10;  File &quot;&lt;frozen importlib._bootstrap_external&gt;&quot;, line 751, in exec_module&#10;  File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 496, in _call_with_frames_removed&#10;  File &quot;&lt;runner-work&gt;/.integration/SciSeqInfSuites/ssislib/einstein_gr_reference.py&quot;, line 16, in &lt;module&gt;&#10;    from ssislib.vacuum_validation import _finite&#10;ModuleNotFoundError: No module named 'ssislib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?">self = &lt;test_einstein_predictions_research.EinsteinPredictionsResearchTests testMethod=test_einstein_math_against_sibling_ssis&gt;
+
+    def test_einstein_math_against_sibling_ssis(self):
+        if not (SSIS / "ssislib" / "einstein_gr_reference.py").is_file():
+            if os.environ.get("AOI_C004_REAL_INTEGRATION") == "1":
+                self.fail("required SSIS module missing: einstein_gr_reference.py")
+            self.skipTest("sibling SciSeqInfSuites einstein_gr_reference missing")
+        result = _run(
+            ROOT / "research/einstein_math.py",
+            "--ssis",
+            str(SSIS),
+        )
+&gt;       self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+E       AssertionError: 1 != 0 : Traceback (most recent call last):
+E         File "&lt;runner-work&gt;/research/einstein_math.py", line 105, in &lt;module&gt;
+E           raise SystemExit(main())
+E                            ~~~~^^
+E         File "&lt;runner-work&gt;/research/einstein_math.py", line 99, in main
+E           ref, calculus = load_ssis(args.ssis.resolve())
+E                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+E         File "&lt;runner-work&gt;/research/einstein_math.py", line 34, in load_ssis
+E           ref = _load_module(root / "ssislib" / "einstein_gr_reference.py", "aoi_ssis_einstein")
+E         File "&lt;runner-work&gt;/research/einstein_math.py", line 28, in _load_module
+E           spec.loader.exec_module(module)
+E           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+E         File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+E         File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+E         File "&lt;runner-work&gt;/.integration/SciSeqInfSuites/ssislib/einstein_gr_reference.py", line 16, in &lt;module&gt;
+E           from ssislib.vacuum_validation import _finite
+E       ModuleNotFoundError: No module named 'ssislib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+
+tests/test_einstein_predictions_research.py:38: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/research/einstein_math.py", line 105, in &lt;module&gt;
+    raise SystemExit(main())
+                     ~~~~^^
+  File "&lt;runner-work&gt;/research/einstein_math.py", line 99, in main
+    ref, calculus = load_ssis(args.ssis.resolve())
+                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "&lt;runner-work&gt;/research/einstein_math.py", line 34, in load_ssis
+    ref = _load_module(root / "ssislib" / "einstein_gr_reference.py", "aoi_ssis_einstein")
+  File "&lt;runner-work&gt;/research/einstein_math.py", line 28, in _load_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/.integration/SciSeqInfSuites/ssislib/einstein_gr_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+
+</system-err></testcase></testsuite></testsuites>

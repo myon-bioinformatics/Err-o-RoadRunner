@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="49" tests="4109" time="113.475" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_ballot_lead.BallotLeadTests" name="test_ssis_crosscheck_passes" time="0.001"><failure message="AssertionError: False is not true : required SSIS module missing: lattice_brownian_reference.py">self = &lt;test_ballot_lead.BallotLeadTests testMethod=test_ssis_crosscheck_passes&gt;
+
+    @unittest.skipUnless(
+        os.environ.get("AOI_C004_REAL_INTEGRATION") == "1"
+        or (SSIS_ROOT / "ssislib" / "lattice_brownian_reference.py").is_file(),
+        "SSIS lattice Brownian reference not checked out",
+    )
+    def test_ssis_crosscheck_passes(self):
+        module = SSIS_ROOT / "ssislib" / "lattice_brownian_reference.py"
+&gt;       self.assertTrue(module.is_file(), "required SSIS module missing: lattice_brownian_reference.py")
+E       AssertionError: False is not true : required SSIS module missing: lattice_brownian_reference.py
+
+tests/test_ballot_lead.py:51: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

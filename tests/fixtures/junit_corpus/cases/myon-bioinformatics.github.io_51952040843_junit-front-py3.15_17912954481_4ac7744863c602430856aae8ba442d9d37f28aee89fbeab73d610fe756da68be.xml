@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="1" tests="62" time="299.014" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_rich_markdown_preserves_source_and_native_figure_size[320-terminal]" time="16.849"><failure message="AssertionError: Locator expected to have count '6'&#10;Actual value: 8 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.ascii-artist-set-relation&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.ascii-artist-set-relation&quot;)&#10;    13 × locator resolved to 8 elements&#10;       - unexpected value &quot;8&quot;">page = &lt;Page url='http://127.0.0.1:42207/tools/#better-than-word'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_rich_markdown_preserves_source_and_native_figure_size(page, width, theme):
+        """The published view renders all providers, preserves native graph text and copies the exact author source."""
+        from xml.etree import ElementTree as ET
+        from btklib.platform_adapter import contains_box, horizontal_scroll_checkpoint, layout_checkpoint
+    
+        from tools import rich_markdown as rich
+    
+        source = rich.preset_documents()[rich.SOURCE]
+        evidence = ROOT / "test-results/rich-markdown"
+        evidence.mkdir(parents=True, exist_ok=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        # Only the host clipboard is replaced; PSWB's shared header reads the live source.
+        page.add_init_script("""window.richMarkdownCopies = [];
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text =&gt; { window.richMarkdownCopies.push(text); }
+    }});""")
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        expect(page).to_have_title("📝 Better than Word")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        workspace = page.locator("#rich-markdown-workspace")
+        expect(page.locator("#rich-markdown-source")).to_be_hidden()
+        assert abs(workspace.bounding_box()["width"] - page.locator("#rich-markdown-preview").bounding_box()["width"]) &lt;= 1
+        illustration = article.locator("img.rich-studio-image").first
+        expect(illustration).to_have_js_property("naturalWidth", 400)
+        assert illustration.bounding_box()["width"] &lt;= workspace.bounding_box()["width"] + 1
+        expect(page.locator("#slide-studio iframe")).to_have_count(0)
+        workspace.locator("&gt; details &gt; summary").press("Enter")
+        expect(page.locator("#rich-markdown-source")).to_be_visible()
+        for selector in ("table", ".ascii-artist-checklist", ".dragowing-figure img", ".ui-card", "math"):
+            assert article.locator(selector).count(), selector
+        for fence in ("ascii-figure", "dragowing-figure", "mathml", "toon"):
+            assert not article.locator(f"code.language-{fence}").count(), fence
+        images = article.locator(".dragowing-figure img")
+        page.wait_for_function("""() =&gt; [...document.querySelectorAll('#rich-markdown-document .dragowing-figure img')]
+          .every(img =&gt; img.complete &amp;&amp; img.naturalWidth &gt; 0)""")
+        long_label = "申請状態ABC123長い日本語ラベル"
+        found_label = False
+        illustrations = {}
+        for image in images.all():
+            geometry = image.evaluate("""img =&gt; ({width: img.getBoundingClientRect().width, native: img.naturalWidth,
+              card: img.closest('.ui-montage .ui-card')?.getBoundingClientRect().width ?? null})""")
+            if geometry["card"] is None:   # a figure on its own keeps its native size and scrolls sideways
+                assert geometry["width"] == pytest.approx(geometry["native"], abs=1), geometry
+            else:                          # 🗂 a figure in a montage shrinks to its card instead
+                assert 0 &lt; geometry["width"] &lt;= min(geometry["native"], geometry["card"]) + 1, geometry
+            head, _, drawn = image.get_attribute("src").partition(",")        # 🖼️ DRAgoWing's SVG is readable text (svg_data_uri)
+            assert head == "data:image/svg+xml", head
+            svg = ET.fromstring(urllib.parse.unquote_to_bytes(drawn))
+            for node in svg.iter("{http://www.w3.org/2000/svg}text"):
+                if "".join(node.itertext()) == long_label:
+                    found_label = True
+                    assert float(node.attrib["font-size"]) &gt;= 12
+            texts = [node for node in svg.iter("{http://www.w3.org/2000/svg}text") if "".join(node.itertext()).strip()]
+            labels = ["".join(node.itertext()) for node in texts]
+            circles = list(svg.iter("{http://www.w3.org/2000/svg}circle"))
+            paths = list(svg.iter("{http://www.w3.org/2000/svg}path"))
+            if "OLNM：共通操作窓口" in labels:
+                name = "hub"
+                assert labels == ["OLNM：共通操作窓口"]  # no center label colliding with the spokes
+                assert len(circles) == 31 and len(paths) == 30
+            elif {"変更前", "変更後"}.issubset(labels):
+                name = "correspondence"
+                assert labels == ["A", "B", "B", "A", "変更前", "変更後"]
+                assert [node.get("fill") for node in circles] == ["#16a34a", "#2563eb", "#2563eb", "#16a34a"]
+                assert [edge.get("stroke") for edge in paths] == ["#16a34a", "#2563eb"]
+                assert all(edge.get("stroke-dasharray") for edge in paths)
+            else:
+                continue
+            assert name not in illustrations
+            assert all(float(node.attrib["font-size"]) &gt;= 12 for node in texts)
+            scroller = image.locator("..")
+            scroller.scroll_into_view_if_needed()
+            scroll = horizontal_scroll_checkpoint(scroller, require_scroll=width == 320)
+            assert scroll["ok"], scroll
+            illustrations[name] = {"image": geometry, "labels": labels, "nodes": len(circles),
+                                   "edges": [dict(edge.attrib) for edge in paths], "scroll": scroll}
+            # Capture the actual image inside its existing scroller, including the
+            # center at narrow widths, then restore the observed initial offset.
+            offset = scroller.evaluate("e =&gt; e.scrollLeft")
+            scroller.evaluate("e =&gt; e.scrollLeft = (e.scrollWidth - e.clientWidth) / 2")
+            scroller.screenshot(path=str(evidence / f"{width}-{theme}-{name}.png"))
+            scroller.evaluate("(e, offset) =&gt; e.scrollLeft = offset", offset)
+        assert found_label
+        assert set(illustrations) == {"hub", "correspondence"}
+        (evidence / f"{width}-{theme}-graphs.json").write_text(
+            json.dumps(illustrations, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        # Real composed cards: the math itself stays native and the host owns only layout.
+    
+        # Existing BrowserTestKit geometry helpers; overlapping set outlines are intentional.
+        relations = article.locator(".ascii-artist-set-relation")
+&gt;       expect(relations).to_have_count(6)   # five relations, then one more in the handbook's 🧰 catalogue
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Locator expected to have count '6'
+E       Actual value: 8 
+E       Call log:
+E         - Expect "to_have_count" locator("#rich-markdown-document").locator(".ascii-artist-set-relation") with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".ascii-artist-set-relation")
+E           13 × locator resolved to 8 elements
+E              - unexpected value "8"
+
+tests/test_front_page.py:234: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_preserves_source_and_native_figure_size[1280-github-like]" time="13.904"><failure message="AssertionError: Locator expected to have count '6'&#10;Actual value: 8 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.ascii-artist-set-relation&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.ascii-artist-set-relation&quot;)&#10;    13 × locator resolved to 8 elements&#10;       - unexpected value &quot;8&quot;">page = &lt;Page url='http://127.0.0.1:42207/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_rich_markdown_preserves_source_and_native_figure_size(page, width, theme):
+        """The published view renders all providers, preserves native graph text and copies the exact author source."""
+        from xml.etree import ElementTree as ET
+        from btklib.platform_adapter import contains_box, horizontal_scroll_checkpoint, layout_checkpoint
+    
+        from tools import rich_markdown as rich
+    
+        source = rich.preset_documents()[rich.SOURCE]
+        evidence = ROOT / "test-results/rich-markdown"
+        evidence.mkdir(parents=True, exist_ok=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        # Only the host clipboard is replaced; PSWB's shared header reads the live source.
+        page.add_init_script("""window.richMarkdownCopies = [];
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text =&gt; { window.richMarkdownCopies.push(text); }
+    }});""")
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        expect(page).to_have_title("📝 Better than Word")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        workspace = page.locator("#rich-markdown-workspace")
+        expect(page.locator("#rich-markdown-source")).to_be_hidden()
+        assert abs(workspace.bounding_box()["width"] - page.locator("#rich-markdown-preview").bounding_box()["width"]) &lt;= 1
+        illustration = article.locator("img.rich-studio-image").first
+        expect(illustration).to_have_js_property("naturalWidth", 400)
+        assert illustration.bounding_box()["width"] &lt;= workspace.bounding_box()["width"] + 1
+        expect(page.locator("#slide-studio iframe")).to_have_count(0)
+        workspace.locator("&gt; details &gt; summary").press("Enter")
+        expect(page.locator("#rich-markdown-source")).to_be_visible()
+        for selector in ("table", ".ascii-artist-checklist", ".dragowing-figure img", ".ui-card", "math"):
+            assert article.locator(selector).count(), selector
+        for fence in ("ascii-figure", "dragowing-figure", "mathml", "toon"):
+            assert not article.locator(f"code.language-{fence}").count(), fence
+        images = article.locator(".dragowing-figure img")
+        page.wait_for_function("""() =&gt; [...document.querySelectorAll('#rich-markdown-document .dragowing-figure img')]
+          .every(img =&gt; img.complete &amp;&amp; img.naturalWidth &gt; 0)""")
+        long_label = "申請状態ABC123長い日本語ラベル"
+        found_label = False
+        illustrations = {}
+        for image in images.all():
+            geometry = image.evaluate("""img =&gt; ({width: img.getBoundingClientRect().width, native: img.naturalWidth,
+              card: img.closest('.ui-montage .ui-card')?.getBoundingClientRect().width ?? null})""")
+            if geometry["card"] is None:   # a figure on its own keeps its native size and scrolls sideways
+                assert geometry["width"] == pytest.approx(geometry["native"], abs=1), geometry
+            else:                          # 🗂 a figure in a montage shrinks to its card instead
+                assert 0 &lt; geometry["width"] &lt;= min(geometry["native"], geometry["card"]) + 1, geometry
+            head, _, drawn = image.get_attribute("src").partition(",")        # 🖼️ DRAgoWing's SVG is readable text (svg_data_uri)
+            assert head == "data:image/svg+xml", head
+            svg = ET.fromstring(urllib.parse.unquote_to_bytes(drawn))
+            for node in svg.iter("{http://www.w3.org/2000/svg}text"):
+                if "".join(node.itertext()) == long_label:
+                    found_label = True
+                    assert float(node.attrib["font-size"]) &gt;= 12
+            texts = [node for node in svg.iter("{http://www.w3.org/2000/svg}text") if "".join(node.itertext()).strip()]
+            labels = ["".join(node.itertext()) for node in texts]
+            circles = list(svg.iter("{http://www.w3.org/2000/svg}circle"))
+            paths = list(svg.iter("{http://www.w3.org/2000/svg}path"))
+            if "OLNM：共通操作窓口" in labels:
+                name = "hub"
+                assert labels == ["OLNM：共通操作窓口"]  # no center label colliding with the spokes
+                assert len(circles) == 31 and len(paths) == 30
+            elif {"変更前", "変更後"}.issubset(labels):
+                name = "correspondence"
+                assert labels == ["A", "B", "B", "A", "変更前", "変更後"]
+                assert [node.get("fill") for node in circles] == ["#16a34a", "#2563eb", "#2563eb", "#16a34a"]
+                assert [edge.get("stroke") for edge in paths] == ["#16a34a", "#2563eb"]
+                assert all(edge.get("stroke-dasharray") for edge in paths)
+            else:
+                continue
+            assert name not in illustrations
+            assert all(float(node.attrib["font-size"]) &gt;= 12 for node in texts)
+            scroller = image.locator("..")
+            scroller.scroll_into_view_if_needed()
+            scroll = horizontal_scroll_checkpoint(scroller, require_scroll=width == 320)
+            assert scroll["ok"], scroll
+            illustrations[name] = {"image": geometry, "labels": labels, "nodes": len(circles),
+                                   "edges": [dict(edge.attrib) for edge in paths], "scroll": scroll}
+            # Capture the actual image inside its existing scroller, including the
+            # center at narrow widths, then restore the observed initial offset.
+            offset = scroller.evaluate("e =&gt; e.scrollLeft")
+            scroller.evaluate("e =&gt; e.scrollLeft = (e.scrollWidth - e.clientWidth) / 2")
+            scroller.screenshot(path=str(evidence / f"{width}-{theme}-{name}.png"))
+            scroller.evaluate("(e, offset) =&gt; e.scrollLeft = offset", offset)
+        assert found_label
+        assert set(illustrations) == {"hub", "correspondence"}
+        (evidence / f"{width}-{theme}-graphs.json").write_text(
+            json.dumps(illustrations, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        # Real composed cards: the math itself stays native and the host owns only layout.
+    
+        # Existing BrowserTestKit geometry helpers; overlapping set outlines are intentional.
+        relations = article.locator(".ascii-artist-set-relation")
+&gt;       expect(relations).to_have_count(6)   # five relations, then one more in the handbook's 🧰 catalogue
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Locator expected to have count '6'
+E       Actual value: 8 
+E       Call log:
+E         - Expect "to_have_count" locator("#rich-markdown-document").locator(".ascii-artist-set-relation") with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".ascii-artist-set-relation")
+E           13 × locator resolved to 8 elements
+E              - unexpected value "8"
+
+tests/test_front_page.py:234: AssertionError</failure></testcase></testsuite></testsuites>

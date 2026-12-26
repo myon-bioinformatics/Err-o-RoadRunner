@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="72.900" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules" time="72.543"><failure message="AssertionError: ('Uncaught Error: an axis kept a color its page can hide', ['an axis kept a color its page can hide'], [])&#10;assert ('Uncaught Error: an axis kept a color its page can hide' is None)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+locked_browser_modules = None
+
+    def test_real_browser_modules(tmp_path, observe_module, locked_browser_modules):
+        """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        tool = Path(tool).resolve()
+        def run(*argv, cwd=ROOT):
+            return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+                                   timeout=180, check=True, max_output_bytes=4_000_000).stdout
+        adopt = tmp_path / "adopt"
+        module = runpy.run_path(str(BUILDER / "build.py"))
+        for name in ("exceljs", "plotly", "mermaid"):
+            module["prepare_adopted"](name, adopt, tool)
+        # Build Tone with its recordings on the first pass; the second checks reproducibility without acquiring them again.
+        output = ROOT / "test-results/browser-modules"
+        repeat = tmp_path / "repeat"
+        module["main"](["tone", str(output), "--adopt-tool", str(tool)])
+        for out, names in ((output, ("shiki", "exceljs", "plotly", "mermaid")), (repeat, ("tone", "shiki", "exceljs", "plotly", "mermaid"))):
+            for name in names:
+                extra = ("--adopt-root", adopt, "--adopt-tool", tool) if name in ("exceljs", "plotly", "mermaid") else ()
+                run(sys.executable, "-S", BUILDER / "build.py", name, out, *extra)
+        for name in ("tone-studio.min.js", "tone-studio.LICENSE.txt", "tone-studio.build.json",
+                     "shiki.mjs", "shiki.LICENSE.txt", "shiki.build.json",
+                     "exceljs.mjs", "exceljs.LICENSE.txt", "exceljs.build.json",
+                     "plotly.js", "plotly.LICENSE.txt", "plotly.build.json",
+                     "mermaid.min.mjs", "mermaid.LICENSE.txt", "mermaid.build.json"):
+            assert (output / name).read_bytes() == (repeat / name).read_bytes(), name
+        for stem, filename, field in [
+            ("tone-studio", "tone-studio.min.js", "subset"), ("shiki", "shiki.mjs", "bundle"),
+            ("exceljs", "exceljs.mjs", "bundle"),
+            ("plotly", "plotly.js", "bundle"), ("mermaid", "mermaid.min.mjs", "bundle"),
+        ]:
+            receipt = json.loads((output / (stem + ".build.json")).read_text())
+            data = (output / filename).read_bytes()
+            assert receipt[field]["bytes"] == len(data)
+            assert receipt[field]["sha256"] == hashlib.sha256(data).hexdigest()
+            print(stem, json.dumps(receipt[field]))
+        # Exercise the pinned release through normal adoption (no license override).
+        module["prepare_adopted"]("animate-css", adopt, tool)
+        receipt = module["build_adopted"]("animate-css", output, adopt, tool)
+        assert receipt["sources"]["animate-css"]["license"] == "MIT"
+        css_path = adopt / "assets/animate-css/animate.min.css"
+        release_license = (adopt / "assets/animate-css/LICENSE").read_bytes()
+        assert b"The MIT License (MIT)" in release_license
+        assert b"Copyright (c) 2020 Daniel Eden" in release_license
+        assert (output / "animate-css.LICENSE.txt").read_bytes() == release_license
+        assert run("node", "--input-type=module", "-e",
+                   "import css from './animate-css.mjs'; process.stdout.write(css)",
+                   cwd=output).encode("utf-8") == css_path.read_bytes()
+        module["prepare_adopted"]("qoi", adopt, tool)
+        qoi = module["build_adopted"]("qoi", output, adopt, tool)
+        assert qoi["sources"]["qoi"]["license"] == "MIT"
+        assert (output / "qoi.LICENSE.txt").read_bytes() == (adopt / "assets/qoi/LICENSE").read_bytes()
+        run("node", "--input-type=module", "-e", """
+    import assert from 'node:assert/strict';
+    import * as qoi from './qoi.mjs';
+    assert.deepEqual(Object.keys(qoi), ['encodeQoiRgba']);
+    const pixels = Uint8Array.of(10,20,30,0, 10,20,30,0, 10,20,30,255);
+    const encoded = qoi.encodeQoiRgba(pixels, 3, 1);
+    // QOI header; an RGBA chunk (including RGB under zero alpha), run of one,
+    // second RGBA chunk, and the format's eight-byte end marker.
+    assert.deepEqual([...encoded], [
+        113,111,105,102, 0,0,0,3, 0,0,0,1, 4,0,
+        255,10,20,30,0, 192, 255,10,20,30,255, 0,0,0,0,0,0,0,1,
+    ]);
+    assert.deepEqual(qoi.encodeQoiRgba(Buffer.from(pixels), 3, 1), encoded);
+    assert.equal(qoi.encodeQoiRgba(new Uint8ClampedArray(pixels), 3, 1, 1)[13], 1);
+    assert.throws(() =&gt; qoi.encodeQoiRgba(pixels, 0, 1), RangeError);
+    assert.throws(() =&gt; qoi.encodeQoiRgba(pixels, 1.5, 2), RangeError);
+    assert.throws(() =&gt; qoi.encodeQoiRgba(pixels, 4097, 4096), RangeError);
+    assert.throws(() =&gt; qoi.encodeQoiRgba(pixels.subarray(1), 3, 1), TypeError);
+        assert.throws(() =&gt; qoi.encodeQoiRgba(pixels, 3, 1, 2), RangeError);
+    """, cwd=output)
+        for name in ("threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
+                     "gnm-sec5", "gnm-sec3"):
+            module["prepare_adopted"](name, adopt, tool)
+            built = module["build_adopted"](name, output, adopt, tool)
+            assert module["build_adopted"](name, tmp_path / (name + "-repeat"), adopt, tool) == built
+            assert (output / f"{name}.LICENSE.txt").stat().st_size &gt; 0
+        run("node", "--input-type=module", "-e", """
+    import assert from 'node:assert/strict';
+    import {patternSet, reflections} from './threadfit-patterns.mjs';
+    import {openCut} from './threadfit-cut.mjs';
+    import {normals} from './humanoit-mesh.mjs';
+    import {tableInfo, decodePacket} from './press-codecs.mjs';
+    const blouse = patternSet(0, 1, 1);
+    assert.equal(blouse.length, 1);
+    assert.deepEqual(blouse[0][0], blouse[0].at(-1));
+    assert.equal(patternSet(9, 1, 1).length, 0);
+    assert.equal(reflections([[0, 0], [1, 0]], 2, 2, 1).length, 1);
+    const cut = await openCut();
+    assert.ok(cut.cut_grid(2, 2, 0.2, 0.2, 0.2, 0) &gt; 0);
+    assert.ok(cut.cut_count(0) &gt; 0);
+    const n = normals(new Float32Array([0,0,0, 1,0,0, 0,1,0]), new Uint32Array([0,1,2]));
+    assert.ok(n[2] &gt; 0.99 &amp;&amp; n[5] &gt; 0.99 &amp;&amp; n[8] &gt; 0.99);
+    const payload = new TextEncoder().encode(JSON.stringify({tables: {blocked: {offset: 0, length: 1}}}));
+    const header = new Uint8Array(4 + payload.length);
+    new DataView(header.buffer).setUint32(0, payload.length, true);
+    header.set(payload, 4);
+    assert.deepEqual(tableInfo(header.buffer).tables.blocked, {offset: 0, length: 1});
+    const plainHeader = new TextEncoder().encode(JSON.stringify({tables: {}}));
+    const plainBase = (plainHeader.length + 7) &amp; ~3;
+    const packet = new Uint8Array(plainBase + 4);
+    new DataView(packet.buffer).setUint32(0, plainHeader.length, true);
+    packet.set(plainHeader, 4);
+    // Two little-endian zigzag samples 0 and 1, stored low byte then high byte.
+    packet.set([0, 2, 0, 0], plainBase);
+    decodePacket(packet.buffer, 'plain');
+    assert.deepEqual([...new Int16Array(packet.buffer, plainBase, 2)], [0, 1]);
+    """, cwd=output)
+        run("node", "--input-type=module", "-e", """
+    import assert from 'node:assert/strict';
+    import {eulerYXZToAxisAngle, unpackModelData, mount as mountHead} from './gnm-sec5.mjs';
+    import {PARTS_SPEC, mount as mountParts} from './gnm-sec3.mjs';
+    const axis = [9, 9, 9];
+    eulerYXZToAxisAngle(0, 0, 0, axis, 0);
+    assert.deepEqual(axis, [0, 0, 0]);
+    eulerYXZToAxisAngle(0.2, 0, 0, axis, 0);
+    assert.deepEqual(axis, [0.2, 0, 0]);
+    assert.throws(() =&gt; unpackModelData(null), /GNM_DATA/);
+    assert.throws(() =&gt; mountHead(null, {}), /container/);
+    assert.equal(PARTS_SPEC[0].id, 'skin');
+    assert.equal(typeof mountParts, 'function');
+    """, cwd=output)
+        # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
+        # Check Japanese text, numeric values, a formula, formatting and a merge.
+        source = entry_module({"sheet": "./exceljs.mjs", "__proto__": "./exceljs.mjs",
+                               "unused": "./not-requested.mjs"}, """
+    import assert from 'node:assert/strict';
+    const sheetModule = await load('sheet');
+    const {Workbook, default: ExcelJS} = sheetModule;
+    assert.equal(await load('__proto__'), sheetModule);
+    for (const name of ['constructor', 'missing', null, ['sheet']]) {
+        await assert.rejects(load(name), TypeError);
+    }
+    assert.equal(Workbook, ExcelJS.Workbook);
+    const book = new Workbook();
+    const sheet = book.addWorksheet(input.sheet);
+    sheet.addRow(input.row);
+    sheet.getCell('B1').numFmt = '0.00';
+    sheet.mergeCells('D1:E1');
+    const buffer = await book.xlsx.writeBuffer();
+    const restored = new Workbook();
+    await restored.xlsx.load(buffer);
+    const result = restored.getWorksheet('売上');
+    assert.equal(result.getCell('A1').value, '日本語');
+    assert.equal(result.getCell('B1').value, 42);
+    assert.equal(result.getCell('B1').numFmt, '0.00');
+    assert.equal(result.getCell('C1').value.formula, 'B1*2');
+    assert.equal(result.getCell('C1').value.result, 84);
+    assert.equal(result.getCell('E1').isMerged, true);
+    """, data={"sheet": "売上", "row": ["日本語", 42, {"formula": "B1*2", "result": 84}]})
+        entry = output / "exceljs-roundtrip.mjs"
+        entry.write_text(source, encoding="utf-8")
+        run("node", str(entry), cwd=output)
+        entry.unlink()
+        # 🎛 The registered voices: the emitted module carries the receipt's list, and each names a constructor it exports.
+        # 🎼 A sampled voice is a Sampler of its adopted recordings: `tone OUT --adopt-tool` delivers every folder beside
+        # the module, and each voice's urls are exactly the .mp3 files there (🎸 one whole octave, black keys too).
+        voices = json.loads((output / "tone-studio.build.json").read_text())["voices"]
+        stamped = module["STAMPED"]
+        assert voices["sine"]["instrument"] == "Synth" and len(voices) == 4 + len(RECORDINGS) + len(stamped) &gt;= 28
+        octave = ["C4", "Cs4", "D4", "Ds4", "E4", "F4", "Fs4", "G4", "Gs4", "A4", "As4", "B4"]
+        assert list(voices["guitar"]["options"]["urls"]) == [n.replace("s", "#") for n in octave]
+        assert list(voices["piano"]["options"]["urls"].values()) == [n + ".mp3" for n in octave]
+        served = dict(voices)
+        for voice, (_, folder, notes) in module["SAMPLED"].items():
+            options = voices[voice]["options"]
+            assert (voices[voice]["instrument"], options["baseUrl"]) == ("Sampler", f"./{folder}/")
+            receipt = json.loads((output / f"{folder}.build.json").read_text())
+            samples = sorted(name for name in receipt["files"] if name.endswith(".mp3"))
+            assert samples == sorted(options["urls"].values()) == sorted(note + ".mp3" for note in notes), voice
+            for name in samples:
+                data = (output / folder / name).read_bytes()
+                assert data[:3] == b"ID3" or (data[0] == 0xFF and data[1] &amp; 0xE0 == 0xE0), (voice, name)   # 🎵 MP3 bytes
+                assert hashlib.sha256(data).hexdigest() == receipt["files"][name]["sha256"]
+            assert "CC-BY 3.0" in (output / f"{folder}.LICENSE.txt").read_text()
+            sources = (output / folder / "sample-source-info.txt").read_text()                 # where each was recorded
+            assert "Iowa" in sources and "VSO2" in sources and "330410__donyaquick" in sources
+            served[voice] = {**voices[voice], "options": {**options, "baseUrl": (output / folder).as_uri() + "/"}}
+        # 🥁 💿 The drum kit and the effects: each is a Sampler of recordings its folder holds (FLAC / WAV bytes, as pinned),
+        # and the folder's licence statement is delivered beside it. The kit's keys are the General MIDI drum keys.
+        assert STAMPS == {"sonic-pi": "CC0-1.0", "esc-10": "CC-BY-3.0"} and sorted(STAMPS) == sorted({row[1] for row in stamped.values()})
+        assert list(voices["drums"]["options"]["urls"])[:3] == ["C2", "D2", "F#2"] and voices["scratch"]["options"]["urls"] == {"C4": "vinyl_scratch.flac"}
+        for voice, (_, folder, notes) in stamped.items():
+            options = voices[voice]["options"]
+            assert (voices[voice]["instrument"], options["baseUrl"], options["urls"]) == ("Sampler", f"./{folder}/", notes)
+            receipt = json.loads((output / f"{folder}.build.json").read_text())
+            for name in notes.values():
+                data = (output / folder / name).read_bytes()
+                assert data[:4] == (b"fLaC" if name.endswith(".flac") else b"RIFF"), (voice, name)
+                assert hashlib.sha256(data).hexdigest() == receipt["files"][name]["sha256"]
+            served[voice] = {**voices[voice], "options": {**options, "baseUrl": (output / folder).as_uri() + "/"}}
+        assert "Creative Commons 0" in (output / "sonic-pi.LICENSE.txt").read_text() and "vinyl_scratch" in (output / "sonic-pi.LICENSE.txt").read_text()
+        credit = (output / "esc-10.LICENSE.txt").read_text()
+        assert "ESC-10 subset is licensed as a Creative Commons Attribution 3.0" in credit
+        assert "[5-231762-A.ogg]: clip derived from FX_Dog Barking.wav" in credit and "[1-34119-A.ogg]: clip derived from cockeril.wav" in credit
+        assert sorted(json.loads((output / "tone-studio.build.json").read_text())["voices"]) == sorted(voices)
+        entry = output / "tone-voices.mjs"
+        entry.write_text(entry_module({"tone": "./tone-studio.min.js"}, """
+    import assert from 'node:assert/strict';
+    const tone = await load('tone');
+    assert.deepEqual(tone.voices, input);
+    for (const {instrument} of Object.values(tone.voices)) assert.equal(typeof tone[instrument], 'function');
+    assert.equal(typeof tone.loaded, 'function');
+    """, data=served), encoding="utf-8")
+        run("node", str(entry), cwd=output)
+        entry.unlink()
+        # The actual Plotly distribution requires a DOM. Do not pretend a Node
+        # import or a fake window validates rendering. Existing optional Playwright
+        # is enabled for this one CI lane; the browser is local to the test.
+&gt;       check_plotly_browser(output, observe_module)
+
+tests/test_browser_modules.py:840: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_browser_modules.py:1098: in check_plotly_browser
+    evidence = observe_module(output, ("plotly.js", "exceljs.mjs"), source,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+output = PosixPath('&lt;runner-work&gt;/test-results/browser-modules')
+module = ('plotly.js', 'exceljs.mjs')
+source = 'import { default as Plotly, newPlot, react, purge, renderFigure } from "./plotly.js";\nimport { Workbook } from "./ex...width: bounds.width, viewport: innerWidth,\n                  document_width: document.documentElement.scrollWidth};\n'
+markup = '&lt;main id="chart" aria-label="Plotly chart"&gt;&lt;/main&gt;'
+css = '#chart{width:100%;min-width:0}'
+browser_for = &lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;
+software_gl = False, webgpu = False, absent = None, secure = False
+
+    def _observe_module(output, module, source, markup, css="", *, browser_for, software_gl=False, webgpu=False, absent=None, secure=False):
+        """Observe the exact delivered module in the existing Chromium test lane.
+    
+        ``absent`` names a folder (below the page) the host does not serve: requests there are answered 404 and listed
+        in each case as ``absent``, instead of failing as an unexpected request."""
+        import pysaiyanweboo as ui
+    
+        origin = "https://module-fixture.test" if secure else "http://module-fixture.test"
+        names = (module,) if isinstance(module, str) else module
+        bundles = {origin + "/nested/" + name: (output / name).read_bytes() for name in names}
+        cases = []
+        browser = browser_for("webgpu" if webgpu else software_gl)
+        for width in (320, 1280):
+            for theme in ("modern", "github-like"):
+                with browser.new_context(viewport={"width": width, "height": 720}) as context:
+                    page = context.new_page()
+                    errors, external, missing = [], [], []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.add_init_script("""
+                        addEventListener("error", e =&gt; { window.__makimonoModuleError = e.message || String(e.target?.src || "resource error"); }, true);
+                        addEventListener("unhandledrejection", e =&gt; { window.__makimonoModuleError = String(e.reason); });
+                    """)
+                    if "plotly.js" in names and width == 1280 and theme == "github-like":
+                        page.add_init_script("""
+                            globalThis.__makimonoPriorPlotly = {marker: 17};
+                            Object.defineProperty(globalThis, "Plotly", {
+                                value: globalThis.__makimonoPriorPlotly,
+                                writable: true, configurable: true, enumerable: false
+                            });
+                        """)
+                    document = ui.render_document(theme=theme, css=ui.core_css(theme) + "\n" + css,
+                        trusted_html=markup + ui.module_script(source))
+                    def route(request):
+                        url = request.request.url
+                        if url == origin + "/nested/index.html":
+                            request.fulfill(body=document, content_type="text/html; charset=utf-8")
+                        elif url in bundles:
+                            request.fulfill(body=bundles[url], content_type="application/wasm" if url.endswith(".wasm")
+                                            else "text/javascript")
+                        elif url == origin + "/favicon.ico":
+                            request.fulfill(status=204, body=b"")
+                        elif absent and url.startswith(origin + "/nested/" + absent):
+                            missing.append(url.removeprefix(origin + "/nested/"))
+                            request.fulfill(status=404, body=b"")
+                        else:
+                            external.append(url)
+                            request.abort()
+                    page.route("**/*", route)
+                    page.goto(origin + "/nested/index.html")
+                    page.wait_for_function("window.receipt !== undefined || window.__makimonoModuleError !== undefined", timeout=30_000)
+                    module_error = page.evaluate("window.__makimonoModuleError ?? null")
+&gt;                   assert module_error is None and not errors and not external, (module_error, errors, external)
+E                   AssertionError: ('Uncaught Error: an axis kept a color its page can hide', ['an axis kept a color its page can hide'], [])
+E                   assert ('Uncaught Error: an axis kept a color its page can hide' is None)
+
+tests/test_browser_modules.py:1833: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="6" failures="0" skipped="31" tests="7773" time="140.054" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_experiments.Experiments" name="test_check_ids_are_unique_per_experiment" time="85.586"><error message="failed on setup with &quot;ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?&quot;">concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "&lt;runner-work&gt;/tests/test_experiments.py", line 67, in _traced
+    result = ffs.run_experiment(eid)
+  File "&lt;runner-work&gt;/ffss.py", line 4867, in run_experiment
+    out = func(**overrides)
+  File "&lt;runner-work&gt;/ffss.py", line 2157, in e23_inertia_limits
+    rep = dam_break_report(0.1, slope)
+  File "&lt;runner-work&gt;/ffss.py", line 2035, in dam_break_report
+    reference = load_cli_args().load_vendored(
+        "fluidfullspeedsimulation_shallow_water_reference",
+        Path(__file__).resolve().parent / "vendor/ssis_shallow_water_reference.py",
+    )
+  File "&lt;runner-work&gt;/vendor/cli_args.py", line 71, in load_vendored
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/vendor/ssis_shallow_water_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class 'test_experiments.Experiments'&gt;
+
+    @classmethod
+    def setUpClass(cls):
+&gt;       cls.results = _ran_all()
+                      ^^^^^^^^^^
+
+tests/test_experiments.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_experiments.py:105: in _ran_all
+    traced = dict(zip(missing, pool.map(_traced, missing)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py:726: in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:672: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:312: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:447: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None
+
+    def __get_result(self):
+        if self._exception is not None:
+            try:
+&gt;               raise self._exception
+E               ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:396: ModuleNotFoundError</error></testcase><testcase classname="tests.test_experiments.Experiments" name="test_every_experiment_passes" time="0.001"><error message="failed on setup with &quot;ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?&quot;">concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "&lt;runner-work&gt;/tests/test_experiments.py", line 67, in _traced
+    result = ffs.run_experiment(eid)
+  File "&lt;runner-work&gt;/ffss.py", line 4867, in run_experiment
+    out = func(**overrides)
+  File "&lt;runner-work&gt;/ffss.py", line 2157, in e23_inertia_limits
+    rep = dam_break_report(0.1, slope)
+  File "&lt;runner-work&gt;/ffss.py", line 2035, in dam_break_report
+    reference = load_cli_args().load_vendored(
+        "fluidfullspeedsimulation_shallow_water_reference",
+        Path(__file__).resolve().parent / "vendor/ssis_shallow_water_reference.py",
+    )
+  File "&lt;runner-work&gt;/vendor/cli_args.py", line 71, in load_vendored
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/vendor/ssis_shallow_water_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class 'test_experiments.Experiments'&gt;
+
+    @classmethod
+    def setUpClass(cls):
+&gt;       cls.results = _ran_all()
+                      ^^^^^^^^^^
+
+tests/test_experiments.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_experiments.py:105: in _ran_all
+    traced = dict(zip(missing, pool.map(_traced, missing)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py:726: in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:672: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:312: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:447: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None
+
+    def __get_result(self):
+        if self._exception is not None:
+            try:
+&gt;               raise self._exception
+E               ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:396: ModuleNotFoundError</error></testcase><testcase classname="tests.test_experiments.Experiments" name="test_ids_and_slugs_are_unique" time="0.000"><error message="failed on setup with &quot;ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?&quot;">concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "&lt;runner-work&gt;/tests/test_experiments.py", line 67, in _traced
+    result = ffs.run_experiment(eid)
+  File "&lt;runner-work&gt;/ffss.py", line 4867, in run_experiment
+    out = func(**overrides)
+  File "&lt;runner-work&gt;/ffss.py", line 2157, in e23_inertia_limits
+    rep = dam_break_report(0.1, slope)
+  File "&lt;runner-work&gt;/ffss.py", line 2035, in dam_break_report
+    reference = load_cli_args().load_vendored(
+        "fluidfullspeedsimulation_shallow_water_reference",
+        Path(__file__).resolve().parent / "vendor/ssis_shallow_water_reference.py",
+    )
+  File "&lt;runner-work&gt;/vendor/cli_args.py", line 71, in load_vendored
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/vendor/ssis_shallow_water_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class 'test_experiments.Experiments'&gt;
+
+    @classmethod
+    def setUpClass(cls):
+&gt;       cls.results = _ran_all()
+                      ^^^^^^^^^^
+
+tests/test_experiments.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_experiments.py:105: in _ran_all
+    traced = dict(zip(missing, pool.map(_traced, missing)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py:726: in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:672: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:312: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:447: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None
+
+    def __get_result(self):
+        if self._exception is not None:
+            try:
+&gt;               raise self._exception
+E               ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:396: ModuleNotFoundError</error></testcase><testcase classname="tests.test_experiments.Experiments" name="test_organ_transit_uses_circulation_times_and_compares_arrivals" time="0.000"><error message="failed on setup with &quot;ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?&quot;">concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "&lt;runner-work&gt;/tests/test_experiments.py", line 67, in _traced
+    result = ffs.run_experiment(eid)
+  File "&lt;runner-work&gt;/ffss.py", line 4867, in run_experiment
+    out = func(**overrides)
+  File "&lt;runner-work&gt;/ffss.py", line 2157, in e23_inertia_limits
+    rep = dam_break_report(0.1, slope)
+  File "&lt;runner-work&gt;/ffss.py", line 2035, in dam_break_report
+    reference = load_cli_args().load_vendored(
+        "fluidfullspeedsimulation_shallow_water_reference",
+        Path(__file__).resolve().parent / "vendor/ssis_shallow_water_reference.py",
+    )
+  File "&lt;runner-work&gt;/vendor/cli_args.py", line 71, in load_vendored
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/vendor/ssis_shallow_water_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class 'test_experiments.Experiments'&gt;
+
+    @classmethod
+    def setUpClass(cls):
+&gt;       cls.results = _ran_all()
+                      ^^^^^^^^^^
+
+tests/test_experiments.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_experiments.py:105: in _ran_all
+    traced = dict(zip(missing, pool.map(_traced, missing)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py:726: in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:672: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:312: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:447: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None
+
+    def __get_result(self):
+        if self._exception is not None:
+            try:
+&gt;               raise self._exception
+E               ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:396: ModuleNotFoundError</error></testcase><testcase classname="tests.test_experiments.Experiments" name="test_results_survive_json" time="0.000"><error message="failed on setup with &quot;ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?&quot;">concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "&lt;runner-work&gt;/tests/test_experiments.py", line 67, in _traced
+    result = ffs.run_experiment(eid)
+  File "&lt;runner-work&gt;/ffss.py", line 4867, in run_experiment
+    out = func(**overrides)
+  File "&lt;runner-work&gt;/ffss.py", line 2157, in e23_inertia_limits
+    rep = dam_break_report(0.1, slope)
+  File "&lt;runner-work&gt;/ffss.py", line 2035, in dam_break_report
+    reference = load_cli_args().load_vendored(
+        "fluidfullspeedsimulation_shallow_water_reference",
+        Path(__file__).resolve().parent / "vendor/ssis_shallow_water_reference.py",
+    )
+  File "&lt;runner-work&gt;/vendor/cli_args.py", line 71, in load_vendored
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/vendor/ssis_shallow_water_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class 'test_experiments.Experiments'&gt;
+
+    @classmethod
+    def setUpClass(cls):
+&gt;       cls.results = _ran_all()
+                      ^^^^^^^^^^
+
+tests/test_experiments.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_experiments.py:105: in _ran_all
+    traced = dict(zip(missing, pool.map(_traced, missing)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py:726: in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:672: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:312: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:447: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None
+
+    def __get_result(self):
+        if self._exception is not None:
+            try:
+&gt;               raise self._exception
+E               ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:396: ModuleNotFoundError</error></testcase><testcase classname="tests.test_experiments.Experiments" name="test_thermal_reference_is_canonical_and_reports_use_it" time="0.000"><error message="failed on setup with &quot;ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?&quot;">concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "&lt;runner-work&gt;/tests/test_experiments.py", line 67, in _traced
+    result = ffs.run_experiment(eid)
+  File "&lt;runner-work&gt;/ffss.py", line 4867, in run_experiment
+    out = func(**overrides)
+  File "&lt;runner-work&gt;/ffss.py", line 2157, in e23_inertia_limits
+    rep = dam_break_report(0.1, slope)
+  File "&lt;runner-work&gt;/ffss.py", line 2035, in dam_break_report
+    reference = load_cli_args().load_vendored(
+        "fluidfullspeedsimulation_shallow_water_reference",
+        Path(__file__).resolve().parent / "vendor/ssis_shallow_water_reference.py",
+    )
+  File "&lt;runner-work&gt;/vendor/cli_args.py", line 71, in load_vendored
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+  File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+  File "&lt;runner-work&gt;/vendor/ssis_shallow_water_reference.py", line 16, in &lt;module&gt;
+    from ssislib.vacuum_validation import _finite
+ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+"""
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class 'test_experiments.Experiments'&gt;
+
+    @classmethod
+    def setUpClass(cls):
+&gt;       cls.results = _ran_all()
+                      ^^^^^^^^^^
+
+tests/test_experiments.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_experiments.py:105: in _ran_all
+    traced = dict(zip(missing, pool.map(_traced, missing)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/process.py:726: in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:672: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:312: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:447: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = None
+
+    def __get_result(self):
+        if self._exception is not None:
+            try:
+&gt;               raise self._exception
+E               ModuleNotFoundError: No module named 'ssislib'. Did you mean: 'plistlib'?
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/concurrent/futures/_base.py:396: ModuleNotFoundError</error></testcase></testsuite></testsuites>

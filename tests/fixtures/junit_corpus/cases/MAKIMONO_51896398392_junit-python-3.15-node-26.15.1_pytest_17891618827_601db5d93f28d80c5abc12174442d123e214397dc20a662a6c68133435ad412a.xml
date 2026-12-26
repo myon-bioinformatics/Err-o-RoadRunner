@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="41" tests="3321" time="100.750" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_server" name="test_mock_helpers_have_one_canonical_import_path" time="0.001"><failure message="ImportError: cannot import name 'mock' from 'makimonolib' (&lt;runner-work&gt;/makimonolib/__init__.py)">def test_mock_helpers_have_one_canonical_import_path() -&gt; None:
+&gt;       from makimonolib import chat_sim, mock, record
+E       ImportError: cannot import name 'mock' from 'makimonolib' (&lt;runner-work&gt;/makimonolib/__init__.py)
+
+tests/test_server.py:621: ImportError</failure></testcase><testcase classname="tests.test_server" name="test_stream_branch_closes_http11_connection" time="0.001"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/makimonolib/mock/common.py'">def test_stream_branch_closes_http11_connection() -&gt; None:
+        """Keep-alive SSE never ends; LibreChat would hang on the next reuse."""
+        source = Path(mock.__file__).read_text(encoding="utf-8")
+        assert "close_http11_sse" in source
+        assert "MESSAGE_ID_HEADER_KEYS" in source
+&gt;       common = (ROOT / "makimonolib" / "mock" / "common.py").read_text(
+            encoding="utf-8"
+        )
+
+tests/test_server.py:764: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:986: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('&lt;runner-work&gt;/makimonolib/mock/common.py')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/makimonolib/mock/common.py'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py:970: FileNotFoundError</failure></testcase></testsuite></testsuites>

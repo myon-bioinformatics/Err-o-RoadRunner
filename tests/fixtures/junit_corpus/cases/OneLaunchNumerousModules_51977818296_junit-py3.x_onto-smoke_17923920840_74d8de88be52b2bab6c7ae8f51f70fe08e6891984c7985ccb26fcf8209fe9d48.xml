@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="16" time="25.830" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.onto_live.TestLiveOnto" name="test_taxontoy_installed_assets_ignore_cwd_decoy" time="4.010"><failure message="AssertionError: False is not true">self = &lt;tests.onto_live.TestLiveOnto testMethod=test_taxontoy_installed_assets_ignore_cwd_decoy&gt;
+
+    def test_taxontoy_installed_assets_ignore_cwd_decoy(self):
+        """Exercise the real pinned wheel, not only a simulated site-packages tree."""
+        from hashlib import sha256
+    
+        with tempfile.TemporaryDirectory(prefix="olnm-taxontoy-") as directory:
+            root = Path(directory).resolve()
+            dial = root / "dial"
+            env = dict(os.environ, DIAL_FILE=str(dial), OLNM_HOME=str(root / "state"),
+                       UV_CACHE_DIR=str(root / "cache"), UV_TOOL_DIR=str(root / "tools"))
+            for key in ("GH_TOKEN", "GITHUB_TOKEN", "UV_OFFLINE", "ONTO_ROOT"):
+                env.pop(key, None)
+    
+            def call(*args, cwd=root, code=0):
+                result = run_cli(ROOT / "olnm.py", "taxontoy", *args, cwd=cwd,
+                                 env=env, timeout=180)
+                self.assertFalse(result.timed_out or result.output_limited, result.stderr)
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                return result
+    
+            dial.write_text("3\n", encoding="utf-8")
+            baseline = call("validate", "--json").json()
+            self.assertIs(baseline["ok"], True)
+            source = Path(baseline["inputs"][0]["path"])
+&gt;           self.assertTrue(source.is_absolute())
+E           AssertionError: False is not true
+
+tests/onto_live.py:187: AssertionError</failure><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>
