@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="61" time="300.915" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_paged_html_manual_steps_are_selectable_without_chat[1280]" time="20.294"><failure message="AssertionError: Locator expected to have count '3'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;#better-than-word-manual .aa-guide&quot;).get_by_role(&quot;radio&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#better-than-word-manual .aa-guide&quot;).get_by_role(&quot;radio&quot;)&#10;    13 × locator resolved to 0 elements&#10;       - unexpected value &quot;0&quot;">page = &lt;Page url='http://127.0.0.1:32883/tools/#better-than-word'&gt;, width = 1280
+
+    @pytest.mark.parametrize("width", [320, 1280])
+    def test_paged_html_manual_steps_are_selectable_without_chat(page, width):
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        page.locator('.ui-chrome [data-menu="help"] &gt; summary').click()
+        guide = page.locator("#better-than-word-manual .aa-guide")
+        steps = guide.get_by_role("radio")
+        panels = guide.locator(":scope &gt; section")
+&gt;       expect(steps).to_have_count(3)
+E       AssertionError: Locator expected to have count '3'
+E       Actual value: 0 
+E       Call log:
+E         - Expect "to_have_count" locator("#better-than-word-manual .aa-guide").get_by_role("radio") with timeout 5000ms
+E         - waiting for locator("#better-than-word-manual .aa-guide").get_by_role("radio")
+E           13 × locator resolved to 0 elements
+E              - unexpected value "0"
+
+tests/test_front_page.py:700: AssertionError</failure></testcase></testsuite></testsuites>

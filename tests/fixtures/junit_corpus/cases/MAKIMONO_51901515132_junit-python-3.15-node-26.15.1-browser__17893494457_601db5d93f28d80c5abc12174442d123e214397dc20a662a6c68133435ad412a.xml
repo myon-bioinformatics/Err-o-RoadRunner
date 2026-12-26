@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="174" time="29.771" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_sculta_native_module" time="0.556"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_sculta_native_module0/adopt', 'add', 'wrong-nebula/sculta', '72f85d57e766fcaab7cf7d23e638c77cd653566a', 'LICENSE', '--name', 'sculta-license', '--dest', 'assets/sculta', '--license', 'GPL-3.0-or-later', '--allow-license') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_sculta_native_module0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    def test_sculta_native_module(tmp_path, observe_module):
+        """Use the native GPL source locally; only the observation is a CI artifact."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        tool = Path(tool).resolve()
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        provider = builder["ADOPTED"]["sculta"]
+        adopt, local, repeat = tmp_path / "adopt", tmp_path / "local", tmp_path / "repeat"
+&gt;       builder["prepare_adopted"]("sculta", adopt, tool)
+
+tests/test_browser_modules.py:1100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:1459: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; stdout='', stderr='error: download failed: HTTP 503\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = '', stderr = 'error: download failed: HTTP 503\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_sculta_native_module0/adopt', 'add', 'wrong-nebula/sculta', '72f85d57e766fcaab7cf7d23e638c77cd653566a', 'LICENSE', '--name', 'sculta-license', '--dest', 'assets/sculta', '--license', 'GPL-3.0-or-later', '--allow-license') returned non-zero exit status 2.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_p2l_native_module" time="0.146"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_p2l_native_module0/adopt', 'add', 'tsunehimatoi/psd2live', 'e3d9a1edec5b8740e96689e7858add4fce95d466', 'targets/web/src/main/resources/io/github/psd2live/targets/web/p2l.js', '--name', 'p2l', '--dest', 'assets/p2l', '--license', 'MIT') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_p2l_native_module0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+
+    def test_p2l_native_module(tmp_path, observe_module):
+        """Import the real MIT player; the pinned WASM is a temporary test input only."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        tool = Path(tool).resolve()
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        provider = builder["ADOPTED"]["p2l"]
+        adopt, repeat = tmp_path / "adopt", tmp_path / "repeat"
+        output = ROOT / "test-results/browser-modules/p2l"
+&gt;       builder["prepare_adopted"]("p2l", adopt, tool)
+
+tests/test_browser_modules.py:1173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:1459: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; stdout='', stderr='error: download failed: HTTP 503\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = '', stderr = 'error: download failed: HTTP 503\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_p2l_native_module0/adopt', 'add', 'tsunehimatoi/psd2live', 'e3d9a1edec5b8740e96689e7858add4fce95d466', 'targets/web/src/main/resources/io/github/psd2live/targets/web/p2l.js', '--name', 'p2l', '--dest', 'assets/p2l', '--license', 'MIT') returned non-zero exit status 2.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_browser_engines" time="4.459"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_browser_engines0/adopt', 'add', 'duckdb/duckdb-wasm', 'ef8a4f8912b6e7f62bc0cc490145ebd391b79e1f', 'LICENSE', '--name', 'duckdb-license', '--dest', 'assets/duckdb', '--license', 'MIT') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_browser_engines0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+locked_browser_modules = None
+
+    def test_browser_engines(tmp_path, observe_module, locked_browser_modules):
+        """🦆🤗 The two .wasm engines run for real in Chromium, from exactly the delivered files."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        output, adopt = tmp_path / "site", tmp_path / "adopt"     # 64 MB of .wasm: only the receipt is kept as evidence
+        from time import perf_counter
+    
+        names = ("duckdb", "duckdb-eh", "flechette", "transformers", "onnxruntime-web")
+        built, adoption_seconds = {}, {}
+        for name in names:
+            started = perf_counter()
+&gt;           builder["prepare_adopted"](name, adopt, tool)
+
+tests/test_browser_modules.py:2091: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:1459: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; stdout='', stderr='error: download failed: HTTP 503\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = '', stderr = 'error: download failed: HTTP 503\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_browser_engines0/adopt', 'add', 'duckdb/duckdb-wasm', 'ef8a4f8912b6e7f62bc0cc490145ebd391b79e1f', 'LICENSE', '--name', 'duckdb-license', '--dest', 'assets/duckdb', '--license', 'MIT') returned non-zero exit status 2.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_three_webgpu_browser" time="0.154"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_three_webgpu_browser0/adopt', 'add', 'mrdoob/three.js', '7e89746a687bb88271253698fa108b1dd59825d0', 'build/three.webgpu.js', '--name', 'three-webgpu', '--dest', 'assets/three-webgpu', '--license', 'MIT') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_three_webgpu_browser0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+locked_browser_modules = None
+
+    def test_three_webgpu_browser(tmp_path, observe_module, locked_browser_modules):
+        """Same Three.js pin as the WebGL module; SwiftShader WebGPU and the WebGL2 fallback both draw."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        root = tmp_path / "adopt"
+&gt;       builder["prepare_adopted"]("three-webgpu", root, tool)
+
+tests/test_browser_modules.py:2402: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:1459: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; stdout='', stderr='error: download failed: HTTP 503\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = '', stderr = 'error: download failed: HTTP 503\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_three_webgpu_browser0/adopt', 'add', 'mrdoob/three.js', '7e89746a687bb88271253698fa108b1dd59825d0', 'build/three.webgpu.js', '--name', 'three-webgpu', '--dest', 'assets/three-webgpu', '--license', 'MIT') returned non-zero exit status 2.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase><testcase classname="tests.test_browser_modules" name="test_cvat_canvas_browser" time="0.154"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_cvat_canvas_browser0/adopt', 'add', 'cvat-ai/cvat', '10e1daac168dc7afe073000a743c4de7ce596e62', 'cvat-canvas/src/typescript/autoborderHandler.ts', '--name', 'cvat-canvas-autoborderhandler-ts', '--dest', 'assets/cvat-canvas', '--license', 'MIT') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_cvat_canvas_browser0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+locked_browser_modules = None
+
+    def test_cvat_canvas_browser(tmp_path, observe_module, locked_browser_modules):
+        """CVAT's 2D canvas draws a caller-supplied rectangle; the server and UI stay out."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser asset lane not requested")
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        root = tmp_path / "adopt"
+&gt;       builder["prepare_adopted"]("cvat-canvas", root, tool)
+
+tests/test_browser_modules.py:2444: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:1459: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; stdout='', stderr='error: download failed: HTTP 503\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = '', stderr = 'error: download failed: HTTP 503\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '&lt;pytest-tmp&gt;/pytest-0/test_cvat_canvas_browser0/adopt', 'add', 'cvat-ai/cvat', '10e1daac168dc7afe073000a743c4de7ce596e62', 'cvat-canvas/src/typescript/autoborderHandler.ts', '--name', 'cvat-canvas-autoborderhandler-ts', '--dest', 'assets/cvat-canvas', '--license', 'MIT') returned non-zero exit status 2.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase></testsuite></testsuites>

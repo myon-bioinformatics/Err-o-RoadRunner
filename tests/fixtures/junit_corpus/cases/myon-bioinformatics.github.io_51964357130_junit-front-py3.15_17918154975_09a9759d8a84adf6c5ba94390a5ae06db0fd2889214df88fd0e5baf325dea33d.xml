@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="64" time="211.315" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_every_tools_card_names_its_panel_and_nothing_lies_on_anything" time="21.686"><failure message="AssertionError: 360px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」&#10;  360px 🪞 セルフ正直工房 💥 ぶつかる text 「waterfall」 × text 「team-heatmap」&#10;  1280px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」&#10;  1280px 🪞 セルフ正直工房 💥 ぶつかる text 「waterfall」 × text 「team-heatmap」&#10;assert ['360px 🪞 セルフ...eam-heatmap」'] == []&#10;  &#10;  Left contains 4 more items, first extra item: '360px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」'&#10;  &#10;[+8 more lines; full report in element text]">site = (PosixPath('/tmp/portfolio-front-aq1x3sl3'), 'http://127.0.0.1:46779')
+browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=&lt;runner-work&gt;/playwright-chromium-v1-linux-X64-ubuntu-26.04-full-1.65.3/chromium-1255/chrome-linux64/chrome&gt; version=159.0.8154.6&gt;
+
+    def test_every_tools_card_names_its_panel_and_nothing_lies_on_anything(site, browser):
+        """🧰 Each card opened at 360 and 1280 px: 🏷 its panel's title and heading are the card's one name (PySaiyanWeBoo name_overlay)
+        and 💥 no forbidden overlaps (PSWB overlay_frame → BTK overlay_collisions; the keyboard uses BTK's declared hit regions and pairs).
+        Frames, marked, go to test-results/overlay/tools-panels-&lt;UTC&gt;.gif."""
+        import pysaiyanweboo as ui
+        from btklib.element_overlay import overlay_collisions
+        from html import escape
+        front = load_module("front_page", "scripts/front_page.py")
+        said, frames = [], []
+        for width, height in ((360, 640), (1280, 800)):
+            context = browser.new_context(base_url=site[1], viewport={"width": width, "height": height})
+            page = context.new_page()
+            for card in front.portal_tools():                                    # 🧰 every tool, also one a card holds
+                page.goto(f"/tools/#{card['id']}")
+                panel = page.locator(f"section[data-ui-view][id='{card['id']}']")
+                expect(panel).to_be_visible()
+                page.wait_for_selector("#door[data-door_ready]")
+                framed = panel.locator("iframe")
+                frame = framed.first.element_handle().content_frame() if framed.count() else None
+                if frame:
+                    frame.wait_for_load_state()
+                title = page.title()
+                inner = frame.content() if frame else panel.inner_html()
+                said += [f"{width}px {card['title']} {line}" for line in ui.name_overlay(card["title"], f"&lt;title&gt;{escape(title)}&lt;/title&gt;{inner}")]
+                surface = frame or page
+                if card["id"] != "chat":
+                    expect(page.locator("#tools-chat-sheet")).to_be_hidden()
+                if card["id"] == "listen-compose":
+                    previous_scroll = surface.evaluate("scrollY")
+                    _, receipt = _music_keyboard_checkpoint(surface)
+                    groups = _without_checked_keyboard_group(ui.overlay_frame(surface)["groups"], receipt, surface.evaluate("scrollY"))
+                    surface.evaluate("top =&gt; scrollTo({top, behavior: 'instant'})", previous_scroll)
+                else:
+                    groups = ui.overlay_frame(surface)["groups"]
+                bumped, marks = overlay_collisions(groups)
+                said += [f"{width}px {card['title']} {line}" for line in bumped]
+                frames.append((page.screenshot(), f"{width}px {card['title']} · {'✅' if not bumped else '💥 ' + str(len(bumped))}", not bumped))
+                if card["id"] == "chat":
+                    # The shared chat intentionally remains open on hash navigation.
+                    # Finish this card's interaction before observing unrelated controls.
+                    sheet = page.locator("#tools-chat-sheet")
+                    expect(sheet).to_be_visible()
+                    sheet.locator(".ui-sheet-close").click()
+                    expect(sheet).to_be_hidden()
+            context.close()
+        encoder = browser.new_page()
+        encoder.set_content(ui.gif_recorder_document())
+        encoder.evaluate("o =&gt; { window.rec = new UiGif.Recorder(o); }", {"width": 640, "height": 800, "caption": 32})
+        encoder.evaluate("items =&gt; rec.add(items)", [{"png": base64.b64encode(png).decode("ascii"), "caption": caption, "ok": ok, "delay": 800}
+                                                     for png, caption, ok in frames])
+        gif = base64.b64decode(encoder.evaluate("() =&gt; rec.encodeBase64({})")["gif"])
+        encoder.close()
+        target = gif_recorder.gif_targets(ROOT / "test-results" / "overlay", ["tools-panels"], run_details=["timestamp"])
+        target["tools-panels"].write_bytes(gif)
+&gt;       assert said == [], "\n".join(said)
+E       AssertionError: 360px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」
+E         360px 🪞 セルフ正直工房 💥 ぶつかる text 「waterfall」 × text 「team-heatmap」
+E         1280px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」
+E         1280px 🪞 セルフ正直工房 💥 ぶつかる text 「waterfall」 × text 「team-heatmap」
+E       assert ['360px 🪞 セルフ...eam-heatmap」'] == []
+E         
+E         Left contains 4 more items, first extra item: '360px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     '360px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」',
+E         +     '360px 🪞 セルフ正直工房 💥 ぶつかる text 「waterfall」 × text 「team-heatmap」',
+E         +     '1280px 🪞 セルフ正直工房 💥 ぶつかる text 「rank-trajectory」 × text 「diagram-diff」',
+E         +     '1280px 🪞 セルフ正直工房 💥 ぶつかる text 「waterfall」 × text 「team-heatmap」',
+E         + ]
+
+tests/test_front_page.py:4306: AssertionError</failure></testcase></testsuite></testsuites>

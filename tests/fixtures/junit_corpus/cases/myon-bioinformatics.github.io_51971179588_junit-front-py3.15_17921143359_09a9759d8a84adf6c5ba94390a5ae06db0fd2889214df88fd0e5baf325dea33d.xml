@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="62" time="272.488" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_spring_launch_figures_keep_native_labels_and_local_scroll[320-terminal]" time="6.123"><failure message="AssertionError: {'background': 'rgb(240, 244, 242)', 'color': 'rgb(54, 89, 72)', 'scheme': 'light'}&#10;assert 'light' in ('dark',)">page = &lt;Page url='http://127.0.0.1:38185/tools/#better-than-word'&gt;
+site = (PosixPath('/tmp/portfolio-front-l2m_krqn'), 'http://127.0.0.1:38185')
+spring_launch_fragment = ('# Spring launch\n\n```dragowing-figure\n{\n  "kind": "stacked-bar",\n  "args": {\n    "labels": [\n      "SSIS",\n  ....0023858362129396&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Range [m] 0.939902909999052&lt;/b&gt;&lt;span&gt;&lt;i&gt;●&lt;/i&gt; 0&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;/figure&gt;\n')
+width = 320, theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_spring_launch_figures_keep_native_labels_and_local_scroll(page, site, spring_launch_fragment, width, theme):
+        """Render real spring data through the existing rich Markdown panel in Chromium."""
+        import html
+    
+        from btklib.platform_adapter import contains_box, layout_checkpoint
+        from btklib.svg_text import observe_svg_text
+        from tools import rich_markdown as rich
+    
+        markdown, fragment = spring_launch_fragment
+        # The normal build's existing panel/CSS, with additional reviewed input
+        # only in this test response. Nothing is published or added to the site.
+        pages = load_module("project_pages", "scripts/project_pages.py")
+        shell = pages.whole_screen(site[0])                 # 🪶 the panel is fetched when opened: here it is put back into the screen
+        anchor = '&lt;article id="rich-markdown-document"&gt;'
+        assert shell.count(anchor) == 1
+        shell = shell.replace(anchor, anchor + '&lt;section id="spring-launch-evidence"&gt;' + fragment + '&lt;/section&gt;', 1)
+        original = rich.preset_documents()[rich.SOURCE]
+        assert html.escape(original) in shell
+        shell = shell.replace(html.escape(original), html.escape(markdown + "\n" + original), 1)
+        page.route(site[1] + "/tools/", lambda route: route.fulfill(
+            status=200, content_type="text/html; charset=utf-8", body=shell))
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": width, "height": 848})
+        page.emulate_media(color_scheme="light" if theme == "terminal" else "dark")   # 🌗 the page's theme decides, not the device's
+        page.goto("/tools/#better-than-word")
+        section = page.locator("#spring-launch-evidence")
+        expect(section).to_be_visible()
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        figures = section.locator(".dragowing-figure")
+        expect(figures).to_have_count(2)
+        expected_labels = (("SSIS", "FFSS", "Acceleration", "Flight"),
+                           ("Numerical flight", "Range [m]", "Height [m]"))
+        for figure, labels in zip(figures.all(), expected_labels):
+            figure.scroll_into_view_if_needed()
+            image = figure.locator("svg")
+            geometry = figure.evaluate("""e =&gt; {
+                const svg = e.querySelector('svg'), outer = e.getBoundingClientRect();
+                e.scrollLeft = 0;
+                const clipLeft = outer.left + e.clientLeft, clipRight = clipLeft + e.clientWidth;
+                const left = svg.getBoundingClientRect().left;
+                const extent = e.scrollWidth - e.clientWidth;
+                e.scrollLeft = extent;
+                const moved = e.scrollLeft, right = svg.getBoundingClientRect().right;
+                e.scrollLeft = 0;
+                return {outer:outer.toJSON(), native:svg.viewBox.baseVal.width, shown:svg.getBoundingClientRect().width,
+                        extent, moved, left, right, clipLeft, clipRight, overflow:getComputedStyle(e).overflowX};
+            }""")
+            outer = geometry["outer"]
+            assert contains_box({"x": 0, "y": outer["y"], "width": width, "height": outer["height"]},
+                                outer, tolerance=1), geometry
+            assert geometry["shown"] == pytest.approx(geometry["native"], abs=1), geometry
+            assert geometry["overflow"] in ("auto", "scroll"), geometry
+            assert geometry["left"] == pytest.approx(geometry["clipLeft"], abs=1), geometry
+            if width == 320:
+                assert geometry["extent"] &gt; 1, geometry
+            if geometry["extent"] &gt; 1:
+                assert geometry["moved"] == pytest.approx(geometry["extent"], abs=1), geometry
+                assert geometry["right"] == pytest.approx(geometry["clipRight"], abs=2), geometry
+            else:
+                assert geometry["right"] &lt;= geometry["clipRight"] + 1, geometry
+            # The figure keeps its native dimensions at both widths. Read that SVG alone, using BTK's SVG text and layout
+            # observers rather than rebuilding the drawing or guessing text sizes: on the page colour it stands on (the nearest
+            # painted ancestor; a DRAgoWing figure is transparent), with the words' ink and the scheme it takes from the page.
+            inherited = figure.evaluate("""e =&gt; {
+                const style = getComputedStyle(e);
+                for (let n = e; n; n = n.parentElement) {
+                    const c = getComputedStyle(n).backgroundColor;
+                    if (c &amp;&amp; !/^rgba\\(.*,\\s*0\\)$/.test(c) &amp;&amp; c !== 'transparent')
+                        return {background: c, color: style.color, scheme: style.colorScheme};
+                }
+                return {background: 'rgb(255, 255, 255)', color: style.color, scheme: style.colorScheme};
+            }""")
+&gt;           assert inherited["scheme"] in (("dark",) if theme == "terminal" else ("light", "normal")), inherited   # normal: the page says nothing, so light
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: {'background': 'rgb(240, 244, 242)', 'color': 'rgb(54, 89, 72)', 'scheme': 'light'}
+E           assert 'light' in ('dark',)
+
+tests/test_front_page.py:607: AssertionError</failure></testcase></testsuite></testsuites>

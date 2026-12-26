@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="42" tests="3312" time="83.433" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_stub_pages" name="test_terminal_css_is_generated_from_pysaiyanweboo" time="0.003"><failure message="AssertionError: assert ['/home/runne...write_bundle'] == []&#10;  &#10;  Left contains one more item: '&lt;runner-work&gt;/makimonolib/static/terminal.css: stale against pysaiyanweboo 12b8fe94 (header commit 5f37512c); run write_bundle'&#10;  &#10;  Full diff:&#10;  - []&#10;  + [&#10;  +     '&lt;runner-work&gt;/makimonolib/static/terminal.css: '&#10;  +     'stale against pysaiyanweboo 12b8fe94 (header commit 5f37512c); run '&#10;  +     'write_bundle',&#10;  + ]">def test_terminal_css_is_generated_from_pysaiyanweboo() -&gt; None:
+        """The committed stylesheet is scripts/build_terminal_css.py's output (pysaiyanweboo.core_css("terminal") + lab rules)."""
+        import importlib.util
+    
+        spec = importlib.util.spec_from_file_location("build_terminal_css", ROOT / "scripts" / "build_terminal_css.py")
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        import pysaiyanweboo
+        assert module.TARGET == TERMINAL_CSS_SOURCE
+        text = TERMINAL_CSS_SOURCE.read_text(encoding="utf-8")
+&gt;       assert pysaiyanweboo.check_bundle(TERMINAL_CSS_SOURCE, **module.bundle_options()) == []
+E       AssertionError: assert ['/home/runne...write_bundle'] == []
+E         
+E         Left contains one more item: '&lt;runner-work&gt;/makimonolib/static/terminal.css: stale against pysaiyanweboo 12b8fe94 (header commit 5f37512c); run write_bundle'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     '&lt;runner-work&gt;/makimonolib/static/terminal.css: '
+E         +     'stale against pysaiyanweboo 12b8fe94 (header commit 5f37512c); run '
+E         +     'write_bundle',
+E         + ]
+
+tests/test_stub_pages.py:955: AssertionError</failure></testcase><testcase classname="tests.test_stub_pages" name="test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'source_markdown'">def test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte() -&gt; None:
+        from makimonolib.pokeapi import parse
+    
+        source = POKEMON_FIXTURE.read_text(encoding="utf-8")
+        pswb = load_pysaiyanweboo()
+&gt;       from_spec = pswb.source_markdown(pswb.source_extract(pokemon_spec(), source))
+                    ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'source_markdown'
+
+tests/test_stub_pages.py:988: AttributeError</failure></testcase></testsuite></testsuites>

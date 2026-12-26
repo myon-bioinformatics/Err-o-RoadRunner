@@ -1,0 +1,3302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="60" time="298.972" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[github-like-1280]" time="7.163"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: hidden &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)).locator(&quot;.aa-mock&quot;).first with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)).locator(&quot;.aa-mock&quot;).first&#10;[+3265 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:44433/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        guide = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="会話を表示／ステータスバー"]'))
+        expect(guide).to_have_count(1)
+        figures = guide.locator(".aa-mock")
+        expect(figures.nth(0)).to_be_visible()
+        expect(figures.nth(0).locator(".aa-mock-statusbar")).to_have_count(1)
+        expect(figures.nth(0).locator(".aa-mock-appbar .aa-mock-avatar")).to_have_count(1)
+        expect(figures.nth(0).locator(".aa-mock-bubble .aa-mock-reaction")).to_contain_text("❤️")
+        expect(figures.nth(1)).to_be_hidden()
+        guide.get_by_role("radio").nth(1).click()
+        expect(figures.nth(0)).to_be_hidden()
+        expect(figures.nth(1)).to_be_visible()
+        expect(figures.nth(1)).to_contain_text("未送信の下書き")
+        progress_guide = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        progress = progress_guide.locator(".aa-mock")
+        expect(progress).to_have_count(2)
+&gt;       expect(progress.nth(0)).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: hidden 
+E       Call log:
+E         - Expect "to_be_visible" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator(".aa-mock").first with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator(".aa-mock").first
+E           8 × locator resolved to &lt;figure role="img" class="aa-mock aa-mock-phone" aria-label="キーボード表示／ステータスバー：10:31 ▰ 🔋／アプリバー：☰ 🤖 相談室・資料を確認中 ☎ 🎁／参照資料を整理して／…／入力欄：メッセージ／ボタン：🎙 入力、■ 停止／ボタン：あ、か、さ／ボタン：た、な、は／ボタン：ま、や、ら／ボタン：ABC、わ、⌫"&gt;…&lt;/figure&gt;
+E             - unexpected value "hidden"
+E       
+E       Aria snapshot:
+E       - button "本文へ移動"
+E       - strong: TOOLS
+E       - text: 14:17:36 文章・表・図・数式を Markdown＋TOON で打って表示。 📂 と 💾 に同じ形式が並び、Base64 もそろう。 📝 文書生成工房 📄 PDF工房 📽️ 画像・スライド工房 🧮 表作成工房 📐 単位付き算出工房 🧊 3D工房 📍 地図URL・座標ピン留め 🪐 仮想・拡張エリア 💬 横断チャット 🎬 動画・GIF工房
+E       - button "まばたき"
+E       - navigation:
+E         - group: 🔔
+E         - group: ⭐
+E         - group: 📋
+E         - group: ⚙️
+E         - link "ホーム":
+E           - /url: ../index.html#tools
+E           - text: 🏠
+E       - group: 🗒️
+E       - group: 💬 💤
+E       - group: 📚
+E       - group: 📂
+E       - group: 💾
+E       - group: ❓
+E       - group: 💡
+E       - group: ⋯
+E       - paragraph:
+E         - link "この原稿を直す":
+E           - /url: "#better-than-word?edit=better-than-word"
+E           - text: ✏️
+E       - article:
+E         - paragraph:
+E           - text: 画面の領域の並びはこのページの
+E           - code: "app:"
+E           - text: の TOON で指定し、既存の編集・プレビュー・ライブラリの操作をそのまま配置します。最初に仕上がりを表示します。「✍️ Markdown 原稿を編集」を開くと、Markdown＋TOON を直しながら、右側（狭い画面では下側）で仕上がりを確認できます。右側の共通ドック「📚 ライブラリ」にある「📗 書き方の手引き」に原稿と出来上がりを並べてあります。
+E       - main:
+E         - group: ✍️ Markdown 原稿を編集
+E         - status
+E         - article:
+E           - heading "📗 書き方の手引き" [level=1]
+E           - paragraph:
+E             - text: このポートフォリオのページは、どれも Markdown＋TOON の原稿から作ります。直したいところの原稿を開き、文章は Markdown、表・図・カードは
+E             - code: toon
+E             - text: フェンスで書きます。この手引きも原稿から作っているので、原稿を直すと次のビルドでここも変わります。共通ドック右側の 📚 ライブラリで 📗 を選べば、このまま書き換えて 💾 で保存できます。
+E           - heading "🧩 図・表・数式の書き方" [level=2]
+E           - paragraph:
+E             - code: toon
+E             - text: フェンスの最初のキーが図の種類です（
+E             - code: "checklist:"
+E             - text: ・
+E             - code: "graph:"
+E             - text: ・
+E             - code: "multi-series:"
+E             - text: など）。キーを書かず、式を1行だけ置いた
+E             - code: toon
+E             - text: フェンスは数式になります。📝 Better than Word では最初に出来上がりが表示されます。「✍️ Markdown 原稿を編集」で原稿を開くと、仕上がりと見比べて直せます。🔍 中間データでブロックや HTML も見られます。
+E           - heading "Markdown と TOON で書く" [level=3]
+E           - paragraph:
+E             - text: 文章は Markdown、図と数式の構造は TOON で指定できます。以下は同じ既存の描画部品を使う模式例です。配列の
+E             - code: "[n]"
+E             - text: は要素数、表形式のヘッダーは列名です。HTML・SVG・MathML は専門部品が生成します。
+E           - paragraph:
+E             - text: 画像を1枚置くには
+E             - code: scene
+E             - text: を使います。下の見本は
+E             - code: text
+E             - text: 列を直すと見出しと日付が変わります。サイトの本文にも工房の説明にも同じブロックを貼れます。複数枚を順に見せる
+E             - code: slides
+E             - text: の原稿は 📝 Better than Word の ❓ にあります。
+E           - img "1 / 1 · 観測記録 · 2026年12月16日"
+E           - group "数式":
+E             - math: x 2
+E           - paragraph:
+E             - text: キーのない
+E             - code: toon
+E             - text: フェンスには、式を1行で書けます。裸の文字は斜体、
+E             - code: "\" \""
+E             - text: で囲んだ文字は立体です。
+E             - code: _
+E             - text: と
+E             - code: ^
+E             - text: は添字、
+E             - code: /
+E             - text: は分数、
+E             - code: sqrt(...)
+E             - text: は根号です。単位も
+E             - code: "\" \""
+E             - text: で囲みます。打ち消す単位は
+E             - code: ~~ ~~
+E             - text: で取り消し線にします。これまでの
+E             - code: "math:"
+E             - text: の木も、そのまま表示されます。
+E           - paragraph:
+E             - text: 学習用の数式には
+E             - code: checked-equation
+E             - text: を使うと、記号の定義・成立条件・参照先を明示し、Aoiの単位付き算出で例の左右を厳密に照合してから表示できます。例の値は初期状態で閉じたカードに入ります。色・太字・下線の記号は式と記号表で対応します。記号ありの式には異なる2件以上の前提付き検算が必要です。有限個の検算は一般的な証明ではありません。通常の
+E             - code: "math:"
+E             - text: や TeX は表記のための入口で、等式が正しいことを証明しません。
+E           - code: "```toon checked-equation: title: 長さの単位 condition: 同じ長さの換算（SI定義）。 source: https://www.bipm.org/en/publications/si-brochure equation: 1*km=1000*m symbols[0]: examples[0]: ```"
+E           - paragraph:
+E             - text: 記号ありの原稿例は、📚「⚗️ 化学と物理の代表的な式」を開いて確認できます。値は引用符を付けた数値、単位なしは
+E             - code: "\"1\""
+E             - text: 。値または次元が不一致・判定不能・前提不足・定義域外・数値が描画時に丸められる場合は、数式を表示せず原稿を直す案内を出します。
+E           - group "数式":
+E             - math: x 1 2
+E           - group "数式":
+E             - math: H 2 O
+E           - figure:
+E             - img "復元の完全性（TOON）"
+E           - figure "ワークフローの部分再実行（TOON）":
+E             - text: ワークフローの部分再実行（TOON）
+E             - region "入力・変更確認":
+E               - strong: 入力・変更確認
+E             - text: 入力・変更確認
+E             - region "Python検査":
+E               - strong: Python検査
+E             - text: 入力・変更確認
+E             - region "JS検査":
+E               - strong: JS検査
+E             - text: Python検査
+E             - region "関連テスト再実行":
+E               - strong: 関連テスト再実行
+E             - text: JS検査
+E             - region "検証済み結果復元":
+E               - strong: 検証済み結果復元
+E             - text: 関連テスト再実行 検証済み結果復元
+E             - region "検証結果の統合":
+E               - strong: 検証結果の統合
+E           - paragraph:
+E             - text: 先頭に
+E             - code: math
+E             - text: ・
+E             - code: diagram
+E             - text: ・
+E             - code: multi-series
+E             - text: など表示の名前を一つ書き、その下に内容を直接置きます。
+E             - code: renderer
+E             - text: ・
+E             - code: value
+E             - text: ・
+E             - code: schema
+E             - text: ・
+E             - code: kind
+E             - text: ・
+E             - code: data
+E             - text: ・
+E             - code: args
+E             - text: を重ねて指定する必要はありません。複数の図を並べる
+E             - code: panel
+E             - text: も、各図の名前と内容だけで書けます。
+E           - paragraph:
+E             - text: 📂 既存の入力メニューから
+E             - code: .toon
+E             - text: ・
+E             - code: .mathml
+E             - text: /
+E             - code: .mml
+E             - text: を読み込むと、そのまま対応するフェンスとして編集できます。GraphML・SBML・CellML・phyloXML・MusicXML・SSML・KML・GPX・SVGなどはIronmateの既存XML識別を使い、ルートによる形式候補と原文を表示します。候補はXSD・意味・実行の検証結果ではありません。MathMLは既存の安全な表示経路へ、それ以外のXMLはエスケープしたコードへ渡します。Mermaid等の別レンダラーをこの入口に追加したわけではありません。
+E           - heading "TOON の書き方（早見）" [level=3]
+E           - paragraph:
+E             - code: toon
+E             - text: フェンスの中は、この8つの書き方でできています。字下げは半角スペース2つです。
+E           - table:
+E             - rowgroup:
+E               - row "書き方 意味 例":
+E                 - columnheader "書き方"
+E                 - columnheader "意味"
+E                 - columnheader "例"
+E             - rowgroup:
+E               - 'row "キー: 値 値を1つ title: 月別の記事数"':
+E                 - 'cell "キー: 値"':
+E                   - code: "キー: 値"
+E                 - cell "値を1つ"
+E                 - 'cell "title: 月別の記事数"':
+E                   - code: "title: 月別の記事数"
+E               - 'row "字下げ 上のキーの中身 axes: の下に x: water"':
+E                 - cell "字下げ"
+E                 - cell "上のキーの中身"
+E                 - 'cell "axes: の下に x: water"':
+E                   - code: "axes:"
+E                   - text: の下に
+E                   - code: "x: water"
+E               - 'row "キー[n]: a,b,c n 個の値の並び labels[3]: 4月,5月,6月"':
+E                 - 'cell "キー[n]: a,b,c"':
+E                   - code: "キー[n]: a,b,c"
+E                 - cell "n 個の値の並び"
+E                 - 'cell "labels[3]: 4月,5月,6月"':
+E                   - code: "labels[3]: 4月,5月,6月"
+E               - 'row "キー[n]{列,列}: n 行の表。下に1行ずつ , で区切る items[2]{label,state}:"':
+E                 - 'cell "キー[n]{列,列}:"':
+E                   - code: "キー[n]{列,列}:"
+E                 - cell "n 行の表。下に1行ずつ , で区切る":
+E                   - text: n 行の表。下に1行ずつ
+E                   - code: ","
+E                   - text: で区切る
+E                 - 'cell "items[2]{label,state}:"':
+E                   - code: "items[2]{label,state}:"
+E               - 'row "キー[n]: の下に - 形のそろわない項目の並び。項目の中身は - の後ろと、その下の字下げ series[2]: の下に - name: 開発"':
+E                 - 'cell "キー[n]: の下に -"':
+E                   - code: "キー[n]:"
+E                   - text: の下に
+E                   - code: "-"
+E                 - cell "形のそろわない項目の並び。項目の中身は - の後ろと、その下の字下げ":
+E                   - text: 形のそろわない項目の並び。項目の中身は
+E                   - code: "-"
+E                   - text: の後ろと、その下の字下げ
+E                 - 'cell "series[2]: の下に - name: 開発"':
+E                   - code: "series[2]:"
+E                   - text: の下に
+E                   - code: "- name: 開発"
+E               - 'row "- [n]: a,b 並びの中の並び rows[2]: の下に - [2]: 更新日,2026-12-18"':
+E                 - 'cell "- [n]: a,b"':
+E                   - code: "- [n]: a,b"
+E                 - cell "並びの中の並び"
+E                 - 'cell "rows[2]: の下に - [2]: 更新日,2026-12-18"':
+E                   - code: "rows[2]:"
+E                   - text: の下に
+E                   - code: "- [2]: 更新日,2026-12-18"
+E               - 'row "\"…\" 並びや表の中で , を含む文字、前後の空白、数字や true を文字として書くとき - [2]: 閲覧,\"1,240\""':
+E                 - cell "\"…\"":
+E                   - code: "\"…\""
+E                 - cell "並びや表の中で , を含む文字、前後の空白、数字や true を文字として書くとき":
+E                   - text: 並びや表の中で
+E                   - code: ","
+E                   - text: を含む文字、前後の空白、数字や
+E                   - code: "true"
+E                   - text: を文字として書くとき
+E                 - 'cell "- [2]: 閲覧,\"1,240\""':
+E                   - code: "- [2]: 閲覧,\"1,240\""
+E               - 'row "null・true・false 値なし・真偽 x[3]: 0,null,2"':
+E                 - cell "null・true・false":
+E                   - code: "null"
+E                   - text: ・
+E                   - code: "true"
+E                   - text: ・
+E                   - code: "false"
+E                 - cell "値なし・真偽"
+E                 - 'cell "x[3]: 0,null,2"':
+E                   - code: "x[3]: 0,null,2"
+E           - paragraph:
+E             - code: "[n]"
+E             - text: と実際の件数が合わないブロックは描かれず、📝 Better than Word では仕上がりに ⚠️ と、ブロックの何行目が違うかを出します。
+E             - code: card-board
+E             - text: のように
+E             - code: "-"
+E             - text: を含むキーはそのまま書けます。1ブロックは 65,536 バイトまで（
+E             - code: scene
+E             - text: ・
+E             - code: slides
+E             - text: は原稿全体で 16 MiB まで）です。
+E           - heading "手順と状態を並べる" [level=3]
+E           - paragraph: 架空の申請フローを使った表示の見本です。以下の状態や数値はサンプル入力です。
+E           - figure "申請の進め方":
+E             - text: 申請の進め方
+E             - heading "確認すること" [level=3]
+E             - list:
+E               - listitem:
+E                 - text: ✓
+E                 - strong: 原稿を用意
+E                 - paragraph: 説明と根拠を同じ文書にまとめる。
+E               - listitem:
+E                 - text: ◐
+E                 - strong: 内容を審査
+E                 - paragraph: 関係図と表で確認する。
+E               - listitem:
+E                 - text: ○
+E                 - strong: 結果を共有
+E                 - paragraph: 原稿を渡して再利用する。
+E           - heading "関係を図で読む" [level=3]
+E           - paragraph: 長い日本語ラベルや、戻り・分岐を含む図です。 小さい画面では図の中を横に動かして読めます。
+E           - figure:
+E             - img "申請・審査・根拠の関係"
+E           - paragraph: 中心と周辺、変更前後の対応も、同じ関係図の配置を変えて表せます。
+E           - heading "中心と周辺" [level=4]
+E           - paragraph: 青い中心点がOLNM、周囲の30点がリポジトリです。既存機能を共通操作窓口から利用する考え方を表します。点と線は説明用の模式表現で、実際の依存関係を測定した図ではありません。
+E           - figure:
+E             - img "OLNM：共通操作窓口"
+E           - heading "前後の対応" [level=4]
+E           - paragraph: 緑のAはAへ、青のBはBへ対応します。位置が入れ替わっても同じ対象を照合する、という意味を破線で示します。画像比較の実行結果を示す図ではありません。
+E           - figure:
+E             - img "DRAgoWing figure"
+E           - heading "📨 手順ごとに点が進む" [level=4]
+E           - paragraph:
+E             - code: steps
+E             - text: に「どこからどこへ、何を」を順に書くと、図の下の帯を横にスクロールするたびに点が辺の上を進みます。
+E             - code: to
+E             - text: に複数の節点を並べると、同時に全員へ送る動きになります。点が通れるのは書いた辺だけです。以下は ARP（IPアドレスから相手の MAC アドレスを調べる）の模式です。
+E           - figure:
+E             - img "ARP：問い合わせは全員へ、返事は本人だけ"
+E             - list "手順を動かす":
+E               - listitem: ▶ 出発前
+E               - listitem: ① 🔍 .20 の MAC は誰？
+E               - listitem: ② 📢 全員へ届ける
+E               - listitem: ③ 🙋 自分です（PC-B だけが返事）
+E               - listitem: ④ ✅ PC-A が MAC を覚える
+E           - paragraph:
+E             - text: 端末では同じ手順が
+E             - code: "1. PC-A .10 → スイッチ: 🔍 .20 の MAC は誰？"
+E             - text: のように番号付きの行になります。
+E           - heading "画像の四隅を保って本文や図を囲む" [level=4]
+E           - paragraph:
+E             - text: TOON の
+E             - code: "frame:"
+E             - text: の下に、2文字ずつ字下げして
+E             - code: "image: /assets/trim.png"
+E             - text: 、
+E             - code: "slice: 8"
+E             - text: 、
+E             - code: "markdown: \"**確認** 本文\""
+E             - text: を1行ずつ書きます。画像は自分のサイト内のファイルに差し替えるか、
+E             - code: "\"data:image/png;base64,…\""
+E             - text: の形で埋め込めます。
+E             - code: markdown
+E             - text: の代わりに
+E             - code: math
+E             - text: や
+E             - code: bar
+E             - text: などの図を一つ置くこともできます。
+E           - paragraph:
+E             - text: 四辺を8ピクセルずつ切り分け、角を保って辺の模様を並べます。模様の大きさを保つには
+E             - code: "repeat: repeat"
+E             - text: 、引き伸ばすには
+E             - code: "repeat: stretch"
+E             - text: 、中央にも模様を敷くには
+E             - code: "fill: true"
+E             - text: を加えます。端末では枠を省いて中身を表示します。
+E           - heading "🗂 何枚も1枚に並べる" [level=4]
+E           - paragraph:
+E             - code: montage
+E             - text: の
+E             - code: items
+E             - text: に図を並べると、カードが格子に並び、右上に
+E             - code: tag
+E             - text: （札）が付きます。中の図は
+E             - code: graph
+E             - text: や
+E             - code: caption
+E             - text: などいつもの名前で書き、1枚に3つまで重ねられます。横幅が狭いと列は自動で減ります。端末では
+E             - code: ── ① [L2] ──
+E             - text: の区切りで順に出ます。
+E           - figure "ネットワークの動き":
+E             - text: ネットワークの動き
+E             - article:
+E               - text: L2
+E               - figure:
+E                 - img "ARP"
+E                 - list "手順を動かす":
+E                   - listitem: ▶ 出発前
+E                   - listitem: ① 🔍 .20 の MAC は誰？
+E                   - listitem: ② 📢 全員へ届ける
+E             - article:
+E               - text: L4
+E               - figure:
+E                 - img "TCP 3ウェイハンドシェイク"
+E                 - list "手順を動かす":
+E                   - listitem: ▶ 出発前
+E                   - listitem: ① SYN
+E                   - listitem: ② SYN+ACK
+E                   - listitem: ③ ACK
+E             - article:
+E               - text: L7
+E               - figure:
+E                 - img "DHCP"
+E                 - list "手順を動かす":
+E                   - listitem: ▶ 出発前
+E                   - listitem: ① Discover
+E                   - listitem: ② Offer
+E                   - listitem: ③ Request
+E                   - listitem: ④ ✅ Ack（IP が決まる）
+E             - article:
+E               - text: L7
+E               - figure:
+E                 - img "DNS"
+E                 - list "手順を動かす":
+E                   - listitem: ▶ 出発前
+E                   - listitem: ① 🔍 example.com は？
+E                   - listitem: ② 問い合わせを代行
+E                   - listitem: ③ 93.184.215.14
+E                   - listitem: ④ ✅ 答えを返す
+E           - paragraph:
+E             - text: 1枚のカードに重ねるときは、同じ項目の下に部品の名前を続けて書きます（3つまで、書いた順）。
+E             - code: tag
+E             - text: は省けます。
+E           - figure "同じ数字を2通りに":
+E             - text: 同じ数字を2通りに
+E             - article:
+E               - text: 割合
+E               - figure:
+E                 - img "DRAgoWing figure"
+E               - figure "7 / 10":
+E                 - text: 7 / 10
+E                 - img "7 / 10：7/10"
+E             - article:
+E               - figure:
+E                 - img "DRAgoWing figure"
+E           - heading "区間ごとの変化を比べる" [level=3]
+E           - paragraph: 同じ座標配置で系譜の関係を比較する模式図です。緑の破線は区間2で異なる関係を示します。注釈は表示専用であり、節点や辺を追加しません。
+E           - figure:
+E             - img "区間ごとの構造（模式）"
+E           - heading "分光・共振を観測位置で読む" [level=3]
+E           - paragraph: 図の下の読み値を横に動かすと、縦線と各系列の点が対応する標本に移ります。各図の表示領域の幅に応じて数値が折り返されます。端末では同じ原稿を表として読みます。
+E           - paragraph:
+E             - text: 以下は
+E             - link "SSISの解析モデル":
+E               - /url: https://github.com/myon-bioinformatics/SciSeqInfSuites/blob/4dbcde58de8676aa4a04100fbc0f239d34560261/ssislib/exam_science_catalog.py
+E             - text: と
+E             - link "FFSSのスイープ式":
+E               - /url: https://github.com/myon-bioinformatics/FluidFullSpeedSimulation/blob/c42109ed170d1556c2f627b337cdafa6c4f9cf59/fluidlib/generalized_exam_suite.py
+E             - text: に基づき別途計算して有効数字9桁程度に丸めた
+E             - strong: 表示用の理論標本
+E             - text: です。CIの実測出力ではありません。モデルの横断検証は
+E             - 'link "SSIS #242"':
+E               - /url: https://github.com/myon-bioinformatics/SciSeqInfSuites/pull/242
+E             - text: と
+E             - link "#244":
+E               - /url: https://github.com/myon-bioinformatics/SciSeqInfSuites/pull/244
+E             - text: が担当します。
+E           - heading "Fabry–Pérot干渉計" [level=4]
+E           - paragraph: 反射率0.1では透過率が半値に達しません。反射率0.9の狭い共振を読むため中心付近の標本を密にしています。半値全幅が定義できる下限は約0.1715728753です。
+E           - figure:
+E             - img "反射率と半値"
+E             - list "離隔 (FSR比)を動かす":
+E               - listitem: 離隔 (FSR比) -0.5 ●R=0.1 0.669421488 ●R=0.2 0.444444444 ●R=0.9 0.0027700831 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.4 ●R=0.1 0.691242235 ●R=0.2 0.469343509 ●R=0.9 0.0030616332 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.3 ●R=0.1 0.755735614 ●R=0.2 0.550013975 ●R=0.9 0.00422613081 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.2 ●R=0.1 0.85425322 ●R=0.2 0.698390165 ●R=0.9 0.0079759483 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.15 ●R=0.1 0.907621042 ●R=0.2 0.79514376 ●R=0.9 0.0132981103 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.1 ●R=0.1 0.954967279 ●R=0.2 0.893364144 ●R=0.9 0.0282670002 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.075 ●R=0.1 0.973793304 ●R=0.2 0.936223586 ●R=0.9 0.0484993674 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.05 ●R=0.1 0.988059488 ●R=0.2 0.970318277 ●R=0.9 0.101938596 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.025 ●R=0.1 0.996969297 ●R=0.2 0.99236397 ●R=0.9 0.310935732 ●半値 0.5
+E               - listitem: 離隔 (FSR比) -0.0125 ●R=0.1 0.999239427 ●R=0.2 0.998077038 ●R=0.9 0.643136478 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0 ●R=0.1 1 ●R=0.2 1 ●R=0.9 1 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.0125 ●R=0.1 0.999239427 ●R=0.2 0.998077038 ●R=0.9 0.643136478 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.025 ●R=0.1 0.996969297 ●R=0.2 0.99236397 ●R=0.9 0.310935732 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.05 ●R=0.1 0.988059488 ●R=0.2 0.970318277 ●R=0.9 0.101938596 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.075 ●R=0.1 0.973793304 ●R=0.2 0.936223586 ●R=0.9 0.0484993674 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.1 ●R=0.1 0.954967279 ●R=0.2 0.893364144 ●R=0.9 0.0282670002 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.15 ●R=0.1 0.907621042 ●R=0.2 0.79514376 ●R=0.9 0.0132981103 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.2 ●R=0.1 0.85425322 ●R=0.2 0.698390165 ●R=0.9 0.0079759483 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.3 ●R=0.1 0.755735614 ●R=0.2 0.550013975 ●R=0.9 0.00422613081 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.4 ●R=0.1 0.691242235 ●R=0.2 0.469343509 ●R=0.9 0.0030616332 ●半値 0.5
+E               - listitem: 離隔 (FSR比) 0.5 ●R=0.1 0.669421488 ●R=0.2 0.444444444 ●R=0.9 0.0027700831 ●半値 0.5
+E           - heading "黒体放射・Planck分布" [level=4]
+E           - paragraph: 分光放射輝度から分光放射発散度への換算はπです。この波長域の積分は全波長の放射発散度とは区別します。
+E           - figure:
+E             - img "温度と波長スペクトル"
+E             - list "波長 (µm)を動かす":
+E               - listitem: 波長 (µm) 0.2 ●3000 K 4.505189e-05 ●5778 K 4.57885074
+E               - listitem: 波長 (µm) 0.3 ●3000 K 0.0175655414 ●5778 K 38.264606
+E               - listitem: 波長 (µm) 0.4 ●3000 K 0.226815583 ●5778 K 72.4521595
+E               - listitem: 波長 (µm) 0.5 ●3000 K 0.817657104 ●5778 K 82.8616107
+E               - listitem: 波長 (µm) 0.6 ●3000 K 1.62578454 ●5778 K 77.0601841
+E               - listitem: 波長 (µm) 0.7 ●3000 K 2.35807196 ●5778 K 65.3499346
+E               - listitem: 波長 (µm) 0.8 ●3000 K 2.8520501 ●5778 K 53.1614002
+E               - listitem: 波長 (µm) 0.9 ●3000 K 3.08820631 ●5778 K 42.5077886
+E               - listitem: 波長 (µm) 1 ●3000 K 3.11772702 ●5778 K 33.8241657
+E               - listitem: 波長 (µm) 1.1 ●3000 K 3.00750326 ●5778 K 26.9566257
+E               - listitem: 波長 (µm) 1.2 ●3000 K 2.81529814 ●5778 K 21.5893181
+E               - listitem: 波長 (µm) 1.3 ●3000 K 2.58324655 ●5778 K 17.4051812
+E               - listitem: 波長 (µm) 1.4 ●3000 K 2.33912668 ●5778 K 14.1355849
+E               - listitem: 波長 (µm) 1.5 ●3000 K 2.09982475 ●5778 K 11.5677187
+E               - listitem: 波長 (µm) 1.6 ●3000 K 1.87472567 ●5778 K 9.5379701
+E               - listitem: 波長 (µm) 1.7 ●3000 K 1.66836096 ●5778 K 7.92215908
+E               - listitem: 波長 (µm) 1.8 ●3000 K 1.48227675 ●5778 K 6.62641143
+E               - listitem: 波長 (µm) 1.9 ●3000 K 1.31627702 ●5778 K 5.57970055
+E               - listitem: 波長 (µm) 2 ●3000 K 1.16921857 ●5778 K 4.72808958
+E               - listitem: 波長 (µm) 2.1 ●3000 K 1.03950296 ●5778 K 4.03040373
+E               - listitem: 波長 (µm) 2.2 ●3000 K 0.925370815 ●5778 K 3.45501722
+E               - listitem: 波長 (µm) 2.3 ●3000 K 0.82507061 ●5778 K 2.97747811
+E               - listitem: 波長 (µm) 2.4 ●3000 K 0.736949541 ●5778 K 2.57875262
+E               - listitem: 波長 (µm) 2.5 ●3000 K 0.659496979 ●5778 K 2.24392369
+E               - listitem: 波長 (µm) 2.6 ●3000 K 0.591359937 ●5778 K 1.96122214
+E               - listitem: 波長 (µm) 2.7 ●3000 K 0.531342603 ●5778 K 1.72130154
+E               - listitem: 波長 (µm) 2.8 ●3000 K 0.478397346 ●5778 K 1.51669235
+E               - listitem: 波長 (µm) 2.9 ●3000 K 0.431611674 ●5778 K 1.34138847
+E               - listitem: 波長 (µm) 3 ●3000 K 0.390193747 ●5778 K 1.19053202
+E           - heading "回折格子" [level=4]
+E           - paragraph: 格子間隔2 µm、波長0.5 µm。粗い観測格子での最大値を厳密な主極大とみなさず、次数と隣接極小を独立に検査します。
+E           - figure:
+E             - img "スリット数と回折強度"
+E             - list "回折角 (rad)を動かす":
+E               - listitem: 回折角 (rad) 0 ●8本 1 ●16本 1
+E               - listitem: 回折角 (rad) 0.0125 ●8本 0.577538568 ●16本 0.0551611353
+E               - listitem: 回折角 (rad) 0.025 ●8本 0.0565839212 ●16本 0.0370205679
+E               - listitem: 回折角 (rad) 0.0375 ●8本 0.0261393588 ●16本 0.0171303902
+E               - listitem: 回折角 (rad) 0.05 ●8本 0.0409918239 ●16本 0.00386405959
+E               - listitem: 回折角 (rad) 0.0625 ●8本 5.23238307e-07 ●16本 5.23229555e-07
+E               - listitem: 回折角 (rad) 0.075 ●8本 0.0215207292 ●16本 0.00214530259
+E               - listitem: 回折角 (rad) 0.0875 ●8本 0.0070206096 ●16本 0.00451986355
+E               - listitem: 回折角 (rad) 0.1 ●8本 0.00570241232 ●16本 0.00382258929
+E               - listitem: 回折角 (rad) 0.1125 ●8本 0.0147185075 ●16本 0.00120607822
+E               - listitem: 回折角 (rad) 0.125 ●8本 1.67013343e-05 ●16本 1.66834828e-05
+E               - listitem: 回折角 (rad) 0.1375 ●8本 0.0140300246 ●16本 0.00171963379
+E               - listitem: 回折角 (rad) 0.15 ●8本 0.00687999927 ●16本 0.00412743053
+E               - listitem: 回折角 (rad) 0.1625 ●8本 0.00544225744 ●16本 0.00392371085
+E               - listitem: 回折角 (rad) 0.175 ●8本 0.0223275026 ●16本 0.0011065279
+E               - listitem: 回折角 (rad) 0.1875 ●8本 0.000368180261 ●16本 0.000363722898
+E               - listitem: 回折角 (rad) 0.2 ●8本 0.0351171624 ●16本 0.00658721848
+E               - listitem: 回折角 (rad) 0.2125 ●8本 0.0353367905 ●16本 0.0175505373
+E               - listitem: 回折角 (rad) 0.225 ●8本 0.0255623549 ●16本 0.0209650536
+E               - listitem: 回折角 (rad) 0.2375 ●8本 0.457739565 ●16本 0.00372488253
+E               - listitem: 回折角 (rad) 0.25 ●8本 0.977848078 ●16本 0.912743517
+E               - listitem: 回折角 (rad) 0.2625 ●8本 0.734316951 ●16本 0.245258882
+E               - listitem: 回折角 (rad) 0.275 ●8本 0.149722234 ●16本 0.0470852364
+E               - listitem: 回折角 (rad) 0.2875 ●8本 0.00492248185 ●16本 0.00466270142
+E               - listitem: 回折角 (rad) 0.3 ●8本 0.0523367741 ●16本 0.000964863095
+E               - listitem: 回折角 (rad) 0.3125 ●8本 0.00849404075 ●16本 0.00647818496
+E               - listitem: 回折角 (rad) 0.325 ●8本 0.0106752211 ●16本 0.00640749003
+E               - listitem: 回折角 (rad) 0.3375 ●8本 0.0196276521 ●16本 0.0017364861
+E               - listitem: 回折角 (rad) 0.35 ●8本 0.00013524248 ●16本 0.000134252274
+E               - listitem: 回折角 (rad) 0.3625 ●8本 0.013153843 ●16本 0.00279137459
+E               - listitem: 回折角 (rad) 0.375 ●8本 0.00935369656 ●16本 0.00382131289
+E               - listitem: 回折角 (rad) 0.3875 ●8本 0.00127093323 ●16本 0.00116769074
+E               - listitem: 回折角 (rad) 0.4 ●8本 0.0159129042 ●16本 0.00023301615
+E               - listitem: 回折角 (rad) 0.4125 ●8本 0.00456619354 ●16本 0.00336822728
+E               - listitem: 回折角 (rad) 0.425 ●8本 0.00644981489 ●16本 0.0043313065
+E               - listitem: 回折角 (rad) 0.4375 ●8本 0.0225564093 ●16本 0.000731592064
+E               - listitem: 回折角 (rad) 0.45 ●8本 0.00186639434 ●16本 0.00174782905
+E               - listitem: 回折角 (rad) 0.4625 ●8本 0.0234332144 ●16本 0.00966744178
+E               - listitem: 回折角 (rad) 0.475 ●8本 0.0497701687 ●16本 0.00840838994
+E               - listitem: 回折角 (rad) 0.4875 ●8本 0.000116047332 ●16本 0.000115918563
+E               - listitem: 回折角 (rad) 0.5 ●8本 0.184571967 ●16本 0.0420474754
+E               - listitem: 回折角 (rad) 0.5125 ●8本 0.727046415 ●16本 0.232770413
+E               - listitem: 回折角 (rad) 0.525 ●8本 0.995130066 ●16本 0.980405221
+E               - listitem: 回折角 (rad) 0.5375 ●8本 0.604940123 ●16本 0.0772460006
+E               - listitem: 回折角 (rad) 0.55 ●8本 0.113608092 ●16本 0.0482675639
+E               - listitem: 回折角 (rad) 0.5625 ●8本 0.00397202145 ●16本 0.00380526689
+E               - listitem: 回折角 (rad) 0.575 ●8本 0.05187103 ●16本 0.00469641309
+E               - listitem: 回折角 (rad) 0.5875 ●8本 0.0212570424 ●16本 0.0097627921
+E               - listitem: 回折角 (rad) 0.6 ●8本 0.0013545278 ●16本 0.00129265606
+E           - heading "気柱共振" [level=4]
+E           - paragraph: 既存FFSSの包絡モデルで有効長により位置を規格化します。端点・節の理論上のゼロはゼロとして記録します。音圧と粒子変位の同一視はしません。
+E           - figure:
+E             - img "開閉条件と正規化包絡"
+E             - list "位置 / 有効長を動かす":
+E               - listitem: 位置 / 有効長 0 ●片側閉鎖 k=2 0 ●両側開口 k=2 0
+E               - listitem: 位置 / 有効長 0.0625 ●片側閉鎖 k=2 0.290284677 ●両側開口 k=2 0.382683432
+E               - listitem: 位置 / 有効長 0.125 ●片側閉鎖 k=2 0.555570233 ●両側開口 k=2 0.707106781
+E               - listitem: 位置 / 有効長 0.1875 ●片側閉鎖 k=2 0.773010453 ●両側開口 k=2 0.923879533
+E               - listitem: 位置 / 有効長 0.25 ●片側閉鎖 k=2 0.923879533 ●両側開口 k=2 1
+E               - listitem: 位置 / 有効長 0.3125 ●片側閉鎖 k=2 0.995184727 ●両側開口 k=2 0.923879533
+E               - listitem: 位置 / 有効長 0.375 ●片側閉鎖 k=2 0.98078528 ●両側開口 k=2 0.707106781
+E               - listitem: 位置 / 有効長 0.4375 ●片側閉鎖 k=2 0.881921264 ●両側開口 k=2 0.382683432
+E               - listitem: 位置 / 有効長 0.5 ●片側閉鎖 k=2 0.707106781 ●両側開口 k=2 0
+E               - listitem: 位置 / 有効長 0.5625 ●片側閉鎖 k=2 0.471396737 ●両側開口 k=2 0.382683432
+E               - listitem: 位置 / 有効長 0.625 ●片側閉鎖 k=2 0.195090322 ●両側開口 k=2 0.707106781
+E               - listitem: 位置 / 有効長 0.6875 ●片側閉鎖 k=2 0.0980171403 ●両側開口 k=2 0.923879533
+E               - listitem: 位置 / 有効長 0.75 ●片側閉鎖 k=2 0.382683432 ●両側開口 k=2 1
+E               - listitem: 位置 / 有効長 0.8125 ●片側閉鎖 k=2 0.634393284 ●両側開口 k=2 0.923879533
+E               - listitem: 位置 / 有効長 0.875 ●片側閉鎖 k=2 0.831469612 ●両側開口 k=2 0.707106781
+E               - listitem: 位置 / 有効長 0.9375 ●片側閉鎖 k=2 0.956940336 ●両側開口 k=2 0.382683432
+E               - listitem: 位置 / 有効長 1 ●片側閉鎖 k=2 1 ●両側開口 k=2 0
+E           - heading "直列RLC共振" [level=4]
+E           - paragraph: R=10 Ω、L=0.05 H、C=20 µF。共振角周波数1000 rad/s、半電力幅200 rad/s。半電力は電流振幅の半値ではなく二乗の半値です。
+E           - figure:
+E             - img "共振と半電力幅"
+E             - list "角周波数 (rad/s)を動かす":
+E               - listitem: 角周波数 (rad/s) 600 ●電力比 0.0339622642 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 650 ●電力比 0.0482297333 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 700 ●電力比 0.0700750804 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 750 ●電力比 0.105186267 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 800 ●電力比 0.164948454 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 850 ●電力比 0.272882856 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 900 ●電力比 0.472992701 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 904.987562 ●電力比 0.499999999 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 950 ●電力比 0.791558175 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1000 ●電力比 1 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1050 ●電力比 0.807599863 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1100 ●電力比 0.523243243 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1104.98756 ●電力比 0.50000001 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1150 ●電力比 0.337143995 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1200 ●電力比 0.229299363 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1250 ●電力比 0.164948454 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1300 ●電力比 0.124333272 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1350 ●電力比 0.097277011 ●半電力 0.5
+E               - listitem: 角周波数 (rad/s) 1400 ●電力比 0.0784 ●半電力 0.5
+E           - heading "状態列を比較する" [level=3]
+E           - paragraph: 以下はキャッシュの説明用入力であり、実測結果ではありません。行列の値と表示ラベルを分けて扱います。
+E           - figure "正常な再生成と連続MISS":
+E             - text: 正常な再生成と連続MISS
+E             - figure "正常な再生成":
+E               - text: 正常な再生成
+E               - region "正常な再生成":
+E                 - img "正常な再生成": MISS HIT MISS HIT MISS HIT
+E               - text: MISS HIT
+E               - group: Text
+E               - paragraph: 異常候補なし
+E             - figure "連続したMISS":
+E               - text: 連続したMISS
+E               - region "連続したMISS":
+E                 - img "連続したMISS": HIT MISS MISS MISS HIT HIT
+E               - text: MISS HIT
+E               - group: Text
+E               - paragraph: 調査候補あり
+E             - paragraph: 連続MISSは調査候補であり、リークの確定診断ではない。
+E           - heading "異常の位置と継続区間を波形で読む" [level=3]
+E           - paragraph:
+E             - text: 復元の完全性を 0（完全復元）・1（復元不一致または破損）で示す模式図です。観測列は
+E             - code: "[0, 1, 1, 0, 0, 1]"
+E             - text: 、異常箇所は 1・2・5、連続区間は半開区間
+E             - code: "[1, 3)"
+E             - text: と
+E             - code: "[5, 6)"
+E             - text: です。実測結果ではありません。
+E           - paragraph:
+E             - text: 既存の
+E             - code: multi-series
+E             - text: で同じ x 座標を繰り返して垂直な変化を描き、
+E             - code: "null"
+E             - text: で線を分けます。各セクションの幅は1、中心はセクション番号です。矩形は判定済み区間の表示だけを担い、描画側では異常を推論しません。文字数・容量の波形は完全性の信号とは別のものです。
+E           - figure:
+E             - img "復元の完全性（模式）"
+E           - heading "分岐と合流を図にする" [level=3]
+E           - paragraph: 同一の到達集合に至る方式の模式図です。狭い画面では名前付きの接続を読み取れます。
+E           - figure "キャッシュ検査の流れ（模式）":
+E             - text: キャッシュ検査の流れ（模式）
+E             - region "検査方式":
+E               - strong: 検査方式
+E             - text: 検査方式 · 保存済み
+E             - region "結果を復元":
+E               - strong: 結果を復元
+E             - text: 検査方式 · 未保存
+E             - region "直接探索":
+E               - strong: 直接探索
+E             - text: 結果を復元 直接探索
+E             - region "厳密到達集合":
+E               - strong: 厳密到達集合
+E           - heading "ワークフローの部分再実行" [level=4]
+E           - paragraph: 入力確認から二つの検査に分かれ、検証結果を再び統合する例です。各接続は明示した辺だけを描画します。狭い画面では既存の名前付き接続に切り替わります。
+E           - figure "ワークフローの部分再実行（模式）":
+E             - text: ワークフローの部分再実行（模式）
+E             - region "入力・変更確認":
+E               - strong: 入力・変更確認
+E             - text: 入力・変更確認
+E             - region "Python検査":
+E               - strong: Python検査
+E             - text: 入力・変更確認
+E             - region "JS検査":
+E               - strong: JS検査
+E             - text: Python検査
+E             - region "関連テスト再実行":
+E               - strong: 関連テスト再実行
+E               - text: 影響あり・再実行
+E             - text: JS検査
+E             - region "検証済み結果復元":
+E               - strong: 検証済み結果復元
+E               - text: 影響なし・再利用候補
+E             - text: 関連テスト再実行 検証済み結果復元
+E             - region "検証結果の統合":
+E               - strong: 検証結果の統合
+E             - paragraph: 再利用は入力・依存関係・実行環境と証跡の同一性を検証できる場合に限る。実際のCI判定ではない。
+E           - heading "分類体系と概念の関係を読む" [level=3]
+E           - paragraph: 既存の集合模式図とカード接続図を組み合わせます。以下は分類の説明用入力であり、実測・推論結果ではありません。
+E           - heading "集合の5関係" [level=4]
+E           - figure "RCC-5の集合関係（模式）":
+E             - text: RCC-5の集合関係（模式）
+E             - figure "一致":
+E               - text: 一致
+E               - paragraph: A = B
+E               - paragraph: "A: 分類A / B: 分類B"
+E             - figure "真部分集合":
+E               - text: 真部分集合
+E               - paragraph: A ⊊ B
+E               - paragraph: "A: 分類A / B: 分類B"
+E             - figure "真上位集合":
+E               - text: 真上位集合
+E               - paragraph: A ⊋ B
+E               - paragraph: "A: 分類A / B: 分類B"
+E             - figure "部分重複":
+E               - text: 部分重複
+E               - paragraph: A ∩ B ≠ ∅; A ⊄ B; B ⊄ A
+E               - paragraph: "A: 分類A / B: 分類B"
+E             - figure "排他":
+E               - text: 排他
+E               - paragraph: A ∩ B = ∅
+E               - paragraph: "A: 分類A / B: 分類B"
+E             - paragraph: 非空集合の関係を明示する模式図。面積は件数を表さず、未知の所属や排他性を自動判定しません。
+E           - heading "属性表から概念束へ" [level=4]
+E           - table:
+E             - rowgroup:
+E               - row "対象 弦楽器 電子楽器":
+E                 - columnheader "対象"
+E                 - columnheader "弦楽器"
+E                 - columnheader "電子楽器"
+E             - rowgroup:
+E               - row "アコースティックギター ✓ —":
+E                 - cell "アコースティックギター"
+E                 - cell "✓"
+E                 - cell "—"
+E               - row "エレキギター ✓ ✓":
+E                 - cell "エレキギター"
+E                 - cell "✓"
+E                 - cell "✓"
+E               - row "シンセサイザー — ✓":
+E                 - cell "シンセサイザー"
+E                 - cell "—"
+E                 - cell "✓"
+E           - figure "概念束（模式）":
+E             - text: 概念束（模式）
+E             - region "楽器全体":
+E               - strong: 楽器全体
+E               - text: 対象3件
+E             - text: 楽器全体
+E             - region "弦楽器":
+E               - strong: 弦楽器
+E             - text: 楽器全体
+E             - region "電子楽器":
+E               - strong: 電子楽器
+E             - text: 弦楽器 電子楽器
+E             - region "エレキギター":
+E               - strong: エレキギター
+E               - text: 両方の属性
+E             - paragraph: 表は完全な二値属性の模式例。概念束の辺は包含関係を示し、描画側ではFCAを計算しません。
+E           - heading "分類の分割と統合" [level=4]
+E           - figure "分類体系の変遷（模式）":
+E             - text: 分類体系の変遷（模式）
+E             - region "分類A":
+E               - strong: 分類A
+E               - text: 変更前
+E             - region "分類B":
+E               - strong: 分類B
+E               - text: 変更前
+E             - region "分類C":
+E               - strong: 分類C
+E               - text: 変更前
+E             - text: 分類A · 分割
+E             - region "分類A1":
+E               - strong: 分類A1
+E               - text: 変更後
+E             - text: 分類A · 分割
+E             - region "分類A2":
+E               - strong: 分類A2
+E               - text: 変更後
+E             - text: 分類B · 統合 分類C · 統合
+E             - region "分類BC":
+E               - strong: 分類BC
+E               - text: 変更後
+E             - paragraph: 明示した対応だけを表示。名称変更や所属移動を分割・統合と断定するものではありません。
+E           - heading "専門分野の責務" [level=4]
+E           - figure "3つの専門体系（模式）":
+E             - text: 3つの専門体系（模式）
+E             - region "ONTO — 12分類":
+E               - strong: ONTO — 12分類
+E               - text: 汎用グラフアルゴリズム
+E             - text: ONTO — 12分類
+E             - region "TopOntoLogy — 8分類":
+E               - strong: TopOntoLogy — 8分類
+E               - text: 位相・構造・持続性
+E             - text: ONTO — 12分類
+E             - region "TaxOntOy — 10分類":
+E               - strong: TaxOntOy — 10分類
+E               - text: 分類・所属・概念体系
+E             - paragraph: 機能分類の設計上の整理。実装の網羅性や依存グラフの実測結果を意味しません。
+E           - heading "時間の動きをコマ送りで読む" [level=3]
+E           - paragraph:
+E             - code: terminal
+E             - text: は文字の画面を一コマずつ見せます。上のラベルを押すか矢印キーで、時刻を進めたり戻したりできます。勝手には動かないので、自分のペースで量の移り変わりを追えます。以下は受付の待ち行列の模式で、実測ではありません。
+E           - figure "受付の待ち行列（模式）":
+E             - text: 受付の待ち行列（模式）
+E             - list "受付の待ち行列（模式）":
+E               - listitem: ⏱️ 0分 1/3 🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜ 待ち 6人 ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 対応済み 0人 受付 → 窓口 0人/分
+E               - listitem: ⏱️ 5分 2/3 🟦🟦🟦⬜⬜⬜⬜⬜⬜⬜ 待ち 3人 🟦🟦🟦⬜⬜⬜⬜⬜⬜⬜ 対応済み 3人 受付 → 窓口 0.6人/分
+E               - listitem:
+E                 - text: ⏱️ 10分 3/3 ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 待ち 0人
+E                 - strong: ✅ 🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜ 対応済み 6人
+E                 - text: 受付 → 窓口 0.6人/分
+E           - paragraph:
+E             - text: 行は文字のままでも、
+E             - code: text
+E             - text: に
+E             - code: tone
+E             - text: （色）と
+E             - code: "strong: true"
+E             - text: （強調）を添えても書けます。同じ図を端末で読むと、色と太字は ANSI で出ます。同じ原稿は端末でも読めます。ascii_artist の
+E             - code: figure --to text
+E             - text: （色つきは
+E             - code: "--to ansi"
+E             - text: ）に同じ図を渡すと、各コマを
+E             - code: ── ⏱️ 5分 ──
+E             - text: の見出しの下に文字で並べます。
+E           - heading "中心から枝分かれする地図" [level=3]
+E           - paragraph:
+E             - code: tree
+E             - text: に
+E             - code: "layout: branches"
+E             - text: を書くと、題を中心に、色のついた分類と、アイコン付きの項目を並べた地図になります。中身はふつうの入れ子のリストなので、読み上げや端末の文字でも同じ順に読めます。以下はこのサイトの道具の分け方の例です。
+E           - figure "Better than Word の道具":
+E             - text: Better than Word の道具
+E             - list "Better than Word の道具":
+E               - listitem:
+E                 - text: 書く
+E                 - list:
+E                   - listitem: Markdown 本文
+E                   - listitem: TOON 図の値
+E               - listitem:
+E                 - text: 描く
+E                 - list:
+E                   - listitem: ascii_artist 文字の図
+E                   - listitem: DRAgoWing グラフ
+E                   - listitem: FFSS 回路の計算
+E               - listitem:
+E                 - text: 組む
+E                 - list:
+E                   - listitem: PySaiyanWeBoo ページ
+E                   - listitem: HTML 保存
+E           - heading "表で比べ、カードで補足する" [level=3]
+E           - table:
+E             - rowgroup:
+E               - row "観点 原稿に書くもの 表示されるもの":
+E                 - columnheader "観点"
+E                 - columnheader "原稿に書くもの"
+E                 - columnheader "表示されるもの"
+E             - rowgroup:
+E               - row "本文 見出し・段落・リスト 文書の流れ":
+E                 - cell "本文"
+E                 - cell "見出し・段落・リスト"
+E                 - cell "文書の流れ"
+E               - row "状態 名前・状態・説明 記号付きの一覧":
+E                 - cell "状態"
+E                 - cell "名前・状態・説明"
+E                 - cell "記号付きの一覧"
+E               - row "関係 節点・辺・余白 ラベル付きの図":
+E                 - cell "関係"
+E                 - cell "節点・辺・余白"
+E                 - cell "ラベル付きの図"
+E               - row "補足 見出し・説明 カード":
+E                 - cell "補足"
+E                 - cell "見出し・説明"
+E                 - cell "カード"
+E           - article:
+E             - heading "原稿を持ち運ぶ" [level=4]
+E             - paragraph: 文章と図の入力を、一つの Markdown ファイルで保存できます。
+E           - group: 表示に対応していない場所では？
+E           - heading "コードを色付きで載せる" [level=3]
+E           - paragraph: 言語名を付けたコードは、ビルド時に色を付けます。色は明るい画面と暗い画面の両方をあらかじめ持っています。
+E           - code: "def 閉路数(辺: int, 節点: int, 成分: int = 1) -&gt; int: \"\"\"グラフの独立な閉路数 β₁ = E − V + C。\"\"\" return 辺 - 節点 + 成分 # &lt;/script&gt; もそのまま文字として表示"
+E           - heading "数式を添える" [level=3]
+E           - paragraph: グラフの独立な閉路数を表す式です。E は辺数、V は節点数、C は連結成分数です。
+E           - group "数式":
+E             - math: β 1 = E − V + C
+E           - paragraph:
+E             - text: キーのない
+E             - code: toon
+E             - text: フェンスに、式を1行で書いています。タグを1行ずつ書く形は、下の 🌳 にあります。
+E           - heading "TeX で書く" [level=4]
+E           - paragraph: 同じ式を TeX で書くこともできます。ビルド時に MathML へ変換するので、ページに数式用の JavaScript は載りません。
+E           - code: "\\beta_1 = E - V + C, \\qquad x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+E           - heading "数式の表示例" [level=3]
+E           - paragraph: 分数・上下添字・長い数式・行列を同じネイティブMathMLで表示します。原稿はタグを1行ずつ書く形です。幅の狭い画面では縦に並べます。以下は表示検査用の例であり、CIの実測結果ではありません。
+E           - article:
+E             - heading "分数" [level=4]
+E             - group "数式":
+E               - math: a + b c + d
+E             - paragraph: 分子と分母の位置関係、文字の重なりを確認する例です。
+E           - article:
+E             - heading "上下添字" [level=4]
+E             - group "数式":
+E               - math: x 1 + y 2
+E             - paragraph: 添字の文字寸法と、基準文字に対する上下の配置を確認する例です。
+E           - article:
+E             - heading "長い数式" [level=4]
+E             - group "数式":
+E               - math: a 1 + a 2 + a 3 + a 4 + a 5 + a 6 + a 7 + a 8 + a 9 + a 10 + a 11 + a 12 + a 13 + a 14 + a 15 + a 16 + a 17 + a 18 + a 19 + a 20 + a 21 + a 22 + a 23 + a 24 + a 25 + a 26 + a 27 + a 28 + a 29 + a 30 + a 31 + a 32
+E             - paragraph: 式を縮小せず、式の領域内を横にスクロールして両端まで読みます。この例は生のタグのまま書いています（どちらでも書けます）。
+E           - article:
+E             - heading "行列" [level=4]
+E             - group "数式":
+E               - math: ( 1 2 3 4 5 6 )
+E             - paragraph: セルの順序・行列の配置・重なりを確認する例です。
+E           - heading "🌳 タグを1行ずつ書く（MathML・SVG などの XML）" [level=3]
+E           - paragraph:
+E             - code: mathml
+E             - text: フェンスは、生のタグのほかに、タグを1行に1つずつ字下げで書く形も読めます。いちばん外の
+E             - code: math
+E             - text: は省けます。この書き方は Ironmate の XML 処理にあるので、SVG やほかの XML も同じ形で書けます。
+E           - table:
+E             - rowgroup:
+E               - row "原稿の行 意味":
+E                 - columnheader "原稿の行"
+E                 - columnheader "意味"
+E             - rowgroup:
+E               - row "mfrac 子を持つタグ。子は次の行から字下げして書く":
+E                 - cell "mfrac":
+E                   - code: mfrac
+E                 - cell "子を持つタグ。子は次の行から字下げして書く"
+E               - 'row "mi: x 中身が文字だけのタグ"':
+E                 - 'cell "mi: x"':
+E                   - code: "mi: x"
+E                 - cell "中身が文字だけのタグ"
+E               - 'row "msub [mi: a, mn: 1] 子を1行に並べる（, と ] を含む文字は \"…\" で囲む）"':
+E                 - 'cell "msub [mi: a, mn: 1]"':
+E                   - code: "msub [mi: a, mn: 1]"
+E                 - cell "子を1行に並べる（, と ] を含む文字は \"…\" で囲む）":
+E                   - text: 子を1行に並べる（
+E                   - code: ","
+E                   - text: と
+E                   - code: "]"
+E                   - text: を含む文字は
+E                   - code: "\"…\""
+E                   - text: で囲む）
+E               - row "math display=block 属性は 名前=値。空白を含む値は \"…\"":
+E                 - cell "math display=block":
+E                   - code: math display=block
+E                 - cell "属性は 名前=値。空白を含む値は \"…\"":
+E                   - text: 属性は
+E                   - code: 名前=値
+E                   - text: 。空白を含む値は
+E                   - code: "\"…\""
+E               - row "| 文字・\"文字\" タグとタグのあいだに置く文字":
+E                 - cell "| 文字・\"文字\"":
+E                   - code: "| 文字"
+E                   - text: ・
+E                   - code: "\"文字\""
+E                 - cell "タグとタグのあいだに置く文字"
+E               - row "# メモ 行ごとのコメント":
+E                 - cell "# メモ":
+E                   - code: "# メモ"
+E                 - cell "行ごとのコメント"
+E           - code: "```mathml mfrac mrow [mi: a, mo: +, mi: b] mi: c ```"
+E           - group "数式":
+E             - math: a + b c
+E           - paragraph:
+E             - text: 字下げは空白だけで、深さをそろえます。間違えると「何行目の何が変か」が出ます。手元の XML とこの形は、
+E             - code: python -S ironmate.py xml to-nested 式.xml
+E             - text: （XML → 1行ずつ）と
+E             - code: xml from-nested 式.txt
+E             - text: （その逆）で行き来できます。
+E           - heading "🧰 書ける部品の一覧（総動員）" [level=2]
+E           - paragraph:
+E             - text: いま原稿に書けるものを、ひと通り並べました。部品ごとに、まず説明と見本を1つ見せ、ほかの書き方は「ほかの書き方・見本」を開くと出ます。項目の全部は末尾の「📖 項目の一覧」にあります。
+E             - code: toon
+E             - text: フェンスの最初のキーが種類の名前です（
+E             - code: "card-board:"
+E             - text: のように
+E             - code: "-"
+E             - text: を含む名前もそのまま書けます）。どれも文字の図や表としてターミナルにも出ます。数字や文字はすべて見本です。
+E           - heading "🔤 Markdown の記法" [level=3]
+E           - paragraph: 文章の中で使える記法です。上が原稿、下が出来上がりです。
+E           - heading "定義リスト" [level=4]
+E           - paragraph:
+E             - text: 語の行のすぐ下に
+E             - code: ": 説明"
+E             - text: を書くと、語と説明の組になります。
+E           - code: "TOON : 表のように書ける YAML 風の記法 PSWB : 共通の Web UI 部品"
+E           - term: TOON
+E           - definition: 表のように書ける YAML 風の記法
+E           - term: PSWB
+E           - definition: 共通の Web UI 部品
+E           - heading "表の列揃え" [level=4]
+E           - paragraph:
+E             - text: 区切り行の
+E             - code: :--
+E             - text: で左、
+E             - code: "--:"
+E             - text: で右、
+E             - code: ":-:"
+E             - text: で中央に揃えます。
+E           - code: "| 項目 | 数 | 備考 | |:--|--:|:-:| | 記事 | 12 | 月間 |"
+E           - table:
+E             - rowgroup:
+E               - row "項目 数 備考":
+E                 - columnheader "項目"
+E                 - columnheader "数"
+E                 - columnheader "備考"
+E             - rowgroup:
+E               - row "記事 12 月間":
+E                 - cell "記事"
+E                 - cell "12"
+E                 - cell "月間"
+E           - heading "表の番号つき見出し" [level=4]
+E           - paragraph:
+E             - text: 表のすぐ下（空行なし）に
+E             - code: "Table: …"
+E             - text: と書くと「表1」の見出しが付きます。
+E           - code: "| 項目 | 数 | | --- | --- | | 記事 | 12 | Table: 今月の数字"
+E           - table "表1 今月の数字":
+E             - caption: 表1 今月の数字
+E             - rowgroup:
+E               - row "項目 数":
+E                 - columnheader "項目"
+E                 - columnheader "数"
+E             - rowgroup:
+E               - row "記事 12":
+E                 - cell "記事"
+E                 - cell "12"
+E           - heading "色・バッジ" [level=4]
+E           - paragraph:
+E             - code: "[文字]{.success}"
+E             - text: で色、
+E             - code: "{.badge .warning}"
+E             - text: で札になります。色は neutral・accent・info・success・warning・danger。
+E           - code: "状態は [完了]{.success}、ラベルは [要確認]{.badge .warning} と [メモ]{.badge}。"
+E           - paragraph: 状態は 完了、ラベルは 要確認 と メモ 。
+E           - heading "インラインの印" [level=4]
+E           - paragraph:
+E             - code: ++キー++
+E             - text: はキー、
+E             - code: ==…==
+E             - text: は強調、
+E             - code: ^…^
+E             - text: は上付き、
+E             - code: ~…~
+E             - text: は下付き、
+E             - code: ~~…~~
+E             - text: は取り消し線です。
+E           - code: ++Ctrl+S++ で保存、==大事なところ==、x^2^ と H~2~O、~~取り消し~~。
+E           - paragraph:
+E             - text: Ctrl+S で保存、
+E             - mark: 大事なところ
+E             - text: 、x
+E             - superscript: "2"
+E             - text: と H
+E             - subscript: "2"
+E             - text: O、
+E             - deletion: 取り消し
+E             - text: 。
+E           - heading "略語" [level=4]
+E           - paragraph:
+E             - code: "*[語]: 正式名"
+E             - text: の行を置くと、本文のその語に正式名が付きます（この行自体は出ません）。
+E           - code: "PSWB の部品と FFSS の計算で描きます。 *[PSWB]: PySaiyanWeBoo *[FFSS]: FluidFullSpeedSimulation"
+E           - paragraph: PSWB の部品と FFSS の計算で描きます。
+E           - heading "画像に説明" [level=4]
+E           - paragraph:
+E             - text: 画像だけの行に
+E             - code: "\"説明\""
+E             - text: を付けると、説明つきの図になります。画像はサイト内のパスで指します。
+E           - code: "![サイトのアイコン](/favicon.ico \"説明の文字が図の下に出ます\")"
+E           - figure "説明の文字が図の下に出ます":
+E             - img "サイトのアイコン"
+E             - text: 説明の文字が図の下に出ます
+E           - heading "画像の番号つき図" [level=4]
+E           - paragraph:
+E             - text: 画像のすぐ下に
+E             - code: "Figure: …"
+E             - text: と書くと「図1」の説明が付きます。
+E           - code: "![サイトのアイコン](/favicon.ico) Figure: 番号つきの図"
+E           - figure "図1 番号つきの図":
+E             - img "サイトのアイコン"
+E             - text: 図1 番号つきの図
+E           - heading "図フェンスの番号つき図" [level=4]
+E           - paragraph:
+E             - text: 図のフェンスのすぐ下に
+E             - code: "Figure: …"
+E             - text: と書くと、図全体に番号つきの説明が付きます。
+E           - code: "```toon icon-array: title: 3/10 icon: ● total: 10 lit: 3 ``` Figure: 利用者の割合"
+E           - figure "図2 利用者の割合":
+E             - figure "3/10":
+E               - text: 3/10
+E               - img "3/10：3/10"
+E             - text: 図2 利用者の割合
+E           - heading "ルビ" [level=4]
+E           - paragraph:
+E             - code: "{漢字|よみ}"
+E             - text: でふりがなが付きます（表のセルの中では使えません）。
+E           - code: "{名古屋|なごや}の{栄|さかえ}"
+E           - paragraph: 名古屋 なごや の 栄 さかえ
+E           - heading "文中の数式" [level=4]
+E           - paragraph:
+E             - text: 文の中や表のセルでは
+E             - code: $
+E             - text: で挟むと数式になります（Ironmate の MathML）。下付きは
+E             - code: _
+E             - text: 、上付きは
+E             - code: ^
+E             - text: 、分数は
+E             - code: /
+E             - text: 。
+E             - code: "\\frac{1}{2}"
+E             - text: や
+E             - code: \theta
+E             - text: のような書き慣れた形も読みます。読めない式と
+E             - code: $5
+E             - text: のような値段はそのまま残ります。
+E           - code: 分離初速は $v_sep = gT/2$、密度は $kg/m^3$、飛距離の比は $x_T / x_B$。
+E           - paragraph:
+E             - text: 分離初速は
+E             - math: v sep = gT 2
+E             - text: 、密度は
+E             - math: kg m 3
+E             - text: 、飛距離の比は
+E             - math: x T x B
+E             - text: 。
+E           - heading "GitHub 形式の注意書き" [level=4]
+E           - paragraph:
+E             - code: "&gt; [!NOTE]"
+E             - text: で注意書きの枠になります。TIP・IMPORTANT・WARNING・CAUTION も使えます。
+E           - code: "&gt; [!NOTE] &gt; 公開前に CI を確認します。"
+E           - complementary:
+E             - paragraph: NOTE
+E             - paragraph: 公開前に CI を確認します。
+E           - heading "Qiita 形式" [level=4]
+E           - paragraph:
+E             - code: :::note info
+E             - text: （
+E             - code: warn
+E             - text: ・
+E             - code: alert
+E             - text: ）から
+E             - code: ":::"
+E             - text: までが注意書きになります。
+E           - code: ":::note warn 注意して書きます。 :::"
+E           - complementary:
+E             - paragraph: WARN
+E             - paragraph: 注意して書きます。
+E           - heading "Zenn 形式" [level=4]
+E           - paragraph:
+E             - code: :::message
+E             - text: （
+E             - code: :::message alert
+E             - text: ）から
+E             - code: ":::"
+E             - text: までが注意書きになります。
+E           - code: ":::message alert ここは要確認です。 :::"
+E           - complementary:
+E             - paragraph: ALERT
+E             - paragraph: ここは要確認です。
+E           - heading "脚注" [level=4]
+E           - paragraph:
+E             - text: 本文の
+E             - code: "[^名前]"
+E             - text: と、下の
+E             - code: "[^名前]: …"
+E             - text: が結ばれます。
+E           - code: "本文です[^tebiki]。 [^tebiki]: 脚注の中身です。"
+E           - paragraph: 脚注はページの末尾に名札つきで並び、サイトでは同じ手引きを載せたページと名札が重なるので、ここには原稿だけ載せます。
+E           - heading "折りたたみ" [level=4]
+E           - paragraph:
+E             - code: :::details 見出し
+E             - text: から
+E             - code: ":::"
+E             - text: までが、開くと見える本文になります（入れ子にはできません）。
+E           - code: ":::details くわしく 開くと見える本文です。 :::"
+E           - group: くわしく
+E           - heading "チェックリスト" [level=4]
+E           - paragraph:
+E             - code: "- [x]"
+E             - text: と
+E             - code: "- [ ]"
+E             - text: でチェック欄つきの箇条書きになります。
+E           - code: "- [x] 原稿 - [ ] 図"
+E           - list:
+E             - listitem:
+E               - checkbox [checked] [disabled]
+E               - text: 原稿
+E             - listitem:
+E               - checkbox [disabled]
+E               - text: 図
+E           - heading "自動リンク" [level=4]
+E           - paragraph:
+E             - code: &lt;https://…&gt;
+E             - text: と山かっこで囲むとリンクになります。
+E           - code: &lt;https://example.com/&gt;
+E           - paragraph:
+E             - link "https://example.com/":
+E               - /url: https://example.com/
+E           - paragraph:
+E             - code: $$ … $$
+E             - text: は数式になりません。数式は、キーのない
+E             - code: toon
+E             - text: フェンスに1行で書くか、
+E             - code: "math:"
+E             - text: の TOON で書きます。手元の MathML は
+E             - code: mathml
+E             - text: フェンス、TeX は
+E             - code: latex
+E             - text: フェンスでも置けます。
+E           - heading "✏️ 文字で組む図（ascii_artist）" [level=3]
+E           - heading "algorithm：疑似コード（字下げ・注目行つき）" [level=4]:
+E             - code: algorithm
+E             - text: ：疑似コード（字下げ・注目行つき）
+E           - paragraph:
+E             - text: 手順を上から読む疑似コードにします。
+E             - code: indent
+E             - text: が字下げの深さ、
+E             - code: mark
+E             - text: を付けた行が注目行です。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: lines
+E             - text: （1〜40） です。
+E           - figure "二分探索":
+E             - text: 二分探索
+E             - paragraph: 入力:昇順の配列 a と 探す値 x
+E             - paragraph: 出力:x の位置（なければ -1）
+E             - list:
+E               - listitem: lo ← 0、hi ← 長さ − 1
+E               - listitem: lo ≤ hi のあいだ繰り返す
+E               - listitem:
+E                 - mark: mid ← (lo + hi) ÷ 2
+E               - listitem: a[mid] = x なら mid を返す
+E               - listitem: a[mid] &lt; x なら lo ← mid + 1、そうでなければ hi ← mid − 1
+E               - listitem: "-1 を返す"
+E             - paragraph: 1回比べるたびに、探す範囲が半分になる
+E           - heading "axis：1本の数直線に区間と目印を並べる" [level=4]:
+E             - code: axis
+E             - text: ：1本の数直線に区間と目印を並べる
+E           - paragraph:
+E             - text: 数直線の上に、区間（
+E             - code: segments
+E             - text: ）と点（
+E             - code: markers
+E             - text: ）を行ごとに並べます。範囲や時刻の比較に向きます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: min
+E             - text: ・
+E             - code: max
+E             - text: ・
+E             - code: rows
+E             - text: （1〜12） です。
+E           - figure "室温の目安":
+E             - text: 室温の目安
+E             - region "室温の目安":
+E               - img "室温の目安": 10℃ 15℃ 20℃ 25℃ 30℃ 35℃ 快適な帯 快適 いま 暑い
+E             - text: 快適 暑い
+E           - group: ほかの書き方・見本（1）
+E           - heading "bento：タイルを並べたダッシュボード風の枠" [level=4]:
+E             - code: bento
+E             - text: ：タイルを並べたダッシュボード風の枠
+E           - paragraph:
+E             - text: 大きさの違うタイルを1枚の枠に詰めます。要点をひと目で見せるまとめに向きます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: cards
+E             - text: （1〜16） です。
+E           - figure "今週のふりかえり":
+E             - text: 今週のふりかえり
+E             - list:
+E               - listitem:
+E                 - heading "✅ 完了 12件" [level=5]
+E               - listitem:
+E                 - heading "🔄 進行中" [level=5]
+E                 - figure "🔄 進行中":
+E                   - text: 🔄 進行中
+E                   - heading "残り" [level=3]
+E                   - list:
+E                     - listitem:
+E                       - text: ◐
+E                       - strong: 図の差し替え
+E                     - listitem:
+E                       - text: ○
+E                       - strong: リンクの確認
+E               - listitem:
+E                 - heading "⚠️ 遅れ 1件" [level=5]
+E           - group: ほかの書き方・見本（1）
+E           - heading "bits：ビット列・バイト列の区切り図" [level=4]:
+E             - code: bits
+E             - text: ：ビット列・バイト列の区切り図
+E           - paragraph:
+E             - text: ビットやバイトの並びを、区切りと名前つきのマスで見せます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: rows
+E             - text: （1〜16） です。
+E           - figure "8ビットの内訳":
+E             - text: 8ビットの内訳
+E             - group "8ビットの内訳": 値 0xA5 1 0 1 0 0 1 0 1 上位ニブル 下位ニブル
+E             - paragraph: 16進の1桁が4ビットにあたる
+E           - heading "card-board：カードを並べた一覧ボード（凡例・バッジつき）" [level=4]:
+E             - code: card-board
+E             - text: ：カードを並べた一覧ボード（凡例・バッジつき）
+E           - paragraph:
+E             - text: カードを列やグループに分けて並べます。凡例の印とバッジで状態を示せます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: cards
+E             - text: （1〜16） です。
+E           - figure "公開前チェック":
+E             - text: 公開前チェック
+E             - paragraph: 色と印の意味は上の凡例のとおり
+E             - list "凡例":
+E               - listitem: 済み
+E               - listitem: 要対応
+E             - list:
+E               - listitem:
+E                 - strong: 秘密情報
+E                 - text: 済み
+E                 - paragraph: .env は履歴にない
+E               - listitem:
+E                 - strong: ライセンス
+E                 - text: 要対応
+E                 - paragraph: LICENSE ファイルが未作成
+E                 - paragraph: MIT か Apache-2.0 から選ぶ
+E             - paragraph: 要対応が残るあいだは公開しない
+E           - group: ほかの書き方・見本（1）
+E           - heading "chat-scene：チャット画面風の会話" [level=4]:
+E             - code: chat-scene
+E             - text: ：チャット画面風の会話
+E           - paragraph:
+E             - text: 発言を吹き出しで並べた会話の場面です。画面は動かず、書いたとおりに並びます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: cast
+E             - text: （1〜8）・
+E             - code: messages
+E             - text: （1〜32） です。
+E           - figure "道案内":
+E             - text: 道案内
+E             - list "登場人物":
+E               - listitem: 案内係
+E               - listitem: 駅員
+E             - list:
+E               - listitem: 名古屋駅から栄まではどう行けばいい？
+E               - listitem: 案内係 地下鉄東山線で2駅、約5分です。
+E               - listitem: 駅員 改札は中央コンコースの先です。
+E               - listitem: ありがとう！
+E             - paragraph: stage を書くと、speaker のほかの人が目立たなくなる
+E           - paragraph:
+E             - code: stage
+E             - text: は
+E             - code: dim_others
+E             - text: （薄くする）・
+E             - code: darken_others
+E             - text: （暗くする）・
+E             - code: gray_others
+E             - text: （灰色にする）から選びます。書かなければ全員が同じ濃さです。
+E           - heading "checklist：状態つきの確認リスト（進み具合・リンクつき）" [level=4]:
+E             - code: checklist
+E             - text: ：状態つきの確認リスト（進み具合・リンクつき）
+E           - paragraph:
+E             - code: state
+E             - text: は
+E             - code: done
+E             - text: ・
+E             - code: doing
+E             - text: ・
+E             - code: todo
+E             - text: ・
+E             - code: blocked
+E             - text: ・
+E             - code: info
+E             - text: の5つです。
+E             - code: "progress: true"
+E             - text: で進み具合を出し、
+E             - code: align
+E             - text: で寄せ方（
+E             - code: left
+E             - text: ・
+E             - code: center
+E             - text: ・
+E             - code: right
+E             - text: ）を変え、項目の
+E             - code: url
+E             - text: はリンクになります。
+E           - figure "公開前の確認":
+E             - text: 公開前の確認
+E             - strong: 1/5
+E             - progressbar "Completed checklist items": 1/5
+E             - heading "原稿" [level=3]
+E             - list:
+E               - listitem:
+E                 - text: ✓
+E                 - strong: 本文を書く
+E               - listitem:
+E                 - text: ◐
+E                 - strong: 図を入れる
+E                 - paragraph: 残り2枚
+E               - listitem:
+E                 - text: •
+E                 - strong:
+E                   - link "書き方を確かめる":
+E                     - /url: https://myon-bioinformatics.github.io/
+E                 - paragraph: 手引きを見る
+E             - heading "公開" [level=3]
+E             - list:
+E               - listitem:
+E                 - text: ×
+E                 - strong: レビュー
+E                 - paragraph: 担当の返事待ち
+E               - listitem:
+E                 - text: ○
+E                 - strong: 公開する
+E             - paragraph: 止まっている項目には理由を書く
+E           - heading "compare：2つを左右に並べて比べる" [level=4]:
+E             - code: compare
+E             - text: ：2つを左右に並べて比べる
+E           - paragraph:
+E             - text: 2つの案を左右に置き、同じ行どうしで比べます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: sides
+E             - text: （ちょうど2つ） です。
+E           - figure "書き方の比較":
+E             - text: 書き方の比較
+E             - strong: Before
+E             - paragraph: ボタン配置で時刻を切り替える
+E             - text: 読みにくい
+E             - strong: After
+E             - paragraph: x軸の範囲をドラッグで動かす
+E             - text: すっきり
+E             - paragraph: 操作の数が少ないほうを選ぶ
+E           - group: ほかの書き方・見本（1）
+E           - heading "diagram：ノードを線でつなぐ図（文字・カード・帯）" [level=4]:
+E             - code: diagram
+E             - text: ：ノードを線でつなぐ図（文字・カード・帯）
+E           - paragraph:
+E             - code: layout
+E             - text: を書かないか
+E             - code: layered
+E             - text: にすると、文字と罫線だけの図になります。
+E           - figure "原稿が届くまで": 原稿が届くまで Layer 1 [1] 原稿 [1] → [2] [1] → [3] Layer 2 [2] HTML [3] ターミナル
+E           - group: ほかの書き方・見本（3）
+E           - heading "flow：入力から手順へ流れるカード" [level=4]:
+E             - code: flow
+E             - text: ：入力から手順へ流れるカード
+E           - paragraph:
+E             - text: 入力（
+E             - code: sources
+E             - text: ）が手順（
+E             - code: steps
+E             - text: ）へ流れる様子をカードで並べます。必ず書くのは
+E             - code: sources
+E             - text: ・
+E             - code: steps
+E             - text: です。
+E           - figure "記事を公開するまで":
+E             - text: 記事を公開するまで
+E             - list "素材":
+E               - listitem:
+E                 - strong: 原稿
+E                 - text: Markdown＋TOON
+E               - listitem:
+E                 - strong: 画像
+E                 - text: /assets 配下
+E             - list:
+E               - listitem:
+E                 - strong: 下書き
+E                 - text: プレビューで確認
+E               - listitem:
+E                 - text: ↓↑
+E                 - strong: レビュー
+E                 - text: CI の回帰チェック
+E               - listitem:
+E                 - text: ↓↑
+E                 - strong: 公開
+E                 - text: GitHub Pages
+E           - paragraph:
+E             - code: connector
+E             - text: は手順のあいだの矢印で、
+E             - code: down
+E             - text: （下向きだけ）か
+E             - code: both
+E             - text: （行き来する）です。
+E             - code: align
+E             - text: は文字の寄せ方で、
+E             - code: center
+E             - text: か
+E             - code: start
+E             - text: です。
+E           - heading "frames：前後・段階をコマ送りで見せる" [level=4]:
+E             - code: frames
+E             - text: ：前後・段階をコマ送りで見せる
+E           - paragraph:
+E             - text: 同じ種類の図をコマとして並べ、前後や段階の違いを見せます。コマの中身はほかの図と同じ書き方です。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: frames
+E             - text: （2〜8） です。
+E           - figure "作業の前と後":
+E             - text: 作業の前と後
+E             - list:
+E               - listitem:
+E                 - figure "① 着手前":
+E                   - text: ① 着手前
+E                   - figure "着手前":
+E                     - text: 着手前
+E                     - heading "準備" [level=3]
+E                     - list:
+E                       - listitem:
+E                         - text: ○
+E                         - strong: 原稿を書く
+E                       - listitem:
+E                         - text: ○
+E                         - strong: 図を入れる
+E               - listitem:
+E                 - figure "② 完了":
+E                   - text: ② 完了
+E                   - figure "完了":
+E                     - text: 完了
+E                     - heading "準備" [level=3]
+E                     - list:
+E                       - listitem:
+E                         - text: ✓
+E                         - strong: 原稿を書く
+E                       - listitem:
+E                         - text: ✓
+E                         - strong: 図を入れる
+E             - paragraph: 1コマに図を1つ入れる
+E           - group: ほかの書き方・見本（1）
+E           - heading "grid：値ごとに色と文字を割り当てるマス目" [level=4]:
+E             - code: grid
+E             - text: ：値ごとに色と文字を割り当てるマス目
+E           - paragraph:
+E             - text: マス目の値ごとに色と文字を決めて塗ります。盤面や小さな分布図に向きます。必ず書くのは
+E             - code: matrix
+E             - text: （長方形、各辺64まで） です。
+E           - figure "座席表（#=予約済み）":
+E             - text: 座席表（#=予約済み）
+E             - region "座席表（#=予約済み）":
+E               - img "座席表（#=予約済み）": 1 2 3 4 A列 B列 C列
+E             - text: □■■□ □□■□ ■□□□
+E             - paragraph: 色と記号は items で決める
+E           - group: ほかの書き方・見本（1）
+E           - heading "icon-array：アイコンを並べて割合を見せる" [level=4]:
+E             - code: icon-array
+E             - text: ：アイコンを並べて割合を見せる
+E           - paragraph:
+E             - text: アイコンを並べ、そのうち何個が該当するかで割合を見せます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: icon
+E             - text: ・
+E             - code: total
+E             - text: （1〜200） です。
+E           - figure "10人中3人が利用":
+E             - text: 10人中3人が利用
+E             - img "10人中3人が利用：利用者（3/10）"
+E             - paragraph: 利用者
+E             - paragraph: 色のついた 👤 が利用者
+E           - heading "panel：図を並べて1つにまとめる" [level=4]:
+E             - code: panel
+E             - text: ：図を並べて1つにまとめる
+E           - paragraph:
+E             - code: figures
+E             - text: に図を1〜8個（1件は部品名1つをキーにする）並べます。
+E             - code: columns
+E             - text: は横に並べる数、
+E             - code: formula
+E             - text: は図の下に出す1行の式です。
+E           - figure "集合の関係を並べる":
+E             - text: 集合の関係を並べる
+E             - figure "交わる":
+E               - text: 交わる
+E               - paragraph: A ∩ B ≠ ∅
+E               - paragraph: "A: 果物 / B: 赤いもの"
+E             - figure "すべて含む":
+E               - text: すべて含む
+E               - paragraph: B ⊆ A
+E               - paragraph: "A: 果物 / B: りんご"
+E             - paragraph: A ∩ B ≠ ∅ ／ B ⊆ A
+E             - paragraph: 面積は件数を表さない
+E           - heading "prompt：指示文（手順と守ること）をそのまま見せる" [level=4]:
+E             - code: prompt
+E             - text: ：指示文（手順と守ること）をそのまま見せる
+E           - paragraph:
+E             - text: 指示文を、役割・手順・守ることに分けてそのまま見せます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: steps
+E             - text: （1〜12） です。
+E           - 'figure "レビュー依頼の指示（対象: プルリクエスト）"':
+E             - text: "レビュー依頼の指示（対象: プルリクエスト）"
+E             - list:
+E               - listitem: 差分を読む
+E               - listitem: テストを実行する
+E               - listitem: 気になる点を箇条書きで返す
+E             - paragraph: マージはしない
+E             - paragraph: そのまま貼って渡せる形にする
+E           - heading "sequence：登場人物どうしのやりとり（シーケンス図）" [level=4]:
+E             - code: sequence
+E             - text: ：登場人物どうしのやりとり（シーケンス図）
+E           - paragraph:
+E             - text: 登場人物を縦の線で並べ、やりとりを上から順に矢印で書きます。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: actors
+E             - text: （2〜5）・
+E             - code: messages
+E             - text: （1〜24） です。
+E           - figure "ログインの流れ":
+E             - text: ログインの流れ
+E             - group "ログインの流れ": 利用者 画面 サーバー 1 利用者 → 画面： メールアドレスを入力 2 画面 → サーバー： 確認コードを依頼 3 サーバー → 画面： コードを送信済み
+E             - paragraph: 確認コードが届くまでのやりとり
+E           - heading "set-relation：2つの集合の関係（包含・交差など）" [level=4]:
+E             - code: set-relation
+E             - text: ：2つの集合の関係（包含・交差など）
+E           - paragraph:
+E             - text: 2つの集合が、含む・重なる・離れているのどれかを図にします。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: a
+E             - text: ・
+E             - code: b
+E             - text: ・
+E             - code: relation
+E             - text: （
+E             - code: intersects
+E             - text: ・
+E             - code: contains_all
+E             - text: ・
+E             - code: equal
+E             - text: ・
+E             - code: proper_subset
+E             - text: ・
+E             - code: proper_superset
+E             - text: ・
+E             - code: overlap
+E             - text: ・
+E             - code: disjoint
+E             - text: ） です。
+E           - figure "果物と赤いもの":
+E             - text: 果物と赤いもの
+E             - paragraph: A ∩ B ≠ ∅; A ⊄ B; B ⊄ A
+E             - paragraph: "A: 果物 / B: 赤いもの"
+E             - paragraph: りんごは両方に入る
+E           - heading "terminal：端末の画面（コマンド・記録・状態）" [level=4]:
+E             - code: terminal
+E             - text: ：端末の画面（コマンド・記録・状態）
+E           - paragraph:
+E             - code: command
+E             - text: は打ったコマンド、
+E             - code: body
+E             - text: は画面の中の図（
+E             - code: tree
+E             - text: ・
+E             - code: checklist
+E             - text: ・
+E             - code: sequence
+E             - text: ・帯の
+E             - code: diagram
+E             - text: のどれか1つ）、
+E             - code: log
+E             - text: は時刻つきの記録、
+E             - code: status
+E             - text: は下に並ぶ値、
+E             - code: legend
+E             - text: は印の説明、
+E             - code: tabs
+E             - text: は上のタブ（開いているもの1つに
+E             - code: active
+E             - text: ）です。
+E             - code: body
+E             - text: のかわりに
+E             - code: frames
+E             - text: を書くと、手で送る画面になります（上の「時間の動きをコマ送りで読む」の見本）。
+E           - figure "サイトを組み立てる build test":
+E             - text: サイトを組み立てる build test
+E             - paragraph:
+E               - code: python scripts/project_pages.py --stage out
+E             - figure "サイトを組み立てる":
+E               - text: サイトを組み立てる
+E               - list "サイトを組み立てる":
+E                 - listitem: index.html 入口
+E                 - listitem: api/ 公開データ
+E             - list "ログ":
+E               - listitem:
+E                 - time: 10:00
+E                 - text: build 原稿を読む
+E               - listitem:
+E                 - time: 10:01
+E                 - text: build 図を描く
+E               - listitem:
+E                 - time: 10:02
+E                 - text: check リンク切れ 1件
+E             - list "状態":
+E               - listitem: pages 3
+E               - listitem: errors 1
+E             - list "凡例":
+E               - listitem: できた
+E               - listitem: 要確認
+E             - paragraph: 時刻や件数は見本
+E           - heading "tree：入れ子のリスト（札・色・アイコンつき）" [level=4]:
+E             - code: tree
+E             - text: ：入れ子のリスト（札・色・アイコンつき）
+E           - paragraph:
+E             - code: layout
+E             - text: は
+E             - code: list
+E             - text: （字下げのリスト。書かなければこれ）か
+E             - code: branches
+E             - text: （枝分かれの地図。上の「中心から枝分かれする地図」の見本）です。
+E             - code: tag
+E             - text: は名前の横の小さな札で、
+E             - code: tone
+E             - text: はその札の色です。
+E           - figure "原稿のフォルダ":
+E             - text: 原稿のフォルダ
+E             - list "原稿のフォルダ":
+E               - listitem:
+E                 - text: docs
+E                 - list:
+E                   - listitem: 原稿 site.md サイト全体
+E                   - listitem: 方針 ssot.md 編集の決まり
+E               - listitem:
+E                 - text: api
+E                 - list:
+E                   - listitem: 公開 repos.json リポジトリの一覧
+E             - paragraph: 札の色で種類を分ける
+E           - heading "ui-mock：画面の簡単なモック" [level=4]:
+E             - code: ui-mock
+E             - text: ：画面の簡単なモック
+E           - paragraph:
+E             - text: 画面の案を、部品（
+E             - code: parts
+E             - text: ）を上から並べた動かない絵にします。動く部品が要るときは
+E             - code: blocks
+E             - text: を使います。必ず書くのは
+E             - code: title
+E             - text: ・
+E             - code: parts
+E             - text: （1〜10） です。
+E           - img "検索画面の案／🔍 さがす／入力欄：キーワード／ボタン：検索、クリア": 🔍 さがす 🔍 キーワード 検索 クリア
+E           - group: ほかの書き方・見本（2）
+E           - heading "会話状態とアバター選択のUI設計候補" [level=4]
+E           - paragraph: この節は架空の画面によるデザイン候補です。実際の会話・アバター画像・設定情報は使いません。上部に状態をまとめる型と、名前の下に小さな状態チップを置く型を、既存のアプリバー・チップ・入力欄・3項目ナビ・独立した資料操作で比べます。アプリバーのアバターは記号による略図で、入力中はナビと資料操作を隠します。チップの位置やボタンの輪郭も模式的な見本であり、実際の操作・端末のキーボードではありません。
+E           - figure "会話ヘッダーと状態表示の配置候補":
+E             - text: 会話ヘッダーと状態表示の配置候補
+E             - radio "① 中央アバター型" [checked]
+E             - text: ① 中央アバター型
+E             - img "中央アバター型／ステータスバー：10:30 ▰ 🔋／アプリバー：☰ ⚪ 対話ノート ⋯／🟡 じっくり考えています／図の要点を確認して／資料を見ています。／入力欄：未送信の下書き／ナビ：会話（選択中）、記録、設定／ボタン：💻 資料":
+E               - text: 10:30 ▰🔋 ☰ ⚪ 対話ノート ⋯ 🟡 じっくり考えています
+E               - paragraph: 図の要点を確認して
+E               - paragraph: 資料を見ています。
+E               - text: ＋ 未送信の下書き 🎙 💬 会話 📄 記録 ⚙ 設定 💻資料
+E             - strong: 中央アバター型
+E             - paragraph: アバターと状態を近くに置く。資料操作は下部ナビとは別の候補。
+E             - radio "② 左寄せチップ型"
+E             - text: ② 左寄せチップ型
+E             - radio "③ かな入力中"
+E             - text: ③ かな入力中
+E           - group: ほかの書き方・見本（5）
+E           - heading "スマホの会話・添付・動画のコメント欄（UI設計の見本）" [level=4]
+E           - paragraph: 実際の画面や利用者の会話ではなく、吹き出し・添付候補・処理状態・返信関係の構造を試す架空のモックです。図内のアイコンはボタンではなく、添付・送信・再生・返信を実行しません。背景色は現在の表示テーマに従います。
+E           - paragraph:
+E             - text: 会話と添付中の画面を、同じ
+E             - code: phone
+E             - text: の枠で比較します。添付候補は図形のプレースホルダーで表します。提供元 ascii_artist の
+E             - code: statusbar
+E             - text: ・
+E             - code: appbar
+E             - text: ・
+E             - code: bubble.reaction
+E             - text: ・
+E             - code: input.leading
+E             - text: ／
+E             - code: trailing
+E             - text: を組み合わせ、時計とアバター、リアクション、入力時の操作を同じ枠に収めます。
+E           - figure "スマホの会話と添付候補":
+E             - text: スマホの会話と添付候補
+E             - radio "① 会話を表示"
+E             - text: ① 会話を表示
+E             - radio "② 添付を準備" [checked]
+E             - text: ② 添付を準備
+E             - img "添付を準備／ステータスバー：10:30 ▰ 🔋／アプリバー：☰ 🤖 相談室 ☎／観測グラフを添付すると説明しやすくなります。／画像：添付候補・架空の観測図／× 添付候補を外す／入力欄：図について質問する／ボタン：🎙 入力、↑ 送信／未送信の下書き":
+E               - text: 10:30 ▰🔋 ☰ 🤖 相談室 ☎
+E               - paragraph: 観測グラフを添付すると説明しやすくなります。
+E               - text: ▦
+E               - paragraph: 添付候補・架空の観測図
+E               - text: × 添付候補を外す ＋ 図について質問する ↑ 🎙 入力 ↑ 送信
+E               - paragraph: 未送信の下書き
+E             - strong: 添付を準備
+E             - paragraph: 添付の取り消しと送信は別操作。見本の図に実データは含まない。
+E           - group: ほかの書き方・見本（2）
+E           - heading "科学・編集工房の設計例" [level=4]
+E           - paragraph: 次の図は既存のTOONで描く構想例で、実稼働の画面、計算結果、外部サービスの実装状況を保証するものではない。図中の入力・再生・コピーなどは操作できない。棒人間の姿勢・丸顔・配色の例は後述の「歩行姿勢のプレビュー」と同じ座標線画を使う。
+E           - paragraph:
+E             - text: 計算や取得を共通化する前後は、
+E             - code: diagram
+E             - text: の同じ分岐を並べると担当処理の数を比較できる。RGBから輝度への変換や投影の数学的正しさは別途検証する。
+E           - figure "変更前・投影別に輝度計算する模式図":
+E             - text: 変更前・投影別に輝度計算する模式図
+E             - region "元画像":
+E               - strong: 元画像
+E             - text: 元画像
+E             - region "輝度計算 [a]":
+E               - strong: 輝度計算 [a]
+E             - text: 元画像
+E             - region "輝度計算 [b]":
+E               - strong: 輝度計算 [b]
+E             - text: 元画像
+E             - region "輝度計算 [c]":
+E               - strong: 輝度計算 [c]
+E             - text: 輝度計算 [a]
+E             - region "走査線":
+E               - strong: 走査線
+E             - text: 輝度計算 [b]
+E             - region "領域投影":
+E               - strong: 領域投影
+E             - text: 輝度計算 [c]
+E             - region "多角度投影":
+E               - strong: 多角度投影
+E           - group: ほかの書き方・見本（17）
+E           - heading "text-art：文字だけで描く図（バナー・箱・表・図形・JSON の木・分かれ道）" [level=4]:
+E             - code: text-art
+E             - text: ：文字だけで描く図（バナー・箱・表・図形・JSON の木・分かれ道）
+E           - paragraph:
+E             - code: art
+E             - text: で描き方を選び、その描き方の項目を続けて書きます。HTML でもターミナルでも、同じ文字がそのまま出ます。数字は 0〜80、できあがりは 200 行までです。
+E           - paragraph:
+E             - code: banner
+E             - text: は大きな文字です（英数字と一部の記号）。
+E             - code: char
+E             - text: で点にする文字、
+E             - code: spacing
+E             - text: で字間を変えられます。
+E           - figure "大きな文字":
+E             - text: 大きな文字 @@@@@ @@@ @@@ @ @ @@@ @ @ @ @ @ @@ @ @ @ @ @ @ @ @ @ @ @ @@ @ @ @ @ @ @ @@ @ @@@ @@@ @ @ @
+E             - paragraph: 描けない文字（♪）は fallback の文字になる
+E           - group: ほかの書き方・見本（7）
+E           - heading "diagram-diff：2つの図の変更点（足した・消した・変えた）" [level=4]:
+E             - code: diagram-diff
+E             - text: ：2つの図の変更点（足した・消した・変えた）
+E           - paragraph:
+E             - text: カードの
+E             - code: diagram
+E             - text: を
+E             - code: before
+E             - text: と
+E             - code: after
+E             - text: に書くと、ノードは id、線は両端とラベルで見比べて、足したものに
+E             - code: +
+E             - text: 、消したものに
+E             - code: −
+E             - text: 、変えたものに
+E             - code: "~"
+E             - text: を付けます。
+E           - figure "手順の変更点":
+E             - text: 手順の変更点
+E             - region "変更前":
+E               - strong: 変更前
+E               - region "書く [before:2]":
+E                 - strong: 書く [before:2]
+E               - text: 書く [before:2]
+E               - region "公開する [before:0]":
+E                 - strong: 公開する [before:0]
+E             - region "変更後":
+E               - strong: 変更後
+E               - region "書く [after:2]":
+E                 - strong: 書く [after:2]
+E               - text: 書く [after:2]
+E               - region "確かめる":
+E                 - strong: + 確かめる
+E               - text: 確かめる
+E               - region "公開する [after:0]":
+E                 - strong: 公開する [after:0]
+E             - paragraph: "Added / removed / changed / unchanged: nodes 1/0/0/2; edges 2/1/0/0; placement changed. + added, − removed, ~ changed. Snapshot comparison only."
+E           - heading "📈 グラフ（DRAgoWing）" [level=3]
+E           - paragraph:
+E             - text: どのグラフにも共通の項目が3つあります。
+E             - code: annotations
+E             - text: は図に重ねる注記で、
+E             - code: x
+E             - text: ・
+E             - code: "y"
+E             - text: は図の中の位置（0〜1）です。
+E             - code: axes
+E             - text: は軸の決まり（
+E             - code: label
+E             - text: ・
+E             - code: unit
+E             - text: ・
+E             - code: type
+E             - text: 、数の軸なら
+E             - code: min
+E             - text: ・
+E             - code: max
+E             - text: ・
+E             - code: step
+E             - text: 、逆向きは
+E             - code: "reverse: true"
+E             - text: ）で、
+E             - code: x_title
+E             - text: ・
+E             - code: y_title
+E             - text: の代わりに書きます。
+E             - code: ink
+E             - text: は文字と目盛の色です。
+E           - heading "bar：棒グラフ" [level=4]:
+E             - code: bar
+E             - text: ：棒グラフ
+E           - paragraph:
+E             - code: name
+E             - text: は系列の名前、
+E             - code: annotations
+E             - text: は棒の上に重ねる注記です。
+E           - figure:
+E             - img "月別の記事数"
+E           - group: ほかの書き方・見本（1）
+E           - heading "clock：アナログ時計（時刻を明示して描く）" [level=4]:
+E             - code: clock
+E             - text: ：アナログ時計（時刻を明示して描く）
+E           - paragraph:
+E             - code: ink
+E             - text: に
+E             - code: "#RRGGBB"
+E             - text: を書くと、文字と目盛がその色になります（どのグラフにも書けます）。
+E           - figure:
+E             - img "アナログ時計 2026-12-18T09:30:00+09:00 Asia/Tokyo"
+E           - heading "graph：関係図・遷移図（矢印の太さ）" [level=4]:
+E             - code: graph
+E             - text: ：関係図・遷移図（矢印の太さ）
+E           - paragraph:
+E             - code: edge_widths
+E             - text: は辺と同じ順の線の太さ（px）です。確率などは書く側が太さに直して並べます。背景は透明です。色に意味があるときは
+E             - code: legend
+E             - text: に
+E             - code: "{color, label}"
+E             - text: を並べると、ふつうの凡例（節の色は点・辺の色は線）が付きます。
+E           - figure:
+E             - img "遷移の確率"
+E           - group: ほかの書き方・見本（4）
+E           - heading "matrix：ヒートマップ" [level=4]:
+E             - code: matrix
+E             - text: ：ヒートマップ
+E           - paragraph:
+E             - code: color_range
+E             - text: は色の下端と上端（省くと値の範囲）、
+E             - code: colorbar_title
+E             - text: は色の目盛の題です。
+E           - figure:
+E             - img "曜日×時間帯の混雑"
+E           - group: ほかの書き方・見本（1）
+E           - heading "multi-series：折れ線（複数系列）" [level=4]:
+E             - code: multi-series
+E             - text: ：折れ線（複数系列）
+E           - paragraph:
+E             - text: 系列ごとに
+E             - code: mode
+E             - text: （
+E             - code: lines
+E             - text: ・
+E             - code: markers
+E             - text: ・
+E             - code: lines+markers
+E             - text: ）、
+E             - code: color
+E             - text: 、
+E             - code: dash
+E             - text: （
+E             - code: dash
+E             - text: ・
+E             - code: dot
+E             - text: など）、
+E             - code: point_labels
+E             - text: （点の名前。空の文字は出さない）を書けます。
+E             - code: shapes
+E             - text: は帯などの図形、
+E             - code: axes
+E             - text: は軸の範囲と刻みです。
+E           - figure:
+E             - img "気温の予報と実測"
+E             - list "日を動かす":
+E               - listitem: 日 1 ●予報 12 ●実測 11
+E               - listitem: 日 2 ●予報 14 ●実測 15
+E               - listitem: 日 3 ●予報 13 ●実測 13
+E               - listitem: 日 4 ●予報 15 ●実測 16
+E           - heading "needle：針メーター" [level=4]:
+E             - code: needle
+E             - text: ：針メーター
+E           - paragraph:
+E             - code: ticks
+E             - text: は目盛の位置（省くと5等分）、
+E             - code: value_format
+E             - text: ・
+E             - code: tick_format
+E             - text: は数字と目盛の書式です。
+E           - figure:
+E             - img "進み具合"
+E           - heading "pie：円グラフ・ドーナツ" [level=4]:
+E             - code: pie
+E             - text: ：円グラフ・ドーナツ
+E           - paragraph:
+E             - code: hole
+E             - text: を 0 より大きくするとドーナツになります。背景は透明です。
+E             - code: colors
+E             - text: は項目ごとの色、
+E             - code: textinfo
+E             - text: は扇に書く文字（
+E             - code: label+percent
+E             - text: ・
+E             - code: percent
+E             - text: ・
+E             - code: label
+E             - text: ・
+E             - code: value
+E             - text: ・
+E             - code: label+value
+E             - text: ・
+E             - code: label+value+percent
+E             - text: ・
+E             - code: none
+E             - text: ）、
+E             - code: "sort: true"
+E             - text: は大きい順に並べ直します。ドーナツの真ん中には
+E             - code: annotations
+E             - text: で文字を置けます。
+E           - figure:
+E             - img "時間の割合"
+E           - heading "series：折れ線（1系列）" [level=4]:
+E             - code: series
+E             - text: ：折れ線（1系列）
+E           - paragraph:
+E             - code: x_guides
+E             - text: ・
+E             - code: y_guides
+E             - text: は目安の線（下・中央・上の3つ。中央は破線）、
+E             - code: point_labels
+E             - text: は点の名前です。
+E           - figure:
+E             - img "待ち行列の伸び"
+E             - list "経過時間 (s)を動かす":
+E               - listitem: 経過時間 (s) 0 ●滞留台数 0
+E               - listitem: 経過時間 (s) 1 ●滞留台数 6
+E               - listitem: 経過時間 (s) 2 ●滞留台数 12
+E               - listitem: 経過時間 (s) 3 ●滞留台数 18
+E               - listitem: 経過時間 (s) 4 ●滞留台数 24
+E           - group: ほかの書き方・見本（1）
+E           - heading "spatial：基準点と図形の空間図" [level=4]:
+E             - code: spatial
+E             - text: ：基準点と図形の空間図
+E           - paragraph:
+E             - code: anchors
+E             - text: は名前つきの点、
+E             - code: elements
+E             - text: は図形（
+E             - code: line
+E             - text: ・
+E             - code: polyline
+E             - text: ・
+E             - code: polygon
+E             - text: ・
+E             - code: bezier
+E             - text: ・
+E             - code: circle
+E             - text: ・
+E             - code: ellipse
+E             - text: ）です。図形ごとに
+E             - code: name
+E             - text: ・
+E             - code: color
+E             - text: ・
+E             - code: dash
+E             - text: ・
+E             - code: width
+E             - text: 、塗るなら
+E             - code: fill
+E             - text: ・
+E             - code: fillcolor
+E             - text: ・
+E             - code: opacity
+E             - text: を書けます。
+E             - code: "show_anchors: false"
+E             - text: で基準点を消し、
+E             - code: "anchor_labels: false"
+E             - text: で名前だけ消します。
+E           - figure:
+E             - img "部屋の配置"
+E           - group: ほかの書き方・見本（1）
+E           - heading "stacked-bar：積み上げ棒グラフ" [level=4]:
+E             - code: stacked-bar
+E             - text: ：積み上げ棒グラフ
+E           - paragraph:
+E             - text: 系列ごとに
+E             - code: color
+E             - text: を書けます。
+E           - figure:
+E             - img "作業時間の内訳"
+E           - group: ほかの書き方・見本（1）
+E           - heading "gif-series：系列が線を引いていく GIF" [level=4]:
+E             - code: gif-series
+E             - text: ：系列が線を引いていく GIF
+E           - paragraph:
+E             - text: 📏 の決まりどおり、手引きの図は動かしません。動く GIF の2つは原稿だけ載せます（📝 Better than Word に貼ると描けます）。
+E             - code: width
+E             - text: ・
+E             - code: height
+E             - text: は画像の大きさ（px）、
+E             - code: frames
+E             - text: はコマ数、
+E             - code: delay_cs
+E             - text: は1コマの長さ（1/100秒）、
+E             - code: "smear: true"
+E             - text: で残像、
+E             - code: highlights
+E             - text: で目印（
+E             - code: series
+E             - text: ・
+E             - code: point
+E             - text: は 0 から数えた番号、
+E             - code: style
+E             - text: は
+E             - code: ring
+E             - text: ・
+E             - code: box
+E             - text: ）を付けます。
+E           - code: "```toon gif-series: series[1]: - name: 軌道 x[5]: 0,1,2,3,4 y[5]: 0,3,4,3,0 title: 投げたボールの軌道 x_title: 距離 y_title: 高さ width: 320 height: 184 frames: 12 delay_cs: 10 smear: true highlights[1]{series,point,style,label}: 0,2,ring,一番高い所 ```"
+E           - heading "gif-chain：関節つきの鎖が動く GIF" [level=4]:
+E             - code: gif-chain
+E             - text: ：関節つきの鎖が動く GIF
+E           - paragraph:
+E             - code: frames
+E             - text: の1項目が1コマで、節の座標
+E             - code: "[x, y]"
+E             - text: を先頭から並べます。節の数はどのコマも同じにします。
+E             - code: color
+E             - text: は鎖の色です。
+E           - code: "```toon gif-chain: frames[3]: - [3]: - [2]: 0,0 - [2]: 1,0 - [2]: 2,0 - [3]: - [2]: 0,0 - [2]: 1,0.5 - [2]: 2,0 - [3]: - [2]: 0,0 - [2]: 1,1 - [2]: 2,0 title: 3つの節が曲がる x_title: 横 y_title: 縦 width: 320 height: 184 delay_cs: 12 smear: true color: \"#f97316\" ```"
+E           - group: ほかの書き方・見本（1）
+E           - heading "grid-height：行列の値を高さにした立体のグラフ" [level=4]:
+E             - code: grid-height
+E             - text: ：行列の値を高さにした立体のグラフ
+E           - paragraph:
+E             - text: 立体のグラフ（これと、
+E             - code: graph
+E             - text: に
+E             - code: "dims: 3"
+E             - text: を足したもの）は Plotly を載せたページだけで描けるので、原稿だけ載せます。行列は 64×64 まで。
+E             - code: "connect: true"
+E             - text: で隣どうしを線で結びます。
+E           - code: "```toon grid-height: matrix[3]: - [3]: 1,2,1 - [3]: 2,4,2 - [3]: 1,2,1 title: 3×3 の高さ connect: true ```"
+E           - heading "sankey：流れの分かれ方（サンキー図）" [level=4]:
+E             - code: sankey
+E             - text: ：流れの分かれ方（サンキー図）
+E           - paragraph:
+E             - code: flows
+E             - text: に「どこから・どこへ・どれだけ」を書きます。箱は出てきた順に左から並び、箱のラベルは名前と、入りと出の大きい方です。値はそのまま使い、釣り合わせたりまとめたりしません。もとへ戻る流れ（循環）は描けません。単位は題に書きます。
+E             - code: colors
+E             - text: で箱ごとの色、
+E             - code: value_format
+E             - text: でラベルの数字の書式（既定
+E             - code: .1f
+E             - text: ）を変えられます。
+E           - figure:
+E             - img "燃料 100 の行き先（%）"
+E           - heading "waterfall：合計から次の合計までの段（ウォーターフォール）" [level=4]:
+E             - code: waterfall
+E             - text: ：合計から次の合計までの段（ウォーターフォール）
+E           - paragraph:
+E             - code: values
+E             - text: を順に足し引きして、棒を前の合計の高さから描きます。
+E             - code: value_format
+E             - text: は棒の上の数字の書式です。
+E             - code: measures
+E             - text: は段ごとの扱いで、
+E             - code: relative
+E             - text: （既定。前の合計に足す）、
+E             - code: absolute
+E             - text: （そこから新しく始める）、
+E             - code: total
+E             - text: （そこまでの合計。値は使わない）です。
+E           - figure:
+E             - img "売上から営業利益まで"
+E           - heading "📋 ほかのリポジトリが作った記録を描く（8つ）" [level=4]
+E           - paragraph: ここからの8つは、SSIS・PythDRagoras・Aoi が出した記録をそのまま渡して描く部品です。値は作り直さず、判定もやり直しません。ふだんは道具が出した記録を貼りますが、形が合えば手で書いても描けます。
+E           - heading "contact-distance：原子どうしの距離の分布（SSIS の記録）" [level=4]:
+E             - code: contact-distance
+E             - text: ：原子どうしの距離の分布（SSIS の記録）
+E           - paragraph:
+E             - code: geometry
+E             - text: に SSIS の
+E             - code: structure-geometry/1
+E             - text: （または
+E             - code: structure-graph/1
+E             - text: ）を渡します。
+E             - code: distance_histogram
+E             - text: の
+E             - code: counts
+E             - text: の合計が
+E             - code: contact_count
+E             - text: と合わないと描きません。
+E           - figure:
+E             - img "📏 原子間の距離（接触候補）"
+E           - heading "range-screen：範囲のふるい分けの記録（PythDRagoras の記録）" [level=4]:
+E             - code: range-screen
+E             - text: ：範囲のふるい分けの記録（PythDRagoras の記録）
+E           - paragraph:
+E             - code: report
+E             - text: に PythDRagoras の範囲スクリーニングの結果を渡します。
+E             - code: active
+E             - text: が効いている決まり（
+E             - code: hard
+E             - text: は越えられない、
+E             - code: typical
+E             - text: は目安）、
+E             - code: candidates
+E             - text: が調べた値とその結果です。片側だけの範囲は、ある側の端だけを描きます。
+E           - figure:
+E             - img "Recorded range screening"
+E           - heading "rank-trajectory：得点順位 × 失点順位の軌跡（Aoi の記録）" [level=4]:
+E             - code: rank-trajectory
+E             - text: ：得点順位 × 失点順位の軌跡（Aoi の記録）
+E           - paragraph:
+E             - code: rows
+E             - text: はシーズンの記録です。同じ
+E             - code: league
+E             - text: ・
+E             - code: team
+E             - text: の点を
+E             - code: season
+E             - text: の順につなぎ、色は
+E             - code: upper_half
+E             - text: （A クラスか）で分けます。
+E           - figure:
+E             - 'img "得点順位 rank_rf × 失点順位 rank_ra 点の色: A は upper_half==true、B は upper_half==false 線は同じ league・team の記録を season の昇順につないだもの"'
+E           - heading "team-heatmap：球団 × 年の色分け（Aoi の記録）" [level=4]:
+E             - code: team-heatmap
+E             - text: ：球団 × 年の色分け（Aoi の記録）
+E           - paragraph:
+E             - code: column
+E             - text: に色にする列の名前を書きます（既定は
+E             - code: wins_vs_pythag
+E             - text: ）。
+E             - code: team_order
+E             - text: で上から並べる球団の順を決められます。
+E           - figure:
+E             - img "球団 × 年"
+E           - heading "region-grid：条件の重なりを格子に置く（PythDRagoras の記録）" [level=4]:
+E             - code: region-grid
+E             - text: ：条件の重なりを格子に置く（PythDRagoras の記録）
+E           - paragraph:
+E             - code: overlap
+E             - text: の
+E             - code: conditions
+E             - text: が条件、
+E             - code: regions
+E             - text: が「どの条件に入るか（
+E             - code: bits
+E             - text: ）」ごとの件数です。条件は2〜8個で、隣のマスは条件が1つだけ違う並びになります。
+E           - figure:
+E             - 'img "条件の重なり: 2 集合・4 領域 行は S1、列は S2 に入る(1)・入らない(0) 隣のマスは 1 つの集合だけ違う。空の領域も 0 で置く"'
+E           - heading "region-breakdown：重なりの内訳を積み上げ棒にする（PythDRagoras の記録）" [level=4]:
+E             - code: region-breakdown
+E             - text: ：重なりの内訳を積み上げ棒にする（PythDRagoras の記録）
+E           - paragraph:
+E             - text: 同じ
+E             - code: overlap
+E             - text: の
+E             - code: units
+E             - text: （1件ずつの記録）を、
+E             - code: by
+E             - text: の列（
+E             - code: team
+E             - text: ・
+E             - code: team_name
+E             - text: ・
+E             - code: league
+E             - text: ・
+E             - code: season
+E             - text: ・
+E             - code: upper_half
+E             - text: ）で色分けします。値が7つを超えると残りは「その他」にまとめ、
+E             - code: keep
+E             - text: に書いた値は必ず別の色で残します。
+E           - figure:
+E             - img "領域ごとの内訳（team_name） 棒の長さは件数、左の括弧の数は領域の件数。空の領域 1 個は棒にしない"
+E           - heading "xyz：表の行の XYZ 座標（立体）" [level=4]:
+E             - code: xyz
+E             - text: ：表の行の XYZ 座標（立体）
+E           - paragraph:
+E             - code: points
+E             - text: の行から
+E             - code: columns
+E             - text: （既定は
+E             - code: x
+E             - text: ・
+E             - code: "y"
+E             - text: ・
+E             - code: z
+E             - text: ）の3列を点にします。
+E             - code: label
+E             - text: に点の名前にする列を書けます。下の見本は
+E             - code: columns
+E             - text: で東・北・高さの列を選んでいます。立体なので Plotly を載せたページだけで描け、ここには原稿だけ載せます。
+E           - code: "```toon xyz: label: name columns[3]: east,north,up points[3]{east,north,up,name}: 0,0,0,原点 1,2,3,A 2,1,0,B ```"
+E           - heading "structure：分子の構造（SSIS の構造グラフ、立体）" [level=4]:
+E             - code: structure
+E             - text: ：分子の構造（SSIS の構造グラフ、立体）
+E           - paragraph:
+E             - code: graph
+E             - text: に SSIS の
+E             - code: structure-graph/1
+E             - text: （単位は Å）を渡します。原子は測った座標のまま置き、線は渡された接触（
+E             - code: nearAtom
+E             - text: ）と
+E             - code: backbone_paths
+E             - text: だけで、結合は推し量りません。
+E             - code: group_by
+E             - text: は色分け（
+E             - code: element
+E             - text: ・
+E             - code: chain
+E             - text: ）です。
+E             - code: backbone_paths
+E             - text: は主鎖の線で、1本は
+E             - code: chain
+E             - text: ・
+E             - code: kind
+E             - text: （
+E             - code: protein
+E             - text: ・
+E             - code: dna
+E             - text: ・
+E             - code: rna
+E             - text: ）・
+E             - code: atom_ids
+E             - text: （タンパク質は
+E             - code: CA
+E             - text: 、核酸は
+E             - code: C4'
+E             - text: の原子を順に）です。これも立体なので原稿だけです。
+E           - code: "```toon structure: group_by: chain backbone_paths[1]: - chain: A kind: protein atom_ids[2]: a0,a1 graph: schema: structure-graph/1 unit: angstrom model: \"1\" contact_count: 1 nodes[3]{id,type,chain,residue,residue_id,element,name,altloc,x,y,z}: a0,Atom,A,CYS,\"3\",C,CA,\"\",1,2,3 a1,Atom,A,GLY,\"4\",C,CA,\"\",1,2,6.8 a2,Atom,A,CYS,\"3\",S,SG,\"\",2.5,2,3 edges[1]: - source: a0 target: a2 relation: nearAtom distance_angstrom: 1.5 labels[1]: side-chain ```"
+E           - heading "🧱 そのほかの部品" [level=3]
+E           - heading "caption：画像や枠に重ねるテロップ" [level=4]:
+E             - code: caption
+E             - text: ：画像や枠に重ねるテロップ
+E           - paragraph:
+E             - code: runs
+E             - text: は色（
+E             - code: tone
+E             - text: ）や大きさ（
+E             - code: size
+E             - text: ）を変えた文字の並び、
+E             - code: surface
+E             - text: は文字の下地、
+E             - code: position
+E             - text: は上下の位置です。
+E           - figure "速報 新しいページを公開しました"
+E           - group: ほかの書き方・見本（2）
+E           - heading "document-block：名前を付けた文章のかたまり（色・書体・大きさ）" [level=4]:
+E             - code: document-block
+E             - text: ：名前を付けた文章のかたまり（色・書体・大きさ）
+E           - paragraph:
+E             - code: id
+E             - text: を付けた文章に、まとめて見た目を付けます。
+E             - code: text
+E             - text: は Markdown、
+E             - code: appearance
+E             - text: は
+E             - code: color
+E             - text: ・
+E             - code: font
+E             - text: ・
+E             - code: size
+E             - text: （px、1〜512）・
+E             - code: bold
+E             - text: ・
+E             - code: italic
+E             - text: で、どれも省けます。📝 Better than Word の「文書ブロック」では、この
+E             - code: id
+E             - text: を選んで色・書体・大きさを直せます。ここには原稿だけ載せます（📝 Better than Word に貼ると描けます）。
+E           - code: "```toon document-block: id: lead label: リード文 text: \"**今月の要点**：記事を 12 本公開しました。\" appearance: color: \"#194566\" font: Meiryo size: 18 bold: true italic: false ```"
+E           - heading "hypothesis：仮説・変数・軸をまとめた検証計画" [level=4]:
+E             - code: hypothesis
+E             - text: ：仮説・変数・軸をまとめた検証計画
+E           - paragraph:
+E             - code: substance
+E             - text: （調べる物）、
+E             - code: conditions
+E             - text: （そろえる条件）、
+E             - code: criterion
+E             - text: （判定の基準）は省けます。
+E             - code: arguments
+E             - text: は決めておく値で、
+E             - code: value
+E             - text: を書けます。
+E             - code: axes
+E             - text: の
+E             - code: x
+E             - text: ・
+E             - code: "y"
+E             - text: には
+E             - code: variables
+E             - text: の
+E             - code: id
+E             - text: を書きます。
+E           - term: 検証計画
+E           - definition: 水やりと成長
+E           - term: 仮説物質
+E           - definition: 水
+E           - term: 仮説現象
+E           - definition: 水が多いほど早く育つ
+E           - term: 比較条件
+E           - definition: 日当たりと土は同じにする
+E           - term: 検証基準
+E           - definition: 2週間で高さの差が1cm以上
+E           - term: 横軸
+E           - definition: 水やり量 (mL)
+E           - term: 縦軸
+E           - definition: 高さ (cm)
+E           - table "変数":
+E             - caption: 変数
+E             - rowgroup:
+E               - row "ID ラベル 単位":
+E                 - columnheader "ID"
+E                 - columnheader "ラベル"
+E                 - columnheader "単位"
+E             - rowgroup:
+E               - row "water 水やり量 mL":
+E                 - cell "water"
+E                 - cell "水やり量"
+E                 - cell "mL"
+E               - row "height 高さ cm":
+E                 - cell "height"
+E                 - cell "高さ"
+E                 - cell "cm"
+E           - table "引数":
+E             - caption: 引数
+E             - rowgroup:
+E               - row "ID ラベル 単位 値":
+E                 - columnheader "ID"
+E                 - columnheader "ラベル"
+E                 - columnheader "単位"
+E                 - columnheader "値"
+E             - rowgroup:
+E               - row "days 日数 日 14":
+E                 - cell "days"
+E                 - cell "日数"
+E                 - cell "日"
+E                 - cell "14"
+E               - row "pots 鉢の数 個 6":
+E                 - cell "pots"
+E                 - cell "鉢の数"
+E                 - cell "個"
+E                 - cell "6"
+E           - heading "math：式を木で書く" [level=4]:
+E             - code: math
+E             - text: ：式を木で書く
+E           - paragraph:
+E             - text: 1行で書きにくい式は、節を入れ子にして書きます。
+E             - code: row
+E             - text: は並び、
+E             - code: frac
+E             - text: は分数、
+E             - code: sqrt
+E             - text: は根号、
+E             - code: subsup
+E             - text: ・
+E             - code: underover
+E             - text: は上下に2つ付ける形、
+E             - code: op
+E             - text: は演算子です。裸の文字は変数、数は数字になります。
+E           - group "数式":
+E             - math: x i 2 + a b = ∑ k = 1 n
+E           - group: ほかの書き方・見本（1）
+E           - heading "preview：複数の画面を切り替えて見せるプレビュー" [level=4]:
+E             - code: preview
+E             - text: ：複数の画面を切り替えて見せるプレビュー
+E           - paragraph: サイトでは別のページの同じ部品と名札が重なるので、ここには原稿だけ載せます（📝 Better than Word に貼ると描けます）。
+E           - code: "```toon preview: revision: demo-1 frames[2]{label,screen{\"icon-array\"{title,icon,total,lit}}}: 前,3/10,●,10,3 後,7/10,●,10,7 ```"
+E           - group: ほかの書き方・見本（1）
+E           - heading "frame：枠線・影・背景で中身を強調する（画像の枠も）" [level=4]:
+E             - code: frame
+E             - text: ：枠線・影・背景で中身を強調する（画像の枠も）
+E           - paragraph:
+E             - text: 囲む中身を1つ（
+E             - code: markdown
+E             - text: か部品の名前）書き、飾りを足します。
+E             - code: border
+E             - text: は枠線の太さ（px）、
+E             - code: line
+E             - text: は線の種類、
+E             - code: color
+E             - text: は線の色（省くと文字の色なので、暗いテーマでも見えます）、
+E             - code: radius
+E             - text: は角の丸み、
+E             - code: shadow
+E             - text: は影の深さ、
+E             - code: background
+E             - text: は背景色、
+E             - code: padding
+E             - text: は内側の余白です。色は
+E             - code: "#RRGGBB"
+E             - text: で書き、
+E             - code: "#RRGGBBAA"
+E             - text: と後ろに2桁足すと透けます。
+E           - paragraph:
+E             - strong: お知らせ
+E             - text: ：枠線と影で囲みました。
+E           - group: ほかの書き方・見本（3）
+E           - heading "blocks：PSWB のページ部品（見出し・表・数値タイルなど）" [level=4]:
+E             - code: blocks
+E             - text: ：PSWB のページ部品（見出し・表・数値タイルなど）
+E           - paragraph:
+E             - text: 見出し・表・数値タイル・手順など、ページの部品を上から並べます。
+E             - code: type
+E             - text: が部品の種類で、ブラウザでは本物の部品として動き、ターミナルには文字で出ます。画面の案を絵にするだけなら
+E             - code: ui-mock
+E             - text: です。
+E           - heading "今月の数字" [level=3]
+E           - article: 12 記事
+E           - article: 1,240 閲覧
+E           - term: 更新日
+E           - definition: 2026-12-18
+E           - term: 担当
+E           - definition: Myon
+E           - group: ほかの書き方・見本（16）
+E           - heading "onto：型つきの知識グラフ（ONTO が確かめて、カードの図にする）" [level=4]:
+E             - code: onto
+E             - text: ：型つきの知識グラフ（ONTO が確かめて、カードの図にする）
+E           - paragraph:
+E             - text: ノードと関係を表で書きます。ONTO が id の重なりと行き先のない関係を確かめ、通ったものを ascii_artist のカードの図にします。カードは名前（
+E             - code: name
+E             - text: ）と型（
+E             - code: type
+E             - text: ）、線のラベルは関係（
+E             - code: relation
+E             - text: ）で、書いた順のまま、何も推し量りません。
+E           - figure "りんごの知識グラフ":
+E             - text: りんごの知識グラフ
+E             - region "りんご":
+E               - strong: りんご
+E               - text: Food
+E             - region "みかん":
+E               - strong: みかん
+E               - text: Food
+E             - text: りんご · is_a みかん · is_a
+E             - region "果物":
+E               - strong: 果物
+E               - text: Class
+E             - text: りんご · contains みかん · contains
+E             - region "ビタミンC":
+E               - strong: ビタミンC
+E               - text: Nutrient
+E           - group: ほかの書き方・見本（1）
+E           - heading "scene：レイヤーを重ねて1枚の絵を描く" [level=4]:
+E             - code: scene
+E             - text: ：レイヤーを重ねて1枚の絵を描く
+E           - paragraph:
+E             - code: layers
+E             - text: に書いた順に下から重ねます。
+E             - code: kind
+E             - text: は
+E             - code: rect
+E             - text: ・
+E             - code: ellipse
+E             - text: ・
+E             - code: triangle
+E             - text: ・
+E             - code: text
+E             - text: ・
+E             - code: image
+E             - text: ・
+E             - code: heatmap
+E             - text: ・
+E             - code: arrow
+E             - text: ・
+E             - code: clock
+E             - text: です。どのレイヤーにも
+E             - code: rotation
+E             - text: （度）と
+E             - code: opacity
+E             - text: （0〜1）を書けます。
+E             - code: text
+E             - text: は
+E             - code: "wrap: true"
+E             - text: で枠の幅に折り返し、
+E             - code: bold
+E             - text: ・
+E             - code: font
+E             - text: （
+E             - code: sans
+E             - text: ・
+E             - code: mono
+E             - text: ）で書体を変えます。
+E             - code: arrow
+E             - text: は
+E             - code: headSize
+E             - text: ・
+E             - code: headPlacement
+E             - text: （
+E             - code: tip
+E             - text: ・
+E             - code: middle
+E             - text: ）・
+E             - code: headStyle
+E             - text: （
+E             - code: triangle
+E             - text: ・
+E             - code: beginner
+E             - text: ）で矢羽根を決めます。
+E             - code: clock
+E             - text: は
+E             - code: hour
+E             - text: ・
+E             - code: minute
+E             - text: 、
+E             - code: heatmap
+E             - text: は
+E             - code: z
+E             - text: ・
+E             - code: low
+E             - text: ・
+E             - code: high
+E             - text: と
+E             - code: xlabels
+E             - text: ・
+E             - code: ylabels
+E             - text: ・
+E             - code: levels
+E             - text: （色の段の数）、
+E             - code: image
+E             - text: は埋め込みの PNG（
+E             - code: src
+E             - text: ）と
+E             - code: cell
+E             - text: ・
+E             - code: levels
+E             - text: ・
+E             - code: sampling
+E             - text: です。
+E           - img "1 / 1 · roof · wall · time · way · 9時半に出発。長い文は枠の幅で折り返します。 · heat · tile"
+E           - heading "slides：画像・スライド工房のレイヤーでスライドを描く（同じ寸法で1〜20枚）" [level=4]:
+E             - code: slides
+E             - text: ：画像・スライド工房のレイヤーでスライドを描く（同じ寸法で1〜20枚）
+E           - paragraph:
+E             - text: 画像・スライド工房と同じレイヤー（図形・文字・矢印など）を重ねて、スライドを描きます。全部のスライドが同じ
+E             - code: width
+E             - text: ・
+E             - code: height
+E             - text: を使います。
+E           - img "1 / 2 · 変更前"
+E           - img "2 / 2 · 変更後"
+E           - heading "📖 項目の一覧（部品ごと・全部）" [level=3]
+E           - paragraph:
+E             - text: 上の見本に出てこない項目も含め、
+E             - code: toon
+E             - text: で書ける項目を部品ごとに全部並べます。「必ず書く」が欠けたり、ここにない項目を書いたりしたブロックは描かれません。
+E             - code: └
+E             - text: の行は、その並びの1件の中身です。
+E           - paragraph:
+E             - text: どの部品にも共通の決まりは3つです。
+E             - code: title
+E             - text: は図の題、
+E             - code: caption
+E             - text: は図の下の説明です。
+E             - code: tone
+E             - text: は色の調子で、
+E             - code: neutral
+E             - text: ・
+E             - code: accent
+E             - text: ・
+E             - code: info
+E             - text: ・
+E             - code: success
+E             - text: ・
+E             - code: warning
+E             - text: ・
+E             - code: danger
+E             - text: から選びます（
+E             - code: axis
+E             - text: は
+E             - code: accent
+E             - text: なし）。
+E             - code: icon
+E             - text: ・
+E             - code: mark
+E             - text: ・
+E             - code: glyph
+E             - text: は絵文字1〜2つです。
+E           - heading "✏️ ascii_artist の図" [level=4]
+E           - group: 項目の表を開く（104 行）
+E           - heading "📈 DRAgoWing のグラフ" [level=4]
+E           - group: 項目の表を開く（23 行）
+E           - heading "🧱 そのほかの部品" [level=4]
+E           - group: 項目の表を開く（57 行）
+E           - heading "🧰 サイトの原稿だけで使うもの" [level=4]
+E           - table:
+E             - rowgroup:
+E               - row "部品 書くもの":
+E                 - columnheader "部品"
+E                 - columnheader "書くもの"
+E             - rowgroup:
+E               - 'row "app app: &lt;道具の id&gt;。その下に、道具が読む TOON を続けて書ける"':
+E                 - cell "app":
+E                   - code: app
+E                 - 'cell "app: &lt;道具の id&gt;。その下に、道具が読む TOON を続けて書ける"':
+E                   - code: "app: &lt;道具の id&gt;"
+E                   - text: 。その下に、道具が読む TOON を続けて書ける
+E               - 'row "gather kind: &lt;部品の名前&gt;、manuscripts: site、pages: site のどれか1つ"':
+E                 - cell "gather":
+E                   - code: gather
+E                 - 'cell "kind: &lt;部品の名前&gt;、manuscripts: site、pages: site のどれか1つ"':
+E                   - code: "kind: &lt;部品の名前&gt;"
+E                   - text: 、
+E                   - code: "manuscripts: site"
+E                   - text: 、
+E                   - code: "pages: site"
+E                   - text: のどれか1つ
+E               - row "video appearance と tracks（1件は id・appearance）。どちらも省ける":
+E                 - cell "video":
+E                   - code: video
+E                 - cell "appearance と tracks（1件は id・appearance）。どちらも省ける":
+E                   - code: appearance
+E                   - text: と
+E                   - code: tracks
+E                   - text: （1件は
+E                   - code: id
+E                   - text: ・
+E                   - code: appearance
+E                   - text: ）。どちらも省ける
+E               - row "hints 道具のページの 💡 に出す行":
+E                 - cell "hints":
+E                   - code: hints
+E                 - cell "道具のページの 💡 に出す行"
+E           - heading "🏷️ フェンスの言語" [level=3]
+E           - paragraph: フェンスの1行目に書く言語名で、描き方が決まります。
+E           - table:
+E             - rowgroup:
+E               - row "言語名 描かれ方":
+E                 - columnheader "言語名"
+E                 - columnheader "描かれ方"
+E             - rowgroup:
+E               - row "toon 最初のキーが部品の名前。キーがなく式が1行なら数式":
+E                 - cell "toon":
+E                   - code: toon
+E                 - cell "最初のキーが部品の名前。キーがなく式が1行なら数式"
+E               - row "mathml MathML の数式（1行1タグの字下げでも書ける）":
+E                 - cell "mathml":
+E                   - code: mathml
+E                 - cell "MathML の数式（1行1タグの字下げでも書ける）"
+E               - row "latex TeX の数式。ビルド時に MathML になる":
+E                 - cell "latex":
+E                   - code: latex
+E                 - cell "TeX の数式。ビルド時に MathML になる"
+E               - row "python・markdown など コード。ビルド時に色が付く":
+E                 - cell "python・markdown など":
+E                   - code: python
+E                   - text: ・
+E                   - code: markdown
+E                   - text: など
+E                 - cell "コード。ビルド時に色が付く"
+E               - row "text・言語名なし そのままの文字":
+E                 - cell "text・言語名なし":
+E                   - code: text
+E                   - text: ・言語名なし
+E                 - cell "そのままの文字"
+E               - row "ascii-figure・dragowing-figure・pswb-blocks toon と同じ部品を、各道具の形のまま TOON（JSON も可）で書く形。新しく書くときは toon を使う":
+E                 - cell "ascii-figure・dragowing-figure・pswb-blocks":
+E                   - code: ascii-figure
+E                   - text: ・
+E                   - code: dragowing-figure
+E                   - text: ・
+E                   - code: pswb-blocks
+E                 - cell "toon と同じ部品を、各道具の形のまま TOON（JSON も可）で書く形。新しく書くときは toon を使う":
+E                   - code: toon
+E                   - text: と同じ部品を、各道具の形のまま TOON（JSON も可）で書く形。新しく書くときは
+E                   - code: toon
+E                   - text: を使う
+E           - heading "🧰 道具のページを足す・作り直す" [level=2]
+E           - figure "道具のページは原稿1枚":
+E             - text: 道具のページは原稿1枚
+E             - heading "足す順番" [level=3]
+E             - list:
+E               - listitem:
+E                 - text: ✓
+E                 - strong: 1. カードを足す
+E                 - paragraph: docs/site.md の 🧰 Tools の tools に1行（id・名前・説明・作りに使ったリポジトリ）。names にほかの言語の名前の1行。
+E               - listitem:
+E                 - text: ✓
+E                 - strong: 2. 原稿を書く
+E                 - paragraph: docs/site.md の最後に --- の行と「# 」とカードの名前の行を足し、あとは文章と toon フェンス。
+E               - listitem:
+E                 - text: ○
+E                 - strong: 3. 動く道具なら
+E                 - paragraph: "道具を置きたい場所に app: &lt;id&gt; のフェンスを1つ。その上と下の文章が道具の上と下に出る。道具の言葉と画面デザインも同じフェンスの app: の下に書く（下の例）。"
+E           - paragraph: 動く道具の原稿は、こう書きます（📍 地図の例）。
+E           - code: "# 📍 地図URL・座標ピン留め 実在の緯度・経度から地図の URL を作ります。 ```toon app: maps layout[1]: coordinates design[2]{id,label,labels,map-space}: standard,標準（コンパクト）,iconic,16px reading,読みやすさ優先,words,24px words: title: 地点 copied: コピーしました。 en: copied: Copied. ``` ここに書いた文章は道具の下に出ます。"
+E           - paragraph: どの工房も、この書き方だけです。書かないところは決まった値になります。
+E           - table:
+E             - rowgroup:
+E               - row "行 書くこと 書かないとき":
+E                 - columnheader "行"
+E                 - columnheader "書くこと"
+E                 - columnheader "書かないとき"
+E             - rowgroup:
+E               - row "layout 画面の領域を、出す順に":
+E                 - cell "layout":
+E                   - code: layout
+E                 - cell "画面の領域を、出す順に"
+E                 - cell
+E               - row "design 画面デザインを1行に1つ。labels は iconic（アイコン）か words（文字）。その後ろの列は寸法で、map-space は --ui-map-space になる 最初の行が標準。領域は layout の順（変える行だけ regions の列に、空白で区切って並べる）":
+E                 - cell "design":
+E                   - code: design
+E                 - cell "画面デザインを1行に1つ。labels は iconic（アイコン）か words（文字）。その後ろの列は寸法で、map-space は --ui-map-space になる":
+E                   - text: 画面デザインを1行に1つ。
+E                   - code: labels
+E                   - text: は
+E                   - code: iconic
+E                   - text: （アイコン）か
+E                   - code: words
+E                   - text: （文字）。その後ろの列は寸法で、
+E                   - code: map-space
+E                   - text: は
+E                   - code: "--ui-map-space"
+E                   - text: になる
+E                 - cell "最初の行が標準。領域は layout の順（変える行だけ regions の列に、空白で区切って並べる）":
+E                   - text: 最初の行が標準。領域は
+E                   - code: layout
+E                   - text: の順（変える行だけ
+E                   - code: regions
+E                   - text: の列に、空白で区切って並べる）
+E               - 'row "words 道具が言う言葉を 名前: 文 で 使う言葉がないとビルドが止まる"':
+E                 - cell "words":
+E                   - code: words
+E                 - 'cell "道具が言う言葉を 名前: 文 で"':
+E                   - text: 道具が言う言葉を
+E                   - code: "名前: 文"
+E                   - text: で
+E                 - cell "使う言葉がないとビルドが止まる"
+E               - row "en words と同じ名前で、英語の文 日本語だけ":
+E                 - cell "en":
+E                   - code: en
+E                 - cell "words と同じ名前で、英語の文":
+E                   - code: words
+E                   - text: と同じ名前で、英語の文
+E                 - cell "日本語だけ"
+E               - row "abbr 略語と、その意味":
+E                 - cell "abbr":
+E                   - code: abbr
+E                 - cell "略語と、その意味"
+E                 - cell
+E           - paragraph:
+E             - text: 使い方とヒントは、原稿の中の
+E             - code: "## ❓"
+E             - text: と
+E             - code: "## 💡"
+E             - text: の節に書きます。ページの中には出ず、サイドの ❓ と 💡 から開きます（そのページを見ているあいだだけ出ます）。💡 は
+E             - code: toon
+E             - text: フェンスに、指したい場所（CSS のセレクター）・題・説明を1行ずつ。
+E           - code: "## ❓ 使い方 | 操作 | できること | | --- | --- | | 📍 | 緯度・経度からピンを立てる | ## 💡 ヒント ```toon hints[1]{target,title,text}: \"#maps-lat\",緯度,ここに緯度を入れます。 ```"
+E           - paragraph:
+E             - text: ノートにある図を集めたページは
+E             - code: "gather:"
+E             - text: で作れます。ビルドのときに、その場所がほかの原稿の中身に置き換わります。
+E             - code: "kind: &lt;部品の名前&gt;"
+E             - text: はノートにあるその部品をすべて（🪄 シミュレーション工房は
+E             - code: "kind: ffss"
+E             - text: で、ノートの回路をすべて並べています）、
+E             - code: "manuscripts: site"
+E             - text: は下の「どこを直すと何が変わるか」の表、
+E             - code: "pages: site"
+E             - text: はサイトの全ページです。
+E           - code: "```toon gather: kind: ffss ```"
+E           - paragraph:
+E             - text: バッククォート4つのフェンスの中は書き方の見本として扱われ、
+E             - code: "gather:"
+E             - text: ・
+E             - code: "ffss:"
+E             - text: ・
+E             - code: "app:"
+E             - text: ・
+E             - code: "video:"
+E             - text: もそこでは動きません。
+E           - heading "🗺️ どこを直すと何が変わるか" [level=2]
+E           - table:
+E             - rowgroup:
+E               - row "どこ 原稿 書き方":
+E                 - columnheader "どこ"
+E                 - columnheader "原稿"
+E                 - columnheader "書き方"
+E             - rowgroup:
+E               - row "🏠 トップ：👋 Hello docs/site.md 文章と TOON の表":
+E                 - cell "🏠 トップ：👋 Hello"
+E                 - cell "docs/site.md":
+E                   - code: docs/site.md
+E                 - cell "文章と TOON の表"
+E               - row "🏠 トップ：🗺️ Page docs/site.md 文章と TOON の表":
+E                 - cell "🏠 トップ：🗺️ Page"
+E                 - cell "docs/site.md":
+E                   - code: docs/site.md
+E                 - cell "文章と TOON の表"
+E               - row "🏠 トップ：🐦 About docs/site.md 文章と TOON の表":
+E                 - cell "🏠 トップ：🐦 About"
+E                 - cell "docs/site.md":
+E                   - code: docs/site.md
+E                 - cell "文章と TOON の表"
+E               - row "🏠 トップ：🧑‍💻 Profile docs/site.md 文章と TOON の表":
+E                 - cell "🏠 トップ：🧑‍💻 Profile"
+E                 - cell "docs/site.md":
+E                   - code: docs/site.md
+E                 - cell "文章と TOON の表"
+E               - row "🏠 トップ：📦 Projects docs/site.md 文章と TOON の表":
+E                 - cell "🏠 トップ：📦 Projects"
+E                 - cell "docs/site.md":
+E                   - code: docs/site.md
+E                 - cell "文章と TOON の表"
+E               - row "🏠 トップ：🧰 Tools docs/site.md 文章と TOON の表":
+E                 - cell "🏠 トップ：🧰 Tools"
+E                 - cell "docs/site.md":
+E                   - code: docs/site.md
+E                 - cell "文章と TOON の表"
+E               - row "🧰 道具：📝 Better than Word docs/site.md#better-than-word 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：📝 Better than Word"
+E                 - cell "docs/site.md#better-than-word":
+E                   - code: docs/site.md#better-than-word
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：📄 PDF工房 docs/site.md#pdf-studio 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：📄 PDF工房"
+E                 - cell "docs/site.md#pdf-studio":
+E                   - code: docs/site.md#pdf-studio
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：📽️ 画像・スライド工房 docs/site.md#slide-studio 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：📽️ 画像・スライド工房"
+E                 - cell "docs/site.md#slide-studio":
+E                   - code: docs/site.md#slide-studio
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🧮 表作成工房 docs/site.md#simplex-cells 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🧮 表作成工房"
+E                 - cell "docs/site.md#simplex-cells":
+E                   - code: docs/site.md#simplex-cells
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：📐 単位付き算出工房 docs/site.md#unit-studio 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：📐 単位付き算出工房"
+E                 - cell "docs/site.md#unit-studio":
+E                   - code: docs/site.md#unit-studio
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🧊 3D工房 docs/site.md#model-studio 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🧊 3D工房"
+E                 - cell "docs/site.md#model-studio":
+E                   - code: docs/site.md#model-studio
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：📍 地図URL・座標ピン留め docs/site.md#maps 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：📍 地図URL・座標ピン留め"
+E                 - cell "docs/site.md#maps":
+E                   - code: docs/site.md#maps
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🪐 仮想・拡張エリア docs/site.md#worlds 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🪐 仮想・拡張エリア"
+E                 - cell "docs/site.md#worlds":
+E                   - code: docs/site.md#worlds
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：💬 横断チャット docs/site.md#chat 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：💬 横断チャット"
+E                 - cell "docs/site.md#chat":
+E                   - code: docs/site.md#chat
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🎬 動画・GIF工房 docs/site.md#motion 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🎬 動画・GIF工房"
+E                 - cell "docs/site.md#motion":
+E                   - code: docs/site.md#motion
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🪄 シミュレーション工房 docs/site.md#simulation 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🪄 シミュレーション工房"
+E                 - cell "docs/site.md#simulation":
+E                   - code: docs/site.md#simulation
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🎵 音楽工房 docs/site.md#listen-compose 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🎵 音楽工房"
+E                 - cell "docs/site.md#listen-compose":
+E                   - code: docs/site.md#listen-compose
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：⚛️ 分子ビューア docs/site.md#molecule 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：⚛️ 分子ビューア"
+E                 - cell "docs/site.md#molecule":
+E                   - code: docs/site.md#molecule
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🔺 ピラミッドソート・ウェーブ docs/site.md#pyramid-sort-wave 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🔺 ピラミッドソート・ウェーブ"
+E                 - cell "docs/site.md#pyramid-sort-wave":
+E                   - code: docs/site.md#pyramid-sort-wave
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🧱 テトリス風盤面 docs/site.md#tetris-board 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：🧱 テトリス風盤面"
+E                 - cell "docs/site.md#tetris-board":
+E                   - code: docs/site.md#tetris-board
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：✏️ バーチャル・マジックスケッチ docs/site.md#etch-sketch 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：✏️ バーチャル・マジックスケッチ"
+E                 - cell "docs/site.md#etch-sketch":
+E                   - code: docs/site.md#etch-sketch
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：⚖️ 多角的判断工房 docs/site.md#judgment 道具（app:）の上と下に文章":
+E                 - cell "🧰 道具：⚖️ 多角的判断工房"
+E                 - cell "docs/site.md#judgment":
+E                   - code: docs/site.md#judgment
+E                 - cell "道具（app:）の上と下に文章"
+E               - row "🧰 道具：🪞 セルフ正直工房 docs/site.md#honesty 原稿だけのページ":
+E                 - cell "🧰 道具：🪞 セルフ正直工房"
+E                 - cell "docs/site.md#honesty":
+E                   - code: docs/site.md#honesty
+E                 - cell "原稿だけのページ"
+E               - row "📄 ページ：📗 書き方の手引き docs/site.md#📗 書き方の手引き TOON の原稿":
+E                 - cell "📄 ページ：📗 書き方の手引き"
+E                 - cell "docs/site.md#📗 書き方の手引き":
+E                   - code: docs/site.md#📗 書き方の手引き
+E                 - cell "TOON の原稿"
+E               - row "📄 ページ：💬 横断チャットのコマンド docs/site.md#💬 横断チャットのコマンド TOON の原稿":
+E                 - cell "📄 ページ：💬 横断チャットのコマンド"
+E                 - cell "docs/site.md#💬 横断チャットのコマンド":
+E                   - code: docs/site.md#💬 横断チャットのコマンド
+E                 - cell "TOON の原稿"
+E               - row "📄 ページ：📚 文書ライブラリ docs/site.md#📚 文書ライブラリ TOON の原稿":
+E                 - cell "📄 ページ：📚 文書ライブラリ"
+E                 - cell "docs/site.md#📚 文書ライブラリ":
+E                   - code: docs/site.md#📚 文書ライブラリ
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🌆 パラレルな街（東京・大阪・ロンドン・パリ） docs/world-cities.md TOON の原稿":
+E                 - cell "🪐 ワールド：🌆 パラレルな街（東京・大阪・ロンドン・パリ）"
+E                 - cell "docs/world-cities.md":
+E                   - code: docs/world-cities.md
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🌍 World (prototype) docs/world-demo.md TOON の原稿":
+E                 - cell "🪐 ワールド：🌍 World (prototype)"
+E                 - cell "docs/world-demo.md":
+E                   - code: docs/world-demo.md
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🏫 黒板の問題 docs/world-lessons.md TOON の原稿":
+E                 - cell "🪐 ワールド：🏫 黒板の問題"
+E                 - cell "docs/world-lessons.md":
+E                   - code: docs/world-lessons.md
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🏯 世界の尾張 docs/world-nagoya.md TOON の原稿":
+E                 - cell "🪐 ワールド：🏯 世界の尾張"
+E                 - cell "docs/world-nagoya.md":
+E                   - code: docs/world-nagoya.md
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🌍 村 docs/world-overworld.md TOON の原稿":
+E                 - cell "🪐 ワールド：🌍 村"
+E                 - cell "docs/world-overworld.md":
+E                   - code: docs/world-overworld.md
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🏫 Quiz School docs/world-school.md TOON の原稿":
+E                 - cell "🪐 ワールド：🏫 Quiz School"
+E                 - cell "docs/world-school.md":
+E                   - code: docs/world-school.md
+E                 - cell "TOON の原稿"
+E               - row "🪐 ワールド：🌐 ワールドの文言 docs/world-text.md TOON の原稿":
+E                 - cell "🪐 ワールド：🌐 ワールドの文言"
+E                 - cell "docs/world-text.md":
+E                   - code: docs/world-text.md
+E                 - cell "TOON の原稿"
+E               - row "📚 ノート：📗 書き方の手引き docs/site.md#handbook 解説ノート":
+E                 - cell "📚 ノート：📗 書き方の手引き"
+E                 - cell "docs/site.md#handbook":
+E                   - code: docs/site.md#handbook
+E                 - cell "解説ノート"
+E               - row "📚 ノート：📚 文書ライブラリ（事例集） docs/site.md#document-library 解説ノート":
+E                 - cell "📚 ノート：📚 文書ライブラリ（事例集）"
+E                 - cell "docs/site.md#document-library":
+E                   - code: docs/site.md#document-library
+E                 - cell "解説ノート"
+E               - row "📚 ノート：🗂️ サイトの全ページ docs/site-pages.md 解説ノート":
+E                 - cell "📚 ノート：🗂️ サイトの全ページ"
+E                 - cell "docs/site-pages.md":
+E                   - code: docs/site-pages.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：⚗️ 化学と物理の代表的な式 docs/chemistry-physics-formulas.md 解説ノート":
+E                 - cell "📚 ノート：⚗️ 化学と物理の代表的な式"
+E                 - cell "docs/chemistry-physics-formulas.md":
+E                   - code: docs/chemistry-physics-formulas.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：🌿 Git の合流と巻き戻し docs/git-merge-strategies.md 解説ノート":
+E                 - cell "📚 ノート：🌿 Git の合流と巻き戻し"
+E                 - cell "docs/git-merge-strategies.md":
+E                   - code: docs/git-merge-strategies.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：🤖 AI エージェントの設計パターン docs/ai-agent-design-patterns.md 解説ノート":
+E                 - cell "📚 ノート：🤖 AI エージェントの設計パターン"
+E                 - cell "docs/ai-agent-design-patterns.md":
+E                   - code: docs/ai-agent-design-patterns.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：📖 エージェント開発の用語集 docs/agent-terms-glossary.md 解説ノート":
+E                 - cell "📚 ノート：📖 エージェント開発の用語集"
+E                 - cell "docs/agent-terms-glossary.md":
+E                   - code: docs/agent-terms-glossary.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：🧭 エージェント運用パターン12・早見表 docs/agent-pattern-sheet.md 解説ノート":
+E                 - cell "📚 ノート：🧭 エージェント運用パターン12・早見表"
+E                 - cell "docs/agent-pattern-sheet.md":
+E                   - code: docs/agent-pattern-sheet.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：💣 AI開発の公開前チェック 12 docs/pre-publish-landmines.md 解説ノート":
+E                 - cell "📚 ノート：💣 AI開発の公開前チェック 12"
+E                 - cell "docs/pre-publish-landmines.md":
+E                   - code: docs/pre-publish-landmines.md
+E                 - cell "解説ノート"
+E               - row "📚 ノート：💬 会話シーンの演出名 docs/chat-scene-staging.md 解説ノート":
+E                 - cell "📚 ノート：💬 会話シーンの演出名"
+E                 - cell "docs/chat-scene-staging.md":
+E                   - code: docs/chat-scene-staging.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🌀 重ねた 2 物体の分離と再衝突 docs/stacked-spring.md 解説ノート":
+E                 - cell "🪄 ノート：🌀 重ねた 2 物体の分離と再衝突"
+E                 - cell "docs/stacked-spring.md":
+E                   - code: docs/stacked-spring.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🎢 半円レールの水平投射・飛距離比 docs/semicircular-rail.md 解説ノート":
+E                 - cell "🪄 ノート：🎢 半円レールの水平投射・飛距離比"
+E                 - cell "docs/semicircular-rail.md":
+E                   - code: docs/semicircular-rail.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：📏 倒立振子の安定化 docs/inverted-pendulum.md 解説ノート":
+E                 - cell "🪄 ノート：📏 倒立振子の安定化"
+E                 - cell "docs/inverted-pendulum.md":
+E                   - code: docs/inverted-pendulum.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：📐 振子と壁の接触 docs/pendulum-wall.md 解説ノート":
+E                 - cell "🪄 ノート：📐 振子と壁の接触"
+E                 - cell "docs/pendulum-wall.md":
+E                   - code: docs/pendulum-wall.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🐟 流動性ろ材 vs ロールろ材 docs/fluidized-filter.md 解説ノート":
+E                 - cell "🪄 ノート：🐟 流動性ろ材 vs ロールろ材"
+E                 - cell "docs/fluidized-filter.md":
+E                   - code: docs/fluidized-filter.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🚧 ボトルネック通過と滞留の保存則 docs/bottleneck-queue.md 解説ノート":
+E                 - cell "🪄 ノート：🚧 ボトルネック通過と滞留の保存則"
+E                 - cell "docs/bottleneck-queue.md":
+E                   - code: docs/bottleneck-queue.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：❄️ エアコンのヒートポンプ docs/heat-pump.md 解説ノート":
+E                 - cell "🪄 ノート：❄️ エアコンのヒートポンプ"
+E                 - cell "docs/heat-pump.md":
+E                   - code: docs/heat-pump.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：💧 腎臓のろ過と再吸収 docs/nephron-filtration.md 解説ノート":
+E                 - cell "🪄 ノート：💧 腎臓のろ過と再吸収"
+E                 - cell "docs/nephron-filtration.md":
+E                   - code: docs/nephron-filtration.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：💊 薬剤師国家試験の式 docs/pharmacist-exam-formulas.md 解説ノート":
+E                 - cell "🪄 ノート：💊 薬剤師国家試験の式"
+E                 - cell "docs/pharmacist-exam-formulas.md":
+E                   - code: docs/pharmacist-exam-formulas.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🩺 看護師国家試験の式 docs/nursing-exam-formulas.md 解説ノート":
+E                 - cell "🪄 ノート：🩺 看護師国家試験の式"
+E                 - cell "docs/nursing-exam-formulas.md":
+E                   - code: docs/nursing-exam-formulas.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🤲 介護福祉士試験の式 docs/care-worker-exam-formulas.md 解説ノート":
+E                 - cell "🪄 ノート：🤲 介護福祉士試験の式"
+E                 - cell "docs/care-worker-exam-formulas.md":
+E                   - code: docs/care-worker-exam-formulas.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🧸 保育士試験の式 docs/nursery-teacher-exam-formulas.md 解説ノート":
+E                 - cell "🪄 ノート：🧸 保育士試験の式"
+E                 - cell "docs/nursery-teacher-exam-formulas.md":
+E                   - code: docs/nursery-teacher-exam-formulas.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🏛️ 公務員試験の式 docs/civil-service-exam-formulas.md 解説ノート":
+E                 - cell "🪄 ノート：🏛️ 公務員試験の式"
+E                 - cell "docs/civil-service-exam-formulas.md":
+E                   - code: docs/civil-service-exam-formulas.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🔌 コンデンサの放電と一次の緩和 docs/first-order-relaxation.md 解説ノート":
+E                 - cell "🪄 ノート：🔌 コンデンサの放電と一次の緩和"
+E                 - cell "docs/first-order-relaxation.md":
+E                   - code: docs/first-order-relaxation.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🔋 ダニエル電池と素焼き板 docs/daniell-cell.md 解説ノート":
+E                 - cell "🪄 ノート：🔋 ダニエル電池と素焼き板"
+E                 - cell "docs/daniell-cell.md":
+E                   - code: docs/daniell-cell.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：⚡ 高電圧送電と電力損失 docs/ac-transmission.md 解説ノート":
+E                 - cell "🪄 ノート：⚡ 高電圧送電と電力損失"
+E                 - cell "docs/ac-transmission.md":
+E                   - code: docs/ac-transmission.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🔎 薄レンズの実像・虚像と倍率 docs/thin-lens-imaging.md 解説ノート":
+E                 - cell "🪄 ノート：🔎 薄レンズの実像・虚像と倍率"
+E                 - cell "docs/thin-lens-imaging.md":
+E                   - code: docs/thin-lens-imaging.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：🧪 温度変化と一次反応の速度 docs/arrhenius-ramp.md 解説ノート":
+E                 - cell "🪄 ノート：🧪 温度変化と一次反応の速度"
+E                 - cell "docs/arrhenius-ramp.md":
+E                   - code: docs/arrhenius-ramp.md
+E                 - cell "解説ノート"
+E               - row "🪄 ノート：💧 同じ高さの流線と静圧 docs/bernoulli-streamline.md 解説ノート":
+E                 - cell "🪄 ノート：💧 同じ高さの流線と静圧"
+E                 - cell "docs/bernoulli-streamline.md":
+E                   - code: docs/bernoulli-streamline.md
+E                 - cell "解説ノート"
+E           - heading "📏 決まりごと" [level=2]
+E           - list:
+E             - listitem:
+E               - text: 原稿の1行目は
+E               - code: "#"
+E               - text: とページの名前。道具のページはカードの名前と同じにします。
+E             - listitem: 道具のカードの説明は70字まで。
+E             - listitem: 図は動かさず、1枚で変化が分かる形にします（動く GIF は DRAgoWing の書き出しで別に作ります）。
+E             - listitem: GIF 工房の残像オプションはコマを増やさず、移動が大きいコマで先端を強調します。確かめるときは GIF 工房で画像を読み込み、残像をオンにして保存します。GIF の容量は絵柄で変わり、この手引きでは自動再生しません。
+E             - listitem:
+E               - text: 公開している JSON（
+E               - code: profile.json
+E               - text: ・
+E               - code: projects.json
+E               - text: ）は
+E               - code: docs/site.md
+E               - text: のトップから作るので、JSON は直接直しません。
+E           - heading "❓ 使い方" [level=2]
+E           - table:
+E             - rowgroup:
+E               - row "見るところ できること":
+E                 - columnheader "見るところ"
+E                 - columnheader "できること"
+E             - rowgroup:
+E               - row "🗺️ どこを直すと何が変わるか ページごとに、直す原稿の場所が分かる":
+E                 - cell "🗺️ どこを直すと何が変わるか"
+E                 - cell "ページごとに、直す原稿の場所が分かる"
+E               - row "🧰 道具のページを足す・作り直す 道具を足す順番と、原稿の形":
+E                 - cell "🧰 道具のページを足す・作り直す"
+E                 - cell "道具を足す順番と、原稿の形"
+E               - row "🧩 図・表・数式 どの書き方も、原稿と出来上がりを並べてある":
+E                 - cell "🧩 図・表・数式"
+E                 - cell "どの書き方も、原稿と出来上がりを並べてある"
+E               - row "📚 📗 → 💾 この手引きを 📝 Better than Word で開いて書き換え、保存する":
+E                 - cell "📚 📗 → 💾"
+E                 - cell "この手引きを 📝 Better than Word で開いて書き換え、保存する"
+E               - 'row "❓ 💡 の書き方 原稿の ## ❓ と ## 💡 に書くと、サイドの ❓ 💡 から開ける。💡 は指す場所（CSS のセレクター）・題・説明を1行ずつ"':
+E                 - cell "❓ 💡 の書き方"
+E                 - 'cell "原稿の ## ❓ と ## 💡 に書くと、サイドの ❓ 💡 から開ける。💡 は指す場所（CSS のセレクター）・題・説明を1行ずつ"':
+E                   - text: 原稿の
+E                   - code: "## ❓"
+E                   - text: と
+E                   - code: "## 💡"
+E                   - text: に書くと、サイドの ❓ 💡 から開ける。💡 は指す場所（CSS のセレクター）・題・説明を1行ずつ
+E               - 'row "🧮 数式・コード 数式は、キーのない toon フェンスの1行か math: の TOON で書き、MathML や TeX も置けます。言語名を付けたコードはビルド時に色が付く"':
+E                 - cell "🧮 数式・コード"
+E                 - 'cell "数式は、キーのない toon フェンスの1行か math: の TOON で書き、MathML や TeX も置けます。言語名を付けたコードはビルド時に色が付く"':
+E                   - text: 数式は、キーのない
+E                   - code: toon
+E                   - text: フェンスの1行か
+E                   - code: "math:"
+E                   - text: の TOON で書き、MathML や TeX も置けます。言語名を付けたコードはビルド時に色が付く
+E               - row "🌳 タグを1行ずつ MathML・SVG などの XML を、字下げした1行1タグで書く":
+E                 - cell "🌳 タグを1行ずつ"
+E                 - cell "MathML・SVG などの XML を、字下げした1行1タグで書く"
+E               - row "🧰 書ける部品の一覧 いま書ける図・グラフ・部品・記法を、原稿と出来上がりで全部見る":
+E                 - cell "🧰 書ける部品の一覧"
+E                 - cell "いま書ける図・グラフ・部品・記法を、原稿と出来上がりで全部見る"
+E               - 'row "📏 決まりごと: 1行目はページの名前、道具のカードの説明は70字まで、公開 JSON は直接直さない"':
+E                 - cell "📏"
+E                 - 'cell "決まりごと: 1行目はページの名前、道具のカードの説明は70字まで、公開 JSON は直接直さない"'
+E           - heading "💡 ヒント" [level=2]
+E           - table:
+E             - rowgroup:
+E               - row "💡 場所 ヒント":
+E                 - columnheader "💡"
+E                 - columnheader "場所"
+E                 - columnheader "ヒント"
+E             - rowgroup:
+E               - 'row "どこを直すか #rich-markdown-document table ページと、それを作る原稿の一覧です。"':
+E                 - cell "どこを直すか"
+E                 - cell "#rich-markdown-document table":
+E                   - code: "#rich-markdown-document table"
+E                 - cell "ページと、それを作る原稿の一覧です。"
+E               - 'row "道具を足す #rich-markdown-document .ascii-artist-checklist カード・ページ・原稿の順に1行ずつ足します。"':
+E                 - cell "道具を足す"
+E                 - cell "#rich-markdown-document .ascii-artist-checklist":
+E                   - code: "#rich-markdown-document .ascii-artist-checklist"
+E                 - cell "カード・ページ・原稿の順に1行ずつ足します。"
+E               - 'row "原稿の例 #rich-markdown-document pre この形で書くと、すぐ下の出来上がりになります。"':
+E                 - cell "原稿の例"
+E                 - cell "#rich-markdown-document pre":
+E                   - code: "#rich-markdown-document pre"
+E                 - cell "この形で書くと、すぐ下の出来上がりになります。"
+E               - 'row "数式 #rich-markdown-document .ui-math-scroll TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。"':
+E                 - cell "数式"
+E                 - cell "#rich-markdown-document .ui-math-scroll":
+E                   - code: "#rich-markdown-document .ui-math-scroll"
+E                 - cell "TeX で書いてもビルド時に MathML になります。長い式は横に送って読めます。"
+E         - group: ⋯ 表示設定・中間データ
+E         - group: HTML → Markdown
+E         - group: この文書を描く部品
+E       - contentinfo:
+E         - text: ドア to ドア
+E         - combobox "ドア to ドア":
+E           - option "🏠 Tools"
+E         - paragraph:
+E           - button "About": 🐦
+E           - text: 📦 1086 KB
+
+tests/test_front_page.py:742: AssertionError</failure></testcase></testsuite></testsuites>

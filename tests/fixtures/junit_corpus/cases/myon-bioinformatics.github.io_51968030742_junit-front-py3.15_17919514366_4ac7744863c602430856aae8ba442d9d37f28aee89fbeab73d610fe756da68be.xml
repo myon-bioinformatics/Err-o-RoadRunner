@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="60" time="270.460" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[github-like-1280]" time="6.673"><failure message="AssertionError: Locator expected to have count '1'&#10;Actual value: 0 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)).locator(&quot;xpath=ancestor::details[summary[contains(normalize-space(.), \&quot;ほかの書き方・見本\&quot;)]]&quot;) with timeout 5000ms&#10;[+3 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:42235/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        disclosure = later.locator('xpath=ancestor::details[summary[contains(normalize-space(.), "ほかの書き方・見本")]]')
+&gt;       expect(disclosure).to_have_count(1)
+E       AssertionError: Locator expected to have count '1'
+E       Actual value: 0 
+E       Call log:
+E         - Expect "to_have_count" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator("xpath=ancestor::details[summary[contains(normalize-space(.), \"ほかの書き方・見本\")]]") with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator("xpath=ancestor::details[summary[contains(normalize-space(.), \"ほかの書き方・見本\")]]")
+E           13 × locator resolved to 0 elements
+E              - unexpected value "0"
+
+tests/test_front_page.py:715: AssertionError</failure></testcase></testsuite></testsuites>

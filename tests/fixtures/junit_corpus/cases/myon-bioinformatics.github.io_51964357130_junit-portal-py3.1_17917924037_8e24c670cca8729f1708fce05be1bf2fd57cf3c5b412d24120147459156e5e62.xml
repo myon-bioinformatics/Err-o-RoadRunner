@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="38" tests="1192" time="105.248" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_placeholders" name="test_native_html_hints_on_fields_and_images" time="0.007"><failure message="AssertionError: ['rich_markdown.py:1263 img without decoding']&#10;assert not ['rich_markdown.py:1263 img without decoding']">def test_native_html_hints_on_fields_and_images():
+        """Prefer attributes the browser already supports (keyboard hints, lazy/async images) over CSS/JS."""
+        problems = []
+        for path in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "tools").glob("*.py")]:
+            src = path.read_text(encoding="utf-8")
+            for m in re.finditer(r"&lt;(img|textarea)\b[^&gt;]*?&gt;", src, re.S):
+                tag, line = m.group(0), src[:m.start()].count("\n") + 1
+                if m.group(1) == "img" and "decoding=" not in tag:
+                    problems.append(f"{path.name}:{line} img without decoding")
+                if m.group(1) == "textarea" and "autocomplete=" not in tag:
+                    problems.append(f"{path.name}:{line} textarea without autocomplete")
+            for m in re.finditer(r'&lt;input\b[^&gt;]*?type="(?:search|number)"[^&gt;]*?&gt;', src, re.S):
+                if "autocomplete=" not in m.group(0) and "value=" not in m.group(0):
+                    problems.append(f"{path.name}:{src[:m.start()].count(chr(10)) + 1} input without autocomplete")
+&gt;       assert not problems, problems
+E       AssertionError: ['rich_markdown.py:1263 img without decoding']
+E       assert not ['rich_markdown.py:1263 img without decoding']
+
+tests/test_placeholders.py:34: AssertionError</failure></testcase></testsuite></testsuites>

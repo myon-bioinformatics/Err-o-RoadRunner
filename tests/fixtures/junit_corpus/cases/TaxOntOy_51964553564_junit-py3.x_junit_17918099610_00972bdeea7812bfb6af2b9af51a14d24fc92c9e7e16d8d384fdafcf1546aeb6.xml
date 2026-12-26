@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="201" time="27.122" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_paths.InstalledLayoutTests" name="test_an_installed_copy_finds_its_files_under_share" time="0.008"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/fixtures/repos/sources/aoi/__pycache__/aoi.cpython-313.pyc'">self = &lt;test_paths.InstalledLayoutTests testMethod=test_an_installed_copy_finds_its_files_under_share&gt;
+
+    def test_an_installed_copy_finds_its_files_under_share(self):
+        import sys
+        import tomllib
+    
+        declared = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]["data-files"]
+        with tempfile.TemporaryDirectory() as tmp:
+            site, prefix, work = Path(tmp) / "site-packages", Path(tmp) / "prefix", Path(tmp) / "work"
+            site.mkdir()
+            work.mkdir()
+            shutil.copy(ROOT / "taxontoy.py", site / "taxontoy.py")
+            shutil.copytree(ROOT / "taxolib", site / "taxolib", ignore=shutil.ignore_patterns("__pycache__"))
+            for target, sources in declared.items():      # exactly what pyproject.toml tells setuptools to place
+                self.assertTrue(target == "share/taxontoy" or target.startswith("share/taxontoy/"), target)
+                (prefix / target).mkdir(parents=True, exist_ok=True)
+                for source in sources:
+                    self.assertEqual(Path(target).relative_to("share/taxontoy") / Path(source).name, Path(source), source)
+&gt;                   shutil.copy(ROOT / source, prefix / target / Path(source).name)
+
+tests/test_paths.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/shutil.py:489: in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+src = PosixPath('&lt;runner-work&gt;/fixtures/repos/sources/aoi/__pycache__/aoi.cpython-313.pyc')
+dst = PosixPath('/tmp/tmp0yoplpk0/prefix/share/taxontoy/fixtures/repos/sources/aoi/__pycache__/aoi.cpython-313.pyc')
+follow_symlinks = True
+
+    def copyfile(src, dst, *, follow_symlinks=True):
+        """Copy data from src to dst in the most efficient way possible.
+    
+        If follow_symlinks is not set and src is a symbolic link, a new
+        symlink will be created instead of copying the file it points to.
+    
+        """
+        sys.audit("shutil.copyfile", src, dst)
+    
+        if _samefile(src, dst):
+            raise SameFileError("{!r} and {!r} are the same file".format(src, dst))
+    
+        file_size = 0
+        for i, fn in enumerate([src, dst]):
+            try:
+                st = _stat(fn)
+            except OSError:
+                # File most likely does not exist
+                pass
+            else:
+                # XXX What about other special files? (sockets, devices...)
+                if stat.S_ISFIFO(st.st_mode):
+                    fn = fn.path if isinstance(fn, os.DirEntry) else fn
+                    raise SpecialFileError("`%s` is a named pipe" % fn)
+                if _WINDOWS and i == 0:
+                    file_size = st.st_size
+    
+        if not follow_symlinks and _islink(src):
+            os.symlink(os.readlink(src), dst)
+        else:
+&gt;           with open(src, 'rb') as fsrc:
+                 ^^^^^^^^^^^^^^^
+E           FileNotFoundError: [Errno 2] No such file or directory: '&lt;runner-work&gt;/fixtures/repos/sources/aoi/__pycache__/aoi.cpython-313.pyc'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/shutil.py:313: FileNotFoundError</failure></testcase></testsuite></testsuites>
