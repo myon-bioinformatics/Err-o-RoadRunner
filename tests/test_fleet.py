@@ -302,7 +302,7 @@ def test_ci_full_and_follow_main_share_collect_preparation():
     assert "uv run --locked python scripts/check_mutations.py combo" in combo
 
 
-def _workflow_value(expression, event, run_all, suites, vendor="success"):
+def _workflow_value(expression, event, run_all, suites, vendor="success", overlap=""):
     """Evaluate one `${{ }}` of ci.yml for a given event and change-detection result (the operators it uses only)."""
     import json
     source = expression.strip().removeprefix("${{").removesuffix("}}")
@@ -310,24 +310,28 @@ def _workflow_value(expression, event, run_all, suites, vendor="success"):
                      ("github.event_name", "event"), ("needs.changes.outputs.run_all", "run_all"),
                      ("needs.changes.outputs.selected_suites", "suites"),
                      ("needs.changes.outputs.product_changed", "'true'"), ("needs.changes.result", "'success'"),
-                     ("needs.vendor-locked.result", "vendor"), ("fromJSON", "json.loads"), ("'[ ]'", "'[]'")):
+                     ("needs.vendor-locked.result", "vendor"), ("needs.vendor-locked.outputs.duplicate-python-version", "overlap"),
+                     ("fromJSON", "json.loads"), ("'[ ]'", "'[]'")):
         source = source.replace(old, new)
-    scope = {"json": json, "event": event, "run_all": run_all, "suites": suites, "vendor": vendor,
+    scope = {"json": json, "event": event, "run_all": run_all, "suites": suites, "vendor": vendor, "overlap": overlap,
              "contains": lambda items, item: item in items,
              "format": lambda text, *values: re.sub(r"\{(\d)\}", lambda found: str(values[int(found[1])]), text)}
     value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
     return json.loads(value) if isinstance(value, str) else value
 
 
-@pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
-    ("push", "true", "[]", "success", ["heavy", "rest"]),
-    ("push", "false", "[]", "success", ["heavy", "rest"]),
-    ("push", "false", '["junit"]', "success", ["rest"]),
-    ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
-    ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
-    ("schedule", "", "", "failure", ["heavy", "rest"]),
+@pytest.mark.parametrize("event, run_all, suites, vendor, overlap, lanes", [
+    ("push", "true", "[]", "success", "", ["heavy", "rest"]),
+    ("push", "true", "[]", "success", "3.15.3", ["heavy", "rest"]),
+    ("push", "false", "[]", "success", "", ["heavy", "rest"]),
+    ("push", "false", '["junit"]', "success", "", ["rest"]),
+    ("push", "false", '["junit"]', "success", "3.15.3", ["rest"]),
+    ("pull_request", "true", '["ci-setup"]', "success", "3.15.3", ["heavy", "rest"]),
+    ("pull_request", "false", '["ci-setup","junit"]', "success", "", ["rest"]),
+    ("schedule", "", "", "failure", "", ["heavy", "rest"]),
+    ("schedule", "true", "[]", "success", "3.15.3", ["heavy", "rest"]),
 ])
-def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, overlap, lanes):
     """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
     test = fleet.workflow_job(ROOT, "test", "ci.yml")
     assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
@@ -336,15 +340,15 @@ def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, 
         assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
     assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
     assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
-    axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+    axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites, overlap=overlap)
             for name in ("python-version", "lane")}
     assert axes["lane"] == lanes
     cells = [f"py{python}-{lane}" for python in axes["python-version"] for lane in axes["lane"]]
-    assert len(cells) == (1 if event == "pull_request" else 2) * len(lanes)
+    assert len(cells) == (1 if event == "pull_request" or overlap else 2) * len(lanes)
 
     def expected(job):
         body = fleet.workflow_job(ROOT, job, "ci.yml")
-        return _workflow_value(body.split("expected-reports: ", 1)[1].split("\n", 1)[0], event, run_all, suites, vendor)
+        return _workflow_value(body.split("expected-reports: ", 1)[1].split("\n", 1)[0], event, run_all, suites, vendor, overlap)
 
     assert sorted(expected("failure-identity")) == sorted(f"junit-{cell}/junit.xml" for cell in cells)
     setup = [] if vendor != "success" else [f"junit-setup-{cell}/setup.xml" for cell in cells]
