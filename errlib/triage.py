@@ -1294,7 +1294,7 @@ def parse_junit_xml(text: str, source: str, report: Report) -> None:
                     child_tag = child.tag.split("}")[-1]
                     # Group <failure> and non-collection <error> in one type space; collection
                     # errors stay on the junit collection errors path (not grouped here).
-                    if child_tag == "failure":
+                    if child_tag in ("failure", "error"):
                         if not first_classname:
                             first_classname = (testcase.attrib.get("classname") or "").strip()
                         failing_testcases.append(testcase)
@@ -1302,32 +1302,14 @@ def parse_junit_xml(text: str, source: str, report: Report) -> None:
                         if not failure_blobs:
                             primary_type_attr = child.attrib.get("type") or ""
                         failure_blobs.append(blob)
-                        failures.append(_junit_snippet(child, testcase))
-                        msg_attr = sanitize_report_text(
-                            (child.attrib.get("message") or "").strip()
-                        )
-                        failing_labels.append(label)
-                        failing_messages.append(msg_attr)
-                        failing_group_blobs.append(blob)
-                        failing_type_attrs.append(sanitize_report_text(child.attrib.get("type") or ""))
-                    elif child_tag == "error":
-                        if not first_classname:
-                            first_classname = (testcase.attrib.get("classname") or "").strip()
-                        failing_testcases.append(testcase)
-                        blob = _junit_failure_blob(testcase, child)
-                        if not failure_blobs:
-                            primary_type_attr = child.attrib.get("type") or ""
-                        failure_blobs.append(blob)
-                        errors.append(_junit_snippet(child, testcase))
-                        if not _junit_is_pytest_collection_failure(child, blob):
-                            msg_attr = sanitize_report_text(
-                                (child.attrib.get("message") or "").strip()
-                            )
+                        (failures if child_tag == "failure" else errors).append(_junit_snippet(child, testcase))
+                        collection = child_tag == "error" and _junit_is_pytest_collection_failure(child, blob)
+                        if not collection:
                             failing_labels.append(label)
-                            failing_messages.append(msg_attr)
+                            failing_messages.append(sanitize_report_text((child.attrib.get("message") or "").strip()))
                             failing_group_blobs.append(blob)
                             failing_type_attrs.append(sanitize_report_text(child.attrib.get("type") or ""))
-                        if _junit_is_pytest_collection_failure(child, blob):
+                        else:
                             collection_blobs.append(blob)
                             msg = (child.attrib.get("message") or "").strip()
                             if msg:
