@@ -6,8 +6,6 @@
 import sys, tomllib
 from pathlib import Path
 
-import pytest
-
 
 from tests.support import load_vendored
 

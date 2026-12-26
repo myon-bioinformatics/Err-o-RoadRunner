@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import itertools, os, shutil, sys
 from pathlib import Path
 from unittest import mock

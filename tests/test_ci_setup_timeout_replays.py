@@ -1,6 +1,5 @@
 """Replay selected public setup failures using synthetic, local-only evidence."""
 
-from pathlib import Path
 import os
 import sys
 from xml.etree import ElementTree as ET
