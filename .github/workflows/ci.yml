@@ -45,6 +45,8 @@ jobs:
 
   vendor-locked:
     name: Vendor locked baseline
+    outputs:
+      setup-artifact-id: ${{ steps.setup_artifact.outputs.artifact-id }}
     needs: changes
     if: needs.changes.outputs.product_changed == 'true'
     runs-on: ubuntu-latest
@@ -85,6 +87,7 @@ jobs:
             Verify and recreate locked vendor snapshot=${{ steps.verify_vendor.outcome }}
         run: python3 -S vendor/ci_setup_junit.py vendor-locked reports/setup.xml
       - name: Preserve setup JUnit
+        id: setup_artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -257,6 +260,9 @@ jobs:
       # One report per Python and lane the test matrix schedules: heavy only for the full suite, 3.x only off PRs.
       expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || format('["junit-setup-vendor/setup.xml",{0}]', format('{0}"junit-setup-py3.15-rest/setup.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.15-heavy/setup.xml",' || '', github.event_name != 'pull_request' && format(',{0}"junit-setup-py3.x-rest/setup.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.x-heavy/setup.xml",' || '') || '')) }}
       artifact-pattern: "junit-setup-*"
+      artifact-id: ${{ needs.vendor-locked.outputs.setup-artifact-id }}
+      exact-artifact-name: junit-setup-vendor
+      require-artifact-id: true
       output-artifact: setup-identity
       commit-sha: ${{ github.sha }}
 
