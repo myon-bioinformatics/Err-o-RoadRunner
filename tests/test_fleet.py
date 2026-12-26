@@ -58,13 +58,61 @@ def test_latest_python_policy_is_applied_during_setup_only():
     setup = [step for step in steps if "uses: astral-sh/setup-uv@" in step]
     assert len(setup) == 1
     step = setup[0]
-    assert "env:\n          UV_PYTHON_PREFERENCE: ${{ matrix.python-version == '3.x' && 'only-managed' || 'managed' }}" in step
-    assert 'python-version: "${{ matrix.python-version == \'3.x\' && \'3\' || matrix.python-version }}"' in step
+    overlap = "needs.vendor-locked.outputs.duplicate-python-version"
+    distinct = "github.event_name != 'pull_request' && " + overlap + " == ''"
+    assert "env:\n          UV_PYTHON_PREFERENCE:" in step
+    assert "matrix.python-version == '3.x'" in step and "'only-managed'" in step
+    assert "matrix.python-version == '3.x' && '3'" in step and overlap in step
     assert "activate-environment: true" in step
     assert text.count("UV_PYTHON_PREFERENCE") == 1
     assert "UV_PYTHON_PREFERENCE" not in job.split("steps:", 1)[0]
-    assert """python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.15"]') || fromJSON('["3.15", "3.x"]') }}""" in job
+    assert f"(github.event_name == 'pull_request' || {overlap} != '')" in job
+    assert text.count(distinct) == 2
     assert "junit-py3.x-rest/junit.xml" in text
+    assert "junit-setup-py3.x-rest/setup.xml" in text
+    vendor = fleet.workflow_job(ROOT, "vendor-locked")
+    assert "duplicate-python-version: ${{ steps.python_overlap.outputs.version }}" in vendor
+    assert 'run: python -S scripts/ci_test_runner.py duplicate-python-version --github-output "$GITHUB_OUTPUT"' in vendor
+
+
+def test_duplicate_python_version_needs_the_same_executable(monkeypatch):
+    from io import StringIO
+    import json
+    from types import SimpleNamespace
+    from scripts import ci_test_runner as runner
+
+    class Version(tuple):
+        major, minor, micro, releaselevel = 3, 15, 3, "final"
+
+    inputs = SimpleNamespace(
+        version_info=Version((3, 15, 3)), implementation=SimpleNamespace(name="cpython"),
+        executable="/managed/python", stderr=StringIO(),
+    )
+    monkeypatch.setattr(runner, "sys", inputs)
+    for versions, same, expected in (
+        (["3.16.0a2", "3.15.3"], True, "3.15.3"),
+        (["3.15.3"], False, ""),
+        (["3.15.3", "3.16.0"], True, ""),  # cached 3.15 must not conceal a new minor
+        ([], True, ""),
+    ):
+        rows = [{"version": version, "implementation": "cpython", "variant": "default"} for version in versions]
+        invocations = []
+
+        def run(args, **kwargs):
+            invocations.append(args[1:3])
+            return SimpleNamespace(stdout=json.dumps(rows))
+
+        monkeypatch.setattr(runner.subprocess, "run", run)
+        monkeypatch.setattr(Path, "samefile", lambda self, other: same and other == inputs.executable)
+        assert runner.duplicate_python_version() == expected
+        if not versions or "3.16.0" in versions:
+            assert invocations == [["python", "list"]]
+
+    def unavailable(*args, **kwargs):
+        raise runner.subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+    monkeypatch.setattr(runner.subprocess, "run", unavailable)
+    assert runner.duplicate_python_version() == ""
 
 
 # ──── repo_layout ─────────────────────────────────────────────────
@@ -254,7 +302,7 @@ def test_ci_full_and_follow_main_share_collect_preparation():
     assert "uv run --locked python scripts/check_mutations.py combo" in combo
 
 
-def _workflow_value(expression, event, run_all, suites, vendor="success"):
+def _workflow_value(expression, event, run_all, suites, vendor="success", overlap=""):
     """Evaluate one `${{ }}` of ci.yml for a given event and change-detection result (the operators it uses only)."""
     import json
     source = expression.strip().removeprefix("${{").removesuffix("}}")
@@ -262,24 +310,28 @@ def _workflow_value(expression, event, run_all, suites, vendor="success"):
                      ("github.event_name", "event"), ("needs.changes.outputs.run_all", "run_all"),
                      ("needs.changes.outputs.selected_suites", "suites"),
                      ("needs.changes.outputs.product_changed", "'true'"), ("needs.changes.result", "'success'"),
-                     ("needs.vendor-locked.result", "vendor"), ("fromJSON", "json.loads"), ("'[ ]'", "'[]'")):
+                     ("needs.vendor-locked.result", "vendor"), ("needs.vendor-locked.outputs.duplicate-python-version", "overlap"),
+                     ("fromJSON", "json.loads"), ("'[ ]'", "'[]'")):
         source = source.replace(old, new)
-    scope = {"json": json, "event": event, "run_all": run_all, "suites": suites, "vendor": vendor,
+    scope = {"json": json, "event": event, "run_all": run_all, "suites": suites, "vendor": vendor, "overlap": overlap,
              "contains": lambda items, item: item in items,
              "format": lambda text, *values: re.sub(r"\{(\d)\}", lambda found: str(values[int(found[1])]), text)}
     value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
     return json.loads(value) if isinstance(value, str) else value
 
 
-@pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
-    ("push", "true", "[]", "success", ["heavy", "rest"]),
-    ("push", "false", "[]", "success", ["heavy", "rest"]),
-    ("push", "false", '["junit"]', "success", ["rest"]),
-    ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
-    ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
-    ("schedule", "", "", "failure", ["heavy", "rest"]),
+@pytest.mark.parametrize("event, run_all, suites, vendor, overlap, lanes", [
+    ("push", "true", "[]", "success", "", ["heavy", "rest"]),
+    ("push", "true", "[]", "success", "3.15.3", ["heavy", "rest"]),
+    ("push", "false", "[]", "success", "", ["heavy", "rest"]),
+    ("push", "false", '["junit"]', "success", "", ["rest"]),
+    ("push", "false", '["junit"]', "success", "3.15.3", ["rest"]),
+    ("pull_request", "true", '["ci-setup"]', "success", "3.15.3", ["heavy", "rest"]),
+    ("pull_request", "false", '["ci-setup","junit"]', "success", "", ["rest"]),
+    ("schedule", "", "", "failure", "", ["heavy", "rest"]),
+    ("schedule", "true", "[]", "success", "3.15.3", ["heavy", "rest"]),
 ])
-def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, overlap, lanes):
     """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
     test = fleet.workflow_job(ROOT, "test", "ci.yml")
     assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
@@ -288,15 +340,15 @@ def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, 
         assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
     assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
     assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
-    axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+    axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites, overlap=overlap)
             for name in ("python-version", "lane")}
     assert axes["lane"] == lanes
     cells = [f"py{python}-{lane}" for python in axes["python-version"] for lane in axes["lane"]]
-    assert len(cells) == (1 if event == "pull_request" else 2) * len(lanes)
+    assert len(cells) == (1 if event == "pull_request" or overlap else 2) * len(lanes)
 
     def expected(job):
         body = fleet.workflow_job(ROOT, job, "ci.yml")
-        return _workflow_value(body.split("expected-reports: ", 1)[1].split("\n", 1)[0], event, run_all, suites, vendor)
+        return _workflow_value(body.split("expected-reports: ", 1)[1].split("\n", 1)[0], event, run_all, suites, vendor, overlap)
 
     assert sorted(expected("failure-identity")) == sorted(f"junit-{cell}/junit.xml" for cell in cells)
     setup = [] if vendor != "success" else [f"junit-setup-{cell}/setup.xml" for cell in cells]

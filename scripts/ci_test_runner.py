@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import os
+import re
+import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -69,6 +72,42 @@ def lane_targets(targets: list[str], lane: str | None) -> list[str]:
             raise ValueError(f"targeted suites run in the rest lane, not {lane}")
         return targets
     return list(HEAVY_LANE) if lane == "heavy" else ["tests", *(f"--ignore={path}" for path in HEAVY_LANE)]
+
+
+def duplicate_python_version() -> str:
+    """When uv's moving 3.x and this stable 3.15 resolve to one executable, return its exact version."""
+    v = sys.version_info
+    if sys.implementation.name != "cpython" or v[:2] != (3, 15) or v.releaselevel != "final":
+        return ""
+    try:
+        listed = subprocess.run(
+            ["uv", "python", "list", "cpython@3", "--only-downloads", "--output-format", "json"],
+            cwd=ROOT, check=True, timeout=10, text=True, stdout=subprocess.PIPE,
+        )
+        # An already installed 3.15 can win the local resolution even when uv
+        # could choose a newer stable minor on a clean runner.
+        available = json.loads(listed.stdout)
+        if not isinstance(available, list) or any(not isinstance(row, dict) for row in available):
+            return ""
+        stable = []
+        for row in available:
+            version = row.get("version")
+            if (row.get("implementation") == "cpython" and row.get("variant") == "default"
+                    and isinstance(version, str) and re.fullmatch(r"3\.\d+\.\d+", version)):
+                stable.append(tuple(map(int, version.split("."))))
+        if max(stable, default=()) != v[:3]:
+            return ""
+        with tempfile.TemporaryDirectory(prefix="eorr-python-") as directory:
+            env = Path(directory)
+            subprocess.run(
+                ["uv", "venv", "--python", "3", "--managed-python", str(env)],
+                cwd=ROOT, check=True, timeout=45, stdout=sys.stderr,
+            )
+            latest = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+            return f"{v.major}.{v.minor}.{v.micro}" if latest.samefile(sys.executable) else ""
+    except (OSError, subprocess.SubprocessError, ValueError):
+        print("Latest managed Python identity unconfirmed; retain its test lane.", file=sys.stderr)
+        return ""
 
 
 def run_smoke() -> int:
@@ -144,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("smoke", help="import core erroroadrunner and errlib modules")
+    overlap_p = sub.add_parser("duplicate-python-version", help="identify when the exact 3.15 version covers the moving 3.x lane")
+    overlap_p.add_argument("--github-output", type=Path, help="append the resolved version to the step outputs")
     run_p = sub.add_parser("pytest", help="run selected or full pytest targets with JUnit output")
     run_p.add_argument("--junitxml", default="reports/junit.xml")
     run_p.add_argument("--prepare-providers", action="store_true", help="stage exact collect providers for the full suite")
@@ -158,6 +199,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "smoke":
         return run_smoke()
+    if args.command == "duplicate-python-version":
+        version = duplicate_python_version()
+        if args.github_output is None:
+            print(version)
+        else:
+            with args.github_output.open("a", encoding="utf-8") as output:
+                print(f"version={version}", file=output)
+            print(f"Duplicate Python lane version: {version or 'none'}")
+        return 0
     if args.command == "role-report":
         with tempfile.TemporaryDirectory(prefix="eorr-role-", dir=os.environ.get("RUNNER_TEMP")) as directory:
             prepare_collect_providers(Path(directory))
