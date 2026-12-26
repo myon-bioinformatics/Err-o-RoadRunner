@@ -8,6 +8,7 @@ import importlib
 import os
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -101,9 +102,20 @@ def checkout_provider(checkout: Path, url: str, commit: str, paths: tuple[str, .
 
 
 def prepare_collect_providers(root: Path) -> None:
-    for name, (commit, paths) in COLLECT_PROVIDERS.items():
+    # Initialize the vendored loader on the caller thread. Each checkout has
+    # its own Git directory and immutable commit; only the receipt order is shared.
+    load_cli_args()
+
+    def fetch(item):
+        name, (commit, paths) = item
         checkout_provider(root / name, f"https://github.com/myon-bioinformatics/{name}.git", commit, paths)
-        print(f"collect provider {name}: {commit}", flush=True)
+        return name, commit
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        # map emits verified results in declaration order and propagates failures.
+        # The context waits for active checkouts before temporary-root cleanup.
+        for name, commit in pool.map(fetch, COLLECT_PROVIDERS.items()):
+            print(f"collect provider {name}: {commit}", flush=True)
 
 
 def run_role_report(scope: str, facts: Path, report: Path, providers: Path) -> int:

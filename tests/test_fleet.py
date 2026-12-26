@@ -384,3 +384,51 @@ def test_collect_checkout_preserves_exact_sparse_source(tmp_path):
     assert not (checkout / "omit.py").exists()
     with pytest.raises(RuntimeError, match="provider files missing"):
         runner.checkout_provider(tmp_path / "missing", source.as_uri(), commit, ("/missing.py",))
+
+def test_collect_provider_preparation_is_bounded_ordered_and_fails_closed(tmp_path, monkeypatch, capsys):
+    from threading import Barrier, Lock
+    from scripts import ci_test_runner as runner
+
+    provider_items = list(runner.COLLECT_PROVIDERS.items())
+    names = [name for name, _ in provider_items]
+    barrier = Barrier(3)
+    lock = Lock()
+    active = peak = 0
+    seen = {}
+
+    def checkout(path, url, commit, paths):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            if path.name in names[:3]:
+                barrier.wait(timeout=10)
+            path.mkdir()
+            with lock:
+                assert path.name not in seen
+                seen[path.name] = (url, commit, paths)
+        finally:
+            with lock:
+                active -= 1
+
+    monkeypatch.setattr(runner, "checkout_provider", checkout)
+    runner.prepare_collect_providers(tmp_path)
+    assert peak == 3 and active == 0
+    assert seen == {name: (f"https://github.com/myon-bioinformatics/{name}.git", commit, paths)
+                    for name, (commit, paths) in provider_items}
+    assert capsys.readouterr().out.splitlines() == [
+        f"collect provider {name}: {commit}" for name, (commit, _) in provider_items
+    ]
+
+    def failed(path, url, commit, paths):
+        if path.name == names[0]:
+            raise RuntimeError("provider unavailable")
+        path.mkdir()
+
+    monkeypatch.setattr(runner, "checkout_provider", failed)
+    failure_root = tmp_path / "failure"
+    failure_root.mkdir()
+    with pytest.raises(RuntimeError, match="provider unavailable"):
+        runner.prepare_collect_providers(failure_root)
+    assert capsys.readouterr().out == ""
