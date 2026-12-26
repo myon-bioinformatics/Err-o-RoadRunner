@@ -72,7 +72,7 @@ def test_latest_python_policy_is_applied_during_setup_only():
     assert "junit-setup-py3.x-rest/setup.xml" in text
     vendor = fleet.workflow_job(ROOT, "vendor-locked")
     assert "duplicate-python-version: ${{ steps.python_overlap.outputs.version }}" in vendor
-    assert "scripts/ci_test_runner.py duplicate-python-version" in vendor
+    assert 'run: python -S scripts/ci_test_runner.py duplicate-python-version --github-output "$GITHUB_OUTPUT"' in vendor
 
 
 def test_duplicate_python_version_needs_the_same_executable(monkeypatch):

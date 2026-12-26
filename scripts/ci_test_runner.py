@@ -183,7 +183,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("smoke", help="import core erroroadrunner and errlib modules")
-    sub.add_parser("duplicate-python-version", help="print the exact 3.15 version only when it covers the moving 3.x lane")
+    overlap_p = sub.add_parser("duplicate-python-version", help="identify when the exact 3.15 version covers the moving 3.x lane")
+    overlap_p.add_argument("--github-output", type=Path, help="append the resolved version to the step outputs")
     run_p = sub.add_parser("pytest", help="run selected or full pytest targets with JUnit output")
     run_p.add_argument("--junitxml", default="reports/junit.xml")
     run_p.add_argument("--prepare-providers", action="store_true", help="stage exact collect providers for the full suite")
@@ -199,7 +200,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "smoke":
         return run_smoke()
     if args.command == "duplicate-python-version":
-        print(duplicate_python_version())
+        version = duplicate_python_version()
+        if args.github_output is None:
+            print(version)
+        else:
+            with args.github_output.open("a", encoding="utf-8") as output:
+                print(f"version={version}", file=output)
+            print(f"Duplicate Python lane version: {version or 'none'}")
         return 0
     if args.command == "role-report":
         with tempfile.TemporaryDirectory(prefix="eorr-role-", dir=os.environ.get("RUNNER_TEMP")) as directory:

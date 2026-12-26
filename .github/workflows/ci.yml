@@ -69,9 +69,7 @@ jobs:
       - name: Check whether latest managed Python duplicates Python 3.15
         id: python_overlap
         if: github.event_name != 'pull_request' || needs.changes.outputs.workflow_changed == 'true'
-        run: |
-          version="$(python -S scripts/ci_test_runner.py duplicate-python-version)"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        run: python -S scripts/ci_test_runner.py duplicate-python-version --github-output "$GITHUB_OUTPUT"
       - name: Fetch pinned shared vendor tool
         id: vendor_tool
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
