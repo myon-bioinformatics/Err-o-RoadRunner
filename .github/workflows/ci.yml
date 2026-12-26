@@ -47,6 +47,7 @@ jobs:
     name: Vendor locked baseline
     outputs:
       setup-artifact-id: ${{ steps.setup_artifact.outputs.artifact-id }}
+      duplicate-python-version: ${{ steps.python_overlap.outputs.version }}
     needs: changes
     if: needs.changes.outputs.product_changed == 'true'
     runs-on: ubuntu-latest
@@ -65,6 +66,12 @@ jobs:
           # Pull requests restore the cache and never write it; only main saves it.
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           prune-cache: true
+      - name: Check whether latest managed Python duplicates Python 3.15
+        id: python_overlap
+        if: github.event_name != 'pull_request' || needs.changes.outputs.workflow_changed == 'true'
+        run: |
+          version="$(python -S scripts/ci_test_runner.py duplicate-python-version)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Fetch pinned shared vendor tool
         id: vendor_tool
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -105,8 +112,8 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
-        # PRs run Python 3.15; main also checks the latest managed Python.
-        python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.15"]') || fromJSON('["3.15", "3.x"]') }}
+        # Keep the latest-managed lane whenever it differs or equality is unconfirmed.
+        python-version: ${{ (github.event_name == 'pull_request' || needs.vendor-locked.outputs.duplicate-python-version != '') && fromJSON('["3.15"]') || fromJSON('["3.15", "3.x"]') }}
         # 🛤 The full suite is two lanes on separate runners (scripts/ci_test_runner.py HEAVY_LANE and the rest);
         # a targeted selection is one lane.
         lane: ${{ (needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && fromJSON('["rest"]') || fromJSON('["heavy", "rest"]') }}
@@ -121,10 +128,10 @@ jobs:
         id: setup_uv
         # The latest lane must not reuse an older system Python during venv creation.
         env:
-          UV_PYTHON_PREFERENCE: ${{ matrix.python-version == '3.x' && 'only-managed' || 'managed' }}
+          UV_PYTHON_PREFERENCE: ${{ (matrix.python-version == '3.x' || (github.event_name != 'pull_request' && needs.vendor-locked.outputs.duplicate-python-version != '')) && 'only-managed' || 'managed' }}
         with:
           version: "latest"
-          python-version: "${{ matrix.python-version == '3.x' && '3' || matrix.python-version }}"
+          python-version: "${{ matrix.python-version == '3.x' && '3' || (github.event_name != 'pull_request' && needs.vendor-locked.outputs.duplicate-python-version) || matrix.python-version }}"
           activate-environment: true
           enable-cache: true
           # Pull requests restore the cache and never write it; only main saves it.
@@ -226,8 +233,8 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       log-only: ${{ needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false' }}
-      # One report per Python and lane the test matrix schedules: heavy only for the full suite, 3.x only off PRs.
-      expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || format('[{0}]', format('{0}"junit-py3.15-rest/junit.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-py3.15-heavy/junit.xml",' || '', github.event_name != 'pull_request' && format(',{0}"junit-py3.x-rest/junit.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-py3.x-heavy/junit.xml",' || '') || '')) }}
+      # Match the test matrix exactly, including the distinct latest-managed lane.
+      expected-reports: ${{ (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '[]' || format('[{0}]', format('{0}"junit-py3.15-rest/junit.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-py3.15-heavy/junit.xml",' || '', github.event_name != 'pull_request' && needs.vendor-locked.outputs.duplicate-python-version == '' && format(',{0}"junit-py3.x-rest/junit.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-py3.x-heavy/junit.xml",' || '') || '')) }}
       artifact-pattern: "junit-py*"
       output-artifact: failure-identity
       commit-sha: ${{ github.sha }}
@@ -257,8 +264,8 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       # A failed vendor gate blocks the entire pytest matrix; do not invent its setup reports.
-      # One report per Python and lane the test matrix schedules: heavy only for the full suite, 3.x only off PRs.
-      expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || format('["junit-setup-vendor/setup.xml",{0}]', format('{0}"junit-setup-py3.15-rest/setup.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.15-heavy/setup.xml",' || '', github.event_name != 'pull_request' && format(',{0}"junit-setup-py3.x-rest/setup.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.x-heavy/setup.xml",' || '') || '')) }}
+      # Match the test matrix exactly, including the distinct latest-managed lane.
+      expected-reports: ${{ needs.vendor-locked.result != 'success' && '["junit-setup-vendor/setup.xml"]' || format('["junit-setup-vendor/setup.xml",{0}]', format('{0}"junit-setup-py3.15-rest/setup.xml"{1}', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.15-heavy/setup.xml",' || '', github.event_name != 'pull_request' && needs.vendor-locked.outputs.duplicate-python-version == '' && format(',{0}"junit-setup-py3.x-rest/setup.xml"', !(needs.changes.outputs.run_all == 'false' && (contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'ci-setup') || contains(fromJSON(needs.changes.outputs.selected_suites || '[]'), 'junit'))) && '"junit-setup-py3.x-heavy/setup.xml",' || '') || '')) }}
       artifact-pattern: "junit-setup-*"
       artifact-id: ${{ needs.vendor-locked.outputs.setup-artifact-id }}
       exact-artifact-name: junit-setup-vendor

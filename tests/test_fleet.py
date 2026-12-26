@@ -58,13 +58,46 @@ def test_latest_python_policy_is_applied_during_setup_only():
     setup = [step for step in steps if "uses: astral-sh/setup-uv@" in step]
     assert len(setup) == 1
     step = setup[0]
-    assert "env:\n          UV_PYTHON_PREFERENCE: ${{ matrix.python-version == '3.x' && 'only-managed' || 'managed' }}" in step
-    assert 'python-version: "${{ matrix.python-version == \'3.x\' && \'3\' || matrix.python-version }}"' in step
+    overlap = "needs.vendor-locked.outputs.duplicate-python-version"
+    distinct = "github.event_name != 'pull_request' && " + overlap + " == ''"
+    assert "env:\n          UV_PYTHON_PREFERENCE:" in step
+    assert "matrix.python-version == '3.x'" in step and "'only-managed'" in step
+    assert "matrix.python-version == '3.x' && '3'" in step and overlap in step
     assert "activate-environment: true" in step
     assert text.count("UV_PYTHON_PREFERENCE") == 1
     assert "UV_PYTHON_PREFERENCE" not in job.split("steps:", 1)[0]
-    assert """python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.15"]') || fromJSON('["3.15", "3.x"]') }}""" in job
+    assert f"(github.event_name == 'pull_request' || {overlap} != '')" in job
+    assert text.count(distinct) == 2
     assert "junit-py3.x-rest/junit.xml" in text
+    assert "junit-setup-py3.x-rest/setup.xml" in text
+    vendor = fleet.workflow_job(ROOT, "vendor-locked")
+    assert "duplicate-python-version: ${{ steps.python_overlap.outputs.version }}" in vendor
+    assert "scripts/ci_test_runner.py duplicate-python-version" in vendor
+
+
+def test_duplicate_python_version_needs_the_same_executable(monkeypatch):
+    from io import StringIO
+    from types import SimpleNamespace
+    from scripts import ci_test_runner as runner
+
+    class Version(tuple):
+        major, minor, micro, releaselevel = 3, 15, 3, "final"
+
+    inputs = SimpleNamespace(
+        version_info=Version((3, 15, 3)), implementation=SimpleNamespace(name="cpython"),
+        executable="/managed/python", stderr=StringIO(),
+    )
+    monkeypatch.setattr(runner, "sys", inputs)
+    for same, expected in ((True, "3.15.3"), (False, "")):
+        monkeypatch.setattr(runner.subprocess, "run", lambda *args, **kwargs: None)
+        monkeypatch.setattr(Path, "samefile", lambda self, other: same and other == inputs.executable)
+        assert runner.duplicate_python_version() == expected
+
+    def unavailable(*args, **kwargs):
+        raise runner.subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+    monkeypatch.setattr(runner.subprocess, "run", unavailable)
+    assert runner.duplicate_python_version() == ""
 
 
 # ──── repo_layout ─────────────────────────────────────────────────

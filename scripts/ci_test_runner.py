@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import os
+import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -69,6 +70,25 @@ def lane_targets(targets: list[str], lane: str | None) -> list[str]:
             raise ValueError(f"targeted suites run in the rest lane, not {lane}")
         return targets
     return list(HEAVY_LANE) if lane == "heavy" else ["tests", *(f"--ignore={path}" for path in HEAVY_LANE)]
+
+
+def duplicate_python_version() -> str:
+    """When uv's moving 3.x and this stable 3.15 resolve to one executable, return its exact version."""
+    v = sys.version_info
+    if sys.implementation.name != "cpython" or v[:2] != (3, 15) or v.releaselevel != "final":
+        return ""
+    try:
+        with tempfile.TemporaryDirectory(prefix="eorr-python-") as directory:
+            env = Path(directory)
+            subprocess.run(
+                ["uv", "venv", "--python", "3", "--managed-python", str(env)],
+                cwd=ROOT, check=True, timeout=45, stdout=sys.stderr,
+            )
+            latest = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+            return f"{v.major}.{v.minor}.{v.micro}" if latest.samefile(sys.executable) else ""
+    except (OSError, subprocess.SubprocessError):
+        print("Latest managed Python identity unconfirmed; retain its test lane.", file=sys.stderr)
+        return ""
 
 
 def run_smoke() -> int:
@@ -144,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("smoke", help="import core erroroadrunner and errlib modules")
+    sub.add_parser("duplicate-python-version", help="print the exact 3.15 version only when it covers the moving 3.x lane")
     run_p = sub.add_parser("pytest", help="run selected or full pytest targets with JUnit output")
     run_p.add_argument("--junitxml", default="reports/junit.xml")
     run_p.add_argument("--prepare-providers", action="store_true", help="stage exact collect providers for the full suite")
@@ -158,6 +179,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "smoke":
         return run_smoke()
+    if args.command == "duplicate-python-version":
+        print(duplicate_python_version())
+        return 0
     if args.command == "role-report":
         with tempfile.TemporaryDirectory(prefix="eorr-role-", dir=os.environ.get("RUNNER_TEMP")) as directory:
             prepare_collect_providers(Path(directory))
