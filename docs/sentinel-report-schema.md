@@ -199,7 +199,7 @@ uv run erroroadrunner run --timeout 600 --junit reports/junit.xml --summary -- \
 
 | Flag | Purpose |
 |------|---------|
-| `--ring-bytes N` | Per-stream tail size (default 65536). |
+| `--ring-bytes N` | Per-stream tail size (default 65536 bytes). |
 | `--timeout SECONDS` | Kill wrapped command after limit. |
 | `--junit PATH` | Repeatable; failures escalate even if exit code is 0. |
 | `--actions-log PATH` | Include Actions log text in triage. |
