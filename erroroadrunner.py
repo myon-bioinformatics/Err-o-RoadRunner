@@ -2097,7 +2097,7 @@ def build_parser(kind: str = "run") -> argparse.ArgumentParser:
         type=float,
         default=DEFAULT_SQUAD_BUDGET,
         metavar="SEC",
-        help=f"Total squad wall-clock budget (default {DEFAULT_SQUAD_BUDGET:g}).",
+        help=f"Total squad wall-clock budget in seconds (default {DEFAULT_SQUAD_BUDGET:g}).",
     )
     parser.add_argument(
         "--squad-workers",

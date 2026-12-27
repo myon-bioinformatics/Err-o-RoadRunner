@@ -160,7 +160,7 @@ python3 -S erroroadrunner.py digest junit-dir/ results.xml --limit 5 --width 300
 python3 -S erroroadrunner.py digest evidence.zip --json route-audit.json --keys stage,failed_step
 ```
 
-Per JUnit XML: one observed-counts line and one `FAIL class::name: message` line per failure/error record (`--limit`, `--width`), including namespaced cases and suite-level collection errors. Parent suite totals are not added or substituted for the actual elements: retained failure excerpts may preserve the original declared totals. Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, non-JUnit XML, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing JUnit records and cause exit code `2`.
+Per JUnit XML: one observed-counts line and one `FAIL class::name: message` line per failure/error record (`--limit` records, `--width` characters), including namespaced cases and suite-level collection errors. Parent suite totals are not added or substituted for the actual elements: retained failure excerpts may preserve the original declared totals. Matching receipt JSON (`route-audit.json`, `*receipt*.json` by default) prints only `--keys` fields. Other members are counted by extension (`--list` names them). Oversize members, malformed XML/JSON, non-JUnit XML, and unsafe XML (DTD or entity declarations, via Ironmate's bounded reader) are reported without aborting the whole run. These unverifiable inputs are counted separately from failing JUnit records and cause exit code `2`.
 
 | Digest exit code | Meaning |
 |------------------|---------|
@@ -821,7 +821,7 @@ import sys
 from cli_args import Command, run_command
 
 command = Command((sys.executable, "ErroRR.py", "--paste"))
-result = run_command(command, stdin="ValueError: invalid input\n", timeout=20)
+result = run_command(command, stdin="ValueError: invalid input\n", timeout=20)  # seconds
 print(result.stdout, end="")
 print(result.returncode)
 ```
@@ -877,7 +877,7 @@ cancellation, failure evidence, body identity and a process-exit message mention
 timeout. The pinned-baseline benchmark compares every step metadata field on
 20000 ordinary lines and the same log with three error records appended.
 CPython 3.12.14/Linux, one warmup plus seven alternating timing samples:
-ordinary median 13.277 → 11.575 ms; error median 12.146 → 10.951 ms.
+ordinary median 13.277 ms → 11.575 ms; error median 12.146 ms → 10.951 ms.
 Raw evidence is in the TOON below. Parsing/input construction and
 full-report rendering excluded. No build-time, memory or full-CI speedup claimed.
 
