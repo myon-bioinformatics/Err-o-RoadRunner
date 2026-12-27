@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="14" tests="1935" time="55.612" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_ui_quality_contracts" name="test_signs_chromium[&lt;header&gt;&lt;details open&gt;&lt;summary aria-label=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot; title=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot;&gt;\U0001f518&lt;/summary&gt;&lt;label&gt;\U0001f524 &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u30c6\u30ad\u30b9\u30c8\u98a8&quot;&gt;&lt;/label&gt;&lt;label&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot;&gt;&lt;/svg&gt; &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u5148\u306b\u6e29\u3081\u308b&quot;&gt;&lt;/label&gt;&lt;/details&gt;&lt;button aria-label=&quot;\u5168\u4f53\u8a2d\u5b9a&quot;&gt;\u2699\ufe0f&lt;/button&gt;&lt;a href=&quot;#x&quot;&gt;\U0001f517 \u95a2\u9023\u30ea\u30f3\u30af&lt;/a&gt;&lt;button hidden aria-label=&quot;\u71b1\u6ce2&quot;&gt;\U0001f525&lt;/button&gt;&lt;/header&gt;&lt;main&gt;&lt;button&gt;\u4fdd\u5b58\u3059\u308b&lt;/button&gt;&lt;/main&gt;-plan0-expected0-4]" time="0.001"><failure message="ModuleNotFoundError: No module named 'playwright'">browsers = &lt;function browsers.&lt;locals&gt;.get at 0x&lt;addr&gt;&gt;
+markup = '&lt;header&gt;&lt;details open&gt;&lt;summary aria-label="オン・オフ" title="オン・オフ"&gt;🔘&lt;/summary&gt;&lt;label&gt;🔤 &lt;input type="checkbox" role="swit...️&lt;/button&gt;&lt;a href="#x"&gt;🔗 関連リンク&lt;/a&gt;&lt;button hidden aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;/header&gt;&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;'
+plan = {'contract': 'signs'}, expected = set(), observed = 4
+
+    @pytest.mark.parametrize("markup,plan,expected,observed", [
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs"}, set(), 4),                    # 🔘 🔤 ⚙️ 🔗; the picture, the hidden button and 保存する are not judged
+        (_SIGN_HEADER, {"contract": "signs", "area": "header", "scope": "css:header"}, set(), 3),                      # in the header's own area 🔤 is nobody's
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs", "scope": "css:main"}, {"sign_observed"}, 0),   # no sign shown: not a pass
+        (_SIGN_HEADER + '&lt;main&gt;&lt;button aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;button&gt;🧭 ぐるぐる&lt;/button&gt;&lt;/main&gt;', {"contract": "signs"}, {"sign_agrees"}, 6),   # one emoji, other words
+        (_SIGN_HEADER, {"contract": "signs", "area": "nowhere"}, {"error"}, None),
+    ])
+    def test_signs_chromium(browsers, markup, plan, expected, observed):
+        """🪧 A real page's controls are read back to TaxOntOy's emoji signs: what each shows and what it is called."""
+&gt;       context, page = _page(browsers, "chromium", "390x844")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_ui_quality_contracts.py:1035: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/python/test_ui_contracts.py:280: in _page
+    context = browsers(browser_name).new_context(**uc.context_options(viewport, browser_name))
+              ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'chromium'
+
+    def get(name):
+        if name not in launched:
+&gt;           from playwright.sync_api import sync_playwright
+E           ModuleNotFoundError: No module named 'playwright'
+
+tests/python/test_ui_contracts.py:266: ModuleNotFoundError</failure></testcase><testcase classname="tests.python.test_ui_quality_contracts" name="test_signs_chromium[&lt;header&gt;&lt;details open&gt;&lt;summary aria-label=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot; title=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot;&gt;\U0001f518&lt;/summary&gt;&lt;label&gt;\U0001f524 &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u30c6\u30ad\u30b9\u30c8\u98a8&quot;&gt;&lt;/label&gt;&lt;label&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot;&gt;&lt;/svg&gt; &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u5148\u306b\u6e29\u3081\u308b&quot;&gt;&lt;/label&gt;&lt;/details&gt;&lt;button aria-label=&quot;\u5168\u4f53\u8a2d\u5b9a&quot;&gt;\u2699\ufe0f&lt;/button&gt;&lt;a href=&quot;#x&quot;&gt;\U0001f517 \u95a2\u9023\u30ea\u30f3\u30af&lt;/a&gt;&lt;button hidden aria-label=&quot;\u71b1\u6ce2&quot;&gt;\U0001f525&lt;/button&gt;&lt;/header&gt;-plan1-expected1-3]" time="0.001"><failure message="ModuleNotFoundError: No module named 'playwright'">browsers = &lt;function browsers.&lt;locals&gt;.get at 0x&lt;addr&gt;&gt;
+markup = '&lt;header&gt;&lt;details open&gt;&lt;summary aria-label="オン・オフ" title="オン・オフ"&gt;🔘&lt;/summary&gt;&lt;label&gt;🔤 &lt;input type="checkbox" role="swit...etails&gt;&lt;button aria-label="全体設定"&gt;⚙️&lt;/button&gt;&lt;a href="#x"&gt;🔗 関連リンク&lt;/a&gt;&lt;button hidden aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;/header&gt;'
+plan = {'contract': 'signs', 'area': 'header', 'scope': 'css:header'}
+expected = set(), observed = 3
+
+    @pytest.mark.parametrize("markup,plan,expected,observed", [
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs"}, set(), 4),                    # 🔘 🔤 ⚙️ 🔗; the picture, the hidden button and 保存する are not judged
+        (_SIGN_HEADER, {"contract": "signs", "area": "header", "scope": "css:header"}, set(), 3),                      # in the header's own area 🔤 is nobody's
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs", "scope": "css:main"}, {"sign_observed"}, 0),   # no sign shown: not a pass
+        (_SIGN_HEADER + '&lt;main&gt;&lt;button aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;button&gt;🧭 ぐるぐる&lt;/button&gt;&lt;/main&gt;', {"contract": "signs"}, {"sign_agrees"}, 6),   # one emoji, other words
+        (_SIGN_HEADER, {"contract": "signs", "area": "nowhere"}, {"error"}, None),
+    ])
+    def test_signs_chromium(browsers, markup, plan, expected, observed):
+        """🪧 A real page's controls are read back to TaxOntOy's emoji signs: what each shows and what it is called."""
+&gt;       context, page = _page(browsers, "chromium", "390x844")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_ui_quality_contracts.py:1035: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/python/test_ui_contracts.py:280: in _page
+    context = browsers(browser_name).new_context(**uc.context_options(viewport, browser_name))
+              ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'chromium'
+
+    def get(name):
+        if name not in launched:
+&gt;           from playwright.sync_api import sync_playwright
+E           ModuleNotFoundError: No module named 'playwright'
+
+tests/python/test_ui_contracts.py:266: ModuleNotFoundError</failure></testcase><testcase classname="tests.python.test_ui_quality_contracts" name="test_signs_chromium[&lt;header&gt;&lt;details open&gt;&lt;summary aria-label=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot; title=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot;&gt;\U0001f518&lt;/summary&gt;&lt;label&gt;\U0001f524 &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u30c6\u30ad\u30b9\u30c8\u98a8&quot;&gt;&lt;/label&gt;&lt;label&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot;&gt;&lt;/svg&gt; &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u5148\u306b\u6e29\u3081\u308b&quot;&gt;&lt;/label&gt;&lt;/details&gt;&lt;button aria-label=&quot;\u5168\u4f53\u8a2d\u5b9a&quot;&gt;\u2699\ufe0f&lt;/button&gt;&lt;a href=&quot;#x&quot;&gt;\U0001f517 \u95a2\u9023\u30ea\u30f3\u30af&lt;/a&gt;&lt;button hidden aria-label=&quot;\u71b1\u6ce2&quot;&gt;\U0001f525&lt;/button&gt;&lt;/header&gt;&lt;main&gt;&lt;button&gt;\u4fdd\u5b58\u3059\u308b&lt;/button&gt;&lt;/main&gt;-plan2-expected2-0]" time="0.002"><failure message="ModuleNotFoundError: No module named 'playwright'">browsers = &lt;function browsers.&lt;locals&gt;.get at 0x&lt;addr&gt;&gt;
+markup = '&lt;header&gt;&lt;details open&gt;&lt;summary aria-label="オン・オフ" title="オン・オフ"&gt;🔘&lt;/summary&gt;&lt;label&gt;🔤 &lt;input type="checkbox" role="swit...️&lt;/button&gt;&lt;a href="#x"&gt;🔗 関連リンク&lt;/a&gt;&lt;button hidden aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;/header&gt;&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;'
+plan = {'contract': 'signs', 'scope': 'css:main'}, expected = {'sign_observed'}
+observed = 0
+
+    @pytest.mark.parametrize("markup,plan,expected,observed", [
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs"}, set(), 4),                    # 🔘 🔤 ⚙️ 🔗; the picture, the hidden button and 保存する are not judged
+        (_SIGN_HEADER, {"contract": "signs", "area": "header", "scope": "css:header"}, set(), 3),                      # in the header's own area 🔤 is nobody's
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs", "scope": "css:main"}, {"sign_observed"}, 0),   # no sign shown: not a pass
+        (_SIGN_HEADER + '&lt;main&gt;&lt;button aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;button&gt;🧭 ぐるぐる&lt;/button&gt;&lt;/main&gt;', {"contract": "signs"}, {"sign_agrees"}, 6),   # one emoji, other words
+        (_SIGN_HEADER, {"contract": "signs", "area": "nowhere"}, {"error"}, None),
+    ])
+    def test_signs_chromium(browsers, markup, plan, expected, observed):
+        """🪧 A real page's controls are read back to TaxOntOy's emoji signs: what each shows and what it is called."""
+&gt;       context, page = _page(browsers, "chromium", "390x844")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_ui_quality_contracts.py:1035: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/python/test_ui_contracts.py:280: in _page
+    context = browsers(browser_name).new_context(**uc.context_options(viewport, browser_name))
+              ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'chromium'
+
+    def get(name):
+        if name not in launched:
+&gt;           from playwright.sync_api import sync_playwright
+E           ModuleNotFoundError: No module named 'playwright'
+
+tests/python/test_ui_contracts.py:266: ModuleNotFoundError</failure></testcase><testcase classname="tests.python.test_ui_quality_contracts" name="test_signs_chromium[&lt;header&gt;&lt;details open&gt;&lt;summary aria-label=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot; title=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot;&gt;\U0001f518&lt;/summary&gt;&lt;label&gt;\U0001f524 &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u30c6\u30ad\u30b9\u30c8\u98a8&quot;&gt;&lt;/label&gt;&lt;label&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot;&gt;&lt;/svg&gt; &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u5148\u306b\u6e29\u3081\u308b&quot;&gt;&lt;/label&gt;&lt;/details&gt;&lt;button aria-label=&quot;\u5168\u4f53\u8a2d\u5b9a&quot;&gt;\u2699\ufe0f&lt;/button&gt;&lt;a href=&quot;#x&quot;&gt;\U0001f517 \u95a2\u9023\u30ea\u30f3\u30af&lt;/a&gt;&lt;button hidden aria-label=&quot;\u71b1\u6ce2&quot;&gt;\U0001f525&lt;/button&gt;&lt;/header&gt;&lt;main&gt;&lt;button aria-label=&quot;\u71b1\u6ce2&quot;&gt;\U0001f525&lt;/button&gt;&lt;button&gt;\U0001f9ed \u3050\u308b\u3050\u308b&lt;/button&gt;&lt;/main&gt;-plan3-expected3-6]" time="0.001"><failure message="ModuleNotFoundError: No module named 'playwright'">browsers = &lt;function browsers.&lt;locals&gt;.get at 0x&lt;addr&gt;&gt;
+markup = '&lt;header&gt;&lt;details open&gt;&lt;summary aria-label="オン・オフ" title="オン・オフ"&gt;🔘&lt;/summary&gt;&lt;label&gt;🔤 &lt;input type="checkbox" role="swit...utton hidden aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;/header&gt;&lt;main&gt;&lt;button aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;button&gt;🧭 ぐるぐる&lt;/button&gt;&lt;/main&gt;'
+plan = {'contract': 'signs'}, expected = {'sign_agrees'}, observed = 6
+
+    @pytest.mark.parametrize("markup,plan,expected,observed", [
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs"}, set(), 4),                    # 🔘 🔤 ⚙️ 🔗; the picture, the hidden button and 保存する are not judged
+        (_SIGN_HEADER, {"contract": "signs", "area": "header", "scope": "css:header"}, set(), 3),                      # in the header's own area 🔤 is nobody's
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs", "scope": "css:main"}, {"sign_observed"}, 0),   # no sign shown: not a pass
+        (_SIGN_HEADER + '&lt;main&gt;&lt;button aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;button&gt;🧭 ぐるぐる&lt;/button&gt;&lt;/main&gt;', {"contract": "signs"}, {"sign_agrees"}, 6),   # one emoji, other words
+        (_SIGN_HEADER, {"contract": "signs", "area": "nowhere"}, {"error"}, None),
+    ])
+    def test_signs_chromium(browsers, markup, plan, expected, observed):
+        """🪧 A real page's controls are read back to TaxOntOy's emoji signs: what each shows and what it is called."""
+&gt;       context, page = _page(browsers, "chromium", "390x844")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_ui_quality_contracts.py:1035: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/python/test_ui_contracts.py:280: in _page
+    context = browsers(browser_name).new_context(**uc.context_options(viewport, browser_name))
+              ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'chromium'
+
+    def get(name):
+        if name not in launched:
+&gt;           from playwright.sync_api import sync_playwright
+E           ModuleNotFoundError: No module named 'playwright'
+
+tests/python/test_ui_contracts.py:266: ModuleNotFoundError</failure></testcase><testcase classname="tests.python.test_ui_quality_contracts" name="test_signs_chromium[&lt;header&gt;&lt;details open&gt;&lt;summary aria-label=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot; title=&quot;\u30aa\u30f3\u30fb\u30aa\u30d5&quot;&gt;\U0001f518&lt;/summary&gt;&lt;label&gt;\U0001f524 &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u30c6\u30ad\u30b9\u30c8\u98a8&quot;&gt;&lt;/label&gt;&lt;label&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot;&gt;&lt;/svg&gt; &lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; aria-label=&quot;\u5148\u306b\u6e29\u3081\u308b&quot;&gt;&lt;/label&gt;&lt;/details&gt;&lt;button aria-label=&quot;\u5168\u4f53\u8a2d\u5b9a&quot;&gt;\u2699\ufe0f&lt;/button&gt;&lt;a href=&quot;#x&quot;&gt;\U0001f517 \u95a2\u9023\u30ea\u30f3\u30af&lt;/a&gt;&lt;button hidden aria-label=&quot;\u71b1\u6ce2&quot;&gt;\U0001f525&lt;/button&gt;&lt;/header&gt;-plan4-expected4-None]" time="0.001"><failure message="ModuleNotFoundError: No module named 'playwright'">browsers = &lt;function browsers.&lt;locals&gt;.get at 0x&lt;addr&gt;&gt;
+markup = '&lt;header&gt;&lt;details open&gt;&lt;summary aria-label="オン・オフ" title="オン・オフ"&gt;🔘&lt;/summary&gt;&lt;label&gt;🔤 &lt;input type="checkbox" role="swit...etails&gt;&lt;button aria-label="全体設定"&gt;⚙️&lt;/button&gt;&lt;a href="#x"&gt;🔗 関連リンク&lt;/a&gt;&lt;button hidden aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;/header&gt;'
+plan = {'contract': 'signs', 'area': 'nowhere'}, expected = {'error'}
+observed = None
+
+    @pytest.mark.parametrize("markup,plan,expected,observed", [
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs"}, set(), 4),                    # 🔘 🔤 ⚙️ 🔗; the picture, the hidden button and 保存する are not judged
+        (_SIGN_HEADER, {"contract": "signs", "area": "header", "scope": "css:header"}, set(), 3),                      # in the header's own area 🔤 is nobody's
+        (_SIGN_HEADER + "&lt;main&gt;&lt;button&gt;保存する&lt;/button&gt;&lt;/main&gt;", {"contract": "signs", "scope": "css:main"}, {"sign_observed"}, 0),   # no sign shown: not a pass
+        (_SIGN_HEADER + '&lt;main&gt;&lt;button aria-label="熱波"&gt;🔥&lt;/button&gt;&lt;button&gt;🧭 ぐるぐる&lt;/button&gt;&lt;/main&gt;', {"contract": "signs"}, {"sign_agrees"}, 6),   # one emoji, other words
+        (_SIGN_HEADER, {"contract": "signs", "area": "nowhere"}, {"error"}, None),
+    ])
+    def test_signs_chromium(browsers, markup, plan, expected, observed):
+        """🪧 A real page's controls are read back to TaxOntOy's emoji signs: what each shows and what it is called."""
+&gt;       context, page = _page(browsers, "chromium", "390x844")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/python/test_ui_quality_contracts.py:1035: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/python/test_ui_contracts.py:280: in _page
+    context = browsers(browser_name).new_context(**uc.context_options(viewport, browser_name))
+              ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'chromium'
+
+    def get(name):
+        if name not in launched:
+&gt;           from playwright.sync_api import sync_playwright
+E           ModuleNotFoundError: No module named 'playwright'
+
+tests/python/test_ui_contracts.py:266: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

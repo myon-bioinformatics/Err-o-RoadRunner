@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="277" time="148.500" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_tools_probe" name="test_fixture_tour_passes_mobile_audit[chromium]" time="1.547"><failure message="AssertionError: [{'name': 'http_ok', 'ok': True, 'detail': 'HTTP 200'}, {'name': 'mobile_viewport', 'ok': True, 'detail': 'innerWidth=...ly 3'}, {'name': 'view_updates:slide-studio', 'ok': False, 'detail': 'view signature unchanged after hashchange'}, ...]&#10;assert 'fail' == 'pass'&#10;  &#10;  - pass&#10;  + fail">browser_name = 'chromium'
+
+    @pytest.mark.browser
+    @pytest.mark.parametrize("browser_name", ["chromium", "webkit"])
+    def test_fixture_tour_passes_mobile_audit(browser_name):
+        _skip_unless(browser_name)
+        rec = tools_probe.probe(str(FIXTURE), routes=tuple(ROUTES),
+                                browser_name=browser_name, settle_ms=0)
+&gt;       assert rec["status"] == "pass", rec["checks"]
+E       AssertionError: [{'name': 'http_ok', 'ok': True, 'detail': 'HTTP 200'}, {'name': 'mobile_viewport', 'ok': True, 'detail': 'innerWidth=...ly 3'}, {'name': 'view_updates:slide-studio', 'ok': False, 'detail': 'view signature unchanged after hashchange'}, ...]
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/python/test_tools_probe.py:138: AssertionError</failure></testcase><testcase classname="tests.python.test_tools_probe" name="test_fixture_discovery_counts_hash_links" time="1.403"><failure message="AssertionError: [{'name': 'http_ok', 'ok': True, 'detail': 'HTTP 200'}, {'name': 'mobile_viewport', 'ok': True, 'detail': 'innerWidth=...ly 3'}, {'name': 'view_updates:slide-studio', 'ok': False, 'detail': 'view signature unchanged after hashchange'}, ...]&#10;assert 'fail' == 'pass'&#10;  &#10;  - pass&#10;  + fail">@pytest.mark.browser
+    def test_fixture_discovery_counts_hash_links():
+        _skip_unless("chromium")
+        rec = tools_probe.probe(str(FIXTURE), expected_route_count=len(ROUTES),
+                                browser_name="chromium", settle_ms=0)
+&gt;       assert rec["status"] == "pass", rec["checks"]
+E       AssertionError: [{'name': 'http_ok', 'ok': True, 'detail': 'HTTP 200'}, {'name': 'mobile_viewport', 'ok': True, 'detail': 'innerWidth=...ly 3'}, {'name': 'view_updates:slide-studio', 'ok': False, 'detail': 'view signature unchanged after hashchange'}, ...]
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/python/test_tools_probe.py:148: AssertionError</failure></testcase></testsuite></testsuites>

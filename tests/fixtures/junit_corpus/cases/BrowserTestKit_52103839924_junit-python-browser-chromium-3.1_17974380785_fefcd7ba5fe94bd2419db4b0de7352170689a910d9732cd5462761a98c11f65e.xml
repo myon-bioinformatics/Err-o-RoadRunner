@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="293" time="167.028" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_page_inspect" name="test_network_and_console_come_from_playwright_events" time="1.306"><failure message="KeyError: ('http://127.0.0.1:36889/missing.json', False)">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_network_and_console_come_0')
+
+    @pytest.mark.browser
+    def test_network_and_console_come_from_playwright_events(tmp_path):
+        (tmp_path / "index.html").write_text(PAGE_INSPECT_EVENTS_PAGE, encoding="utf-8")
+        with btk.serve_static(tmp_path) as origin:
+            url = f"{origin}/index.html"
+            done = run_btk(["observe", url, "--json"])
+        assert done.returncode == 0, done.stderr
+        sections = json.loads(done.stdout)["sections"]
+        network = sections["network"]
+        assert network["source"] == "playwright:page.response"
+        index = btk.index_network_evidence(network)
+        document = index[(url, False)]
+        assert document and document[0]["status"] == 200 and document[0]["mime"] == "text/html"
+&gt;       assert any(item["status"] == 404 for item in index[(origin + "/missing.json", False)])
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: ('http://127.0.0.1:36889/missing.json', False)
+
+tests/python/test_page_inspect.py:1664: KeyError</failure></testcase></testsuite></testsuites>

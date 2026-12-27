@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1817" time="34.257" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_locked_baseline_and_pages_venv_sync_are_preserved" time="0.001"><failure message="AssertionError: assert ['playwright&gt;=1.66.1'] == ['playwright&gt;=1.64.0']&#10;  &#10;  At index 0 diff: 'playwright&gt;=1.66.1' != 'playwright&gt;=1.64.0'&#10;  &#10;  Full diff:&#10;    [&#10;  -     'playwright&gt;=1.64.0',&#10;  ?                     ^ ^&#10;  +     'playwright&gt;=1.66.1',&#10;  ?                     ^ ^&#10;    ]">def test_locked_baseline_and_pages_venv_sync_are_preserved():
+        locked = fleet.workflow_job(ROOT, "vendor-locked")
+        assert re.search(r"python-version:\s*\n\s*- '3\.12'", locked)
+        # The baseline regenerates the locked bytes and keeps their evidence; the suite runs once, in the test matrix.
+        assert "vendor_sync.py recreate --manifest vendor.lock.json" in locked
+        assert "name: locked-vendor-lock-py${{ matrix.python-version }}" in locked
+        assert "pytest" not in locked and "setup-node" not in locked
+        helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
+        assert '"uv", "sync", "--locked"' in helper and "GITHUB_PATH" in helper
+        block = fleet.workflow_job(ROOT, "build", "pages.yml")
+        assert "uv pip install" not in block and "python -m pip" not in block
+        assert "scripts/ci_checks.py sync-env --no-dev --group pages --group browser --playwright" in block
+        assert "playwright" in helper
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+&gt;       assert project["dependency-groups"]["browser"] == ["playwright&gt;=1.64.0"]
+E       AssertionError: assert ['playwright&gt;=1.66.1'] == ['playwright&gt;=1.64.0']
+E         
+E         At index 0 diff: 'playwright&gt;=1.66.1' != 'playwright&gt;=1.64.0'
+E         
+E         Full diff:
+E           [
+E         -     'playwright&gt;=1.64.0',
+E         ?                     ^ ^
+E         +     'playwright&gt;=1.66.1',
+E         ?                     ^ ^
+E           ]
+
+tests/test_fleet.py:258: AssertionError</failure></testcase></testsuite></testsuites>

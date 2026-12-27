@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="643" time="99.011" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules[push-true-[]-success-lanes0]" time="0.001"><failure message="NameError: name 'needs' is not defined">event = 'push', run_all = 'true', suites = '[]', vendor = 'success'
+lanes = ['heavy', 'rest']
+
+    @pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
+        ("push", "true", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", '["junit"]', "success", ["rest"]),
+        ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
+        ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
+        ("schedule", "", "", "failure", ["heavy", "rest"]),
+    ])
+    def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+        """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
+        test = fleet.workflow_job(ROOT, "test", "ci.yml")
+        assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
+        assert "pytest --prepare-providers --lane ${{ matrix.lane }}\n" in test
+        for artifact in ("junit-setup-py", "junit-py", "sentinel-py", "collect-evidence-py"):
+            assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
+        assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
+        assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
+&gt;       axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                for name in ("python-version", "lane")}
+
+tests/test_fleet.py:339: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fleet.py:318: in _workflow_value
+    value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   NameError: name 'needs' is not defined
+
+&lt;string&gt;:1: NameError</failure></testcase><testcase classname="tests.test_fleet" name="test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules[push-false-[]-success-lanes1]" time="0.001"><failure message="NameError: name 'needs' is not defined">event = 'push', run_all = 'false', suites = '[]', vendor = 'success'
+lanes = ['heavy', 'rest']
+
+    @pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
+        ("push", "true", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", '["junit"]', "success", ["rest"]),
+        ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
+        ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
+        ("schedule", "", "", "failure", ["heavy", "rest"]),
+    ])
+    def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+        """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
+        test = fleet.workflow_job(ROOT, "test", "ci.yml")
+        assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
+        assert "pytest --prepare-providers --lane ${{ matrix.lane }}\n" in test
+        for artifact in ("junit-setup-py", "junit-py", "sentinel-py", "collect-evidence-py"):
+            assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
+        assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
+        assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
+&gt;       axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                for name in ("python-version", "lane")}
+
+tests/test_fleet.py:339: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fleet.py:318: in _workflow_value
+    value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   NameError: name 'needs' is not defined
+
+&lt;string&gt;:1: NameError</failure></testcase><testcase classname="tests.test_fleet" name="test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules[push-false-[&quot;junit&quot;]-success-lanes2]" time="0.001"><failure message="NameError: name 'needs' is not defined">event = 'push', run_all = 'false', suites = '["junit"]', vendor = 'success'
+lanes = ['rest']
+
+    @pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
+        ("push", "true", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", '["junit"]', "success", ["rest"]),
+        ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
+        ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
+        ("schedule", "", "", "failure", ["heavy", "rest"]),
+    ])
+    def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+        """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
+        test = fleet.workflow_job(ROOT, "test", "ci.yml")
+        assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
+        assert "pytest --prepare-providers --lane ${{ matrix.lane }}\n" in test
+        for artifact in ("junit-setup-py", "junit-py", "sentinel-py", "collect-evidence-py"):
+            assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
+        assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
+        assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
+&gt;       axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                for name in ("python-version", "lane")}
+
+tests/test_fleet.py:339: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fleet.py:318: in _workflow_value
+    value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   NameError: name 'needs' is not defined
+
+&lt;string&gt;:1: NameError</failure></testcase><testcase classname="tests.test_fleet" name="test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules[schedule---failure-lanes5]" time="0.001"><failure message="NameError: name 'needs' is not defined">event = 'schedule', run_all = '', suites = '', vendor = 'failure'
+lanes = ['heavy', 'rest']
+
+    @pytest.mark.parametrize("event, run_all, suites, vendor, lanes", [
+        ("push", "true", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", "[]", "success", ["heavy", "rest"]),
+        ("push", "false", '["junit"]', "success", ["rest"]),
+        ("pull_request", "true", '["ci-setup"]', "success", ["heavy", "rest"]),
+        ("pull_request", "false", '["ci-setup","junit"]', "success", ["rest"]),
+        ("schedule", "", "", "failure", ["heavy", "rest"]),
+    ])
+    def test_collectors_expect_exactly_the_reports_the_lane_matrix_schedules(event, run_all, suites, vendor, lanes):
+        """🛤 Each Python × lane the test matrix schedules owes one JUnit and one setup report: no more, no fewer."""
+        test = fleet.workflow_job(ROOT, "test", "ci.yml")
+        assert "name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.lane }})" in test
+        assert "pytest --prepare-providers --lane ${{ matrix.lane }}\n" in test
+        for artifact in ("junit-setup-py", "junit-py", "sentinel-py", "collect-evidence-py"):
+            assert f"name: {artifact}${{{{ matrix.python-version }}}}-${{{{ matrix.lane }}}}\n" in test
+        assert '/py${{ matrix.python-version }}-${{ matrix.lane }}"' in test  # 🪪 the role-report scope
+        assert "pytest-py${{ matrix.python-version }}-${{ matrix.lane }} reports/setup.xml" in test
+&gt;       axes = {name: _workflow_value(test.split(f"        {name}: ", 1)[1].split("\n", 1)[0], event, run_all, suites)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                for name in ("python-version", "lane")}
+
+tests/test_fleet.py:339: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fleet.py:318: in _workflow_value
+    value = eval(source, {"__builtins__": {}}, scope)  # noqa: S307 - the repository's own workflow text
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   NameError: name 'needs' is not defined
+
+&lt;string&gt;:1: NameError</failure></testcase></testsuite></testsuites>

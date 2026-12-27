@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="4177" time="33.132" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages" name="test_one_look_for_hidden_words_the_focus_ring_and_a_tools_headings" time="0.048"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'quiz_html'. Did you mean '.bulk_html' instead of '.quiz_html'?">def test_one_look_for_hidden_words_the_focus_ring_and_a_tools_headings():
+        """🎨 Looks several components share are written once, in shared.css: text that is read but not drawn (.ui-visually-hidden), the
+        keyboard focus ring, and the sub-headings of a tool panel (.ui-tool). A component whose markup stands on them lists shared.css first,
+        so component_parts() still gives a page without the bundle everything it needs; a sheet keeps only a ring that differs on purpose."""
+        import inspect
+        shared = ui.css_source("shared.css")
+        assert ".ui-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}" in shared
+        assert ":focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}" in shared and ".ui-tool h3{margin:24px 0 8px}" in shared
+        assert ui.bundled_css().count(shared) == 1 and shared not in ui.core_css()          # 📦 once in the bundle; the small core stays small
+        for name, text in ui._CSS.items():
+            if name == "shared.css":
+                continue
+            rules = re.findall(r"([^{}@]+)\{([^{}]*)\}", re.sub(r"@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}", "", text))   # what always applies
+            for selector, body in rules:
+                assert not (selector.strip().endswith(":focus-visible") and body in ("outline:2px solid var(--ui-accent);outline-offset:2px",
+                                                                                   "outline:2px solid var(--ui-accent)")), (name, selector)
+                assert not selector.strip().endswith(" h3") or body != "margin:24px 0 8px", (name, selector)
+        for name, part in ui.COMPONENTS.items():
+&gt;           builder = inspect.getsource(studio.imagestudio_html if part["html"] == "imagestudio_html" else round_face.gaze_avatar_html if part["html"] == "gaze_avatar_html" else journal.journal_html if part["html"] == "journal_html" else getattr(ui, part["html"]))   # 🖌️ #717 🙂 #711 Phase 3 🧾 #711 Phase 4
+                                                                                                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'quiz_html'. Did you mean '.bulk_html' instead of '.quiz_html'?
+
+tests/test_pages.py:3467: AttributeError</failure></testcase></testsuite></testsuites>

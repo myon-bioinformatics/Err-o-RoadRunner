@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="63" time="366.327" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_document_workshop_manual_rows_open_the_field_they_name[pdf-studio-\u5370\u5237\u3067\u306f\u7a7a\u6b04-terminal-320]" time="6.101"><failure message="AssertionError: Locator expected to be in viewport&#10;Actual value: viewport ratio 0 &#10;Call log:&#10;  - Expect &quot;to_be_in_viewport&quot; locator(&quot;#pdf-studio-mode&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#pdf-studio-mode&quot;)&#10;    13 × locator resolved to &lt;div hidden=&quot;&quot; id=&quot;pdf-studio-mode&quot;&gt;…&lt;/div&gt;&#10;       - unexpected value &quot;viewport ratio 0&quot;&#10;&#10;Aria snapshot:&#10;- button &quot;本文へ移動&quot;&#10;- strong: TOOLS&#10;[+99 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:44959/tools/#pdf-studio-mode'&gt;
+site = (PosixPath('/tmp/portfolio-front-c3svy5vo'), 'http://127.0.0.1:44959')
+tool = 'pdf-studio', phrase = '印刷では空欄', width = 320, theme = 'terminal'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    @pytest.mark.parametrize("tool,phrase", (("pdf-studio", "印刷では空欄"), ("slide-studio", "上のレイヤー"),
+                                             ("simplex-cells", "塗っても値と式は変わらない"), ("model-studio", "type: mesh3d")))
+    def test_document_workshop_manual_rows_open_the_field_they_name(page, site, tool, phrase, width, theme):
+        """❓ The parts of the 帳票・スライド・表・3D manuals work: each row or card shows its field on the same view, and 📄 slides fold."""
+        receipt = site[0] / "media/tools/receipt.json"
+        made = json.loads(receipt.read_text(encoding="utf-8"))["made"] if receipt.is_file() else []
+        if tool in ("slide-studio", "simplex-cells") and tool not in made:
+            pytest.skip("this build has no checkout of the tool")
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto(f"/tools/#{tool}")
+        page.wait_for_function("tool =&gt; uiViews.current === tool &amp;&amp; document.querySelector('.ui-chrome[data-js]')", arg=tool)
+        choose(page, COLOURS, theme)
+        view = page.frame_locator(f"#{tool} iframe.ui-view-frame") if tool == "slide-studio" else page
+        manual = view.locator(f"#{tool}-manual")
+        opener = page.locator('.ui-chrome [data-menu="help"] &gt; summary')
+        opener.click()
+        expect(manual).to_contain_text(phrase)
+        expect(manual.locator(".aa-mock")).to_have_count(0)
+        assert manual.evaluate("sheet =&gt; sheet.scrollWidth &lt;= sheet.clientWidth + 1")
+        if tool == "slide-studio":                                 # 📽️ the frame starts under the header: scroll the page to its foot
+            page.locator("#slide-studio iframe.ui-view-frame").evaluate("frame =&gt; frame.scrollIntoView({block: 'end'})")
+            slides = manual.locator(".ui-accordion &gt; details")
+            slides.nth(1).locator("summary").click()
+            expect(slides.nth(0)).not_to_have_attribute("open", "")
+            expect(slides.nth(1)).to_have_attribute("open", "")
+        links = manual.locator("a.ui-gallery-card, a.ui-list-row")
+        targets = links.evaluate_all("links =&gt; links.map(link =&gt; link.getAttribute('href'))")
+        for i, target in enumerate(targets):
+            if not manual.is_visible():
+                opener.click()
+            links.nth(i).click()
+            page.wait_for_function("hash =&gt; location.hash === hash", arg=target)
+            if manual.is_visible():
+                page.keyboard.press("Escape")
+            expect(manual).not_to_be_visible()
+&gt;           expect(page.locator(target)).to_be_in_viewport()
+E           AssertionError: Locator expected to be in viewport
+E           Actual value: viewport ratio 0 
+E           Call log:
+E             - Expect "to_be_in_viewport" locator("#pdf-studio-mode") with timeout 5000ms
+E             - waiting for locator("#pdf-studio-mode")
+E               13 × locator resolved to &lt;div hidden="" id="pdf-studio-mode"&gt;…&lt;/div&gt;
+E                  - unexpected value "viewport ratio 0"
+E           
+E           Aria snapshot:
+E           - button "本文へ移動"
+E           - strong: TOOLS
+E           - text: 03:47:23 枠線の座標TOONを表示し、文書ライブラリの記入と改ページPDF出力。 原本はMarkdown＋TOON。 📝 文書生成工房 📄 PDF工房 📽️ 画像・スライド工房 🧮 表作成工房 📐 単位付き算出工房 🧊 3D工房 📍 地図・座標生成工房 🪐 仮想・拡張エリア 💬 横断チャット 🎬 動画・GIF工房
+E           - button "まばたき"
+E           - navigation:
+E             - group: 🔔
+E             - group: ⭐
+E             - group: 📋
+E             - group: ⚙️
+E             - link "ホーム":
+E               - /url: ../index.html#tools
+E               - text: 🏠
+E           - group: 🗒️
+E           - group: 💬 💤
+E           - group: 📚
+E           - group: 📂
+E           - group: 💾
+E           - group: ❓
+E           - group: 💡
+E           - group: ⋯
+E           - paragraph:
+E             - link "この原稿を直す":
+E               - /url: "#better-than-word?edit=pdf-studio"
+E               - text: ✏️
+E           - group: 説明と規定
+E           - main:
+E             - heading "📄 PDF工房" [level=1]
+E             - paragraph: 様式を選び、記入してプレビューする。
+E             - group: 技術詳細
+E             - group:
+E               - text: 文書の値を入力
+E               - paragraph: 変数名とローカル概念IDの対応を示します。必須欄を記入し、💾 から改ページHTMLまたは PDF（印刷）を選びます。値は原稿や履歴に自動保存されません。
+E               - text: 免許状の区分（必須）
+E               - textbox "免許状の区分（必須）" [required]:
+E                 - /placeholder: 値を入力
+E               - text: 教科・領域
+E               - textbox "教科・領域":
+E                 - /placeholder: 値を入力
+E               - text: 氏名・読み（必須）
+E               - textbox "氏名・読み（必須）" [required]:
+E                 - /placeholder: 値を入力
+E               - text: 生年月日
+E               - textbox "生年月日":
+E                 - /placeholder: 値を入力
+E               - text: 本籍の都道府県
+E               - textbox "本籍の都道府県":
+E                 - /placeholder: 値を入力
+E               - text: 併記する氏名
+E               - textbox "併記する氏名":
+E                 - /placeholder: 値を入力
+E               - text: 日付
+E               - textbox "日付":
+E                 - /placeholder: 値を入力
+E               - text: 住所
+E               - textbox "住所":
+E                 - /placeholder: 値を入力
+E               - text: 連絡先
+E               - textbox "連絡先":
+E                 - /placeholder: 値を入力
+E               - text: 勤務先
+E               - textbox "勤務先":
+E                 - /placeholder: 値を入力
+E               - text: 受付
+E               - textbox "受付":
+E                 - /placeholder: 値を入力
+E               - text: 確認
+E               - textbox "確認":
+E                 - /placeholder: 値を入力
+E               - text: 添付資料
+E               - textbox "添付資料":
+E                 - /placeholder: 値を入力
+E               - text: 申請書の備考
+E               - textbox "申請書の備考":
+E                 - /placeholder: 値を入力
+E               - text: 台帳の受付確認
+E               - textbox "台帳の受付確認":
+E                 - /placeholder: 値を入力
+E               - text: 台帳の記録担当
+E               - textbox "台帳の記録担当":
+E                 - /placeholder: 値を入力
+E               - text: 台帳の備考
+E               - textbox "台帳の備考":
+E                 - /placeholder: 値を入力
+E               - button "入力をクリア"
+E             - status
+E             - heading "📑 改ページプレビュー" [level=2]
+E             - navigation "ページ目次":
+E               - list:
+E                 - listitem:
+E                   - button "1頁 📚 文書ライブラリ"
+E                 - listitem:
+E                   - button "2頁 文化財資料：登録台帳のレイアウト見本"
+E             - iframe
+E             - group: ⋯ 中間データ（Markdown＋TOON 原本）
+E           - contentinfo:
+E             - text: ドア to ドア
+E             - combobox "ドア to ドア":
+E               - option "🏠 Tools"
+E             - paragraph:
+E               - button "About": 🐦
+E               - text: 📦 1093 KB
+
+tests/test_front_page.py:1021: AssertionError</failure></testcase></testsuite></testsuites>

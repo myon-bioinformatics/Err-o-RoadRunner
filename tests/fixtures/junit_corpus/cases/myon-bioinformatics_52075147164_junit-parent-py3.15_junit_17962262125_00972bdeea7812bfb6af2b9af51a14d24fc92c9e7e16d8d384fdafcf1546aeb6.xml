@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="19" tests="3070" time="95.231" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_parent_evidence" name="test_plan_heads_refresh_drops_unmonitored_stale_entries" time="12.705"><failure message="ValueError: public Git fetch/read failed">def attempt():
+        headers = {"User-Agent": "vendor-sync/public-github"}
+        if url.startswith("https://api.github.com/"):
+            headers["Accept"] = "application/vnd.github+json"
+            token=&lt;redacted&gt;"GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+            if token:
+                headers["Authorization"] = "Bearer " + token
+        try:
+&gt;           with urlopen(Request(url, headers=headers), timeout=30) as response:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tools/vendor_sync.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/urllib/request.py:187: in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/urllib/request.py:495: in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/urllib/request.py:604: in http_response
+    response = self.parent.error(
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/urllib/request.py:533: in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/urllib/request.py:466: in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;urllib.request.HTTPDefaultErrorHandler object at 0x&lt;addr&gt;&gt;
+req = &lt;urllib.request.Request object at 0x&lt;addr&gt;&gt;
+fp = &lt;http.client.HTTPResponse object at 0x&lt;addr&gt;&gt;, code = 503
+msg = 'Backend.max_conn reached'
+hdrs = &lt;http.client.HTTPMessage object at 0x&lt;addr&gt;&gt;
+
+    def http_error_default(self, req, fp, code, msg, hdrs):
+&gt;       raise HTTPError(req.full_url, code, msg, hdrs, fp)
+E       urllib.error.HTTPError: HTTP Error 503: Backend.max_conn reached
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/urllib/request.py:613: HTTPError
+
+The above exception was the direct cause of the following exception:
+
+label = 'HTTP GET https://raw.githubusercontent.com/myon-bioinformatics/child/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.github/workflows/vendor-child-ci.yml'
+fn = &lt;function _public_http_get.&lt;locals&gt;.attempt at 0x&lt;addr&gt;&gt;
+
+    def _retry_transient_public_fetch(label, fn):
+        max_attempts = _public_fetch_max_attempts()
+        last_error = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+&gt;               return fn()
+                       ^^^^
+
+tools/vendor_sync.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def attempt():
+        headers = {"User-Agent": "vendor-sync/public-github"}
+        if url.startswith("https://api.github.com/"):
+            headers["Accept"] = "application/vnd.github+json"
+            token=&lt;redacted&gt;"GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+            if token:
+                headers["Authorization"] = "Bearer " + token
+        try:
+            with urlopen(Request(url, headers=headers), timeout=30) as response:
+                raw = response.read(MAX_BYTES + 1)
+        except HTTPError as error:
+            if error.code == 404:
+                raise PublicGitNotFound("not found") from error
+            if error.code in (401, 403):
+                raise PublicGitAccessBlocked(PUBLIC_ACCESS_BLOCKED) from error
+            if error.code == 429 or error.code &gt;= 500:
+&gt;               raise _TransientPublicFetchError() from error
+E               vendor_sync._TransientPublicFetchError
+
+tools/vendor_sync.py:328: _TransientPublicFetchError
+
+The above exception was the direct cause of the following exception:
+
+repository = 'myon-bioinformatics/child'
+path = '.github/workflows/vendor-child-ci.yml'
+ref = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', token=&lt;redacted&gt;
+
+    def _fetch_repo_text(repository, path, ref, token=&lt;redacted&gt;
+        try:
+&gt;           raw = public_raw_bytes(repository, ref, path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tools/vendor_sync.py:2893: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/vendor_sync.py:445: in public_raw_bytes
+    return _public_http_get(url)
+           ^^^^^^^^^^^^^^^^^^^^^
+tools/vendor_sync.py:336: in _public_http_get
+    return _retry_transient_public_fetch(_redact_secrets("HTTP GET " + url), attempt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+label = 'HTTP GET https://raw.githubusercontent.com/myon-bioinformatics/child/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.github/workflows/vendor-child-ci.yml'
+fn = &lt;function _public_http_get.&lt;locals&gt;.attempt at 0x&lt;addr&gt;&gt;
+
+    def _retry_transient_public_fetch(label, fn):
+        max_attempts = _public_fetch_max_attempts()
+        last_error = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                return fn()
+            except (PublicGitNotFound, PublicGitAccessBlocked):
+                raise
+            except _TransientPublicFetchError as error:
+                last_error = error
+            except HTTPError as error:
+                # Keep 403/429 available to the caller's exact-Git fallback.
+                if error.code not in _PUBLIC_HTTP_OUTAGE:
+                    raise
+                if attempt == max_attempts:
+                    raise
+                last_error = error
+            except (URLError, TimeoutError, subprocess.TimeoutExpired, socket.timeout) as error:
+                last_error = error
+            if attempt &lt; max_attempts:
+                detail = PUBLIC_GIT_FETCH_ERROR
+                if last_error is not None and not isinstance(last_error, ValueError):
+                    detail = type(last_error).__name__
+                _log_public_fetch_retry(label, attempt, max_attempts, detail)
+                time.sleep(PUBLIC_FETCH_RETRY_DELAYS_SEC[attempt - 1])
+&gt;       raise ValueError(PUBLIC_GIT_FETCH_ERROR) from last_error
+E       ValueError: public Git fetch/read failed
+
+tools/vendor_sync.py:186: ValueError
+
+During handling of the above exception, another exception occurred:
+
+label = 'public git snapshot myon-bioinformatics/child'
+fn = &lt;function _read_public_git_snapshot.&lt;locals&gt;.attempt at 0x&lt;addr&gt;&gt;
+
+    def _retry_transient_public_fetch(label, fn):
+        max_attempts = _public_fetch_max_attempts()
+        last_error = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+&gt;               return fn()
+                       ^^^^
+
+tools/vendor_sync.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/vendor_sync.py:539: in attempt
+    git("fetch", "--no-tags", "--depth=1", "--filter=blob:none", "--",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = ('fetch', '--no-tags', '--depth=1', '--filter=blob:none', '--', 'https://github.com/myon-bioinformatics/child.git', ...)
+
+    def git(*args):
+        try:
+            result = subprocess.run(
+                command + list(args), env=env, capture_output=True, timeout=60,
+            )
+        except (subprocess.TimeoutExpired, OSError) as error:
+            raise _TransientPublicFetchError() from error
+        if result.returncode:
+&gt;           raise _TransientPublicFetchError()
+E           vendor_sync._TransientPublicFetchError
+
+tools/vendor_sync.py:535: _TransientPublicFetchError
+
+The above exception was the direct cause of the following exception:
+
+    def test_plan_heads_refresh_drops_unmonitored_stale_entries():
+        registry = {'schema': 'vendor-consumers/1', 'consumers': []}
+        heads = {
+            'schema': sync.CHILD_HEADS_SCHEMA,
+            'ref': 'main',
+            'heads': {
+                NAME: {'sha': SHA, 'repository_id': 42},
+                'owner/former-public': {'sha': NEW, 'repository_id': 99},
+            },
+        }
+&gt;       plan = sync.plan_heads_refresh(
+            registry, heads, {NAME: {'sha': NEW, 'repository_id': 42}}, TEMPLATE.decode(),
+        )
+
+tests/test_vendor_parent_evidence.py:421: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/vendor_sync.py:1654: in plan_heads_refresh
+    reason = _workflow_refresh_block_reason(
+tools/vendor_sync.py:1613: in _workflow_refresh_block_reason
+    old_text = _fetch_repo_text(name, CHILD_CI_WORKFLOW_PATH, old_sha, _api_token(token))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/vendor_sync.py:2898: in _fetch_repo_text
+    resolved, files = _public_git_snapshot(repository, ref, [path])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/vendor_sync.py:497: in _public_git_snapshot
+    return _read_public_git_snapshot(repository, ref, sources, remote=remote)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/vendor_sync.py:570: in _read_public_git_snapshot
+    return _retry_transient_public_fetch(label, attempt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+label = 'public git snapshot myon-bioinformatics/child'
+fn = &lt;function _read_public_git_snapshot.&lt;locals&gt;.attempt at 0x&lt;addr&gt;&gt;
+
+    def _retry_transient_public_fetch(label, fn):
+        max_attempts = _public_fetch_max_attempts()
+        last_error = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                return fn()
+            except (PublicGitNotFound, PublicGitAccessBlocked):
+                raise
+            except _TransientPublicFetchError as error:
+                last_error = error
+            except HTTPError as error:
+                # Keep 403/429 available to the caller's exact-Git fallback.
+                if error.code not in _PUBLIC_HTTP_OUTAGE:
+                    raise
+                if attempt == max_attempts:
+                    raise
+                last_error = error
+            except (URLError, TimeoutError, subprocess.TimeoutExpired, socket.timeout) as error:
+                last_error = error
+            if attempt &lt; max_attempts:
+                detail = PUBLIC_GIT_FETCH_ERROR
+                if last_error is not None and not isinstance(last_error, ValueError):
+                    detail = type(last_error).__name__
+                _log_public_fetch_retry(label, attempt, max_attempts, detail)
+                time.sleep(PUBLIC_FETCH_RETRY_DELAYS_SEC[attempt - 1])
+&gt;       raise ValueError(PUBLIC_GIT_FETCH_ERROR) from last_error
+E       ValueError: public Git fetch/read failed
+
+tools/vendor_sync.py:186: ValueError</failure></testcase></testsuite></testsuites>

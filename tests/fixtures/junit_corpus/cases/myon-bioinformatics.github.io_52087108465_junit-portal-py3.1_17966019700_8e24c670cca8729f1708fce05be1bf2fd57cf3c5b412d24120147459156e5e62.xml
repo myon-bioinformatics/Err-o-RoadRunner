@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="38" tests="1214" time="99.597" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_generated_files_match_the_receipt_and_are_not_committed" time="6.800"><failure message="AssertionError: docs/osaka-guide.md&#10;assert (not True or False)&#10; +  where True = exists()&#10; +    where exists = (PosixPath('&lt;runner-work&gt;') / 'docs/osaka-guide.md').exists&#10; +  and   False = &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt;(('tools/projects/', 'tools/vendor/pswb/css/', 'tools/vendor/pswb/js/', 'tools/vendor/pswb/generated.lock.json'))&#10;[+2 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_generated_files_match_the0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_generated_files_match_the_receipt_and_are_not_committed(tmp_path, monkeypatch):
+        payload = assets.generate()
+        receipt = json.loads(payload[assets.ASSET_RECEIPT])
+        assert receipt['schema'] == 'pswb-generated/3'
+        assert receipt['commit'] == assets.pinned_commit()
+        assert set(receipt['outputs']) == assets.SHARED_ASSET_PATHS
+        assert not (ROOT / 'pswb-assets.lock.json').exists()
+        ignored = [line for line in (ROOT / '.gitignore').read_text().splitlines() if line.startswith('tools/')]
+        assert set(receipt['outputs']) == {name for name in payload if name.startswith(assets.ASSET_BASE) and name != assets.ASSET_RECEIPT}
+        for name, data in payload.items():
+&gt;           assert not (ROOT / name).exists() or name.startswith(tuple(ignored)), name
+E           AssertionError: docs/osaka-guide.md
+E           assert (not True or False)
+E            +  where True = exists()
+E            +    where exists = (PosixPath('&lt;runner-work&gt;') / 'docs/osaka-guide.md').exists
+E            +  and   False = &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt;(('tools/projects/', 'tools/vendor/pswb/css/', 'tools/vendor/pswb/js/', 'tools/vendor/pswb/generated.lock.json'))
+E            +    where &lt;built-in method startswith of str object at 0x&lt;addr&gt;&gt; = 'docs/osaka-guide.md'.startswith
+E            +    and   ('tools/projects/', 'tools/vendor/pswb/css/', 'tools/vendor/pswb/js/', 'tools/vendor/pswb/generated.lock.json') = tuple(['tools/projects/', 'tools/vendor/pswb/css/', 'tools/vendor/pswb/js/', 'tools/vendor/pswb/generated.lock.json'])
+
+tests/test_tooling.py:263: AssertionError</failure></testcase></testsuite></testsuites>

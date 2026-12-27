@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="20" tests="3570" time="132.196" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_format_lab_pptx.PptxBenchmarkTests" name="test_cli_requires_a_report_and_its_source" time="0.002"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'">self = &lt;test_format_lab_pptx.PptxBenchmarkTests testMethod=test_cli_requires_a_report_and_its_source&gt;
+
+    def test_cli_requires_a_report_and_its_source(self):
+&gt;       report = self.benchmark()
+                 ^^^^^^^^^^^^^^^^
+
+tests/test_format_lab_pptx.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_format_lab_pptx.py:73: in benchmark
+    code = bench.main(argv)
+           ^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:111: in main
+    report["preview_pages"] = render_final(deck, work, len(report["slides"]))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:30: in render_final
+    subprocess.run(["pdftoppm", "-scale-to", "1200", "-png", str(pdf), str(work / "slide")],
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+command = ['pdftoppm', '-scale-to', '1200', '-png', '/tmp/tmpi0rcv8bd/result/tmpmsh5hwdv/slides.pdf', '/tmp/tmpi0rcv8bd/result/tmpmsh5hwdv/slide']
+kwargs = {'check': True, 'timeout': 180, 'capture_output': True, 'text': True, ...}
+
+    def run(command, **kwargs):
+        if command[0] == sys.executable:
+            self.assertEqual(Path(command[1]), self.ironmate / 'ironmate.py')
+            self.assertEqual(command[2], 'pipeline')
+            deck = Path(command[command.index("-o") + 1])
+            if generated:
+                deck.write_bytes(b"generated PPTX")
+            inspection = {"inspection": {"slides": [{"slide": 1}, {"slide": 2}]}}
+            return subprocess.CompletedProcess(command, pipeline_exit,
+                                               json.dumps(inspection) if inspected else "{}", "")
+        if render_error:
+            raise render_error
+        if command[0] == "soffice":
+            (Path(command[-2]) / "slides.pdf").write_bytes(b"generated PDF")
+        else:
+            for number in pages:
+&gt;               Path(f"{command[-1]}-{number}.png").write_bytes(pswb.studio_png_encode(64, 64, bytes((number * 64, 128, 192, 255)) * 4096))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'
+
+tests/test_format_lab_pptx.py:68: AttributeError</failure></testcase><testcase classname="tests.test_format_lab_pptx.PptxBenchmarkTests" name="test_complete_rendering_records_order_and_hashes" time="0.002"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'">self = &lt;test_format_lab_pptx.PptxBenchmarkTests testMethod=test_complete_rendering_records_order_and_hashes&gt;
+
+    def test_complete_rendering_records_order_and_hashes(self):
+&gt;       report = self.benchmark()
+                 ^^^^^^^^^^^^^^^^
+
+tests/test_format_lab_pptx.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_format_lab_pptx.py:73: in benchmark
+    code = bench.main(argv)
+           ^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:111: in main
+    report["preview_pages"] = render_final(deck, work, len(report["slides"]))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:30: in render_final
+    subprocess.run(["pdftoppm", "-scale-to", "1200", "-png", str(pdf), str(work / "slide")],
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+command = ['pdftoppm', '-scale-to', '1200', '-png', '/tmp/tmpxt7270s1/result/tmp7fw9p7b9/slides.pdf', '/tmp/tmpxt7270s1/result/tmp7fw9p7b9/slide']
+kwargs = {'check': True, 'timeout': 180, 'capture_output': True, 'text': True, ...}
+
+    def run(command, **kwargs):
+        if command[0] == sys.executable:
+            self.assertEqual(Path(command[1]), self.ironmate / 'ironmate.py')
+            self.assertEqual(command[2], 'pipeline')
+            deck = Path(command[command.index("-o") + 1])
+            if generated:
+                deck.write_bytes(b"generated PPTX")
+            inspection = {"inspection": {"slides": [{"slide": 1}, {"slide": 2}]}}
+            return subprocess.CompletedProcess(command, pipeline_exit,
+                                               json.dumps(inspection) if inspected else "{}", "")
+        if render_error:
+            raise render_error
+        if command[0] == "soffice":
+            (Path(command[-2]) / "slides.pdf").write_bytes(b"generated PDF")
+        else:
+            for number in pages:
+&gt;               Path(f"{command[-1]}-{number}.png").write_bytes(pswb.studio_png_encode(64, 64, bytes((number * 64, 128, 192, 255)) * 4096))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'
+
+tests/test_format_lab_pptx.py:68: AttributeError</failure></testcase><testcase classname="tests.test_format_lab_pptx.PptxBenchmarkTests" name="test_missing_page_is_not_published" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'">self = &lt;test_format_lab_pptx.PptxBenchmarkTests testMethod=test_missing_page_is_not_published&gt;
+
+    def test_missing_page_is_not_published(self):
+&gt;       report = self.benchmark(pages=(1,))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_format_lab_pptx.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_format_lab_pptx.py:73: in benchmark
+    code = bench.main(argv)
+           ^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:111: in main
+    report["preview_pages"] = render_final(deck, work, len(report["slides"]))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:30: in render_final
+    subprocess.run(["pdftoppm", "-scale-to", "1200", "-png", str(pdf), str(work / "slide")],
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+command = ['pdftoppm', '-scale-to', '1200', '-png', '/tmp/tmptffhrtu7/result/tmp3veqxv5a/slides.pdf', '/tmp/tmptffhrtu7/result/tmp3veqxv5a/slide']
+kwargs = {'check': True, 'timeout': 180, 'capture_output': True, 'text': True, ...}
+
+    def run(command, **kwargs):
+        if command[0] == sys.executable:
+            self.assertEqual(Path(command[1]), self.ironmate / 'ironmate.py')
+            self.assertEqual(command[2], 'pipeline')
+            deck = Path(command[command.index("-o") + 1])
+            if generated:
+                deck.write_bytes(b"generated PPTX")
+            inspection = {"inspection": {"slides": [{"slide": 1}, {"slide": 2}]}}
+            return subprocess.CompletedProcess(command, pipeline_exit,
+                                               json.dumps(inspection) if inspected else "{}", "")
+        if render_error:
+            raise render_error
+        if command[0] == "soffice":
+            (Path(command[-2]) / "slides.pdf").write_bytes(b"generated PDF")
+        else:
+            for number in pages:
+&gt;               Path(f"{command[-1]}-{number}.png").write_bytes(pswb.studio_png_encode(64, 64, bytes((number * 64, 128, 192, 255)) * 4096))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'
+
+tests/test_format_lab_pptx.py:68: AttributeError</failure></testcase><testcase classname="tests.test_format_lab_pptx.PptxBenchmarkTests" name="test_pptx_receipt_integrity_in_existing_offline_cli" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'">self = &lt;test_format_lab_pptx.PptxBenchmarkTests testMethod=test_pptx_receipt_integrity_in_existing_offline_cli&gt;
+
+    def test_pptx_receipt_integrity_in_existing_offline_cli(self):
+&gt;       report = self.benchmark()
+                 ^^^^^^^^^^^^^^^^
+
+tests/test_format_lab_pptx.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_format_lab_pptx.py:73: in benchmark
+    code = bench.main(argv)
+           ^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:111: in main
+    report["preview_pages"] = render_final(deck, work, len(report["slides"]))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:30: in render_final
+    subprocess.run(["pdftoppm", "-scale-to", "1200", "-png", str(pdf), str(work / "slide")],
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+command = ['pdftoppm', '-scale-to', '1200', '-png', '/tmp/tmp6qooq13e/result/tmpltpqmpi5/slides.pdf', '/tmp/tmp6qooq13e/result/tmpltpqmpi5/slide']
+kwargs = {'check': True, 'timeout': 180, 'capture_output': True, 'text': True, ...}
+
+    def run(command, **kwargs):
+        if command[0] == sys.executable:
+            self.assertEqual(Path(command[1]), self.ironmate / 'ironmate.py')
+            self.assertEqual(command[2], 'pipeline')
+            deck = Path(command[command.index("-o") + 1])
+            if generated:
+                deck.write_bytes(b"generated PPTX")
+            inspection = {"inspection": {"slides": [{"slide": 1}, {"slide": 2}]}}
+            return subprocess.CompletedProcess(command, pipeline_exit,
+                                               json.dumps(inspection) if inspected else "{}", "")
+        if render_error:
+            raise render_error
+        if command[0] == "soffice":
+            (Path(command[-2]) / "slides.pdf").write_bytes(b"generated PDF")
+        else:
+            for number in pages:
+&gt;               Path(f"{command[-1]}-{number}.png").write_bytes(pswb.studio_png_encode(64, 64, bytes((number * 64, 128, 192, 255)) * 4096))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'
+
+tests/test_format_lab_pptx.py:68: AttributeError</failure></testcase><testcase classname="tests.test_format_lab_pptx.PptxBenchmarkTests" name="test_wrong_page_index_fails_even_when_count_matches" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'">self = &lt;test_format_lab_pptx.PptxBenchmarkTests testMethod=test_wrong_page_index_fails_even_when_count_matches&gt;
+
+    def test_wrong_page_index_fails_even_when_count_matches(self):
+&gt;       report = self.benchmark(pages=(1, 3))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_format_lab_pptx.py:129: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_format_lab_pptx.py:73: in benchmark
+    code = bench.main(argv)
+           ^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:111: in main
+    report["preview_pages"] = render_final(deck, work, len(report["slides"]))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/format-lab/pptx_bench.py:30: in render_final
+    subprocess.run(["pdftoppm", "-scale-to", "1200", "-png", str(pdf), str(work / "slide")],
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1176: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1180: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/unittest/mock.py:1247: in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+command = ['pdftoppm', '-scale-to', '1200', '-png', '/tmp/tmpexuedzmq/result/tmp62i5nz9x/slides.pdf', '/tmp/tmpexuedzmq/result/tmp62i5nz9x/slide']
+kwargs = {'check': True, 'timeout': 180, 'capture_output': True, 'text': True, ...}
+
+    def run(command, **kwargs):
+        if command[0] == sys.executable:
+            self.assertEqual(Path(command[1]), self.ironmate / 'ironmate.py')
+            self.assertEqual(command[2], 'pipeline')
+            deck = Path(command[command.index("-o") + 1])
+            if generated:
+                deck.write_bytes(b"generated PPTX")
+            inspection = {"inspection": {"slides": [{"slide": 1}, {"slide": 2}]}}
+            return subprocess.CompletedProcess(command, pipeline_exit,
+                                               json.dumps(inspection) if inspected else "{}", "")
+        if render_error:
+            raise render_error
+        if command[0] == "soffice":
+            (Path(command[-2]) / "slides.pdf").write_bytes(b"generated PDF")
+        else:
+            for number in pages:
+&gt;               Path(f"{command[-1]}-{number}.png").write_bytes(pswb.studio_png_encode(64, 64, bytes((number * 64, 128, 192, 255)) * 4096))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: module 'pysaiyanweboo' has no attribute 'studio_png_encode'
+
+tests/test_format_lab_pptx.py:68: AttributeError</failure></testcase></testsuite></testsuites>

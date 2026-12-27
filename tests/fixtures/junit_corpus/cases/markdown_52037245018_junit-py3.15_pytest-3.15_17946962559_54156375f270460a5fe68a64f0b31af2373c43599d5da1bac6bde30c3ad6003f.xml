@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="7" tests="13059" time="17.506" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling.FrontendNanoTests" name="test_groups_preserve_existing_frontend_roots" time="0.001"><failure message="AssertionError: Lists differ: ['playwright&gt;=1.66.1'] != ['playwright&gt;=1.64.0']&#10;&#10;First differing element 0:&#10;'playwright&gt;=1.66.1'&#10;'playwright&gt;=1.64.0'&#10;&#10;- ['playwright&gt;=1.66.1']&#10;?                  ^ ^&#10;&#10;+ ['playwright&gt;=1.64.0']&#10;?                  ^ ^">self = &lt;test_tooling.FrontendNanoTests testMethod=test_groups_preserve_existing_frontend_roots&gt;
+
+    def test_groups_preserve_existing_frontend_roots(self):
+        project = tomllib.loads((ROOT / 'pyproject.toml').read_text())
+        groups = project['dependency-groups']
+        self.assertEqual(groups['frontend-gradio'], ['gradio&gt;=6.30.0'])
+        self.assertEqual(groups['frontend-streamlit'], ['streamlit&gt;=1.66.0'])
+&gt;       self.assertEqual(groups['frontend-browser'], ['playwright&gt;=1.64.0'])
+E       AssertionError: Lists differ: ['playwright&gt;=1.66.1'] != ['playwright&gt;=1.64.0']
+E       
+E       First differing element 0:
+E       'playwright&gt;=1.66.1'
+E       'playwright&gt;=1.64.0'
+E       
+E       - ['playwright&gt;=1.66.1']
+E       ?                  ^ ^
+E       
+E       + ['playwright&gt;=1.64.0']
+E       ?                  ^ ^
+
+tests/test_tooling.py:44: AssertionError</failure></testcase></testsuite></testsuites>

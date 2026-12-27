@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="26" tests="908" time="50.270" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_no_sibling_imports" name="test_known_exceptions_are_still_used" time="0.614"><failure message="AssertionError: 使われなくなった例外を KNOWN_EXCEPTIONS から消す: [('vendor/json_structure.py', 'import:ironlib')]&#10;assert not {('vendor/json_structure.py', 'import:ironlib')}">def test_known_exceptions_are_still_used():
+        stale = KNOWN_EXCEPTIONS - find_uses()
+&gt;       assert not stale, f"使われなくなった例外を KNOWN_EXCEPTIONS から消す: {sorted(stale)}"
+E       AssertionError: 使われなくなった例外を KNOWN_EXCEPTIONS から消す: [('vendor/json_structure.py', 'import:ironlib')]
+E       assert not {('vendor/json_structure.py', 'import:ironlib')}
+
+tests/test_no_sibling_imports.py:60: AssertionError</failure></testcase></testsuite></testsuites>

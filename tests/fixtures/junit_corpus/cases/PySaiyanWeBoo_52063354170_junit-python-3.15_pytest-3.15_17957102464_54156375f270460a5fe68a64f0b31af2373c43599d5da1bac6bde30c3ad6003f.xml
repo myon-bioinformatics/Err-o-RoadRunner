@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="4292" time="23.205" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages" name="test_node26_the_chrome_counts_seconds_and_binds_a_fake_page" time="0.056"><failure message="AssertionError: node exited with 1&#10;file:///tmp/pswb-node-go2th_5m/js/chrome.js:443&#10;   for(const[v,name]of[['on','uiOn'],['off','uiOff']]){const keys=Object.keys(switches).filter(k=&gt;switches[k]===v);for(const root of roots){if(keys.length)root.dataset[name]=keys.join(' ');else delete root.dataset[name]}}&#10;                                                                                                                                                                                                                      ^&#10;&#10;TypeError: Cannot convert undefined or null to object&#10;    at showSwitches (file:///tmp/pswb-node-go2th_5m/js/chrome.js:443:215)&#10;    at file:///tmp/pswb-node-go2th_5m/js/chrome.js:445:2&#10;    at Array.map (&lt;anonymous&gt;)&#10;    at bindChrome (file:///tmp/pswb-node-go2th_5m/js/chrome.js:251:137)&#10;    at file:///tmp/pswb-node-go2th_5m/check.mjs:32:18&#10;    at #evaluateSync (node:internal/modules/esm/module_job:702:24)&#10;    at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)&#10;    at node:internal/modules/esm/loader:383:11&#10;    at TracingChannel.traceSync (node:diagnostics_channel:557:14)&#10;    at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)&#10;&#10;Node.js v26.15.1">def test_node26_the_chrome_counts_seconds_and_binds_a_fake_page():
+        """The board's clock in seconds, explicit menu dismissal, 🗒️ this page and its sections, ⭐ of another page kept (unsafe entries dropped), ⋯ ⬇️, ⏯️, 📋 🕘 typed text."""
+        node26()
+        harness = r"""
+    import assert from 'node:assert/strict';
+    import {boardClock, bindChrome} from './js/chrome.js';
+    assert.deepEqual(data.map(([n,o])=&gt;boardClock(n,o).clock),data.map(c=&gt;c[2]));
+    // A small tree: enough of the DOM for bindChrome (append / prepend / replaceChildren, one-level queries, href → origin, pathname, hash).
+    const find=(n,test,out=[])=&gt;{for(const k of n.kids){if(k.kids){if(test(k))out.push(k);find(k,test,out)}}return out};
+    const is=s=&gt;k=&gt;s==='a'?k.tag==='a':s==='button'?k.tag==='button':s==='.ui-world-star'?k.className==='ui-world-star':false;
+    const node=(tag='div',extra={})=&gt;{const n={tag,dataset:{},attrs:{},events:{},kids:[],hidden:true,open:false,className:'',parentElement:null,
+     addEventListener(e,f){this.events[e]=f},setAttribute(k,v){this.attrs[k]=v},hasAttribute(k){return k in this.attrs},
+     toggleAttribute(k){if(k in this.attrs){delete this.attrs[k];return false}this.attrs[k]='';return true},
+     take(c){return c.map(k=&gt;{k=typeof k==='string'?{textContent:k}:k;k.parentElement=this;return k})},
+     append(...c){this.kids.push(...this.take(c))},prepend(...c){this.kids.unshift(...this.take(c))},replaceChildren(...c){this.kids=this.take(c)},
+     querySelector(s){return find(this,is(s))[0]??null},querySelectorAll(s){return find(this,is(s))},contains(){return false},
+     closest(s){for(let p=this;p;p=p.parentElement)if((s==='.ui-world-star'&amp;&amp;p.className==='ui-world-star')||(s==='.ui-world-rows a'&amp;&amp;p.tag==='a'))return p;return null},
+     get lastChild(){return this.kids.at(-1)},get textContent(){return this.text??this.kids.map(k=&gt;k.textContent).join('')},set textContent(v){this.text=v;this.kids=[]},
+     set href(v){const u=new URL(v,location.origin+location.pathname);this.url=u.href;this.origin=u.origin;this.pathname=u.pathname;this.hash=u.hash},get href(){return this.url},...extra};return n};
+    const store={'ui-chrome:tools-chrome':JSON.stringify({fav:[{href:'/tools/flow/#part',label:'流れ › 部品'},{href:'javascript:alert(1)',label:'x'},{href:'//evil.test/',label:'y'},{href:'/tools/gif/',label:5}]})};
+    globalThis.localStorage={getItem:k=&gt;store[k]??null,setItem:(k,v)=&gt;{store[k]=v}};
+    globalThis.location={origin:'https://x.test',pathname:'/tools/gif/index.html'};
+    globalThis.setInterval=()=&gt;0;globalThis.clearInterval=()=&gt;{};let scrolled=null;globalThis.scrollTo=o=&gt;{scrolled=o};
+    const menus=[node(),node(),node()],clock=node(),pause=node('button',{dataset:{pause:'⏯️',resume:'▶️'}}),spots=node('ul'),favs=node('ul');
+    const given=node('li'),link=node('a'),star=node('button');star.className='ui-world-star';link.href='#export';link.append(node('span'),'🧾 出力のしかた');given.append(link,star);spots.append(given);
+    const board=node('div',{isConnected:true,querySelector:s=&gt;s==='[data-clock]'?clock:null});board.dataset.offset='540';
+    const el=node('div',{id:'tools-chrome',querySelector:s=&gt;s==='.ui-board'?board:s==='.ui-world-pause'?pause:s==='.ui-world-spots'?spots:s==='.ui-world-favs'?favs:null,
+     querySelectorAll:s=&gt;s==='.ui-world-menu'?menus:[]});
+    const heading=node('h2',{id:'',tagName:'H2'});heading.textContent=' 地点 ';
+    const heard=[],docOn={};
+    globalThis.document={title:' 🎞 GIF工房 ',body:{dataset:{}},documentElement:{scrollHeight:4096},querySelectorAll:s=&gt;s==='[data-ui-chrome]'?[el]:s==='main :is(h2,h3,h4)'?[heading]:[],addEventListener(t,f){docOn[t]=f},createElement:t=&gt;node(t),dispatchEvent:e=&gt;heard.push(e.type==='ui-lang'?[e.type,e.detail.lang,e.detail.word('in',5)]:[e.type,e.detail.id,...(e.type==='ui-chrome-fav-remove'?[e.detail.href]:[])])};
+    assert.deepEqual(bindChrome(),[el]);assert.equal(el.dataset.js,'');assert.equal(el.dataset.favRemove,'');
+    assert.match(clock.textContent,/^\d\d:\d\d:\d\d$/);
+    assert.deepEqual(menus.map(m=&gt;m.hidden),[false,false,false]);
+    menus[0].open=true;menus[1].open=true;   // native group exclusivity is tested in a browser; this fake tree checks explicit dismissal only
+    el.events.keydown({key:'Escape'});assert.deepEqual(menus.map(m=&gt;m.open),[false,false,false]);
+    // 🗒️ this page: itself (📍), its sections, then the row the page gave
+    const rows=spots.querySelectorAll('a');
+    assert.deepEqual(rows.map(a=&gt;[a.href,a.textContent]),[['#','📍🎞 GIF工房'],['#tools-chrome-part-1','地点'],['#export','🧾 出力のしかた']].map(([h,t])=&gt;[new URL(h,location.origin+location.pathname).href,t]));
+    assert.equal(rows[0].attrs['aria-current'],'page');assert.equal(heading.id,'tools-chrome-part-1');
+    // ⭐ what was kept: a place of another tool page; the unsafe and the broken entries are dropped
+    assert.deepEqual(favs.querySelectorAll('a').map(a=&gt;[a.href,a.textContent]),[[location.origin+'/tools/flow/#part','流れ › 部品']]);
+    const press=b=&gt;el.events.click({target:b}),stars=()=&gt;spots.querySelectorAll('.ui-world-star').map(b=&gt;b.textContent).join('');
+    assert.equal(stars(),'☆☆☆');
+    press(spots.querySelectorAll('.ui-world-star')[1]);assert.equal(stars(),'☆★☆');                    // a section: "page › section", at its path on the site
+    press(spots.querySelectorAll('.ui-world-star')[0]);assert.equal(stars(),'★★☆');                    // the page itself (index.html and / are one page)
+    assert.deepEqual(JSON.parse(store['ui-chrome:tools-chrome']).fav,[{href:'/tools/flow/#part',label:'流れ › 部品'},{href:'/tools/gif/#tools-chrome-part-1',label:'🎞 GIF工房 › 地点'},{href:'/tools/gif/',label:'🎞 GIF工房'}]);
+    assert.deepEqual(favs.querySelectorAll('a').map(a=&gt;a.textContent),['流れ › 部品','🎞 GIF工房 › 地点','📍🎞 GIF工房']);
+    press(favs.querySelectorAll('.ui-world-star')[0]);                                                 // ★ in the ⭐ panel: gone, here and in 🗒️
+    assert.deepEqual(JSON.parse(store['ui-chrome:tools-chrome']).fav.map(f=&gt;f.href),['/tools/gif/#tools-chrome-part-1','/tools/gif/']);
+    const starred=(href,label,on)=&gt;docOn['ui-chrome-fav']({detail:{href,label,on}}),hrefs=()=&gt;JSON.parse(store['ui-chrome:tools-chrome']).fav.map(f=&gt;f.href);
+    starred('#village-spot-gate','🌍 村 › 🚪 門',true);starred('#village-spot-gate','🌍 Village › 🚪 Gate',true);   // update the label without duplicating the entry
+    starred('javascript:alert(1)','x',true);starred('//example.test/','y',true);starred(5,'z',true);       // not a place: ignored
+    assert.deepEqual(hrefs(),['/tools/gif/#tools-chrome-part-1','/tools/gif/','/tools/gif/#village-spot-gate']);
+    assert.equal(favs.querySelectorAll('a').at(-1).textContent,'🌍 Village › 🚪 Gate');
+    starred('#village-spot-gate','🌍 村 › 🚪 門',false);assert.deepEqual(hrefs(),['/tools/gif/#tools-chrome-part-1','/tools/gif/']);   // and drops it
+    starred('https://example.test/guide','HTTPS',true);assert.equal(hrefs().at(-1),'https://example.test/guide');
+    starred('https://example.test/guide','',false);
+    menus[2].open=true;el.events.click({target:node('button',{dataset:{scroll:'bottom'},closest(s){return s==='[data-scroll]'?this:null}})});
+    assert.deepEqual(scrolled,{top:4096,behavior:'smooth'});assert.equal(menus[2].open,false);         // ⋯ ⬇️
+    pause.events.click();assert.equal('data-motion-paused' in el.attrs,true);assert.equal(pause.textContent,'▶️');assert.equal(pause.attrs['aria-pressed'],'true');
+    pause.events.click();assert.equal('data-motion-paused' in el.attrs,false);assert.equal(pause.textContent,'⏯️');
+    assert.deepEqual(Object.keys(JSON.parse(store['ui-chrome:tools-chrome'])),['fav']);                 // ⭐ only; 🌐 was not touched
+    assert.deepEqual(heard,[['ui-lang','ja','あと5分'],['ui-chrome-ready','tools-chrome'],['ui-chrome-fav-remove','tools-chrome','/tools/flow/#part']]);                                                // 🌐 told the page its language once, with its words; then that it is bound (a screen says its view again)
+    const managed=(href,on)=&gt;docOn['ui-chrome-fav']({detail:{href,label:'Owned favorite',on,managed:true}});
+    const owned='/tools/gif/#owned';
+    managed(owned,true);
+    for(let n=4;n&lt;=33;n++){
+     starred('/other/#part-'+n,'Place '+n,true);
+     if(n&gt;=31){assert.equal(hrefs().length,n);assert.equal(favs.querySelectorAll('a').length,Math.min(32,n))}
+    }
+    assert.equal(heard.length,3);  // a hidden row never reports a removal
+    press(favs.querySelectorAll('a').find(a=&gt;a.pathname+a.hash===owned).parentElement.querySelector('button'));
+    assert.equal(heard.at(-1)[2],owned);
+    assert.deepEqual(JSON.parse(store['ui-chrome:tools-chrome']).favRemoved,[owned]);
+    managed(owned,true);  // the owner republishes a removed favorite
+    assert.equal(heard.at(-1)[2],owned);
+    assert.equal(hrefs().includes(owned),false);
+    managed(owned,false);  // the owner acknowledges
+    assert.deepEqual(JSON.parse(store['ui-chrome:tools-chrome']).favRemoved,[]);
+    managed(owned,true);
+    assert.equal(hrefs().at(-1),owned);
+    const ownerLabel=favs.querySelectorAll('a').at(-1).textContent;
+    starred(owned,'not the owner',true);
+    assert.equal(favs.querySelectorAll('a').at(-1).textContent,ownerLabel);
+    // 📋 🕘 typed into the page's fields: a bare autocomplete="off" (a search box) is kept; a secret's token (any case, after another) or data-chrome-private is not
+    const field=(value,autocomplete,extra={})=&gt;({value,readOnly:false,matches:()=&gt;true,closest:()=&gt;null,getAttribute:k=&gt;k==='autocomplete'?autocomplete??null:null,...extra});
+    for(const f of [field('123456','one-time-code'),field('4242','section-pay cc-number'),field('pw','NEW-PASSWORD'),field('cur','current-password'),
+     field('mine','off',{closest:s=&gt;s==='[data-chrome-private]'?{}:null}),field('fixed','off',{readOnly:true}),field('plain'),field('検索語','off')])docOn.change({target:f});
+    assert.deepEqual(JSON.parse(store['pswb-clip']),['検索語','plain']);
+    assert.deepEqual(bindChrome(),[el]);  // bound once
+    console.log('ok');
+    """
+        cases = [[0, 0, "00:00:00"], [86399, 540, "08:59:59"], [1800000000.7, -210, "04:30:00"], [59, 0, "00:00:59"]]
+&gt;       assert node_js(f"const data={json.dumps(cases)};\n" + harness.replace("import assert", "\nimport assert", 1)).stdout.strip() == "ok"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pages.py:5210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = 'const data=[[0, 0, "00:00:00"], [86399, 540, "08:59:59"], [1800000000.7, -210, "04:30:00"], [59, 0, "00:00:59"]];\n\n...ore[\'pswb-clip\']),[\'検索語\',\'plain\']);\nassert.deepEqual(bindChrome(),[el]);  // bound once\nconsole.log(\'ok\');\n'
+timeout = 60, argv = ()
+
+    def node_js(source: str, *argv: str, timeout: float = 60) -&gt; subprocess.CompletedProcess[str]:
+        """Run ``source``, an ES module kept as a string in a Python test, in Node 26+; returns the finished process, or raises AssertionError with Node's stderr.
+    
+        There are no .js test files: like pysaiyanweboo.py's browser modules, the Node side of a test is Python data. pysaiyanweboo writes the modules beside the
+        script under ``./js/``; ``require`` (for the UMD modules: ``require("./js/gif.js")``) and ``REPO`` (this repository, for fixtures) are bound
+        first, and ``argv`` follows the script in ``process.argv``."""
+        import pysaiyanweboo
+        with tempfile.TemporaryDirectory(prefix="pswb-node-") as tmp:
+            pysaiyanweboo.write_js(tmp)
+            script = Path(tmp) / "check.mjs"
+            script.write_text('import {createRequire} from "node:module";const require=createRequire(import.meta.url);'
+                              f"const REPO={json.dumps(str(ROOT))};\n" + source, encoding="utf-8")
+            done = cli_args.run_node(script, *argv, timeout=timeout)
+        if done.returncode != 0:
+&gt;           raise AssertionError(f"node exited with {done.returncode}\n{done.stderr}")
+E           AssertionError: node exited with 1
+E           file:///tmp/pswb-node-go2th_5m/js/chrome.js:443
+E              for(const[v,name]of[['on','uiOn'],['off','uiOff']]){const keys=Object.keys(switches).filter(k=&gt;switches[k]===v);for(const root of roots){if(keys.length)root.dataset[name]=keys.join(' ');else delete root.dataset[name]}}
+E                                                                                                                                                                                                                                 ^
+E           
+E           TypeError: Cannot convert undefined or null to object
+E               at showSwitches (file:///tmp/pswb-node-go2th_5m/js/chrome.js:443:215)
+E               at file:///tmp/pswb-node-go2th_5m/js/chrome.js:445:2
+E               at Array.map (&lt;anonymous&gt;)
+E               at bindChrome (file:///tmp/pswb-node-go2th_5m/js/chrome.js:251:137)
+E               at file:///tmp/pswb-node-go2th_5m/check.mjs:32:18
+E               at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+E               at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+E               at node:internal/modules/esm/loader:383:11
+E               at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+E               at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+E           
+E           Node.js v26.15.1
+
+tests/support.py:97: AssertionError</failure></testcase></testsuite></testsuites>

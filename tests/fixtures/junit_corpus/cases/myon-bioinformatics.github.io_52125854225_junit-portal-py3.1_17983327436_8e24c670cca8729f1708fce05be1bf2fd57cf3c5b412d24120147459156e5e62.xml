@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="43" tests="1253" time="132.204" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_science_docs" name="test_the_workshops_figures_agree_with_their_exact_solutions_and_laws" time="0.169"><failure message="AssertionError: ('decay-chain', {'T_A': 1, 'T_B': 3.0, 't_end': 180}, 3.4767068726182515e-06)&#10;assert (3.4767068726182515e-06 &lt;= 1e-06 or (3.4767068726182515e-06 != 3.4767068726182515e-06))">def test_the_workshops_figures_agree_with_their_exact_solutions_and_laws() -&gt; None:
+        """🔎 At conditions drawn from the whole of each range, what a topic says of itself on the screen holds: the figure stays on the exact solution
+        where there is one, what is conserved is conserved, and the number read off the figure is the number the formula gives."""
+        import random
+        lab, specs = _estimates()
+        rng = random.Random()
+        # 📏 how far each topic's own ``check`` may be from 0, for any conditions its sliders reach
+        exact = {"decay-chain": 1e-6, "two-rooms": 1e-9, "reversible": 1e-6, "oral-dose": 1e-5, "enzyme": 1e-9, "epidemic": 1e-6, "carbon": 1e-9,
+                 "planet-temperature": .5, "altitude": 1e-6, "titration": 1e-9, "queue": 1e-9, "resonance": 1e-3, "rocket": 6}
+        for topic, limit in exact.items():
+            for _ in range(4):
+                given = _drawn_conditions(specs[topic], rng)
+                names, run = lab.worked(specs[topic], given)
+                off = lab.number(specs[topic]["check"]["formula"], names, run)
+                # two equal rates have no such closed form (the screen shows —)
+&gt;               assert off &lt;= limit or off != off and len({round(names.get(k, i), 12) for i, k in enumerate(("k_A", "k_B", "k_a", "k_e"))}) &lt; 4, (topic, given, off)
+E               AssertionError: ('decay-chain', {'T_A': 1, 'T_B': 3.0, 't_end': 180}, 3.4767068726182515e-06)
+E               assert (3.4767068726182515e-06 &lt;= 1e-06 or (3.4767068726182515e-06 != 3.4767068726182515e-06))
+
+tests/test_science_docs.py:294: AssertionError</failure></testcase></testsuite></testsuites>
