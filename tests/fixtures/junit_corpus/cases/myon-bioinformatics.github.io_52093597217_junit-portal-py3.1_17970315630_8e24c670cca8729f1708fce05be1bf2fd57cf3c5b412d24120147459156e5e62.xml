@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="38" tests="1216" time="137.107" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_readme_lists_every_card_as_the_cards_say" time="0.010"><failure message="AssertionError: run: python scripts/project_pages.py --refresh-content&#10;assert '| 🏷️ 道具 | 📝 ...s/#honesty) |' == '| 🏷️ 道具 | 📝 ...s/#honesty) |'&#10;  &#10;  Skipping 2766 identical leading characters in diff, use -v to show&#10;  - InfSuites · Aoi | [✏️ バーチャル・マジックスケッチ](https://myon-bioinformatics.github.io/tools/#etch-sketch) · [🧱 テトリス風盤面](https://myon-bioinformatics.github.io/tools/#tetris-board) · [🧩 バーチャルパズル](https://myon-bioinformatics.github.io/tools/#pixel-toy) |&#10;  ?           ------&#10;[+4 more lines; full report in element text]">def test_readme_lists_every_card_as_the_cards_say():
+        """🧰 README's table of the tools is the cards' (``tools_readme``, written by --refresh-content between its marks): a new card is a new
+        row, with what it does, who makes it and its links."""
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        start, end = (readme.index(mark) for mark in PAGES.README_TOOLS)
+&gt;       assert readme[start + len(PAGES.README_TOOLS[0]):end].strip() == PAGES.tools_readme(), 'run: python scripts/project_pages.py --refresh-content'
+E       AssertionError: run: python scripts/project_pages.py --refresh-content
+E       assert '| 🏷️ 道具 | 📝 ...s/#honesty) |' == '| 🏷️ 道具 | 📝 ...s/#honesty) |'
+E         
+E         Skipping 2766 identical leading characters in diff, use -v to show
+E         - InfSuites · Aoi | [✏️ バーチャル・マジックスケッチ](https://myon-bioinformatics.github.io/tools/#etch-sketch) · [🧱 テトリス風盤面](https://myon-bioinformatics.github.io/tools/#tetris-board) · [🧩 バーチャルパズル](https://myon-bioinformatics.github.io/tools/#pixel-toy) |
+E         ?           ------
+E         + InfSuites | [✏️ バーチャル・マジックスケッチ](https://myon-bioinformatics.github.io/tools/#etch-sketch) · [🧱 テトリス風盤面](https://myon-bioinformatics.github.io/tools/#tetris-board) · [🧩 バーチャルパズル](https://myon-bioinformatics.github.io/tools/#pixel-toy) |
+E           | 🌀 回転工房 | 鉄球やハンドスピナーを回し、抵抗と散逸を比較。任意の画像や文字も端末内で回せる。 | このサイト | Aoi · SciSeqInfSuites · FluidFullSpeedSimulation · DRAgoWing · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#rotation-studio) |
+E           | ⚖️ 多角的判断工房 | テキスト・HTML・画像・PDFを端末で読み、行ごとに判定する。内容は判定サーバへ送らない。 | このサイト | PySaiyanWeBoo · markdown | [開く](https://myon-bioinformatics.github.io/tools/#judgment) |
+E           | 🪞 セルフ正直工房 | 点検・重さ・画面ごとの反省と縦の長さを、ビルドと公開JSONから出す。 | このサイト | markdown · ascii_artist · DRAgoWing · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#honesty) |
+
+tests/test_site.py:1819: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="38" tests="1212" time="118.327" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_rich_markdown_notation_css" name="test_a_badge_or_a_tone_brings_the_span_stylesheet_once_and_nothing_else[[\u6ce8\u610f]{\u672d \u9ec4}\n[\u4f4e]{\u7d2b}\n]" time="0.002"><failure message="assert ('.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'&#10;  &#10;  Skipping 1412 identical leading characters in diff, use -v to show&#10;    nywhere;&#10;    }&#10;  + :root[data-ui-off~=&quot;si&quot;] .md-unit-si{display:none})">source = '[注意]{札 黄}\n[低]{紫}\n'
+
+    @pytest.mark.parametrize("source", [BADGE, TONE, BADGE + TONE])
+    def test_a_badge_or_a_tone_brings_the_span_stylesheet_once_and_nothing_else(source):
+        css = RICH.notation_css(_drawn(source), md)
+&gt;       assert css == SPAN_CSS and ".markdown-alert" not in css and ".footnotes" not in css
+E       assert ('.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'
+E         
+E         Skipping 1412 identical leading characters in diff, use -v to show
+E           nywhere;
+E           }
+E         + :root[data-ui-off~="si"] .md-unit-si{display:none})
+
+tests/test_rich_markdown_notation_css.py:131: AssertionError</failure></testcase><testcase classname="tests.test_rich_markdown_notation_css" name="test_typed_styles_are_added_once_beside_the_alert_and_footnote_styles_that_wait_for_the_build" time="0.001"><failure message="assert '.md-tone-neu...eight:bold}\n' == '.md-tone-neu...eight:bold}\n'&#10;  &#10;  Skipping 1413 identical leading characters in diff, use -v to show&#10;    ywhere;&#10;    }&#10;  - figure:has(&gt;figcaption)&gt;img{display:block;max-width:100%;height:auto}figure&gt;figcaption{overflow-wrap:anywhere}&#10;  + :root[data-ui-off~=&quot;si&quot;] .md-unit-si{display:none}figure:has(&gt;figcaption)&gt;img{display:block;max-width:100%;height:auto}figure&gt;figcaption{overflow-wrap:anywhere}&#10;  ? ++++++++++++++++++++++++++++++++++++++++++++++++++&#10;[+15 more lines; full report in element text]">def test_typed_styles_are_added_once_beside_the_alert_and_footnote_styles_that_wait_for_the_build():
+&gt;       assert RICH.notation_css("", md, typed=True) == SPAN_CSS + RICH.FIGURE_THEME_CSS + RICH.EQUATION_CSS
+E       assert '.md-tone-neu...eight:bold}\n' == '.md-tone-neu...eight:bold}\n'
+E         
+E         Skipping 1413 identical leading characters in diff, use -v to show
+E           ywhere;
+E           }
+E         - figure:has(&gt;figcaption)&gt;img{display:block;max-width:100%;height:auto}figure&gt;figcaption{overflow-wrap:anywhere}
+E         + :root[data-ui-off~="si"] .md-unit-si{display:none}figure:has(&gt;figcaption)&gt;img{display:block;max-width:100%;height:auto}figure&gt;figcaption{overflow-wrap:anywhere}
+E         ? ++++++++++++++++++++++++++++++++++++++++++++++++++
+E           .reviewed-equation{border:1px solid var(--ui-border,#8888);border-radius:12px;padding:12px;margin:12px 0;min-width:0;overflow-wrap:anywhere}
+E           .reviewed-equation h4,.reviewed-equation p{margin:.35rem 0}
+E           .reviewed-equation .equation-example{border-top:1px solid currentColor;margin-top:12px;padding-top:8px}
+E           .reviewed-equation summary{cursor:pointer;font-weight:bold}
+E           .reviewed-equation .equation-scroll{overflow-x:auto;max-width:100%;padding:.5rem}
+E           .reviewed-equation .eq-symbol{font-weight:bold;text-decoration:underline;text-underline-offset:.18em}
+E           .reviewed-equation .eq-symbol-0{color:light-dark(#164e63,#a5f3fc);text-decoration-style:solid}
+E           .reviewed-equation .eq-symbol-1{color:light-dark(#9a3412,#fdba74);text-decoration-style:double}
+E           .reviewed-equation .eq-symbol-2{color:light-dark(#5b21b6,#ddd6fe);text-decoration-style:dashed}
+E           .reviewed-equation .eq-symbol-3{color:light-dark(#166534,#86efac);text-decoration-style:dotted}
+E           .reviewed-equation .eq-symbol-4{color:light-dark(#9f1239,#fda4af);text-decoration-style:wavy}
+E           .reviewed-equation .eq-symbol-5{color:light-dark(#1e40af,#93c5fd);text-decoration-style:solid}
+E           .reviewed-equation .equation-variables{display:grid;gap:.25rem;list-style:none;padding:0}
+E           .reviewed-equation .equation-variables li{border-inline-start:3px solid currentColor;padding-inline-start:.5rem}
+E           .reviewed-equation .equation-verified{font-weight:bold}
+
+tests/test_rich_markdown_notation_css.py:162: AssertionError</failure></testcase><testcase classname="tests.test_rich_markdown_notation_css" name="test_only_the_handbook_draws_an_alert_and_no_document_a_footnote" time="2.028"><failure message="AssertionError: docs/site-pages.md&#10;assert '.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'&#10;  &#10;  Skipping 1412 identical leading characters in diff, use -v to show&#10;    nywhere;&#10;    }&#10;  + :root[data-ui-off~=&quot;si&quot;] .md-unit-si{display:none}">def test_only_the_handbook_draws_an_alert_and_no_document_a_footnote():
+        """📗 The handbook shows every notation (🧰 書ける部品の一覧), alerts included, so its own page carries their
+        styles (and so does a note gathering the whole site); no other catalogue document draws one, so none of them gets the CSS."""
+        for path, text in RICH.preset_documents().items():              # 🧲 the handbook as shown: its examples gathered
+            shown = _drawn(text)
+            if "# 📗 書き方の手引き" in text:                               # 📗 itself, or a note gathering the whole site
+                assert RICH.ALERT_MARK in shown and RICH.FOOTNOTE_MARK not in shown   # a footnote's ids would clash on the site: source only
+                assert md.alert_stylesheet() in RICH.notation_css(shown, md)
+                continue
+            assert RICH.ALERT_MARK not in shown and RICH.FOOTNOTE_MARK not in shown, path
+            marked = SPAN_CSS if RICH.SPAN_MARK in shown else ""   # 📐 a document with a unit, or a colored word
+&gt;           assert RICH.notation_css(shown, md) == marked + (RICH.EQUATION_CSS if 'class="reviewed-equation"' in shown else ""), path
+E           AssertionError: docs/site-pages.md
+E           assert '.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'
+E             
+E             Skipping 1412 identical leading characters in diff, use -v to show
+E               nywhere;
+E               }
+E             + :root[data-ui-off~="si"] .md-unit-si{display:none}
+
+tests/test_rich_markdown_notation_css.py:45: AssertionError</failure></testcase><testcase classname="tests.test_rich_markdown_notation_css" name="test_a_badge_or_a_tone_brings_the_span_stylesheet_once_and_nothing_else[[\u6ce8\u610f]{\u672d \u9ec4}\n]" time="0.001"><failure message="assert ('.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'&#10;  &#10;  Skipping 1412 identical leading characters in diff, use -v to show&#10;    nywhere;&#10;    }&#10;  + :root[data-ui-off~=&quot;si&quot;] .md-unit-si{display:none})">source = '[注意]{札 黄}\n'
+
+    @pytest.mark.parametrize("source", [BADGE, TONE, BADGE + TONE])
+    def test_a_badge_or_a_tone_brings_the_span_stylesheet_once_and_nothing_else(source):
+        css = RICH.notation_css(_drawn(source), md)
+&gt;       assert css == SPAN_CSS and ".markdown-alert" not in css and ".footnotes" not in css
+E       assert ('.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'
+E         
+E         Skipping 1412 identical leading characters in diff, use -v to show
+E           nywhere;
+E           }
+E         + :root[data-ui-off~="si"] .md-unit-si{display:none})
+
+tests/test_rich_markdown_notation_css.py:131: AssertionError</failure></testcase><testcase classname="tests.test_rich_markdown_notation_css" name="test_a_badge_or_a_tone_brings_the_span_stylesheet_once_and_nothing_else[[\u4f4e]{\u7d2b}\n]" time="0.001"><failure message="assert ('.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'&#10;  &#10;  Skipping 1412 identical leading characters in diff, use -v to show&#10;    nywhere;&#10;    }&#10;  + :root[data-ui-off~=&quot;si&quot;] .md-unit-si{display:none})">source = '[低]{紫}\n'
+
+    @pytest.mark.parametrize("source", [BADGE, TONE, BADGE + TONE])
+    def test_a_badge_or_a_tone_brings_the_span_stylesheet_once_and_nothing_else(source):
+        css = RICH.notation_css(_drawn(source), md)
+&gt;       assert css == SPAN_CSS and ".markdown-alert" not in css and ".footnotes" not in css
+E       assert ('.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'
+E         
+E         Skipping 1412 identical leading characters in diff, use -v to show
+E           nywhere;
+E           }
+E         + :root[data-ui-off~="si"] .md-unit-si{display:none})
+
+tests/test_rich_markdown_notation_css.py:131: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_gif_workshop_page_keeps_images_in_the_browser" time="0.065"><failure message="AssertionError: assert ['fav', 'lang', 'switches'] == ['fav', 'lang']&#10;  &#10;  Left contains one more item: 'switches'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        'fav',&#10;        'lang',&#10;  +     'switches',&#10;    ]">def test_gif_workshop_page_keeps_images_in_the_browser():
+        tool = shell_panel("motion")                                                                     # 🧰 the #motion panel of the one screen
+        assert 'id="gif-files"' in tool and 'accept="image/*"' in tool and "function bindMaker" in tool   # PySaiyanWeBoo's gif_maker_document
+        import pysaiyanweboo as ui
+        page = PAGES.whole_screen(SITE)
+        chrome = page.partition('&lt;script type="module"&gt;' + ui.component_parts('chrome', {'tools': PAGES.chat_tool()})['js'][:64])[2]    # 🧰 the chrome's module (💬 its chat's first), then 🚪 the door's
+        assert "bindChrome();" in chrome and "bindDoor()" in chrome and "fetch(" not in tool and "XMLHttpRequest" not in tool   # nothing is sent
+        for label in ("📐 サイズ", "⏱ 間隔", "🔁 再生順", "👆 ポインタ", "X 横位置", "Y 縦位置", "💬 吹き出し"):
+            assert label in tool
+        assert "localStorage" not in tool                                                             # the tool keeps nothing: no image, no setting
+&gt;       assert sorted(set(re.findall(r"save\(\{(\w+)", chrome))) == ["fav", "lang"]                     # the chrome keeps ⭐ and 🌐 only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ['fav', 'lang', 'switches'] == ['fav', 'lang']
+E         
+E         Left contains one more item: 'switches'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'fav',
+E               'lang',
+E         +     'switches',
+E           ]
+
+tests/test_site.py:2206: AssertionError</failure></testcase><testcase classname="tests.test_rich_markdown_tone_contrast" name="test_the_stylesheet_comes_only_with_a_marked_text_and_its_colors_are_told_apart" time="0.002"><failure message="assert '.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'&#10;  &#10;  Skipping 1412 identical leading characters in diff, use -v to show&#10;    nywhere;&#10;    }&#10;  + :root[data-ui-off~=&quot;si&quot;] .md-unit-si{display:none}">def test_the_stylesheet_comes_only_with_a_marked_text_and_its_colors_are_told_apart():
+        draw = lambda text: RICH.notation_css(RICH.render_fragment(text, build_time={}), md)
+&gt;       assert draw("[注意]{札 黄}\n") == draw("水 5 kg\n") == draw('```toon\n5*"kg"\n```\n') == md.span_stylesheet()
+E       assert '.md-tone-neu...display:none}' == '.md-tone-neu...nywhere;\n}\n'
+E         
+E         Skipping 1412 identical leading characters in diff, use -v to show
+E           nywhere;
+E           }
+E         + :root[data-ui-off~="si"] .md-unit-si{display:none}
+
+tests/test_rich_markdown_tone_contrast.py:214: AssertionError</failure></testcase></testsuite></testsuites>

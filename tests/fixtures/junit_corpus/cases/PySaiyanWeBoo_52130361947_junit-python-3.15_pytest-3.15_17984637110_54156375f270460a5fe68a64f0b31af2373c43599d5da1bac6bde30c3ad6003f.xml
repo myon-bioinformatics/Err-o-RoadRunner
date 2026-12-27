@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="4304" time="32.610" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_chrome_icons" name="test_single_file_copy_keeps_emoji_when_svg_requested" time="0.447"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 3, in &lt;module&gt;&#10;      assert ui.chrome_html({'home': '/'}, svg_icons=True) == ui.chrome_html({'home': '/'})&#10;             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  AssertionError&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-c', &quot;import pysaiyanweboo as ui\nlinks = [{'emoji': '🔗', 'label': 'Link', 'href': 'https://example.com/'}]\nassert ui.chrome_html({'home': '/'}, svg_icons=True) == ui.chrome_html({'home': '/'})\nassert ui.door_html(None, foot=True, links=links, svg_icons=True) == ui.door_html(None, foot=True, links=links)\nassert 'data-ui-chrome-icon' not in ui.chrome_html({'home': '/'}, svg_icons=True)\n&quot;], returncode=1, stdout='', stderr='Traceback (most recent call last):\n  File &quot;&lt;string&gt;&quot;, line 3, in &lt;module&gt;\n    assert ui.chrome_html({\'home\': \'/\'}, svg_icons=True) == ui.chrome_html({\'home\': \'/\'})\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n').returncode">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw0/test_single_file_copy_keeps_em0')
+
+    def test_single_file_copy_keeps_emoji_when_svg_requested(tmp_path):
+        import shutil
+        import subprocess
+        import sys
+        from pathlib import Path
+    
+        shutil.copyfile(Path(ui.__file__).resolve(), tmp_path / "pysaiyanweboo.py")
+        code = ("import pysaiyanweboo as ui\n"
+                "links = [{'emoji': '🔗', 'label': 'Link', 'href': 'https://example.com/'}]\n"
+                "assert ui.chrome_html({'home': '/'}, svg_icons=True) == ui.chrome_html({'home': '/'})\n"
+                "assert ui.door_html(None, foot=True, links=links, svg_icons=True) == ui.door_html(None, foot=True, links=links)\n"
+                "assert 'data-ui-chrome-icon' not in ui.chrome_html({'home': '/'}, svg_icons=True)\n")
+        result = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True, timeout=60)
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 3, in &lt;module&gt;
+E             assert ui.chrome_html({'home': '/'}, svg_icons=True) == ui.chrome_html({'home': '/'})
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         AssertionError
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['&lt;runner-work&gt;/.venv/bin/python', '-c', "import pysaiyanweboo as ui\nlinks = [{'emoji': '🔗', 'label': 'Link', 'href': 'https://example.com/'}]\nassert ui.chrome_html({'home': '/'}, svg_icons=True) == ui.chrome_html({'home': '/'})\nassert ui.door_html(None, foot=True, links=links, svg_icons=True) == ui.door_html(None, foot=True, links=links)\nassert 'data-ui-chrome-icon' not in ui.chrome_html({'home': '/'}, svg_icons=True)\n"], returncode=1, stdout='', stderr='Traceback (most recent call last):\n  File "&lt;string&gt;", line 3, in &lt;module&gt;\n    assert ui.chrome_html({\'home\': \'/\'}, svg_icons=True) == ui.chrome_html({\'home\': \'/\'})\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n').returncode
+
+tests/test_chrome_icons.py:224: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="51" tests="4124" time="138.652" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_funclib.FunclibTests" name="test_gif_trace_hands_finite_points_to_dragowing" time="0.011"><failure message="ValueError: each GIF series takes x and y, with optional name and color (no mode, dash or point_labels)">self = &lt;test_funclib.FunclibTests testMethod=test_gif_trace_hands_finite_points_to_dragowing&gt;
+
+    def test_gif_trace_hands_finite_points_to_dragowing(self):
+        request = {
+            "function": "cos",
+            "from": 0.0,
+            "to": 1.0,
+            "steps": 4,
+            "trace": "gif-series",
+            "title": "cos",
+        }
+        figure = figure_request(request)
+        self.assertEqual(figure["kind"], "gif-series")
+        self.assertEqual(figure["args"]["frames"], 4)
+&gt;       markdown = plot_markdown(request)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_funclib.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+funclib/plot.py:216: in plot_markdown
+    return _dragowing().figure_markdown(figure["kind"], **figure["args"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dragowing/dragowing.py:4363: in figure_markdown
+    figure_fence_spec(source)
+dragowing/dragowing.py:4341: in figure_fence_spec
+    spec = builders[record["kind"]](**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+series = [{'name': 'cos', 'x': [0.0, 0.25, 0.5, 0.75, 1.0], 'y': [1.0, 0.9689124217106447, 0.8775825618903728, 0.7316888688738209, 0.5403023058681398], 'mode': 'lines+markers'}]
+title = 'cos', x_title = 'x', y_title = '', width = 360, height = 200
+frames = 4, delay_cs = 8, smear = False, highlights = None
+
+    def gif_series_figure(
+        series,
+        *,
+        title="",
+        x_title="",
+        y_title="",
+        width=360,
+        height=200,
+        frames=24,
+        delay_cs=8,
+        smear=False,
+        highlights=None,
+    ) -&gt; dict:
+        """🎞️ Animated trajectory with optional ring/box marks on source vertices.
+    
+        Each series is {x, y[, name, color]}; color is #RGB, #RRGGBB or a palette name (dragolib.gif.color_hex). The GIF
+        draws solid lines with a moving dot only, so a per-series mode, dash or point_labels is refused, not ignored.
+        """
+        gif = _dragolib("dragolib.gif")
+        if (not isinstance(series, (list, tuple))
+                or any(not isinstance(entry, dict) or set(entry) - {"x", "y", "name", "color"} for entry in series)):
+&gt;           raise ValueError("each GIF series takes x and y, with optional name and color (no mode, dash or point_labels)")
+E           ValueError: each GIF series takes x and y, with optional name and color (no mode, dash or point_labels)
+
+dragowing/dragowing.py:1730: ValueError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

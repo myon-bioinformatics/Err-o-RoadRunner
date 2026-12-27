@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="57" tests="4258" time="163.219" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_emoji_signs" name="test_aoi_adds_no_new_reuse_of_a_sign_emoji" time="1.704"><failure message="AssertionError: しるしの絵文字を別の言葉に付けている: {'✅ 左辺': ('action.confirm', 'research/unitcalc.py')}。別の絵文字にするか、TaxOntOy の emoji-signs.toon に意味を足す&#10;assert not {'✅ 左辺': ('action.confirm', 'research/unitcalc.py')}">def test_aoi_adds_no_new_reuse_of_a_sign_emoji():
+        found = shown_pairs()
+        reuse = {row["text"]: ", ".join(row["names"]) for area in LABEL_AREAS for row in signs.misused(sorted(found), TABLE, area)}
+        new = {text: (name, found[text][0]) for text, name in reuse.items() if text not in KNOWN_REUSE}
+&gt;       assert not new, f"しるしの絵文字を別の言葉に付けている: {new}。別の絵文字にするか、TaxOntOy の emoji-signs.toon に意味を足す"
+E       AssertionError: しるしの絵文字を別の言葉に付けている: {'✅ 左辺': ('action.confirm', 'research/unitcalc.py')}。別の絵文字にするか、TaxOntOy の emoji-signs.toon に意味を足す
+E       assert not {'✅ 左辺': ('action.confirm', 'research/unitcalc.py')}
+
+tests/test_emoji_signs.py:76: AssertionError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>
