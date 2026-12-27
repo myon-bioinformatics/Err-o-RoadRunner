@@ -2167,7 +2167,7 @@ def build_digest_parser() -> argparse.ArgumentParser:
         "--max-bytes",
         type=int,
         default=DIGEST_DEFAULT_MAX_BYTES,
-        help="skip members larger than this",
+        help="skip members larger than this many bytes",
     )
     parser.add_argument(
         "--list",
