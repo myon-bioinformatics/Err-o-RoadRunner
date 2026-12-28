@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="14" tests="1961" time="54.926" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_layout_presets" name="test_validation_follows_the_schema_owner_pysaiyanweboo" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'LAYOUT_PRESETS_SCHEMA'">def test_validation_follows_the_schema_owner_pysaiyanweboo():
+        """🧬 PySaiyanWeBoo owns pswb-layout-presets/1; this validator mirrors it for the sweep. Same verdict, same message,
+        on the fixed cases and on seeded random specs that sit on every bound (12 presets, 32-char id, 60-char label,
+        120-char note, 4-digit lengths)."""
+        import random
+    
+        owner = pytest.importorskip("pysaiyanweboo")
+        assert (lp.SCHEMA, lp.CANDIDATES, lp.MAX_PRESETS) == (
+&gt;           owner.LAYOUT_PRESETS_SCHEMA, owner.LAYOUT_CANDIDATES_SCHEMA, owner.MAX_LAYOUT_PRESETS)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'LAYOUT_PRESETS_SCHEMA'
+
+tests/python/test_layout_presets.py:201: AttributeError</failure></testcase></testsuite></testsuites>

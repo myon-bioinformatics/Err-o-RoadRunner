@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="46" tests="1285" time="235.580" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_a_manuscript_says_its_own_help_for_the_side" time="0.890"><failure message="AssertionError: ('simplex-cells', {'schema': 'portfolio-tools/2', 'commits': {'myon-bioinformatics/DRAgoWing': 'e4a327871b6022f6ab00e77dabaa815571e0e61b'}, 'made': [], 'failed': {'simplex-cells': 'CalledProcessError'}})&#10;assert ('myon-bioinformatics/DRAgoWing' not in {'myon-bioinformatics/DRAgoWing': 'e4a327871b6022f6ab00e77dabaa815571e0e61b'})">def test_a_manuscript_says_its_own_help_for_the_side():
+        """❓ 💡 A manuscript's ``## ❓`` section is its page's manual and ``## 💡`` its hints (a toon ``hints`` table): both leave the prose
+        and come back as PySaiyanWeBoo's sheet and tour, opted into the shared side, so each page says its own help in Markdown＋TOON."""
+        from pswlib import page as psw_page
+        rich = _front()._rich_markdown()
+        import pysaiyanweboo as ui
+        text = SITE_READ('docs/site.md#better-than-word')
+        rest, (manual, hint) = rich.help_parts(ui, text, 'better-than-word')
+        assert '## ❓' not in rest and '## 💡' not in rest and 'app: better-than-word' in rest and '| 操作 |' not in rest
+        assert 'data-chrome-help="manual"' in manual['html'] and 'id="better-than-word-manual"' in manual['html'] and '&lt;table' in manual['html']
+        assert 'data-chrome-help="hint"' in hint['html'] and 'data-ui-coach-target="#rich-markdown-workspace"' in hint['html']
+        # 🌐 #627: a Japanese help keeps lang="ja" on its opener and its sheet or tour, also on the English top page; other help adds none
+        assert manual['html'].startswith('&lt;button type="button" lang="ja" ') and ' id="better-than-word-manual" lang="ja"' in manual['html']
+        assert hint['html'].startswith('&lt;button type="button" lang="ja" ') and ' id="better-than-word-hint" lang="ja"' in hint['html']
+        assert 'lang=' not in rich.help_parts(ui, '# t\n\n## ❓ Help\n\n- Read the page.\n', 'x')[1][0]['html']
+        top = (SITE / 'index.html').read_text(encoding='utf-8')
+        assert '&lt;html lang="en"&gt;' in top and ' id="home-manual" lang="ja"' in top and ' id="home-hint" lang="ja"' in top
+        page = rich.around_app(ui, psw_page.render_document(title='x', trusted_html='&lt;main&gt;&lt;/main&gt;'), 'docs/site.md#better-than-word', 'better-than-word')
+        assert page.count('data-chrome-help=') == 2 and '| 操作 |' not in page
+        assert rich.help_parts(ui, '# t\n\n本文\n', 'x') == ('# t\n\n本文\n', [])
+        # 🎨 #867: a manual is a rendered fragment, so its alert and footnote bring their styles as the page's own do
+        styled = rich.help_parts(ui, '# t\n\n## ❓ 使い方\n\n&gt; [!NOTE]\n&gt; 確認します。\n\n脚注[^a]。\n\n[^a]: 注です。\n', 'x')[1][0]
+        assert 'markdown-alert' in styled['html'] and '.markdown-alert' in styled['css'] and '.footnotes' in styled['css']
+        for bad in ('## 💡 ヒント\n\n本文だけ\n', '## ❓ a\n\nx\n\n## ❓ b\n\ny\n'):
+            with pytest.raises(ValueError):
+                rich.help_parts(ui, bad, 'x')
+        # every 🧰 page (docs/site.md ``tools``) says both, so the side shows ❓ and 💡 on each; 📝 the editor reads the hints as a table
+        sources = [(row['id'], f"docs/site.md#{row['id']}") for row in _front().manuscript(ROOT)['tools'] if row['from']]
+        assert len(sources) == len(PAGES._front_module().portal_tools())
+        # 📏 and each says enough: ❓ rows (table rows and list items) and 💡 hints per page, 🏠 the top's too, at least the floor
+        fill, ids = {}, {key for page in (SITE / 'tools/index.html', *(SITE / 'tools/views').glob('*.html'))
+                         for key in re.findall(r'\sid="([^"]+)"', page.read_text(encoding='utf-8'))}
+        builds = {card['id']: card['build']['repository'] for card in PAGES._front_module().portal_tools() if 'build' in card}
+        receipt = json.loads(_RECEIPT.read_text(encoding='utf-8')) if _RECEIPT.is_file() else {'commits': {}, 'failed': {}}
+        for tool, source in [('home', 'docs/site.md'), *sources]:
+            rest, parts = rich.help_parts(ui, SITE_READ(source), rich.page_key(source))
+            assert [part['html'].count('data-chrome-help="manual"') + 2 * part['html'].count('data-chrome-help="hint"') for part in parts] == [1, 2], source
+            manual, hint = (part['html'] for part in parts)
+            missing = set(re.findall(r'&lt;a [^&gt;]*href="#([^"]+)"', manual)) - ids   # ↪️ a manual's row that jumps to a field lands on one
+            if tool in builds and tool not in MADE:
+                # The bare follow-main stage does not fetch another repository's UI.
+                # If a checkout was actually supplied, failing to build is not an
+                # excuse to skip the live target check.
+&gt;               assert builds[tool] not in receipt['commits'] and tool not in receipt['failed'], (tool, receipt)
+E               AssertionError: ('simplex-cells', {'schema': 'portfolio-tools/2', 'commits': {'myon-bioinformatics/DRAgoWing': 'e4a327871b6022f6ab00e77dabaa815571e0e61b'}, 'made': [], 'failed': {'simplex-cells': 'CalledProcessError'}})
+E               assert ('myon-bioinformatics/DRAgoWing' not in {'myon-bioinformatics/DRAgoWing': 'e4a327871b6022f6ab00e77dabaa815571e0e61b'})
+
+tests/test_site.py:7305: AssertionError</failure></testcase></testsuite></testsuites>

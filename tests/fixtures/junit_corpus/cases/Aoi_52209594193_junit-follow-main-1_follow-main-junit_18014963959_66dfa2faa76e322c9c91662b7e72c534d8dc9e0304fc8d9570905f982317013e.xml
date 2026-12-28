@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="60" tests="4280" time="171.437" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="nagoyaction.tests.test_worker" name="test_cli_signals_do_not_orphan_worker[15]" time="2.081"><failure message="ValueError: invalid literal for int() with base 10: ''">research = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_cli_signals_do_not_orphan0/aoi')
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_cli_signals_do_not_orphan0')
+enabled = None, sig = 15
+
+    @pytest.mark.parametrize("sig", [15, 2])
+    def test_cli_signals_do_not_orphan_worker(research, tmp_path, enabled, sig):
+        marker = tmp_path / "pid"
+        engine = tmp_path / "slow-worker.py"
+        text = (SOURCE / "nagoyalib/worker.py").read_text()
+        engine.write_text(text.replace('def snapshot(root, cycle, seed):',
+            f'def snapshot(root, cycle, seed):\n    Path({str(marker)!r}).write_text(str(os.getpid()))\n    time.sleep(30)'))
+        with subprocess.Popen([sys.executable, str(engine), "worker", "--root", str(research),
+                                "--cycle", "test", "--seconds", "2", "--state-dir", str(tmp_path / "state")],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE) as cli:
+            until = time.monotonic() + 3
+            while not marker.exists() and time.monotonic() &lt; until:
+                time.sleep(.01)
+            assert marker.exists()
+&gt;           pid = int(marker.read_text())
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ''
+
+nagoyaction/tests/test_worker.py:237: ValueError</failure><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

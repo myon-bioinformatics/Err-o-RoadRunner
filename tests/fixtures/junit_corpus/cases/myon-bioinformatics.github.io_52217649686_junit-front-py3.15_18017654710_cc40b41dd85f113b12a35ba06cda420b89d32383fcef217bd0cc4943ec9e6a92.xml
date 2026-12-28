@@ -1,0 +1,909 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="12" skipped="2" tests="64" time="229.012" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[terminal-320]" time="8.365"><failure message="AssertionError: Locator expected to have CSS 'auto'&#10;Actual value: visible &#10;Call log:&#10;  - Expect &quot;to_have_css&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)).locator(&quot;xpath=ancestor::div[contains(@class, \&quot;markdown-cards\&quot;)][starts-with(@aria-label, \&quot;見本\&quot;) or starts-with(@aria-label, \&quot;ほかの書き方・見本\&quot;)]&quot;) with timeout 5000ms&#10;[+8 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:40081/tools/#better-than-word'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = later.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+&gt;       expect(deck).to_have_css("overflow-x", "auto")
+E       AssertionError: Locator expected to have CSS 'auto'
+E       Actual value: visible 
+E       Call log:
+E         - Expect "to_have_css" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator("xpath=ancestor::div[contains(@class, \"markdown-cards\")][starts-with(@aria-label, \"見本\") or starts-with(@aria-label, \"ほかの書き方・見本\")]") with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator("xpath=ancestor::div[contains(@class, \"markdown-cards\")][starts-with(@aria-label, \"見本\") or starts-with(@aria-label, \"ほかの書き方・見本\")]")
+E           12 × locator resolved to &lt;div role="group" tabindex="0" class="markdown-cards" aria-label="ほかの書き方・見本（2）"&gt;…&lt;/div&gt;
+E              - unexpected value "visible"
+E       
+E       Aria snapshot:
+E       - group "ほかの書き方・見本（2）":
+E         - region "1 / 2"
+E         - region "2 / 2"
+
+tests/test_front_page.py:721: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[github-like-1280]" time="8.102"><failure message="AssertionError: Locator expected to have CSS 'auto'&#10;Actual value: visible &#10;Call log:&#10;  - Expect &quot;to_have_css&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)).locator(&quot;xpath=ancestor::div[contains(@class, \&quot;markdown-cards\&quot;)][starts-with(@aria-label, \&quot;見本\&quot;) or starts-with(@aria-label, \&quot;ほかの書き方・見本\&quot;)]&quot;) with timeout 5000ms&#10;[+8 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:40081/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = page.locator("#rich-markdown-document")
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = later.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+&gt;       expect(deck).to_have_css("overflow-x", "auto")
+E       AssertionError: Locator expected to have CSS 'auto'
+E       Actual value: visible 
+E       Call log:
+E         - Expect "to_have_css" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator("xpath=ancestor::div[contains(@class, \"markdown-cards\")][starts-with(@aria-label, \"見本\") or starts-with(@aria-label, \"ほかの書き方・見本\")]") with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")).locator("xpath=ancestor::div[contains(@class, \"markdown-cards\")][starts-with(@aria-label, \"見本\") or starts-with(@aria-label, \"ほかの書き方・見本\")]")
+E           13 × locator resolved to &lt;div role="group" tabindex="0" class="markdown-cards" aria-label="ほかの書き方・見本（2）"&gt;…&lt;/div&gt;
+E              - unexpected value "visible"
+E       
+E       Aria snapshot:
+E       - group "ほかの書き方・見本（2）":
+E         - region "1 / 2"
+E         - region "2 / 2"
+
+tests/test_front_page.py:721: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_science_and_editor_designs_are_readable_and_their_real_parts_act[terminal-1280]" time="6.616"><failure message="AssertionError: Locator expected to have CSS 'auto'&#10;Actual value: visible &#10;Call log:&#10;  - Expect &quot;to_have_css&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;figure.ascii-artist-card-diagram&quot;).filter(has_text=&quot;流入・滞留・流出のモデル&quot;).locator(&quot;xpath=ancestor::div[contains(@class, \&quot;markdown-cards\&quot;)][starts-with(@aria-label, \&quot;見本\&quot;) or starts-with(@aria-label, \&quot;ほかの書き方・見本\&quot;)]&quot;) with timeout 5000ms&#10;[+9 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:40081/tools/#better-than-word'&gt;, width = 1280
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_science_and_editor_designs_are_readable_and_their_real_parts_act(page, width, theme):
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = page.locator("#rich-markdown-document")
+        # 🎞️ before and after are two steps of one figure: a press shows the other
+        guide = article.locator(".aa-frames").filter(has_text="輝度計算を1つにまとめる前と後（模式図）")
+        expect(guide).to_have_count(1)
+        steps = guide.locator("figure.ascii-artist-card-diagram")
+        expect(steps).to_have_count(2)
+        for i, phrase in enumerate(("輝度計算 [c]", "共通輝度波形")):
+            guide.get_by_role("radio").nth(i).click()
+            expect(steps.nth(i)).to_be_visible()
+            expect(steps.nth(i)).to_contain_text(phrase)
+            expect(steps.nth(i)).to_contain_text("多角度投影")
+            expect(steps.nth(1 - i)).to_be_hidden()
+        queue = article.locator("figure.ascii-artist-card-diagram").filter(has_text="流入・滞留・流出のモデル")
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = queue.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+&gt;       expect(deck).to_have_css("overflow-x", "auto")
+E       AssertionError: Locator expected to have CSS 'auto'
+E       Actual value: visible 
+E       Call log:
+E         - Expect "to_have_css" locator("#rich-markdown-document").locator("figure.ascii-artist-card-diagram").filter(has_text="流入・滞留・流出のモデル").locator("xpath=ancestor::div[contains(@class, \"markdown-cards\")][starts-with(@aria-label, \"見本\") or starts-with(@aria-label, \"ほかの書き方・見本\")]") with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator("figure.ascii-artist-card-diagram").filter(has_text="流入・滞留・流出のモデル").locator("xpath=ancestor::div[contains(@class, \"markdown-cards\")][starts-with(@aria-label, \"見本\") or starts-with(@aria-label, \"ほかの書き方・見本\")]")
+E           12 × locator resolved to &lt;div role="group" tabindex="0" class="markdown-cards" aria-label="ほかの書き方・見本（3）"&gt;…&lt;/div&gt;
+E              - unexpected value "visible"
+E       
+E       Aria snapshot:
+E       - group "ほかの書き方・見本（3）":
+E         - region "1 / 3"
+E         - region "2 / 3"
+E         - region "3 / 3"
+
+tests/test_front_page.py:856: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_every_tool_page_says_its_own_help_from_the_same_side[unit-studio]" time="5.564"><failure message="AssertionError: Locator expected to have attribute '画面デザイン'&#10;Actual value: 画面デザイン: unit-studio &#10;Call log:&#10;  - Expect &quot;to_have_attribute&quot; locator(&quot;.ui-chrome [data-menu=\&quot;settings\&quot;] [data-chrome-choice=\&quot;unit-studio-design\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;.ui-chrome [data-menu=\&quot;settings\&quot;] [data-chrome-choice=\&quot;unit-studio-design\&quot;]&quot;)&#10;[+188 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:40081/tools/#unit-studio'&gt;
+site = (PosixPath('/tmp/portfolio-front-rl2weq81'), 'http://127.0.0.1:40081')
+tool = 'unit-studio'
+
+    @pytest.mark.parametrize("tool", ["top", "home", *re.findall(r"^  ([a-z-]+),(?!.*,\"\"$)", SITE_READ("docs/site.md").partition("\ntools[")[2].partition("\nnames[")[0], re.M)])
+    def test_every_tool_page_says_its_own_help_from_the_same_side(page, site, tool):
+        """❓ 💡 The same side on the top, every 🧰 page and 🏠 (so the side keeps its place from one to the next), its contents the
+        page's own: ❓ and 💡 show, ⋯ keeps no help rows, and each hint's place is on the page (its frame's, for a framed one)."""
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 1280, "height": 800})
+        if tool == "top":                                         # 🏠 the top says the same help as 🧰 Tools' 🏠
+            page.goto("/")
+            page.wait_for_function("document.querySelector('.ui-chrome[data-js]')")
+        else:
+            page.goto(f"/tools/#{tool}")
+            page.wait_for_function("tool =&gt; uiViews.current === tool &amp;&amp; document.querySelector('.ui-chrome[data-js]')", arg=tool)
+        if tool in ("slide-studio", "simplex-cells"):
+            receipt = site[0] / "media/tools/receipt.json"
+            made = json.loads(receipt.read_text(encoding="utf-8"))["made"] if receipt.is_file() else []
+            if tool not in made:
+                # A partial build has a standby page without the tool's controls or coach targets.
+                expect(page.locator(f"#{tool} main")).to_contain_text("この道具は、このビルドでは作っていない。")
+                for kind in ("help", "hint"):
+                    expect(page.locator(f'.ui-chrome [data-menu="{kind}"] &gt; summary')).to_be_hidden()
+                assert not errors, errors
+                return
+        for kind in ("help", "hint"):
+            expect(page.locator(f'.ui-chrome [data-menu="{kind}"] &gt; summary')).to_be_visible()
+        expect(page.locator('.ui-chrome [data-menu="more"] [data-chrome-help-row]')).to_have_count(0)
+        if tool in {"unit-studio", "simulation", "pyramid-sort-wave"}:      # ⚙️ the same 画面デザイン row as the other tools (#808)
+&gt;           expect(page.locator(f'.ui-chrome [data-menu="settings"] [data-chrome-choice="{tool}-design"]')).to_have_attribute(
+                "aria-label", "画面デザイン")
+E           AssertionError: Locator expected to have attribute '画面デザイン'
+E           Actual value: 画面デザイン: unit-studio 
+E           Call log:
+E             - Expect "to_have_attribute" locator(".ui-chrome [data-menu=\"settings\"] [data-chrome-choice=\"unit-studio-design\"]") with timeout 5000ms
+E             - waiting for locator(".ui-chrome [data-menu=\"settings\"] [data-chrome-choice=\"unit-studio-design\"]")
+E               13 × locator resolved to &lt;select title="画面デザイン: unit-studio" aria-label="画面デザイン: unit-studio" data-chrome-choice="unit-studio-design" data-labels="{"ja": "画面デザイン: unit-studio"}"&gt;…&lt;/select&gt;
+E                  - unexpected value "画面デザイン: unit-studio"
+E           
+E           Aria snapshot:
+E           - button "本文へ移動"
+E           - strong: TOOLS
+E           - text: 03:35:39 単位つきの式を厳密に計算し、次元の違反を止める。 SSIS・FFSS が使う単位と名前の読み方つき。 📝 文書生成工房 📄 PDF工房 📽️ 画像・スライド工房 🧮 表作成工房 📐 単位付き算出工房 🧊 3D工房 📍 地図・座標生成工房 🪐 仮想・拡張エリア 💬 横断チャット 🎬 動画・GIF工房
+E           - button "まばたき"
+E           - navigation:
+E             - group
+E             - group
+E             - group
+E             - group
+E             - group
+E             - link "ホーム":
+E               - /url: ../index.html#tools
+E           - group
+E           - group: 💤
+E           - group
+E           - group
+E           - group
+E           - group
+E           - group
+E           - group
+E           - paragraph:
+E             - link "この原稿を直す":
+E               - /url: "#better-than-word?edit=unit-studio"
+E               - text: ✏️
+E           - article:
+E             - paragraph: 単位つきの電卓です。式を打つか、キーを押して ▶ で計算します。
+E             - list:
+E               - listitem:
+E                 - text: 🔒
+E                 - strong: 内部の値
+E                 - text: は SI 基本単位での厳密な値で、丸めません。
+E               - listitem:
+E                 - text: 👀
+E                 - strong: 見せる値
+E                 - text: の単位は
+E                 - code: mg ▾
+E                 - text: を押すと替わります。替わるのは表示だけなので、kg → g → mg → kg と戻しても同じ数字です。
+E               - listitem: 🧭 次元が合わない計算は止まります。書き方があいまいなときは 💡 で書き直しを出します。
+E               - listitem: 🐺 測定値や、国で値が違う単位は、式をコピーして Wolfram|Alpha を開きます。
+E             - paragraph: 計算はこのページの中で行い、入力は端末の外へ出ません。🐺 で開いた先に自分で貼り付けたときだけ、Wolfram|Alpha に渡ります。見本は前提付きカードを開いたときだけ表示します。
+E             - paragraph: ⚙️ 画面デザイン（右上の ⚙ 全体設定の中）で標準と、答えを大きく・間隔を広くする読みやすさ優先を切り替えられます。式・答え・単位の一覧は共通です。
+E           - main:
+E             - heading "📐 単位付き算出工房" [level=1]
+E             - textbox "式か名前":
+E               - /placeholder: 単位つきの式・等式を入力
+E             - button "計算": ▶
+E             - link "式をコピーして Wolfram|Alpha を開く":
+E               - /url: https://www.wolframalpha.com/
+E               - text: 🐺 ↗
+E             - status
+E             - group "答え":
+E               - status
+E             - group "キー":
+E               - button "7"
+E               - button "8"
+E               - button "9"
+E               - button "÷"
+E               - button "("
+E               - button ")"
+E               - button "4"
+E               - button "5"
+E               - button "6"
+E               - button "×"
+E               - button "^"
+E               - button "√("
+E               - button "1"
+E               - button "2"
+E               - button "3"
+E               - button "−"
+E               - button "⁻¹"
+E               - button "π"
+E               - button "0"
+E               - button "."
+E               - button "×10^"
+E               - button "+"
+E               - button "→"
+E               - button ";"
+E               - button "全部消す": C
+E               - button "1文字消す": ⌫
+E               - button "/"
+E               - button "·"
+E               - button "%"
+E               - button "計算": =
+E             - group "接頭語":
+E               - text: 🔁
+E               - button "k"
+E               - button "m"
+E               - button "µ"
+E               - button "n"
+E               - button "p"
+E               - button "h"
+E               - button "d"
+E               - button "c"
+E               - button "M"
+E               - button "G"
+E               - button "T"
+E             - group "SI の単位":
+E               - text: 📏
+E               - button "m"
+E               - button "kg"
+E               - button "g"
+E               - button "s"
+E               - button "A"
+E               - button "K"
+E               - button "mol"
+E               - button "cd"
+E               - button "Hz"
+E               - button "N"
+E               - button "Pa"
+E               - button "J"
+E               - button "W"
+E               - button "C"
+E               - button "V"
+E               - button "Ω"
+E               - button "F"
+E               - button "S"
+E               - button "Wb"
+E               - button "T"
+E               - button "H"
+E               - button "lm"
+E               - button "lx"
+E               - button "Bq"
+E               - button "Gy"
+E               - button "Sv"
+E               - button "kat"
+E               - button "rad"
+E               - button "sr"
+E               - button "°C"
+E             - group "SI 以外の単位":
+E               - text: 🧪
+E               - button "L"
+E               - button "mL"
+E               - button "min"
+E               - button "h"
+E               - button "d"
+E               - button "eV"
+E               - button "cal"
+E               - button "Wh"
+E               - button "atm"
+E               - button "bar"
+E               - button "mmHg"
+E               - button "M"
+E               - button "°"
+E               - button "‰"
+E               - button "ppm"
+E               - button "t"
+E               - button "ha"
+E               - button "in"
+E               - button "ft"
+E               - button "lb"
+E               - button "°F"
+E             - group "定数":
+E               - text: 📌
+E               - button "R_gas"
+E               - button "N_A"
+E               - button "k_B"
+E               - button "h_P"
+E               - button "c_0"
+E               - button "q_e"
+E               - button "F_Far"
+E               - button "g_n"
+E               - button "T_0"
+E             - group "関数":
+E               - text: ƒ
+E               - button "exp("
+E               - button "ln("
+E               - button "log10("
+E               - button "log2("
+E               - button "sin("
+E               - button "cos("
+E               - button "tan("
+E               - button "asin("
+E               - button "acos("
+E               - button "atan("
+E             - group: 見本・前提を開く
+E             - group: 🐺 Wolfram|Alpha に聞く例
+E             - group: 🔎 使われている単位（192）
+E           - contentinfo:
+E             - text: ドア to ドア
+E             - combobox "ドア to ドア":
+E               - option "🏠 Tools"
+E             - paragraph:
+E               - 'button "自己紹介: 開く"': 🐦
+E               - text: 📦 849 KB
+
+tests/test_front_page.py:975: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_simplex_cells_opens_the_existing_editor_table_first[320]" time="5.631"><failure message="AssertionError: Locator expected to be hidden&#10;Actual value: visible &#10;Call log:&#10;  - Expect &quot;to_be_hidden&quot; locator(&quot;#simplex-cells #legend&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#simplex-cells #legend&quot;)&#10;    14 × locator resolved to &lt;div id=&quot;legend&quot; class=&quot;hm-legend&quot;&gt;…&lt;/div&gt;&#10;       - unexpected value &quot;visible&quot;&#10;&#10;Aria snapshot:&#10;- text: &quot;#下限: 0 #上限: 4 白 ・ 値で色分けしない ・ 欠測は透明&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=&lt;runner-work&gt;/playwright-chromium-v1-linux-X64-ubuntu-26.04-full-1.66.1/chromium-1260/chrome-linux64/chrome&gt; version=161.0.8219.4&gt;
+page = &lt;Page url='http://127.0.0.1:40081/tools/#simplex-cells'&gt;
+site = (PosixPath('/tmp/portfolio-front-rl2weq81'), 'http://127.0.0.1:40081')
+width = 320
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_simplex_cells_opens_the_existing_editor_table_first(browser, page, site, width):
+        receipt = site[0] / "media/tools/receipt.json"
+        if not receipt.is_file() or "simplex-cells" not in json.loads(receipt.read_text())["made"]:
+            pytest.skip("DRAgoWing checkout not staged")
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto("/tools/#simplex-cells")
+        page.wait_for_function("uiViews.current === 'simplex-cells'")
+        assert page.url.endswith("#simplex-cells")
+        assert page.locator("section[data-ui-view]#heatmap").count() == 0
+        table = page.locator("#simplex-cells #table-details")
+        cells = table.locator("td[contenteditable]")
+        matrix_input = {"name": "fixture.json", "mimeType": "application/json",
+                        "buffer": b"[[0,1,2],[3,null,4]]"}
+        page.locator("#simplex-cells #file").set_input_files(matrix_input)
+        expect(cells.last).to_have_text("4")
+        expect(cells.first).to_be_visible()
+        fold = page.locator("#simplex-cells #heatmap-settings")   # 🗂️ データ入力と配色: folded until asked for, the figure drawn all the same
+        expect(page.locator("#simplex-cells #palette")).to_be_hidden()
+        assert table.bounding_box()["y"] &lt; fold.bounding_box()["y"]
+        figure = page.locator("#simplex-cells #view svg")
+        expect(figure).to_be_visible()
+        if width &gt;= 800:   # 🧮 | 🌡️ side by side: the figure is beside the table, above the data controls
+            shown, cells_box = figure.bounding_box(), table.bounding_box()
+            assert shown["x"] &gt;= cells_box["x"] + cells_box["width"] - 1, (shown, cells_box)
+            assert shown["y"] &lt; fold.bounding_box()["y"], (shown, cells_box)
+        fold.locator(":scope &gt; summary").click()
+        expect(page.locator("#simplex-cells #palette")).to_be_visible()
+        actions = page.locator("#simplex-cells #heatmap-form .hm-actions:has(#draw-btn) &gt; button").evaluate_all(
+            "buttons =&gt; buttons.filter(b =&gt; b.offsetParent).map(b =&gt; Math.round(b.getBoundingClientRect().top))")
+        if width &gt;= 800:   # ⚙️ the four setting buttons share one row, none left alone on a second
+            assert len(set(actions)) == 1, actions
+        if page.locator("#simplex-cells #export-axes").is_checked():   # 🏷️ the figure's own legend is the only one
+&gt;           expect(page.locator("#simplex-cells #legend")).to_be_hidden()
+E           AssertionError: Locator expected to be hidden
+E           Actual value: visible 
+E           Call log:
+E             - Expect "to_be_hidden" locator("#simplex-cells #legend") with timeout 5000ms
+E             - waiting for locator("#simplex-cells #legend")
+E               14 × locator resolved to &lt;div id="legend" class="hm-legend"&gt;…&lt;/div&gt;
+E                  - unexpected value "visible"
+E           
+E           Aria snapshot:
+E           - text: "#下限: 0 #上限: 4 白 ・ 値で色分けしない ・ 欠測は透明"
+
+tests/test_front_page.py:1084: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_simplex_cells_opens_the_existing_editor_table_first[1280]" time="0.372"><failure message="AssertionError: [985, 985, 985, 1041]&#10;assert 2 == 1&#10; +  where 2 = len({985, 1041})&#10; +    where {985, 1041} = set([985, 985, 985, 1041])">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=&lt;runner-work&gt;/playwright-chromium-v1-linux-X64-ubuntu-26.04-full-1.66.1/chromium-1260/chrome-linux64/chrome&gt; version=161.0.8219.4&gt;
+page = &lt;Page url='http://127.0.0.1:40081/tools/#simplex-cells'&gt;
+site = (PosixPath('/tmp/portfolio-front-rl2weq81'), 'http://127.0.0.1:40081')
+width = 1280
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_simplex_cells_opens_the_existing_editor_table_first(browser, page, site, width):
+        receipt = site[0] / "media/tools/receipt.json"
+        if not receipt.is_file() or "simplex-cells" not in json.loads(receipt.read_text())["made"]:
+            pytest.skip("DRAgoWing checkout not staged")
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto("/tools/#simplex-cells")
+        page.wait_for_function("uiViews.current === 'simplex-cells'")
+        assert page.url.endswith("#simplex-cells")
+        assert page.locator("section[data-ui-view]#heatmap").count() == 0
+        table = page.locator("#simplex-cells #table-details")
+        cells = table.locator("td[contenteditable]")
+        matrix_input = {"name": "fixture.json", "mimeType": "application/json",
+                        "buffer": b"[[0,1,2],[3,null,4]]"}
+        page.locator("#simplex-cells #file").set_input_files(matrix_input)
+        expect(cells.last).to_have_text("4")
+        expect(cells.first).to_be_visible()
+        fold = page.locator("#simplex-cells #heatmap-settings")   # 🗂️ データ入力と配色: folded until asked for, the figure drawn all the same
+        expect(page.locator("#simplex-cells #palette")).to_be_hidden()
+        assert table.bounding_box()["y"] &lt; fold.bounding_box()["y"]
+        figure = page.locator("#simplex-cells #view svg")
+        expect(figure).to_be_visible()
+        if width &gt;= 800:   # 🧮 | 🌡️ side by side: the figure is beside the table, above the data controls
+            shown, cells_box = figure.bounding_box(), table.bounding_box()
+            assert shown["x"] &gt;= cells_box["x"] + cells_box["width"] - 1, (shown, cells_box)
+            assert shown["y"] &lt; fold.bounding_box()["y"], (shown, cells_box)
+        fold.locator(":scope &gt; summary").click()
+        expect(page.locator("#simplex-cells #palette")).to_be_visible()
+        actions = page.locator("#simplex-cells #heatmap-form .hm-actions:has(#draw-btn) &gt; button").evaluate_all(
+            "buttons =&gt; buttons.filter(b =&gt; b.offsetParent).map(b =&gt; Math.round(b.getBoundingClientRect().top))")
+        if width &gt;= 800:   # ⚙️ the four setting buttons share one row, none left alone on a second
+&gt;           assert len(set(actions)) == 1, actions
+E           AssertionError: [985, 985, 985, 1041]
+E           assert 2 == 1
+E            +  where 2 = len({985, 1041})
+E            +    where {985, 1041} = set([985, 985, 985, 1041])
+
+tests/test_front_page.py:1082: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_exports_one_paged_html_without_changing_the_editor[320]" time="11.733"><failure message="AssertionError: assert 'normal' == '24px'&#10;  &#10;  - 24px&#10;  + normal">page = &lt;Page url='http://127.0.0.1:40081/tools/#better-than-word'&gt;, width = 320
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_rich_markdown_exports_one0')
+
+    @pytest.mark.parametrize("width", [320, 1280])
+    def test_rich_markdown_exports_one_paged_html_without_changing_the_editor(page, width, tmp_path):
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        source = edit_manuscript(page)
+        manuscript = """# 数式のページ
+    
+    ```toon
+    math:
+      frac[2]: x,2
+    ```
+    
+    ```text
+    ---
+    ```
+    
+    ---
+    
+    ---
+    
+    ## グラフのページ
+    
+    ```toon
+    "multi-series":
+      title: 復元の完全性
+      x_title: セクション番号
+      series[2]:
+        - name: 正常
+          color: "#15803d"
+          x[3]: 0,1,2
+          y[3]: 1,2,3
+        - name: 異常
+          color: "#b91c1c"
+          x[3]: 0,1,2
+          y[3]: 3,2,1
+    ```
+    
+    [最初のページへ](#page-1)
+    """
+        live = page.frame_locator("#rich-markdown-live")
+        menu = '.ui-chrome [data-menu="save"]'
+    
+        def save(text, name):
+            source.fill(text)
+            if not page.locator(menu).evaluate("d =&gt; d.open"):
+                page.locator(menu + " &gt; summary").click()
+            with page.expect_download(timeout=60000) as event:
+                page.locator(menu + ' [data-chrome-action="paged-html"]:visible').click()
+            assert event.value.suggested_filename == "markdown-pages.html"
+            target = tmp_path / name
+            event.value.save_as(target)
+            expect(source).to_have_value(text)
+            return target
+    
+        target = save(manuscript, "pages.html")
+        expect(live.locator("hr")).to_have_count(2, timeout=60000)
+        expect(live.locator(".markdown-page")).to_have_count(0)
+        page.locator('[data-studio-inspector="rich-markdown-inspector"]:not([open]) &gt; summary').click()
+        layer = page.locator("#rich-markdown-layer")
+        layer.select_option("paged")
+        preview = live.locator("section.markdown-page")
+        expect(preview).to_have_count(3)
+        expect(preview.first.locator("pre code")).to_have_text("---")
+        expect(preview.nth(1)).to_be_empty()
+        expect(preview.last.locator(".dragowing-figure svg")).to_be_visible()
+        expect(source).to_have_value(manuscript)
+        edited = manuscript + "\n---\n\n## 追記\n"
+        source.fill(edited)
+        expect(preview).to_have_count(4)
+        expect(preview.last.locator("h2")).to_have_text("追記")
+        layer.select_option("")
+        expect(live.locator("hr")).to_have_count(3)
+        expect(preview).to_have_count(0)
+        expect(source).to_have_value(edited)
+        # Native unsaved edit, same document/frame/selection in both whole designs, then undo.
+        source.focus()
+        source.press("Control+End")
+        suffix = "\n\n## デザイン確認\n"
+        page.keyboard.insert_text(suffix)
+        expect(source).to_have_value(edited + suffix)
+        expect(live.locator("h2",has_text="デザイン確認")).to_have_count(1,timeout=60000)
+        for theme in ("terminal","github-like"):
+            choose(page,COLOURS,theme)
+            page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+&gt;           fixed_document_design(page,"better-than-word",source,"#rich-markdown-live","#rich-markdown-workspace","editor",
+                                  '[data-ui-design-region="editor"] &gt; summary',("✍️ Markdown 原稿を編集","Markdown 原稿を編集"))
+
+tests/test_front_page.py:1559: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = &lt;Page url='http://127.0.0.1:40081/tools/#better-than-word'&gt;
+tool = 'better-than-word'
+field = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:40081/tools/#better-than-word'&gt; selector='#rich-markdown-source'&gt;
+frame_selector = '#rich-markdown-live'
+workspace_selector = '#rich-markdown-workspace', movable = 'editor'
+label_selector = '[data-ui-design-region="editor"] &gt; summary'
+labels = ('✍️ Markdown 原稿を編集', 'Markdown 原稿を編集')
+
+    def fixed_document_design(page, tool, field, frame_selector, workspace_selector, movable, label_selector, labels):
+        """A whole design preference must not detach the focused editor or live preview document."""
+        root = page.locator(f'[data-ui-design-scope="{tool}"]')
+        local = root.locator(f'#{tool}-design-choice')
+        workspace = root.locator(workspace_selector)
+        common = f'[data-chrome-choice="{tool}-design"]'
+        expect(local).to_be_hidden()
+        expect(root).to_have_attribute("data-ui-design", "standard")
+        field.focus()
+        field.press("Tab")
+        page.evaluate("window.designTabTarget=document.activeElement")
+        field.focus()
+        selection = field.evaluate("""el=&gt;{el.setSelectionRange(1,Math.min(3,el.value.length));
+          window.documentDesignField=el;window.documentDesignBlur=0;
+          el.addEventListener('blur',()=&gt;window.documentDesignBlur++);return [el.selectionStart,el.selectionEnd]}""")
+        page.evaluate("""selector=&gt;{const frame=document.querySelector(selector);
+          window.documentDesignFrame=frame;window.documentDesignFrameDoc=frame.contentDocument;}""", frame_selector)
+        start = field.input_value()
+        card_selector = ('#rich-markdown-workspace&gt;details' if tool == "better-than-word"
+                         else '#pdf-studio-field-form&gt;label')
+        card = root.locator(card_selector).first
+        border0 = card.evaluate("el=&gt;getComputedStyle(el).borderTopWidth")
+        # The card design also styles the inspector and forms outside the editor/preview workspace.
+        with preserved_native_controls(root, exclude="[data-ui-design-local]",
+                attributes=("data-chrome-io", "data-chrome-copy", "data-pdf-text-reset")) as native:
+            for design, text in (("review",labels[1]),("cards",labels[1]),("standard",labels[0])):
+                # The native preference's input is the same provider operation the common header dispatches.
+                local.evaluate("(el,v)=&gt;{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}", design)
+                expect(root).to_have_attribute("data-ui-design", design)
+                expect(root.locator(label_selector)).to_have_text(text)
+                expect(page.locator(common)).to_have_value(design)
+                assert workspace.locator(":scope &gt; [data-ui-design-region]").evaluate_all("es=&gt;es.map(e=&gt;e.dataset.uiDesignRegion)") == [movable,"preview"]
+                assert field.evaluate("el=&gt;[el.selectionStart,el.selectionEnd]") == selection
+                assert field.evaluate("el=&gt;el===window.documentDesignField &amp;&amp; document.activeElement===el &amp;&amp; window.documentDesignBlur===0")
+                expect(field).to_have_value(start)
+                assert page.evaluate("""selector=&gt; {const frame=document.querySelector(selector);
+                  return frame===window.documentDesignFrame &amp;&amp; frame.contentDocument===window.documentDesignFrameDoc;}""", frame_selector)
+                if design in ("review","cards"):
+&gt;                   assert workspace.evaluate("el=&gt;getComputedStyle(el).gap") == ("24px" if design == "review" else "16px")
+E                   AssertionError: assert 'normal' == '24px'
+E                     
+E                     - 24px
+E                     + normal
+
+tests/test_front_page.py:1439: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates[320]" time="1.560"><failure message="AssertionError: {'viewport': 320, 'scrollWidth': 507, 'overflowing': [{'id': 'pdf-studio-text-choice', 'width': 495, 'right': 507}]}&#10;assert (507 &lt;= (320 + 1))">page = &lt;Page url='http://127.0.0.1:40081/tools/#pdf-studio'&gt;, width = 320
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_pdf_studio_geometry_remai0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates(page, width, tmp_path):
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        picker = page.locator("#pdf-studio-case")
+        expect(picker).to_have_value("library")
+        expect(picker.locator("option")).to_contain_text(["文書事例集・記入フォーム", "教員免許様式（東京都）", "鑑定申請書（東京都）", "登録申請書（東京都）", "再交付申請書（東京都）", "住所変更届出書（東京都）", "内容変更事項届出書（東京都）", "所有者変更届出書（東京都）"])
+        choose_library(page, "pdf-studio-case", "geometry")
+        expect(picker).to_have_value("geometry")
+        # 📄 #842: the repeated Tokyo lead left the studio panel; the note stays in the top explanation, folded by default
+        expect(page.locator("#pdf-studio-panel .ui-studio-lead").filter(has_text="他県では書式が異なります。")).to_have_count(0)
+        fold = page.locator('.tool-manuscript[data-at="top"] details.tool-manuscript-fold')
+        expect(fold).to_have_count(1)
+        expect(fold.locator(":scope &gt; summary")).to_have_text("説明と規定")
+        assert fold.evaluate("el =&gt; el.open") is False
+        expect(fold.locator("article")).to_contain_text("この工房の様式は東京都版の複製です。")
+        expect(page.locator("#pdf-studio-source")).to_have_value(re.compile("東京都版の複製で、他県では書式が異なります。"))
+        expect(page.locator("#pdf-studio-fields")).to_be_hidden()
+        frame = page.frame_locator("#pdf-studio-preview")
+        expect(frame.locator(".markdown-page")).to_have_count(2)
+        expect(frame.locator("#page-1 svg rect")).to_have_count(113)
+        expect(frame.locator("#page-1 svg line")).to_have_count(1)
+        expect(frame.locator("#page-2 .pdf-geometry-page-note")).to_have_text("2 / 2 頁")
+        expect(frame.locator("#page-2 svg g[data-pdf-overlay] rect")).to_have_count(2)
+        expect(frame.locator("#page-2 svg g[data-pdf-overlay] path")).to_have_count(2)
+        expect(frame.locator("#page-1 svg text[data-pdf-text-id]")).to_have_count(66)
+        expect(frame.locator("#page-2 svg text")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        cases = rich.pdf_form_cases()
+        # Exercise the real browser editor with a mocked UI-TOON host delegating to the real locked Python codec.
+        # This does not claim a browser Pyodide runtime startup or OCR inference.
+        page.expose_function("pdfToonFixture", lambda op, value: rich._toon().parse_toon(value)
+                             if op == "parse" else rich._toon().dump_toon(value).removesuffix("\n"))
+        page.evaluate("""document.addEventListener("ui-toon",event=&gt;{
+          event.preventDefault();event.stopImmediatePropagation();
+          const {op,input,resolve,reject}=event.detail;
+          const run=()=&gt;window.pdfToonFixture(op,input).then(resolve,reject);
+          if(window.pdfHoldParse &amp;&amp; op==="parse"){
+            window.pdfHoldParse=false;window.pdfResumeImport=()=&gt;{window.pdfResumeImport=null;run();};
+          }else run();
+        },true)""")
+        editor = page.locator("#pdf-studio-text")
+        editor.locator("summary").click()
+        expect(page.locator("#pdf-studio-text-value")).to_be_disabled()
+        expect(page.locator("#pdf-studio-text-choice")).to_be_disabled()
+        toc = page.locator("#pdf-studio-page-toc button")
+        expect(toc).to_have_count(2)
+        toc.nth(1).evaluate("el=&gt;el.scrollIntoView({block:'center'})")   # clear of the fixed 🚪 footer: the click itself scrolls nothing
+        held = page.evaluate("[scrollX, scrollY]"), toc.nth(1).evaluate("el=&gt;el.getBoundingClientRect().top")
+        toc.nth(1).click()
+        assert frame.locator("#page-2").evaluate("el=&gt;el.getBoundingClientRect().top &lt; innerHeight")
+        # 📄 #808 #832: the page button moves the preview's own frame, not the screen around it
+        assert (page.evaluate("[scrollX, scrollY]"), toc.nth(1).evaluate("el=&gt;el.getBoundingClientRect().top")) == held
+        preview_box = page.locator("#pdf-studio-preview").bounding_box()
+        page2_top = frame.locator("#page-2").evaluate("el=&gt;el.getBoundingClientRect().top")
+        iframe_y = page.evaluate("document.querySelector('#pdf-studio-preview').contentWindow.scrollY")
+        assert iframe_y &gt; 0 or (preview_box and 0 &lt;= page2_top &lt; preview_box["height"])
+        fill = page.locator('[data-pdf-value-case="geometry"] input[name="applicantName"]')
+        expect(fill).to_have_value("")
+        expect(fill).to_have_attribute("placeholder", "値を入力")
+        # 📏 #808 #810: a URN on two lines moves no box: the boxes of one row share one top
+        spread = fill.locator("xpath=ancestor::form").evaluate("""form=&gt;{const rows=new Map();
+          for(const box of form.querySelectorAll(':scope&gt;label&gt;input')){const row=Math.round(box.closest('label').getBoundingClientRect().top);
+            rows.set(row,[...(rows.get(row)||[]),box.getBoundingClientRect().top])}
+          return [...rows.values()].filter(tops=&gt;tops.length&gt;1).map(tops=&gt;Math.max(...tops)-Math.min(...tops))}""")
+        assert max(spread, default=0) &lt;= 1, spread
+        # 📄 #842: the visible labels carry no variable name or URN any more (it stays on data-ontology), so no URN can wrap
+        page.set_viewport_size({"width": 920, "height": 848})
+        labels = fill.locator("xpath=ancestor::form").evaluate("""form=&gt;[...form.querySelectorAll(':scope&gt;label')].map(label=&gt;({
+          smalls: label.querySelectorAll('small').length, text: label.innerText,
+          ontology: label.querySelector('input').getAttribute('data-ontology') || ''}))""")
+        assert labels and all(row["smalls"] == 0 and "urn:" not in row["text"] for row in labels), labels
+        assert all(row["ontology"].startswith("urn:portfolio:document-field:") for row in labels), labels
+        page.set_viewport_size({"width": width, "height": 848})
+        expect(frame.locator('[data-pdf-field-name="applicantName"]')).to_have_count(2)
+        fill.fill("PDF-VALUE-NAME")
+        expect(frame.locator('[data-pdf-field-name="applicantName"]')).to_have_text(["PDF-VALUE-NAME"]*2)
+        page.locator("#pdf-studio-view-frames").check()
+        expect(frame.locator("[data-pdf-text],[data-pdf-values]")).to_have_count(0)
+        with page.expect_download() as event:
+            save("geometry-toon")
+        working = rich._toon().parse_toon(Path(event.value.path()).read_text(encoding="utf-8"))
+        assert working["fields"][0]["value"] == "PDF-VALUE-NAME"  # editable source, not the frames-only projection
+        page.locator("#pdf-studio-text-visible").check()
+        expect(fill).to_have_value("PDF-VALUE-NAME")
+        expect(frame.locator('[data-pdf-field-name="applicantName"]')).to_have_text(["PDF-VALUE-NAME"]*2)
+        page.locator("#pdf-studio-text-unlock").check()
+        choice = page.locator("#pdf-studio-text-choice")
+        value = page.locator("#pdf-studio-text-value")
+        # Long native-select options may inflate its intrinsic width even when a short row is selected.
+        # Retain full option text, but both controls must fit the open editor at the mobile viewport.
+        def assert_page_fits():
+            observed = page.evaluate("""() =&gt; {
+              const root = document.documentElement, panel = document.querySelector('#pdf-studio-panel');
+              return {viewport: innerWidth, scrollWidth: root.scrollWidth,
+                      overflowing: [...panel.querySelectorAll('select,input,iframe,details')]
+                        .filter(el =&gt; el.getClientRects().length &amp;&amp; el.getBoundingClientRect().right &gt; innerWidth + 1)
+                        .map(el =&gt; ({id: el.id, width: el.getBoundingClientRect().width,
+                                    right: el.getBoundingClientRect().right}))};
+            }""")
+            assert observed["scrollWidth"] &lt;= observed["viewport"] + 1 and not observed["overflowing"], observed
+&gt;       assert_page_fits()
+
+tests/test_front_page.py:2405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def assert_page_fits():
+        observed = page.evaluate("""() =&gt; {
+          const root = document.documentElement, panel = document.querySelector('#pdf-studio-panel');
+          return {viewport: innerWidth, scrollWidth: root.scrollWidth,
+                  overflowing: [...panel.querySelectorAll('select,input,iframe,details')]
+                    .filter(el =&gt; el.getClientRects().length &amp;&amp; el.getBoundingClientRect().right &gt; innerWidth + 1)
+                    .map(el =&gt; ({id: el.id, width: el.getBoundingClientRect().width,
+                                right: el.getBoundingClientRect().right}))};
+        }""")
+&gt;       assert observed["scrollWidth"] &lt;= observed["viewport"] + 1 and not observed["overflowing"], observed
+E       AssertionError: {'viewport': 320, 'scrollWidth': 507, 'overflowing': [{'id': 'pdf-studio-text-choice', 'width': 495, 'right': 507}]}
+E       assert (507 &lt;= (320 + 1))
+
+tests/test_front_page.py:2404: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[terminal-320]" time="0.606"><failure message="assert 428.640625 &gt;= ((1495.578125 + 1294.671875) - 1)">page = &lt;Page url='http://127.0.0.1:40081/tools/#pdf-studio'&gt;, width = 320
+theme = 'terminal'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_pdf_studio_fills_and_prin0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        # Direct entry opens the authored casebook, without asking the visitor to make a selection.
+        expect(panel.locator("#pdf-studio-case")).to_have_value("library")
+        library_menu = page.locator('.ui-world-side &gt; details[data-menu="tool"]').filter(has=page.locator('summary', has_text="📚"))
+        if not library_menu.evaluate("d =&gt; d.open"):
+            library_menu.locator("&gt; summary").click()
+        expect(library_menu.locator('[data-library-source="pdf-studio-case"] input:checked')).to_have_value("library")
+        library_menu.locator("&gt; summary").click()
+        fields = panel.locator("#pdf-studio-field-form")
+        expect(fields).to_be_visible()
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        assert fields.locator("input").evaluate_all("inputs =&gt; inputs.every(input =&gt; input.value === '')")
+        expect(panel.locator("#pdf-studio-mode")).to_be_hidden()
+        expect(panel.locator("#pdf-studio-text")).to_be_hidden()
+        expect(panel.locator("#pdf-studio-source")).to_have_value(rich.read(rich.DOCUMENT_LIBRARY))
+        frame = page.frame_locator("#pdf-studio-preview")
+        expect(frame.locator(".markdown-page")).to_have_count(2)
+        expect(frame.locator('[data-document-field="licenseType"]')).to_have_text("")
+        panes = panel.locator("#pdf-studio-workspace &gt; div")
+        expect(panes).to_have_count(2)
+        form_box, preview_box = [pane.bounding_box() for pane in panes.all()]
+        if width &lt;= 900:
+&gt;           assert form_box["y"] &gt;= preview_box["y"] + preview_box["height"] - 1
+E           assert 428.640625 &gt;= ((1495.578125 + 1294.671875) - 1)
+
+tests/test_front_page.py:2661: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_the_workshop_shows_one_topic_at_a_time_with_its_calculation[320-terminal]" time="1.395"><failure message="assert False&#10; +  where False = evaluate(&quot;el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'&quot;)&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:40081/tools/#simulation'&gt; selector=&quot;#simulation &gt;&gt; [data-pocket-navigation] &gt;&gt; [data-experiment-group='study']&quot;&gt;.evaluate">page = &lt;Page url='http://127.0.0.1:40081/tools/#simulation'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", ((320, "terminal"), (1280, "github-like")))
+    def test_the_workshop_shows_one_topic_at_a_time_with_its_calculation(page, width, theme):
+        """🪄 One picker, one topic: a field's button, a topic's button, the quiz and the notes all move it, and each topic already shows its
+        calculation. (This stage holds the host, not Pages' Plotly: the figures and the page's Python are
+        test_the_workshop_draws_and_recalculates_in_the_page's, on the Pages artifact.)"""
+        from collections import Counter
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto("/tools/#simulation")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        pocket = page.locator("#simulation")
+        picker, nav, shown = pocket.locator("#simulation-case"), pocket.locator("[data-pocket-navigation]"), pocket.locator("[data-library-of='simulation-case']:visible")
+        authored = [row["case"] for row in rich_markdown.app_data(SITE_READ("docs/site.md#simulation"), "simulation")["library"]]
+        assert Counter(picker.locator("option").evaluate_all("options =&gt; options.map(option =&gt; option.value)")) == Counter(authored)
+        expect(picker).to_have_value("heat")
+        pressed = lambda kind: nav.locator(f"[data-pick-{kind}][aria-pressed=true]")
+        for category, first in (("chemistry", "titration"), ("health", "oral-dose"), ("earth", "forest"), ("systems", "queue"), ("study", "dilution")):
+            nav.locator(f"[data-pick-category='{category}']").click()
+            expect(picker).to_have_value(first)
+            expect(shown).to_have_count(1)
+            expect(shown).to_have_attribute("data-library-case", first)
+            expect(pressed("category")).to_have_attribute("data-pick-category", category)
+            expect(pressed("experiment")).to_have_attribute("data-pick-experiment", first)
+            expect(shown.locator(".pocket-values tbody tr[data-result]")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1"), first
+        # ↔️ the topics of a field run sideways in their own box: the page does not grow with them
+        row = nav.locator("[data-experiment-group='study']")
+&gt;       assert row.evaluate("el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'")
+E       assert False
+E        +  where False = evaluate("el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'")
+E        +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:40081/tools/#simulation'&gt; selector="#simulation &gt;&gt; [data-pocket-navigation] &gt;&gt; [data-experiment-group='study']"&gt;.evaluate
+
+tests/test_front_page.py:2907: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_the_workshop_shows_one_topic_at_a_time_with_its_calculation[1280-github-like]" time="1.317"><failure message="assert False&#10; +  where False = evaluate(&quot;el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'&quot;)&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:40081/tools/#simulation'&gt; selector=&quot;#simulation &gt;&gt; [data-pocket-navigation] &gt;&gt; [data-experiment-group='study']&quot;&gt;.evaluate">page = &lt;Page url='http://127.0.0.1:40081/tools/#simulation'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width, theme", ((320, "terminal"), (1280, "github-like")))
+    def test_the_workshop_shows_one_topic_at_a_time_with_its_calculation(page, width, theme):
+        """🪄 One picker, one topic: a field's button, a topic's button, the quiz and the notes all move it, and each topic already shows its
+        calculation. (This stage holds the host, not Pages' Plotly: the figures and the page's Python are
+        test_the_workshop_draws_and_recalculates_in_the_page's, on the Pages artifact.)"""
+        from collections import Counter
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto("/tools/#simulation")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        pocket = page.locator("#simulation")
+        picker, nav, shown = pocket.locator("#simulation-case"), pocket.locator("[data-pocket-navigation]"), pocket.locator("[data-library-of='simulation-case']:visible")
+        authored = [row["case"] for row in rich_markdown.app_data(SITE_READ("docs/site.md#simulation"), "simulation")["library"]]
+        assert Counter(picker.locator("option").evaluate_all("options =&gt; options.map(option =&gt; option.value)")) == Counter(authored)
+        expect(picker).to_have_value("heat")
+        pressed = lambda kind: nav.locator(f"[data-pick-{kind}][aria-pressed=true]")
+        for category, first in (("chemistry", "titration"), ("health", "oral-dose"), ("earth", "forest"), ("systems", "queue"), ("study", "dilution")):
+            nav.locator(f"[data-pick-category='{category}']").click()
+            expect(picker).to_have_value(first)
+            expect(shown).to_have_count(1)
+            expect(shown).to_have_attribute("data-library-case", first)
+            expect(pressed("category")).to_have_attribute("data-pick-category", category)
+            expect(pressed("experiment")).to_have_attribute("data-pick-experiment", first)
+            expect(shown.locator(".pocket-values tbody tr[data-result]")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1"), first
+        # ↔️ the topics of a field run sideways in their own box: the page does not grow with them
+        row = nav.locator("[data-experiment-group='study']")
+&gt;       assert row.evaluate("el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'")
+E       assert False
+E        +  where False = evaluate("el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'")
+E        +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:40081/tools/#simulation'&gt; selector="#simulation &gt;&gt; [data-pocket-navigation] &gt;&gt; [data-experiment-group='study']"&gt;.evaluate
+
+tests/test_front_page.py:2907: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_video_preview_and_tracks_share_a_responsive_workspace[github-like-320]" time="0.957"><failure message="AssertionError: assert '12px' == '16px'&#10;  &#10;  - 16px&#10;  ?  ^&#10;  + 12px&#10;  ?  ^">page = &lt;Page url='http://127.0.0.1:40081/tools/#motion'&gt;, width = 320
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320,1280))
+    @pytest.mark.parametrize("theme", ("github-like","modern"))
+    def test_video_preview_and_tracks_share_a_responsive_workspace(page, width, theme):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto("/tools/#motion")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        menu = page.locator('.ui-chrome [data-menu="settings"]')
+        if menu.evaluate("d =&gt; d.open"):
+            menu.locator("&gt; summary").click()
+        preview = page.locator("[data-video-preview]").bounding_box()
+        tracks = page.locator("[data-video-tracks]").bounding_box()
+        assert preview and tracks
+        if width == 1280:
+            assert tracks["x"] &gt;= preview["x"] + preview["width"] - 1
+        else:
+            assert tracks["y"] &gt;= preview["y"] + preview["height"] - 1
+        assert page.locator("#video-play").bounding_box()["y"] &lt; page.locator("#video-stage").bounding_box()["y"]
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= document.documentElement.clientWidth")
+        timeline = page.locator("#video-timeline [data-ui-media-timeline]")
+        expect(timeline).to_be_visible()
+        expect(timeline).to_have_attribute("data-duration-us", "12000000")
+        expect(timeline).to_have_attribute("data-position-us", "0")
+        expect(timeline.locator('[data-track="speech"] [data-clip]')).to_have_count(3)
+        expect(page.locator("#video-caption")).to_have_text("画面右上の共有ボタンを押します")
+        expect(page.locator("#video-caption")).to_be_visible()
+        # A caption is not an image: explain why the visual is absent without
+        # generating one, and keep both the speech preview and help inside the stage.
+        expect(page.locator("#video-frame")).to_be_hidden()
+        expect(page.locator("#video-canvas")).to_be_hidden()
+        expect(page.locator("#video-idle")).to_be_visible()
+        expect(page.locator("#video-idle")).to_contain_text("原稿をコマにする")
+        def assert_preview_contains_text():
+            stage = page.locator("#video-stage").bounding_box()
+            assert stage
+            for selector in ("#video-caption", "#video-idle"):
+                box = page.locator(selector).bounding_box()
+                if box:
+                    assert box["x"] &gt;= stage["x"] - 1
+                    assert box["y"] &gt;= stage["y"] - 1
+                    assert box["x"] + box["width"] &lt;= stage["x"] + stage["width"] + 1
+                    assert box["y"] + box["height"] &lt;= stage["y"] + stage["height"] + 1
+        assert_preview_contains_text()
+        expect(page.locator('[data-motion-script] code')).to_have_text(["---", "|1500"])
+        assert page.locator("#video-timeline").bounding_box()["y"] &lt; page.locator("#video-stage").bounding_box()["y"]
+        page.locator("#video-speech").fill("")
+        expect(page.locator("#video-idle")).to_be_visible()
+        expect(page.locator("#video-idle")).to_contain_text("原稿をコマにする")
+        expect(page.locator("#video-caption")).to_be_hidden()
+        assert_preview_contains_text()
+        page.locator("#video-speech").fill("hello|1200\nworld|1200")
+        expect(timeline).to_have_attribute("data-duration-us", "2400000")
+        expect(page.locator("#video-caption")).to_have_text("hello")
+        expect(page.locator("#video-caption")).to_be_visible()
+        expect(page.locator("#video-idle")).to_be_visible()
+        assert_preview_contains_text()
+        root = page.locator('[data-ui-design-scope="motion"]')
+        local = root.locator("#motion-design-choice")
+        workspace = root.locator("[data-video-workspace]")
+        speech = root.locator("#video-speech")
+        expect(local).to_be_hidden()
+        expect(root).to_have_attribute("data-ui-design","standard")
+        speech.focus()
+        speech.press("Tab")
+        page.evaluate("window.motionTab=document.activeElement")
+        speech.focus()
+        speech.press("Control+End")
+        original = speech.input_value()
+        page.keyboard.insert_text(" ")
+        expect(speech).to_have_value(original+" ")
+        expect(timeline).to_have_attribute("data-duration-us","2400000")
+        selection = speech.evaluate("""el=&gt;{el.setSelectionRange(1,3); window.motionBlur=0;
+          el.addEventListener('blur',()=&gt;window.motionBlur++);return [el.selectionStart,el.selectionEnd];}""")
+        page.evaluate("""()=&gt;{window.motionNodes=Object.fromEntries(['video-speech','motion-script','video-stage','video-canvas','video-frame','video-timeline','gif-files'].map(id=&gt;[id,document.getElementById(id)]));}""")
+        for design, label, gap in (("editing","再生","16px"),("standard","▶ 再生","12px")):
+            local.evaluate("(el,v)=&gt;{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}", design)
+            expect(root).to_have_attribute("data-ui-design",design)
+            expect(root.locator("#video-play")).to_have_text(label)
+            expect(root.locator("#video-play")).to_have_attribute("aria-label","▶ 再生")
+            expect(page.locator('[data-chrome-choice="motion-design"]')).to_have_value(design)
+            assert workspace.locator(":scope &gt; [data-ui-design-region]").evaluate_all("es=&gt;es.map(e=&gt;e.dataset.uiDesignRegion)") == ["preview","tracks"]
+&gt;           assert workspace.evaluate("el=&gt;getComputedStyle(el).gap") == gap
+E           AssertionError: assert '12px' == '16px'
+E             
+E             - 16px
+E             ?  ^
+E             + 12px
+E             ?  ^
+
+tests/test_front_page.py:3771: AssertionError</failure></testcase></testsuite></testsuites>

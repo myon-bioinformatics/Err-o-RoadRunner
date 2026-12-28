@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="45" tests="1292" time="192.564" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_the_service_catalog_names_where_the_cards_place_their_tools" time="0.001"><failure message="AssertionError: assert {'kind': 'pag...ub.io/tools/'} == {'kind': 'pag...ub.io/tools/'}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 2 more items:&#10;  {'description': 'The tools index page hosting the workshop tools.',&#10;   'label': 'Tools'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    {&#10;        'kind': 'pages',&#10;  +     'label': 'Tools',&#10;  +     'description': 'The tools index page hosting the workshop tools.',&#10;[+2 more lines; full report in element text]">def test_the_service_catalog_names_where_the_cards_place_their_tools():
+        """🧰 A card is where its tool is (tools/#&lt;id&gt;, a #panel of the screen); services.json, which other repositories read, names the
+        same places."""
+        services = json.loads((ROOT / 'services.json').read_text(encoding='utf-8'))['services']['projects']
+        assert 'browserTools' not in services['Ironmate']                           # 🎵 no card of its own any more
+        registry = json.loads((ROOT / 'services.json').read_text(encoding='utf-8'))['services']
+&gt;       assert registry['portfolio']['tools'] == {'kind': 'pages', 'url': 'https://myon-bioinformatics.github.io/tools/'}   # 🧰 #871
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'kind': 'pag...ub.io/tools/'} == {'kind': 'pag...ub.io/tools/'}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 2 more items:
+E         {'description': 'The tools index page hosting the workshop tools.',
+E          'label': 'Tools'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'kind': 'pages',
+E         +     'label': 'Tools',
+E         +     'description': 'The tools index page hosting the workshop tools.',
+E               'url': 'https://myon-bioinformatics.github.io/tools/',
+E           }
+
+tests/test_site.py:2156: AssertionError</failure></testcase></testsuite></testsuites>
