@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="64.272" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules" time="63.829"><failure message="subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '/tmp/makimono-adopt-i06dmbsu', 'add', 'nbrosowsky/tonejs-instruments', '622c2f1c32c8cfce4158ddc3eb26e518ddef37e5', 'samples/organ/Ds3.mp3', '--name', 'organ-ds3', '--dest', 'assets/organ', '--license', 'CC-BY-3.0', '--allow-license') returned non-zero exit status 2.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+locked_browser_modules = None
+
+    def test_real_browser_modules(tmp_path, observe_module, locked_browser_modules):
+        """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        tool = Path(tool).resolve()
+        def run(*argv, cwd=ROOT):
+            return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
+                                   timeout=180, check=True, max_output_bytes=4_000_000).stdout
+        adopt = tmp_path / "adopt"
+        module = runpy.run_path(str(BUILDER / "build.py"))
+        for name in ("exceljs", "plotly", "mermaid"):
+            module["prepare_adopted"](name, adopt, tool)
+        # Build Tone with its recordings on the first pass; the second checks reproducibility without acquiring them again.
+        output = ROOT / "test-results/browser-modules"
+        repeat = tmp_path / "repeat"
+&gt;       module["main"](["tone", str(output), "--adopt-tool", str(tool)])
+
+tests/test_browser_modules.py:801: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/build/browser-modules/build.py:2321: in main
+    prepare_adopted(folder, directory, args.adopt_tool)
+tools/build/browser-modules/build.py:1528: in prepare_adopted
+    _cli.run_command(
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt; stdout='', stderr='error: download failed: HTTP 503\n', executed=True, timed_out=False, output_limited=False)
+timeout = 180, stdout = '', stderr = 'error: download failed: HTTP 503\n'
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('&lt;runner-work&gt;/.venv/bin/python', '-S', '&lt;runner-work&gt;/.js-adopt-provider/tools/js_adopt.py', '--root', '/tmp/makimono-adopt-i06dmbsu', 'add', 'nbrosowsky/tonejs-instruments', '622c2f1c32c8cfce4158ddc3eb26e518ddef37e5', 'samples/organ/Ds3.mp3', '--name', 'organ-ds3', '--dest', 'assets/organ', '--license', 'CC-BY-3.0', '--allow-license') returned non-zero exit status 2.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase></testsuite></testsuites>

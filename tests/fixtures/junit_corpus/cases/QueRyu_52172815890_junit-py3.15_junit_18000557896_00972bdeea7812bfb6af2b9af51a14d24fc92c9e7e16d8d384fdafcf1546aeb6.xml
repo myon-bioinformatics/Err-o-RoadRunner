@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="20" time="1.356" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_queryu_emoji" name="test_collecting_more_names_keeps_what_the_columns_are" time="0.005"><failure message="AssertionError: assert [] == ['🫠']&#10;  &#10;  Right contains one more item: '🫠'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     '🫠',&#10;  - ]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_collecting_more_names_kee0')
+
+    def test_collecting_more_names_keeps_what_the_columns_are(tmp_path):
+        grown = tmp_path / "emoji_names.toon"
+        shutil.copyfile(ROOT / "emoji_names.toon", grown)
+        before = emoji_data.load_names(grown)
+        records = {"\U0001FAE0": {"name": "melting face"}}
+&gt;       assert emoji_data.accumulate(grown, list(records), records, {"package": "test"})["added"] == list(records)
+E       AssertionError: assert [] == ['🫠']
+E         
+E         Right contains one more item: '🫠'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     '🫠',
+E         - ]
+
+tests/test_queryu_emoji.py:189: AssertionError</failure></testcase></testsuite></testsuites>

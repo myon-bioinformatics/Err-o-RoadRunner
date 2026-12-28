@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="8" time="86.663" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.world_browser.AreaTests" name="test_london_opens" time="49.628"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;cities\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 4 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;816&quot; data-y=&quot;1232&quot; data-t=&quot;self&quot; data-speed=&quot;96&quot; aria-label=&quot;自分&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+7 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_london_opens&gt;, route = 'london'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_london_opens&gt;, route = 'london'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") resolved to 4 elements:
+E           1) &lt;span role="img" data-x="816" data-y="1232" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="464" data-y="560" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E           3) &lt;span role="img" data-y="80" data-x="848" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(2)
+E           4) &lt;span role="img" data-x="784" data-y="144" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(3)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase><testcase classname="tests.world_browser.AreaTests" name="test_nagoya_opens" time="1.860"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;nagoya\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 2 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;160&quot; data-y=&quot;384&quot; data-t=&quot;self&quot; aria-label=&quot;自分&quot; data-speed=&quot;120&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+5 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_nagoya_opens&gt;, route = 'nagoya'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_nagoya_opens&gt;, route = 'nagoya'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"nagoya\"]").locator(".ui-floor:visible .ui-player") resolved to 2 elements:
+E           1) &lt;span role="img" data-x="160" data-y="384" data-t="self" aria-label="自分" data-speed="120" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="80" data-y="80" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"nagoya\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"nagoya\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase><testcase classname="tests.world_browser.AreaTests" name="test_osaka_opens" time="4.571"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;cities\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 4 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;816&quot; data-y=&quot;1232&quot; data-t=&quot;self&quot; data-speed=&quot;96&quot; aria-label=&quot;自分&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+7 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_osaka_opens&gt;, route = 'osaka'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_osaka_opens&gt;, route = 'osaka'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") resolved to 4 elements:
+E           1) &lt;span role="img" data-x="816" data-y="1232" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="464" data-y="560" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E           3) &lt;span role="img" data-y="80" data-x="848" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(2)
+E           4) &lt;span role="img" data-x="784" data-y="144" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(3)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase><testcase classname="tests.world_browser.AreaTests" name="test_paris_opens" time="4.001"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;cities\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 4 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;816&quot; data-y=&quot;1232&quot; data-t=&quot;self&quot; data-speed=&quot;96&quot; aria-label=&quot;自分&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+7 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_paris_opens&gt;, route = 'paris'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_paris_opens&gt;, route = 'paris'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") resolved to 4 elements:
+E           1) &lt;span role="img" data-x="816" data-y="1232" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="464" data-y="560" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E           3) &lt;span role="img" data-y="80" data-x="848" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(2)
+E           4) &lt;span role="img" data-x="784" data-y="144" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(3)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase><testcase classname="tests.world_browser.AreaTests" name="test_school_opens" time="4.515"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;school\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 5 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;176&quot; data-y=&quot;496&quot; data-t=&quot;self&quot; data-speed=&quot;96&quot; aria-label=&quot;自分&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+8 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_school_opens&gt;, route = 'school'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_school_opens&gt;, route = 'school'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"school\"]").locator(".ui-floor:visible .ui-player") resolved to 5 elements:
+E           1) &lt;span role="img" data-x="176" data-y="496" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="320" data-y="320" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E           3) &lt;span role="img" data-x="208" data-y="368" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(2)
+E           4) &lt;span role="img" data-x="208" data-y="368" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(3)
+E           5) &lt;span role="img" data-x="208" data-y="368" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(4)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"school\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"school\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase><testcase classname="tests.world_browser.AreaTests" name="test_tokyo_opens" time="4.583"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;cities\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 4 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;816&quot; data-y=&quot;1232&quot; data-t=&quot;self&quot; data-speed=&quot;96&quot; aria-label=&quot;自分&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+7 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_tokyo_opens&gt;, route = 'tokyo'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_tokyo_opens&gt;, route = 'tokyo'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") resolved to 4 elements:
+E           1) &lt;span role="img" data-x="816" data-y="1232" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="464" data-y="560" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E           3) &lt;span role="img" data-y="80" data-x="848" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(2)
+E           4) &lt;span role="img" data-x="784" data-y="144" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(3)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"cities\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase><testcase classname="tests.world_browser.AreaTests" name="test_world_opens" time="3.628"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: strict mode violation: locator(&quot;[data-world-space=\&quot;overworld\&quot;]&quot;).locator(&quot;.ui-floor:visible .ui-player&quot;) resolved to 6 elements:&#10;    1) &lt;span role=&quot;img&quot; data-x=&quot;400&quot; data-y=&quot;464&quot; data-t=&quot;self&quot; data-speed=&quot;96&quot; aria-label=&quot;自分&quot; class=&quot;ui-player&quot;&gt;…&lt;/span&gt; aka get_by_role(&quot;img&quot;, name=&quot;自分&quot;).first&#10;[+9 more lines; full report in element text]">self = &lt;world_browser.AreaTests testMethod=test_world_opens&gt;, route = 'world'
+
+&gt;   setattr(AreaTests, f"test_{_route}_opens", lambda self, route=_route: self.area_opens(route))
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/world_browser.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;world_browser.AreaTests testMethod=test_world_opens&gt;, route = 'world'
+
+    def area_opens(self, route):
+        spec, label = SPACES[route]
+        context = self.browser.new_context(viewport={"width": 1280, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: message.type == "error" and errors.append(message.text))
+        page.goto(f"{self.server_url}/tools/#{route}")
+        expect(page.locator("[data-world-shell]")).to_have_attribute("data-world-route", route)
+        expect(page.locator("#world-space-name")).to_have_text(label)
+        space = page.locator(f'[data-world-space="{spec}"]')
+        expect(space).to_be_visible()
+        if spec == "cities":
+            expect(space.locator(".ui-world-goto")).to_have_value(route)
+            expect(space.locator(f'.ui-floor[data-floor="{route}"]')).to_be_visible()
+        space.locator(".ui-world-pick-grid [data-emoji]").first.click()
+&gt;       expect(space.locator(".ui-floor:visible .ui-player")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: strict mode violation: locator("[data-world-space=\"overworld\"]").locator(".ui-floor:visible .ui-player") resolved to 6 elements:
+E           1) &lt;span role="img" data-x="400" data-y="464" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").first
+E           2) &lt;span role="img" data-x="400" data-y="464" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(1)
+E           3) &lt;span role="img" data-x="400" data-y="464" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(2)
+E           4) &lt;span role="img" data-x="400" data-y="464" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(3)
+E           5) &lt;span role="img" data-x="400" data-y="464" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(4)
+E           6) &lt;span role="img" data-x="400" data-y="464" data-t="self" data-speed="96" aria-label="自分" class="ui-player"&gt;…&lt;/span&gt; aka get_by_role("img", name="自分").nth(5)
+E        
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-world-space=\"overworld\"]").locator(".ui-floor:visible .ui-player") with timeout 5000ms
+E         - waiting for locator("[data-world-space=\"overworld\"]").locator(".ui-floor:visible .ui-player")
+
+tests/world_browser.py:78: AssertionError</failure></testcase></testsuite></testsuites>

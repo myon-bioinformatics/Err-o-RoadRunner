@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="50" tests="4087" time="68.534" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_structure_provider_integration.StructureProviderIntegrationTests" name="test_structure_provider_suite" time="0.370"><failure message="AssertionError: 1 != 0 : &#10;Traceback (most recent call last):&#10;  File &quot;&lt;string&gt;&quot;, line 1, in &lt;module&gt;&#10;    import importlib, pathlib, sys, unittest; root=pathlib.Path(sys.argv[1]); providers=[(&quot;pythlib.coordinate_frames&quot;,&quot;PythDRagoras&quot;),(&quot;dragowing&quot;,&quot;DRAgoWing&quot;),(&quot;ascii_artist&quot;,&quot;ascii_artist&quot;),(&quot;pswlib.browser&quot;,&quot;PySaiyanWeBoo&quot;),(&quot;pysaiyanweboo&quot;,&quot;PySaiyanWeBoo&quot;),(&quot;talkcompress&quot;,&quot;TalkCompress&quot;),(&quot;cccc&quot;,&quot;CaChereCyCle&quot;)]; assert all(pathlib.Path(importlib.import_module(m).__file__).resolve().is_relative_to(root/r) for m,r in providers); suite=unittest.defaultTestLoader.discover(&quot;examples&quot;,pattern=&quot;test_structure_report.py&quot;); assert suite.countTestCases() &gt;= 13; sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())&#10;                                                                                                                                                                                                                                                                                                                                      ^^^&#10;  File &quot;&lt;string&gt;&quot;, line 1, in &lt;genexpr&gt;&#10;    import importlib, pathlib, sys, unittest; root=pathlib.Path(sys.argv[1]); providers=[(&quot;pythlib.coordinate_frames&quot;,&quot;PythDRagoras&quot;),(&quot;dragowing&quot;,&quot;DRAgoWing&quot;),(&quot;ascii_artist&quot;,&quot;ascii_artist&quot;),(&quot;pswlib.browser&quot;,&quot;PySaiyanWeBoo&quot;),(&quot;pysaiyanweboo&quot;,&quot;PySaiyanWeBoo&quot;),(&quot;talkcompress&quot;,&quot;TalkCompress&quot;),(&quot;cccc&quot;,&quot;CaChereCyCle&quot;)]; assert all(pathlib.Path(importlib.import_module(m).__file__).resolve().is_relative_to(root/r) for m,r in providers); suite=unittest.defaultTestLoader.discover(&quot;examples&quot;,pattern=&quot;test_structure_report.py&quot;); assert suite.countTestCases() &gt;= 13; sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())&#10;                                                                                                                                                                                                                                                                                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~^^^&#10;  File &quot;&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/importlib/__init__.py&quot;, line 88, in import_module&#10;    return _bootstrap._gcd_import(name[level:], package, level)&#10;           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1394, in _gcd_import&#10;  File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1358, in _find_and_load&#10;  File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1254, in _find_and_load_unlocked&#10;  File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 862, in _load_unlocked&#10;  File &quot;&lt;frozen importlib._bootstrap_external&gt;&quot;, line 751, in exec_module&#10;  File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 496, in _call_with_frames_removed&#10;  File &quot;&lt;runner-work&gt;/.test-deps/structure/PySaiyanWeBoo/pswlib/browser.py&quot;, line 9, in &lt;module&gt;&#10;    import pysaiyanweboo as ui&#10;  File &quot;&lt;runner-work&gt;/.test-deps/structure/PySaiyanWeBoo/pysaiyanweboo.py&quot;, line 16, in &lt;module&gt;&#10;    from pswlib.assets import asset_text  # 📦 #710: browser JS/CSS data of features in pswlib lives in pswlib/assets&#10;    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;ModuleNotFoundError: No module named 'pswlib.assets'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?">self = &lt;test_structure_provider_integration.StructureProviderIntegrationTests testMethod=test_structure_provider_suite&gt;
+
+    def test_structure_provider_suite(self):
+        value=os.environ.get('SSIS_STRUCTURE_PROVIDER_ROOT')
+        if not value:
+            self.skipTest('structure providers not staged')
+        root=Path(value).resolve()
+        for name in PROVIDERS:
+            result = _cli.run_command(
+                _cli.Command(["git", "-C", str(root/name), "rev-parse", "HEAD"]),
+                cwd=ROOT, check=True, timeout=10, max_output_bytes=4096,
+            )
+            self.assertRegex(result.stdout.strip(), r'^[0-9a-f]{40}$', name)
+        env = _cli.build_env({"PYTHONPATH": os.pathsep.join(
+            [str(ROOT)] + [str(root/name) for name in PROVIDERS])}, inherit=True)
+        # Use a fresh stdlib-only interpreter and check actual imports, avoiding
+        # installed packages, mock renderers or incidental sibling checkouts.
+        script=(
+            'import importlib, pathlib, sys, unittest; '
+            'root=pathlib.Path(sys.argv[1]); '
+            'providers=[("pythlib.coordinate_frames","PythDRagoras"),("dragowing","DRAgoWing"),("ascii_artist","ascii_artist"),("pswlib.browser","PySaiyanWeBoo"),("pysaiyanweboo","PySaiyanWeBoo"),("talkcompress","TalkCompress"),("cccc","CaChereCyCle")]; '
+            'assert all(pathlib.Path(importlib.import_module(m).__file__).resolve()'
+            '.is_relative_to(root/r) for m,r in providers); '
+            'suite=unittest.defaultTestLoader.discover("examples",pattern="test_structure_report.py"); '
+            'assert suite.countTestCases() &gt;= 13; '
+            'sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())'
+        )
+        run = _cli.run_command(
+            _cli.Command([sys.executable, "-S", "-c", script, str(root)]),
+            cwd=ROOT, env=env, timeout=120, max_output_bytes=4 * 1024 * 1024,
+        )
+&gt;       self.assertEqual(run.returncode,0,run.stdout+'\n'+run.stderr)
+E       AssertionError: 1 != 0 : 
+E       Traceback (most recent call last):
+E         File "&lt;string&gt;", line 1, in &lt;module&gt;
+E           import importlib, pathlib, sys, unittest; root=pathlib.Path(sys.argv[1]); providers=[("pythlib.coordinate_frames","PythDRagoras"),("dragowing","DRAgoWing"),("ascii_artist","ascii_artist"),("pswlib.browser","PySaiyanWeBoo"),("pysaiyanweboo","PySaiyanWeBoo"),("talkcompress","TalkCompress"),("cccc","CaChereCyCle")]; assert all(pathlib.Path(importlib.import_module(m).__file__).resolve().is_relative_to(root/r) for m,r in providers); suite=unittest.defaultTestLoader.discover("examples",pattern="test_structure_report.py"); assert suite.countTestCases() &gt;= 13; sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+E                                                                                                                                                                                                                                                                                                                                             ^^^
+E         File "&lt;string&gt;", line 1, in &lt;genexpr&gt;
+E           import importlib, pathlib, sys, unittest; root=pathlib.Path(sys.argv[1]); providers=[("pythlib.coordinate_frames","PythDRagoras"),("dragowing","DRAgoWing"),("ascii_artist","ascii_artist"),("pswlib.browser","PySaiyanWeBoo"),("pysaiyanweboo","PySaiyanWeBoo"),("talkcompress","TalkCompress"),("cccc","CaChereCyCle")]; assert all(pathlib.Path(importlib.import_module(m).__file__).resolve().is_relative_to(root/r) for m,r in providers); suite=unittest.defaultTestLoader.discover("examples",pattern="test_structure_report.py"); assert suite.countTestCases() &gt;= 13; sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+E                                                                                                                                                                                                                                                                                                                                                              ~~~~~~~~~~~~~~~~~~~~~~~^^^
+E         File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/importlib/__init__.py", line 88, in import_module
+E           return _bootstrap._gcd_import(name[level:], package, level)
+E                  ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         File "&lt;frozen importlib._bootstrap&gt;", line 1394, in _gcd_import
+E         File "&lt;frozen importlib._bootstrap&gt;", line 1358, in _find_and_load
+E         File "&lt;frozen importlib._bootstrap&gt;", line 1254, in _find_and_load_unlocked
+E         File "&lt;frozen importlib._bootstrap&gt;", line 862, in _load_unlocked
+E         File "&lt;frozen importlib._bootstrap_external&gt;", line 751, in exec_module
+E         File "&lt;frozen importlib._bootstrap&gt;", line 496, in _call_with_frames_removed
+E         File "&lt;runner-work&gt;/.test-deps/structure/PySaiyanWeBoo/pswlib/browser.py", line 9, in &lt;module&gt;
+E           import pysaiyanweboo as ui
+E         File "&lt;runner-work&gt;/.test-deps/structure/PySaiyanWeBoo/pysaiyanweboo.py", line 16, in &lt;module&gt;
+E           from pswlib.assets import asset_text  # 📦 #710: browser JS/CSS data of features in pswlib lives in pswlib/assets
+E           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'pswlib.assets'. Site initialization is disabled, did you forget to add the site-packages directory to sys.path or to enable your virtual environment?
+
+tests/test_structure_provider_integration.py:45: AssertionError</failure></testcase></testsuite></testsuites>

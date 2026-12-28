@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="64" time="435.506" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_video_preview_and_tracks_share_a_responsive_workspace[github-like-320]" time="5.767"><failure message="AssertionError: Locator expected to contain text '原稿をコマにする'&#10;Actual value: 🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。 &#10;Call log:&#10;  - Expect &quot;to_contain_text&quot; locator(&quot;#video-idle&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#video-idle&quot;)&#10;    14 × locator resolved to &lt;p id=&quot;video-idle&quot;&gt;🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。&lt;/p&gt;&#10;       - unexpected value &quot;🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。&quot;&#10;&#10;Aria snapshot:&#10;- paragraph: 🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。">page = &lt;Page url='http://127.0.0.1:38935/tools/#motion'&gt;, width = 320
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320,1280))
+    @pytest.mark.parametrize("theme", ("github-like","modern"))
+    def test_video_preview_and_tracks_share_a_responsive_workspace(page, width, theme):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto("/tools/#motion")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        menu = page.locator('.ui-chrome [data-menu="settings"]')
+        if menu.evaluate("d =&gt; d.open"):
+            menu.locator("&gt; summary").click()
+        preview = page.locator("[data-video-preview]").bounding_box()
+        tracks = page.locator("[data-video-tracks]").bounding_box()
+        assert preview and tracks
+        if width == 1280:
+            assert tracks["x"] &gt;= preview["x"] + preview["width"] - 1
+        else:
+            assert tracks["y"] &gt;= preview["y"] + preview["height"] - 1
+        assert page.locator("#video-play").bounding_box()["y"] &lt; page.locator("#video-stage").bounding_box()["y"]
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= document.documentElement.clientWidth")
+        timeline = page.locator("#video-timeline [data-ui-media-timeline]")
+        expect(timeline).to_be_visible()
+        expect(timeline).to_have_attribute("data-duration-us", "12000000")
+        expect(timeline).to_have_attribute("data-position-us", "0")
+        expect(timeline.locator('[data-track="speech"] [data-clip]')).to_have_count(3)
+        expect(page.locator("#video-caption")).to_have_text("画面右上の共有ボタンを押します")
+        expect(page.locator("#video-caption")).to_be_visible()
+        # A caption is not an image: explain why the visual is absent without
+        # generating one, and keep both the speech preview and help inside the stage.
+        expect(page.locator("#video-frame")).to_be_hidden()
+        expect(page.locator("#video-canvas")).to_be_hidden()
+        expect(page.locator("#video-idle")).to_be_visible()
+&gt;       expect(page.locator("#video-idle")).to_contain_text("原稿をコマにする")
+E       AssertionError: Locator expected to contain text '原稿をコマにする'
+E       Actual value: 🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。 
+E       Call log:
+E         - Expect "to_contain_text" locator("#video-idle") with timeout 5000ms
+E         - waiting for locator("#video-idle")
+E           14 × locator resolved to &lt;p id="video-idle"&gt;🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。&lt;/p&gt;
+E              - unexpected value "🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。"
+E       
+E       Aria snapshot:
+E       - paragraph: 🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。
+
+tests/test_front_page.py:3722: AssertionError</failure></testcase></testsuite></testsuites>

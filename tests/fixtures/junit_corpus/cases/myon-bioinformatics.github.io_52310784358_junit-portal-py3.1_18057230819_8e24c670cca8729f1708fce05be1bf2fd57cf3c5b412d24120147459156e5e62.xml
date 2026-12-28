@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="45" tests="1291" time="194.228" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_gif_workshop_page_keeps_images_in_the_browser" time="0.106"><failure message="StopIteration">def test_gif_workshop_page_keeps_images_in_the_browser():
+        tool = shell_panel("motion")                                                                     # 🧰 the #motion panel of the one screen
+        assert 'id="gif-files"' in tool and 'accept="image/*"' in tool and "function bindMaker" in tool   # PySaiyanWeBoo's gif_maker_document
+        import pysaiyanweboo as ui
+        page = PAGES.whole_screen(SITE)
+        chrome = (SITE / PAGES.CHAT_CHROME_FILE).read_text(encoding='utf-8')    # 🧺 #853: the chrome's module (💬 its chat's first) is the shared file
+        assert '&lt;script type="module" src="../assets/site-chat-chrome.js"&gt;&lt;/script&gt;' in page
+&gt;       door = next(body for body in re.findall(r'&lt;script type="module"&gt;(.*?)&lt;/script&gt;', page, re.S) if body.lstrip().startswith('/* PSWB door'))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_site.py:2484: StopIteration</failure></testcase></testsuite></testsuites>
