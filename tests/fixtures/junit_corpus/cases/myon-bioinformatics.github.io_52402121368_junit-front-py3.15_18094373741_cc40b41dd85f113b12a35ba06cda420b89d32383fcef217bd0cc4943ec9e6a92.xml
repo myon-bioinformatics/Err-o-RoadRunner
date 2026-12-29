@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="2" tests="64" time="486.219" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[terminal-320]" time="9.193"><failure message="AssertionError: Locator expected to be in viewport&#10;Actual value: viewport ratio 0 &#10;Call log:&#10;  - Expect &quot;to_be_in_viewport&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)) with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;))&#10;    10 × locator resolved to &lt;form class=&quot;aa-guide&quot; autocomplete=&quot;off&quot;&gt;…&lt;/form&gt;&#10;[+14 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:41067/tools/#better-than-word'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = every_section(page.locator("#rich-markdown-document"))
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = later.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+        expect(deck).to_have_css("overflow-x", "auto")
+        later.scroll_into_view_if_needed()
+&gt;       expect(later).to_be_in_viewport()
+E       AssertionError: Locator expected to be in viewport
+E       Actual value: viewport ratio 0 
+E       Call log:
+E         - Expect "to_be_in_viewport" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")) with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]"))
+E           10 × locator resolved to &lt;form class="aa-guide" autocomplete="off"&gt;…&lt;/form&gt;
+E              - unexpected value "viewport ratio 0"
+E       
+E       Aria snapshot:
+E       - radio "① キーボード表示" [checked]
+E       - text: ① キーボード表示
+E       - img "キーボード表示／ステータスバー：10:31 ▰ 🔋／アプリバー：☰ 🤖 相談室・資料を確認中 ☎ 🎁／参照資料を整理して／…／入力欄：メッセージ／ボタン：🎙 入力、■ 停止／ボタン：あ、か、さ／ボタン：た、な、は／ボタン：ま、や、ら／ボタン：ABC、わ、⌫":
+E         - text: 10:31 ▰🔋 ☰ 🤖 相談室・資料を確認中 ☎🎁
+E         - paragraph: 参照資料を整理して
+E         - paragraph: …
+E         - text: ＋ メッセージ 🎙 🎙 入力 ■ 停止 あ か さ た な は ま や ら ABC わ ⌫
+E       - strong: キーボード表示
+E       - paragraph: 入力中はかなキーの見本。状態と停止の位置は動かさない。
+E       - radio "② 下部ナビ表示"
+E       - text: ② 下部ナビ表示
+
+tests/test_front_page.py:725: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[github-like-1280]" time="10.574"><failure message="AssertionError: Locator expected to be in viewport&#10;Actual value: viewport ratio 0 &#10;Call log:&#10;  - Expect &quot;to_be_in_viewport&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)) with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;))&#10;    10 × locator resolved to &lt;form class=&quot;aa-guide&quot; autocomplete=&quot;off&quot;&gt;…&lt;/form&gt;&#10;[+14 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:41067/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = every_section(page.locator("#rich-markdown-document"))
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = later.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+        expect(deck).to_have_css("overflow-x", "auto")
+        later.scroll_into_view_if_needed()
+&gt;       expect(later).to_be_in_viewport()
+E       AssertionError: Locator expected to be in viewport
+E       Actual value: viewport ratio 0 
+E       Call log:
+E         - Expect "to_be_in_viewport" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")) with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]"))
+E           10 × locator resolved to &lt;form class="aa-guide" autocomplete="off"&gt;…&lt;/form&gt;
+E              - unexpected value "viewport ratio 0"
+E       
+E       Aria snapshot:
+E       - radio "① キーボード表示" [checked]
+E       - text: ① キーボード表示
+E       - img "キーボード表示／ステータスバー：10:31 ▰ 🔋／アプリバー：☰ 🤖 相談室・資料を確認中 ☎ 🎁／参照資料を整理して／…／入力欄：メッセージ／ボタン：🎙 入力、■ 停止／ボタン：あ、か、さ／ボタン：た、な、は／ボタン：ま、や、ら／ボタン：ABC、わ、⌫":
+E         - text: 10:31 ▰🔋 ☰ 🤖 相談室・資料を確認中 ☎🎁
+E         - paragraph: 参照資料を整理して
+E         - paragraph: …
+E         - text: ＋ メッセージ 🎙 🎙 入力 ■ 停止 あ か さ た な は ま や ら ABC わ ⌫
+E       - strong: キーボード表示
+E       - paragraph: 入力中はかなキーの見本。状態と停止の位置は動かさない。
+E       - radio "② 下部ナビ表示"
+E       - text: ② 下部ナビ表示
+
+tests/test_front_page.py:725: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_links_of_typed_text_scroll_inside_the_frame_only[1280]" time="35.583"><failure message="playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;#rich-markdown-source&quot;)&#10;    - locator resolved to &lt;textarea spellcheck=&quot;false&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;off&quot; aria-label=&quot;Markdown 原稿&quot; id=&quot;rich-markdown-source&quot; data-chrome-copy=&quot;Markdown 原稿&quot; placeholder=&quot;# 見出し↵ここに Markdown を書く、または 📂 で読み込み&quot;&gt;# 📗 書き方の手引き↵↵文章は Markdown、表・図・カードは `toon` フェンスで書き…&lt;/textarea&gt;&#10;    - fill(&quot;# 試す&#10;&#10;[→試す](#試す) [→途中](#途中) [→終わり](#終わり)&#10;&#10;[+64 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:41067/tools/#better-than-word'&gt;, width = 1280
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_rich_markdown_links_of_ty0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_rich_markdown_links_of_typed_text_scroll_inside_the_frame_only(page, width, tmp_path):
+        """✍️ Typed text is drawn in the frame with no 目次 of its own: its headings carry ids (not the ones with no text to name
+        them), 🗒️ lists its h2–h4 and leads to them, a # link that names nothing does nothing, and what 💾 keeps is the Markdown typed."""
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": width, "height": 600})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        filler = "\n\n".join(f"段落{number} " + "長い本文です。" * 20 for number in range(1, 9))
+        typed = ("# 試す\n\n[→試す](#試す) [→途中](#途中) [→終わり](#終わり)\n\n"
+                 f"{filler}\n\n## 途中\n\n{filler}\n\n# !!!\n\n# !!!\n\n## 😀\n\n"
+                 f'&lt;div id="trap" onclick="parent.trapped = 1"&gt;raw&lt;/div&gt;\n\n### 終わり\n\n{filler}\n\n'
+                 "[何もしない](#) [どこにも](#none) [外へ](https://example.com/)\n")
+        box, live = edit_manuscript(page), page.locator("#rich-markdown-live")
+&gt;       box.fill(typed)
+
+tests/test_front_page.py:1271: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11846: in fill
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:354: in fill
+    return await self._frame.fill(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:724: in fill
+    return await self._channel.fill(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#rich-markdown-source")
+E               - locator resolved to &lt;textarea spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Markdown 原稿" id="rich-markdown-source" data-chrome-copy="Markdown 原稿" placeholder="# 見出し↵ここに Markdown を書く、または 📂 で読み込み"&gt;# 📗 書き方の手引き↵↵文章は Markdown、表・図・カードは `toon` フェンスで書き…&lt;/textarea&gt;
+E               - fill("# 試す
+E           
+E           [→試す](#試す) [→途中](#途中) [→終わり](#終わり)
+E           
+E           段落1 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落2 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落3 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落4 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落5 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落6 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落7 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落8 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           ## 途中
+E           
+E           段落1 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落2 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落3 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落4 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落5 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落6 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落7 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落8 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           # !!!
+E           
+E           # !!!
+E           
+E           ## 😀
+E           
+E           &lt;div id="trap" onclick="parent.trapped = 1"&gt;raw&lt;/div&gt;
+E           
+E           ### 終わり
+E           
+E           段落1 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落2 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落3 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落4 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落5 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落6 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落7 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           段落8 長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。長い本文です。
+E           
+E           [何もしない](#) [どこにも](#none) [外へ](https://example.com/)
+E           ")
+E             - attempting fill action
+E               - waiting for element to be visible, enabled and editable
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_draws_an_edited_ffss_circuit_in_the_preview_and_the_paged_html" time="42.198"><failure message="playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;#rich-markdown-source&quot;)&#10;    - locator resolved to &lt;textarea spellcheck=&quot;false&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;off&quot; aria-label=&quot;Markdown 原稿&quot; id=&quot;rich-markdown-source&quot; data-chrome-copy=&quot;Markdown 原稿&quot; placeholder=&quot;# 見出し↵ここに Markdown を書く、または 📂 で読み込み&quot;&gt;# 📗 書き方の手引き↵↵文章は Markdown、表・図・カードは `toon` フェンスで書き…&lt;/textarea&gt;">page = &lt;Page url='http://127.0.0.1:41067/tools/#better-than-word'&gt;
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_rich_markdown_draws_an_ed0')
+
+    def test_rich_markdown_draws_an_edited_ffss_circuit_in_the_preview_and_the_paged_html(page, tmp_path):
+        """🪄 An edited `ffss:` TOON block is computed by FFSS in the Pyodide room and drawn by DRAgoWing, in the live preview
+        and in the 💾 paged HTML alike, with its 🖥️ terminal stepped by hand in both; the frames go to
+        test-results/rich-markdown/rich-markdown-ffss-&lt;UTC&gt;.gif."""
+        from pswlib import gif as psw_gif
+        import pysaiyanweboo as ui
+    
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 640, "height": 800})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        note = (ROOT / "docs/first-order-relaxation.md").read_text(encoding="utf-8")
+        fence = re.search(r"^```toon\nffss:\n.*?^```$", note, re.M | re.S).group(0)
+        edited = fence.replace("RC = 8 s", "RC = 8 s（編集）").replace("t_end: 10", "t_end: 12")
+        assert edited != fence
+        manuscript = "# 放電の回路（編集）\n\n" + edited + "\n\n---\n\n## 次のページ\n"
+        source = edit_manuscript(page)
+&gt;       source.fill(manuscript)
+
+tests/test_front_page.py:3064: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11846: in fill
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:354: in fill
+    return await self._frame.fill(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:724: in fill
+    return await self._channel.fill(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#rich-markdown-source")
+E               - locator resolved to &lt;textarea spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Markdown 原稿" id="rich-markdown-source" data-chrome-copy="Markdown 原稿" placeholder="# 見出し↵ここに Markdown を書く、または 📂 で読み込み"&gt;# 📗 書き方の手引き↵↵文章は Markdown、表・図・カードは `toon` フェンスで書き…&lt;/textarea&gt;
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_is_typed_kept_as_office_files_and_a_word_file_opens_again" time="52.027"><failure message="playwright._impl._errors.TimeoutError: Locator.press: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;#rich-markdown-source&quot;)&#10;    - locator resolved to &lt;textarea spellcheck=&quot;false&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;off&quot; aria-label=&quot;Markdown 原稿&quot; id=&quot;rich-markdown-source&quot; data-chrome-copy=&quot;Markdown 原稿&quot; placeholder=&quot;# 見出し↵ここに Markdown を書く、または 📂 で読み込み&quot;&gt;# 📗 書き方の手引き↵↵文章は Markdown、表・図・カードは `toon` フェンスで書き…&lt;/textarea&gt;&#10;  - elementHandle.press(&quot;Control+End&quot;)">page = &lt;Page url='http://127.0.0.1:41067/tools/#better-than-word'&gt;
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-2/test_rich_markdown_is_typed_ke0')
+
+    def test_rich_markdown_is_typed_kept_as_office_files_and_a_word_file_opens_again(page, tmp_path):
+        """✍️ 💾 📂 In Chromium with a real Pyodide room (jsDelivr): what is typed is drawn again in a frame that runs nothing (the
+        build's figures, math and cards with it); the header's 💾 keeps the Markdown itself and Ironmate's Word, PowerPoint and Excel
+        files; the Word file opens again as the Markdown that was typed. Frames go to
+        test-results/rich-markdown/rich-markdown-document-&lt;UTC&gt;.gif."""
+        import io
+        import zipfile
+        import pysaiyanweboo as ui
+    
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 392, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        box, live, said = edit_manuscript(page), page.locator("#rich-markdown-live"), page.locator("#rich-markdown-status")
+        cam = gif_recorder.GifCamera(page)
+        # The published sample is checked against the canonical source by test_site.
+        # Require the same rendered components when editing and reopening that sample.
+        article = page.locator("#rich-markdown-document")
+        counts = {selector: article.locator(selector).count() for selector in (
+            ".ascii-artist-checklist", ".dragowing-figure svg", ".ascii-artist-grid",
+            ".ascii-artist-card-diagram", ".ui-card", "math")}
+        assert all(counts.values()), counts
+        counts["math"] += 1
+        counts["code.language-dragowing-figure"] = 1
+        addition = ("\n## 追記 **太字**\n\n&lt;div id=\"trap\" onclick=\"parent.trapped = 1\"&gt;raw&lt;/div&gt;\n\n"
+                 "[外へ](https://example.com/)\n\n```mathml\n&lt;math&gt;&lt;mi&gt;z&lt;/mi&gt;&lt;/math&gt;\n```\n\n```dragowing-figure\n{half typed\n```\n")
+        typed = box.input_value() + addition
+        # Append using the actual editor instead of replacing its entire large manuscript.
+        # This keeps the same full preview/export coverage without a growing fill payload.
+&gt;       box.press("Control+End")
+
+tests/test_front_page.py:3181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:13108: in press
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:704: in press
+    return await self._frame.press(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:1097: in press
+    await self._channel.press(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.press: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#rich-markdown-source")
+E               - locator resolved to &lt;textarea spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Markdown 原稿" id="rich-markdown-source" data-chrome-copy="Markdown 原稿" placeholder="# 見出し↵ここに Markdown を書く、または 📂 で読み込み"&gt;# 📗 書き方の手引き↵↵文章は Markdown、表・図・カードは `toon` フェンスで書き…&lt;/textarea&gt;
+E             - elementHandle.press("Control+End")
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase></testsuite></testsuites>

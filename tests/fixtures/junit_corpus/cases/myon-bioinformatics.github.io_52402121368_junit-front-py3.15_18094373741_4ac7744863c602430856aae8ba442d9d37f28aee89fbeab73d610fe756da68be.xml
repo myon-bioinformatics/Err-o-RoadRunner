@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="4" tests="65" time="753.496" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_rich_markdown_editor_width_and_native_long_formula_scroll[github-like-320]" time="50.271"><failure message="playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ui-chrome [data-menu=\&quot;settings\&quot;]&quot;)&#10;    - locator resolved to visible &lt;details data-menu=&quot;settings&quot; class=&quot;ui-world-menu&quot; name=&quot;tools-chrome-menus&quot;&gt;…&lt;/details&gt;">page = &lt;Page url='http://127.0.0.1:40763/tools/#better-than-word'&gt;, width = 320
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "modern"))
+    def test_rich_markdown_editor_width_and_native_long_formula_scroll(page, width, theme):
+        """The reading preset keeps a usable editor; native long math scrolls only inside its own block."""
+        page.set_viewport_size({"width": width, "height": 937})
+        page.goto("/tools/#better-than-word")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        every_section(page.locator("#rich-markdown-document"))
+        editor = page.locator("#rich-markdown-source")
+        page.locator("#rich-markdown-workspace details &gt; summary").first.click()
+        expect(editor).to_be_visible()
+        source = editor.input_value()
+        # Choose the whole design via the visible canonical control, not synthetic styling.
+        choice = '[data-chrome-choice="better-than-word-design"]'
+        for design in ("standard", "review", "cards"):
+&gt;           choose(page, choice, design)
+
+tests/test_front_page.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_front_page.py:3701: in choose
+    if not menu.evaluate("d =&gt; d.open"):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11697: in evaluate
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:329: in evaluate
+    return await self._with_element(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:164: in _with_element
+    result = await self._frame._channel.waitForSelector(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = &lt;Future finished exception=TimeoutError('Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(".ui-chrome [da...ator resolved to visible &lt;details data-menu="settings" class="ui-world-menu" name="tools-chrome-menus"&gt;…&lt;/details&gt;\n')&gt;
+mapper = &lt;function FrameChannel.waitForSelector.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -&gt; Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+&gt;       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.
+E       Call log:
+E         - waiting for locator(".ui-chrome [data-menu=\"settings\"]")
+E           - locator resolved to visible &lt;details data-menu="settings" class="ui-world-menu" name="tools-chrome-menus"&gt;…&lt;/details&gt;
+
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:410: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_editor_width_and_native_long_formula_scroll[modern-320]" time="46.806"><failure message="playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ui-chrome [data-menu=\&quot;settings\&quot;]&quot;)">page = &lt;Page url='http://127.0.0.1:40763/tools/#better-than-word'&gt;, width = 320
+theme = 'modern'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "modern"))
+    def test_rich_markdown_editor_width_and_native_long_formula_scroll(page, width, theme):
+        """The reading preset keeps a usable editor; native long math scrolls only inside its own block."""
+        page.set_viewport_size({"width": width, "height": 937})
+        page.goto("/tools/#better-than-word")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        every_section(page.locator("#rich-markdown-document"))
+        editor = page.locator("#rich-markdown-source")
+        page.locator("#rich-markdown-workspace details &gt; summary").first.click()
+        expect(editor).to_be_visible()
+        source = editor.input_value()
+        # Choose the whole design via the visible canonical control, not synthetic styling.
+        choice = '[data-chrome-choice="better-than-word-design"]'
+        for design in ("standard", "review", "cards"):
+&gt;           choose(page, choice, design)
+
+tests/test_front_page.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_front_page.py:3701: in choose
+    if not menu.evaluate("d =&gt; d.open"):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11697: in evaluate
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:329: in evaluate
+    return await self._with_element(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:164: in _with_element
+    result = await self._frame._channel.waitForSelector(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = &lt;Future finished exception=TimeoutError('Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(".ui-chrome [data-menu=\\"settings\\"]")\n')&gt;
+mapper = &lt;function FrameChannel.waitForSelector.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -&gt; Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+&gt;       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.
+E       Call log:
+E         - waiting for locator(".ui-chrome [data-menu=\"settings\"]")
+
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:410: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_editor_width_and_native_long_formula_scroll[modern-1280]" time="71.616"><failure message="playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ui-chrome [data-menu=\&quot;settings\&quot;]&quot;).locator(&quot;&gt; summary&quot;)">page = &lt;Page url='http://127.0.0.1:40763/tools/#better-than-word'&gt;, width = 1280
+theme = 'modern'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "modern"))
+    def test_rich_markdown_editor_width_and_native_long_formula_scroll(page, width, theme):
+        """The reading preset keeps a usable editor; native long math scrolls only inside its own block."""
+        page.set_viewport_size({"width": width, "height": 937})
+        page.goto("/tools/#better-than-word")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        every_section(page.locator("#rich-markdown-document"))
+        editor = page.locator("#rich-markdown-source")
+        page.locator("#rich-markdown-workspace details &gt; summary").first.click()
+        expect(editor).to_be_visible()
+        source = editor.input_value()
+        # Choose the whole design via the visible canonical control, not synthetic styling.
+        choice = '[data-chrome-choice="better-than-word-design"]'
+        for design in ("standard", "review", "cards"):
+&gt;           choose(page, choice, design)
+
+tests/test_front_page.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_front_page.py:3702: in choose
+    menu.locator("&gt; summary").click()
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11227: in click
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:224: in click
+    return await self._frame.click(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:575: in click
+    return await self._channel.click(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator(".ui-chrome [data-menu=\"settings\"]").locator("&gt; summary")
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_preserves_source_and_native_figure_size[320-terminal]" time="250.160"><failure message="playwright._impl._errors.TimeoutError: Locator.scroll_into_view_if_needed: Timeout 22220.121999999974ms exceeded.&#10;Call log:&#10;  - attempting scroll into view action&#10;    - waiting for element to be stable">page = &lt;Page url='http://127.0.0.1:40763/tools/#better-than-word'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_rich_markdown_preserves_source_and_native_figure_size(page, width, theme):
+        """The published view renders all providers, preserves native graph text and copies the exact author source."""
+        from xml.etree import ElementTree as ET
+        from btklib.platform_adapter import contains_box, horizontal_scroll_checkpoint, layout_checkpoint
+    
+        from tools import rich_markdown as rich
+    
+        source = rich.preset_documents()[rich.SOURCE]
+        evidence = ROOT / "test-results/rich-markdown"
+        evidence.mkdir(parents=True, exist_ok=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        # Only the host clipboard is replaced; PSWB's shared header reads the live source.
+        page.add_init_script("""window.richMarkdownCopies = [];
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text =&gt; { window.richMarkdownCopies.push(text); }
+    }});""")
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        article = every_section(page.locator("#rich-markdown-document"))
+        expect(article).to_be_visible()
+        expect(page).to_have_title("📝 文書生成工房")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        workspace = page.locator("#rich-markdown-workspace")
+        expect(page.locator("#rich-markdown-source")).to_be_hidden()
+        assert abs(workspace.bounding_box()["width"] - page.locator("#rich-markdown-preview").bounding_box()["width"]) &lt;= 1
+        illustration = article.locator("img.rich-studio-image").first
+        expect(illustration).to_have_js_property("naturalWidth", 400)
+        assert illustration.bounding_box()["width"] &lt;= workspace.bounding_box()["width"] + 1
+        expect(page.locator("#slide-studio iframe")).to_have_count(0)
+        workspace.locator("&gt; details &gt; summary").press("Enter")
+        expect(page.locator("#rich-markdown-source")).to_be_visible()
+        for selector in ("table", ".ascii-artist-checklist", ".dragowing-figure svg", ".ui-card", "math"):
+            assert article.locator(selector).count(), selector
+        for fence in ("ascii-figure", "dragowing-figure", "mathml", "toon"):
+            assert not article.locator(f"code.language-{fence}").count(), fence
+        images = article.locator(".dragowing-figure svg")
+        long_label = "申請状態ABC123長い日本語ラベル"
+        found_label = False
+        illustrations = {}
+        for image in images.all():
+            geometry = image.evaluate("""svg =&gt; ({width: svg.getBoundingClientRect().width, native: svg.viewBox.baseVal.width,
+              card: svg.closest('.ui-montage .ui-card')?.getBoundingClientRect().width ?? null})""")
+            if geometry["card"] is None:   # a figure on its own keeps its native size and scrolls sideways
+                assert geometry["width"] == pytest.approx(geometry["native"], abs=1), geometry
+            else:                          # 🗂 a figure in a montage shrinks to its card instead
+                assert 0 &lt; geometry["width"] &lt;= min(geometry["native"], geometry["card"]) + 1, geometry
+            svg = ET.fromstring(image.evaluate("svg =&gt; new XMLSerializer().serializeToString(svg)"))
+            for node in svg.iter("{http://www.w3.org/2000/svg}text"):
+                if "".join(node.itertext()) == long_label:
+                    found_label = True
+                    assert float(node.attrib["font-size"]) &gt;= 12
+            texts = [node for node in svg.iter("{http://www.w3.org/2000/svg}text") if "".join(node.itertext()).strip()]
+            labels = ["".join(node.itertext()) for node in texts]
+            circles = list(svg.iter("{http://www.w3.org/2000/svg}circle"))
+            paths = list(svg.iter("{http://www.w3.org/2000/svg}path"))
+            if "OLNM：共通操作窓口" in labels:
+                name = "hub"
+                assert labels == ["OLNM：共通操作窓口"]  # no center label colliding with the spokes
+                assert len(circles) == 31 and len(paths) == 30
+            elif {"変更前", "変更後"}.issubset(labels):
+                name = "correspondence"
+                assert labels == ["A", "B", "B", "A", "変更前", "変更後"]
+                assert [node.get("fill") for node in circles] == ["#16a34a", "#2563eb", "#2563eb", "#16a34a"]
+                assert [edge.get("stroke") for edge in paths] == ["#159a46", "#2563eb"]   # 🌗 the line's readable shade on white
+                assert all(edge.get("stroke-dasharray") for edge in paths)
+            else:
+                continue
+            assert name not in illustrations
+            assert all(float(node.attrib["font-size"]) &gt;= 12 for node in texts)
+            scroller = image.locator("..")
+&gt;           scroller.scroll_into_view_if_needed()
+
+tests/test_front_page.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:13304: in scroll_into_view_if_needed
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:779: in scroll_into_view_if_needed
+    return await self._with_element(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:175: in _with_element
+    return await task(handle, deadline - monotonic_time() if deadline else 0)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;JSHandle preview=JSHandle@&lt;figure class="dragowing-figure"&gt;…&lt;/figure&gt;&gt;
+timeout = 22220.121999999974
+
+    async def scroll_into_view_if_needed(self, timeout: Optional[float]) -&gt; None:
+&gt;       await self._element_channel.scrollIntoViewIfNeeded(
+            timeout=self._frame._timeout(timeout)
+        )
+E       playwright._impl._errors.TimeoutError: Locator.scroll_into_view_if_needed: Timeout 22220.121999999974ms exceeded.
+E       Call log:
+E         - attempting scroll into view action
+E           - waiting for element to be stable
+
+.venv/lib/python3.15/site-packages/playwright/_impl/element_handle.py:176: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[terminal-1280]" time="7.002"><failure message="AssertionError: Locator expected to be in viewport&#10;Actual value: viewport ratio 0 &#10;Call log:&#10;  - Expect &quot;to_be_in_viewport&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)) with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;))&#10;    13 × locator resolved to &lt;form class=&quot;aa-guide&quot; autocomplete=&quot;off&quot;&gt;…&lt;/form&gt;&#10;[+14 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:40763/tools/#better-than-word'&gt;, width = 1280
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = every_section(page.locator("#rich-markdown-document"))
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = later.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+        expect(deck).to_have_css("overflow-x", "auto")
+        later.scroll_into_view_if_needed()
+&gt;       expect(later).to_be_in_viewport()
+E       AssertionError: Locator expected to be in viewport
+E       Actual value: viewport ratio 0 
+E       Call log:
+E         - Expect "to_be_in_viewport" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")) with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]"))
+E           13 × locator resolved to &lt;form class="aa-guide" autocomplete="off"&gt;…&lt;/form&gt;
+E              - unexpected value "viewport ratio 0"
+E       
+E       Aria snapshot:
+E       - radio "① キーボード表示" [checked]
+E       - text: ① キーボード表示
+E       - img "キーボード表示／ステータスバー：10:31 ▰ 🔋／アプリバー：☰ 🤖 相談室・資料を確認中 ☎ 🎁／参照資料を整理して／…／入力欄：メッセージ／ボタン：🎙 入力、■ 停止／ボタン：あ、か、さ／ボタン：た、な、は／ボタン：ま、や、ら／ボタン：ABC、わ、⌫":
+E         - text: 10:31 ▰🔋 ☰ 🤖 相談室・資料を確認中 ☎🎁
+E         - paragraph: 参照資料を整理して
+E         - paragraph: …
+E         - text: ＋ メッセージ 🎙 🎙 入力 ■ 停止 あ か さ た な は ま や ら ABC わ ⌫
+E       - strong: キーボード表示
+E       - paragraph: 入力中はかなキーの見本。状態と停止の位置は動かさない。
+E       - radio "② 下部ナビ表示"
+E       - text: ② 下部ナビ表示
+
+tests/test_front_page.py:725: AssertionError</failure></testcase></testsuite></testsuites>

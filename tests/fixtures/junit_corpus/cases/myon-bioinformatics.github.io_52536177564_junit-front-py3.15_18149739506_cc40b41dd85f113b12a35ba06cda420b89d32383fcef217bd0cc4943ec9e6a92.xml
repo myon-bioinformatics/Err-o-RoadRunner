@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="4" tests="68" time="224.395" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_music_silent_arrangement_preview_uses_score_time_without_playing[320-terminal]" time="8.318"><failure message="AssertionError: Locator expected to have count '0'&#10;Actual value: 2 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;#song-timeline figure&quot;).locator(&quot;[aria-current=\&quot;time\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#song-timeline figure&quot;).locator(&quot;[aria-current=\&quot;time\&quot;]&quot;)&#10;    14 × locator resolved to 2 elements&#10;       - unexpected value &quot;2&quot;">page = &lt;Page url='http://127.0.0.1:32775/tools/#listen-compose'&gt;, width = 320
+theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])
+    def test_music_silent_arrangement_preview_uses_score_time_without_playing(page, width, theme):
+        """The real Pyodide planner, TOON draft and shared timeline; no audio playback."""
+        page.set_viewport_size({"width": width, "height": 848})
+        draft = {"key": "C", "bpm": 120, "order": "A B A", "lyrics": "",
+                 "tracks": [{"id": "preview-one", "name": "検査", "voice": "sine", "octave_shift": 0,
+                             "parts": [{"name": "A", "notes": [{"degree": "I", "octave": 4, "note_value": 4}]},
+                                       {"name": "B", "notes": [{"degree": None, "note_value": 8}]}]}]}
+        page.add_init_script("localStorage.setItem('portfolio-song'," + json.dumps(json.dumps(draft)) + ");"
+                             "window.previewPlayRequests=0; document.addEventListener('studio-audio-play',()=&gt;window.previewPlayRequests++);")
+        page.goto("/tools/#listen-compose")
+        page.wait_for_function("uiViews.current === 'listen-compose'")
+        menu = page.locator('.ui-chrome [data-menu="settings"]')
+        if not menu.evaluate("d =&gt; d.open"):
+            menu.locator("&gt; summary").click()
+        page.select_option(".ui-chrome [data-ui-theme-switch]", theme)
+        menu.locator("&gt; summary").click()
+        expect(page.locator("#song-order")).to_have_value("A B A")
+        button = page.locator("#song-preview")
+        expect(button).to_be_enabled(timeout=180000)
+        button.click()
+        timeline = page.locator("#song-timeline figure")
+        expect(timeline).to_be_visible(timeout=180000)
+        expect(timeline).to_have_attribute("data-duration-us", "1250000")
+        expect(page.locator("#song-sections li")).to_have_text(["A", "B", "A"])
+&gt;       expect(timeline.locator('[aria-current="time"]')).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 2 
+E       Call log:
+E         - Expect "to_have_count" locator("#song-timeline figure").locator("[aria-current=\"time\"]") with timeout 5000ms
+E         - waiting for locator("#song-timeline figure").locator("[aria-current=\"time\"]")
+E           14 × locator resolved to 2 elements
+E              - unexpected value "2"
+
+tests/test_front_page.py:4774: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_music_silent_arrangement_preview_uses_score_time_without_playing[1280-github-like]" time="8.422"><failure message="AssertionError: Locator expected to have count '0'&#10;Actual value: 2 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;#song-timeline figure&quot;).locator(&quot;[aria-current=\&quot;time\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#song-timeline figure&quot;).locator(&quot;[aria-current=\&quot;time\&quot;]&quot;)&#10;    14 × locator resolved to 2 elements&#10;       - unexpected value &quot;2&quot;">page = &lt;Page url='http://127.0.0.1:32775/tools/#listen-compose'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])
+    def test_music_silent_arrangement_preview_uses_score_time_without_playing(page, width, theme):
+        """The real Pyodide planner, TOON draft and shared timeline; no audio playback."""
+        page.set_viewport_size({"width": width, "height": 848})
+        draft = {"key": "C", "bpm": 120, "order": "A B A", "lyrics": "",
+                 "tracks": [{"id": "preview-one", "name": "検査", "voice": "sine", "octave_shift": 0,
+                             "parts": [{"name": "A", "notes": [{"degree": "I", "octave": 4, "note_value": 4}]},
+                                       {"name": "B", "notes": [{"degree": None, "note_value": 8}]}]}]}
+        page.add_init_script("localStorage.setItem('portfolio-song'," + json.dumps(json.dumps(draft)) + ");"
+                             "window.previewPlayRequests=0; document.addEventListener('studio-audio-play',()=&gt;window.previewPlayRequests++);")
+        page.goto("/tools/#listen-compose")
+        page.wait_for_function("uiViews.current === 'listen-compose'")
+        menu = page.locator('.ui-chrome [data-menu="settings"]')
+        if not menu.evaluate("d =&gt; d.open"):
+            menu.locator("&gt; summary").click()
+        page.select_option(".ui-chrome [data-ui-theme-switch]", theme)
+        menu.locator("&gt; summary").click()
+        expect(page.locator("#song-order")).to_have_value("A B A")
+        button = page.locator("#song-preview")
+        expect(button).to_be_enabled(timeout=180000)
+        button.click()
+        timeline = page.locator("#song-timeline figure")
+        expect(timeline).to_be_visible(timeout=180000)
+        expect(timeline).to_have_attribute("data-duration-us", "1250000")
+        expect(page.locator("#song-sections li")).to_have_text(["A", "B", "A"])
+&gt;       expect(timeline.locator('[aria-current="time"]')).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 2 
+E       Call log:
+E         - Expect "to_have_count" locator("#song-timeline figure").locator("[aria-current=\"time\"]") with timeout 5000ms
+E         - waiting for locator("#song-timeline figure").locator("[aria-current=\"time\"]")
+E           14 × locator resolved to 2 elements
+E              - unexpected value "2"
+
+tests/test_front_page.py:4774: AssertionError</failure></testcase></testsuite></testsuites>

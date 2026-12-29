@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="146" time="154.907" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.python.test_layout_checkpoint" name="test_selected_overlap_pairs_do_not_waive_other_pairs_or_blocked_input[firefox]" time="0.552"><failure message="ValueError: inconsistent layout checkpoint overlap frame coverage">checkpoint_page = &lt;Page url='about:blank'&gt;
+
+    @pytest.mark.browser
+    def test_selected_overlap_pairs_do_not_waive_other_pairs_or_blocked_input(checkpoint_page):
+        from copy import deepcopy
+    
+        page = checkpoint_page
+        page.evaluate("""() =&gt; {
+          document.querySelector('#b').style.left = '166px';
+          const c = document.createElement('button');
+          c.id = 'c'; c.textContent = 'C'; c.style.left = '252px';
+          document.body.append(c);
+          window.clicked = [];
+          document.addEventListener('click', e =&gt; window.clicked.push(e.target.closest('button')?.id));
+        }""")
+        selectors = ["#a", "#b", "#c"]
+        receipt = pa.layout_checkpoint(page, selectors, duration_ms=48)
+        assert receipt["complete"] and receipt["failed"] == ["overlap:#a:#b", "overlap:#b:#c"], receipt
+        original = deepcopy(receipt)
+        selected = pa.evaluate_layout_checkpoint(receipt, allow_overlap=[("#b", "#a")])
+        assert selected["accepted"] == ["overlap:#a:#b"]
+        assert not selected["ok"] and selected["failed"] == ["overlap:#b:#c"]
+        policy = [("#a", "#b"), ("#b", "#c")]
+        assert pa.evaluate_layout_checkpoint(receipt, allow_overlap=policy)["ok"]
+        # Remove a genuine overlap coherently from every failure projection.
+        # The remaining pair is permitted, but retained boxes still expose both.
+        for events in ([], receipt["events"][:1], receipt["events"][1:]):
+            altered = {**receipt, "events": events, "failed": [e["reason"] for e in events],
+                       "overlaps": [w for e in events for w in e["overlaps"]], "ok": not events}
+            for allow in (True, policy):
+                with pytest.raises(ValueError, match="unreported overlap"):
+                    pa.evaluate_layout_checkpoint(altered, allow_overlap=allow)
+        assert receipt == original
+        # Preserve the same measured geometry; corrupt only the event timing.
+        # An overlap allowance cannot validate a witness outside the sampled window.
+        event = receipt["events"][0]
+        changes = (
+            {"frame": 0}, {"frame": True}, {"last_frame": receipt["frames"] + 1},
+            {"last_frame": 0}, {"affected_frames": 0},
+            {"affected_frames": receipt["frames"] + 1}, {"affected_frames": True},
+            {"elapsed_ms": -1}, {"elapsed_ms": event["last_elapsed_ms"] + 1},
+            {"last_elapsed_ms": receipt["elapsed_ms"] + 1},
+            {"last_elapsed_ms": float("nan")}, {"elapsed_ms": 10**400},
+            {"last_elapsed_ms": "0"},
+            {"frame": event["last_frame"], "affected_frames": 1,
+             "elapsed_ms": event["last_elapsed_ms"] - 1},
+        )
+        altered_events = [{**event, **change} for change in changes]
+        altered_events += [{key: value for key, value in event.items() if key != field}
+                           for field in ("frame", "last_frame", "affected_frames",
+                                         "elapsed_ms", "last_elapsed_ms")]
+        for forged in altered_events:
+            altered = {**receipt, "events": [forged, *receipt["events"][1:]]}
+            for allow in (True, policy):
+                with pytest.raises(ValueError, match="inconsistent layout checkpoint event window"):
+                    pa.evaluate_layout_checkpoint(altered, allow_overlap=allow)
+        assert receipt == original
+        # Keep the actual observed geometry, with a deterministic synthetic timing
+        # window to exercise cross-event frame consistency without another capture.
+        timed = {**receipt, "frames": 5, "duration_ms": 64, "elapsed_ms": 80,
+                 "sampled_ms": 64, "first_frame_ms": 8, "max_frame_gap_ms": 16}
+        left = {**receipt["events"][0], "frame": 2, "last_frame": 3,
+                "affected_frames": 2, "elapsed_ms": 24, "last_elapsed_ms": 40}
+        right = {**receipt["events"][1], "frame": 3, "last_frame": 4,
+                 "affected_frames": 2, "elapsed_ms": 40, "last_elapsed_ms": 56}
+        for allow in (True, policy):
+&gt;           assert pa.evaluate_layout_checkpoint({**timed, "events": [left, right]},
+                                                 allow_overlap=allow)["ok"]
+
+tests/python/test_layout_checkpoint.py:944: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+receipt = {'ok': False, 'complete': True, 'failed': ['overlap:#a:#b', 'overlap:#b:#c'], 'selectors': ['#a', '#b', '#c'], ...}
+allow_overlap = True, within = None, local_scroll = None, expected_layout = None
+
+    def evaluate_layout_checkpoint(receipt, *, allow_overlap=False, within=None, local_scroll=None,
+                                   expected_layout=None) -&gt; dict:
+        """Apply an overlap acceptance policy to an existing layout checkpoint.
+    
+        False rejects overlap, True allows every witnessed pair (e.g. graph labels),
+        or pass a sequence of pairs of declared selectors to allow only those pairs.
+        The receipt is never mutated; accepted overlaps retain their original
+        witnesses. Incomplete sampling, missing elements and all other failures
+        still fail, including occlusion when hit testing is requested.
+    
+        expected_layout optionally binds the receipt's declared selectors, hit
+        targets, duration, hit regions, reference and Flutter mode to an independent
+        layout_options plan. Reference order is immaterial. It checks declarations,
+        not authenticity. Older receipts without reference and mode cannot be bound.
+    
+        within maps names to observed stationary screen-space container boxes:
+        require every selected box at both endpoints and each recorded event to fit.
+        local_scroll can accept only horizontal viewport displacement with a successful
+        horizontal_scroll_checkpoint of the same selectors and original geometry.
+        Both observations must be from the same unchanged page and scroll position;
+        this composes geometric evidence, not continuous ancestor clipping or input.
+        """
+        if type(allow_overlap) is not bool and not isinstance(allow_overlap, (list, tuple)):
+            raise ValueError("allow_overlap must be a boolean or a sequence of selector pairs")
+        if (not isinstance(receipt, dict)
+                or type(receipt.get("complete")) is not bool
+                or type(receipt.get("ok")) is not bool
+                or not isinstance(receipt.get("failed"), list)
+                or not all(isinstance(reason, str) and reason for reason in receipt["failed"])
+                or not isinstance(receipt.get("events"), list)
+                or not all(isinstance(event, dict) for event in receipt["events"])
+                or not isinstance(receipt.get("overlaps"), list)
+                or not all(isinstance(event.get("overlaps"), list) for event in receipt["events"])
+                or not isinstance(receipt.get("final_boxes"), list)
+                or not all(isinstance(box, dict) and isinstance(box.get("selector"), str)
+                           for box in receipt["final_boxes"])
+                or not isinstance(receipt.get("selectors"), list)
+                or not receipt["selectors"]
+                or not all(isinstance(selector, str) and selector.strip() for selector in receipt["selectors"])
+                or len(set(receipt["selectors"])) != len(receipt["selectors"])
+                or type(receipt.get("frames")) is not int or receipt["frames"] &lt; 0
+                or not isinstance(receipt.get("boxes"), list)
+                or not all(isinstance(box, dict) and isinstance(box.get("selector"), str)
+                           for box in receipt["boxes"])):
+            raise ValueError("expected a layout checkpoint receipt")
+        failed = receipt["failed"]
+        if (len(failed) != len(set(failed))
+                or [event.get("reason") for event in receipt["events"]] != failed
+                or receipt["overlaps"] != [w for event in receipt["events"] for w in event["overlaps"]]
+                or receipt["ok"] != (receipt["complete"] and not failed)
+                or (receipt["complete"] and receipt["frames"] == 0)):
+            raise ValueError("inconsistent layout checkpoint receipt")
+        # Native receipts retain auxiliary evidence both globally and per event.
+        # A removed failure cannot be hidden by editing only failed/events/ok.
+        native = any(key in receipt for key in (
+            "targets", "hit_regions", "duration_ms", "elapsed_ms", "sampled_ms",
+            "first_frame_ms", "max_frame_gap_ms", "reference", "flutter_semantics",
+        ))
+        for field in ("occlusions", "shifts", "unmatched"):
+            if (native or field in receipt
+                    or any(field in event for event in receipt["events"])):
+                if (not isinstance(receipt.get(field), list)
+                        or not all(isinstance(event.get(field), list) for event in receipt["events"])
+                        or receipt[field] != [w for event in receipt["events"] for w in event[field]]):
+                    raise ValueError(f"inconsistent layout checkpoint {field} evidence")
+                # Native overlap/outside events carry only their own failure witness.
+                # Moving an auxiliary failure into a waivable event must not hide it.
+                if any(event[field] and event["reason"].startswith(("overlap:", "outside:"))
+                       for event in receipt["events"]):
+                    raise ValueError(f"inconsistent layout checkpoint {field} event reason")
+        if native and receipt["complete"]:
+            # The producer completes only after the requested rAF sampling window.
+            # A complete flag cannot replace missing or contradictory timing evidence.
+            duration = receipt.get("duration_ms")
+            elapsed = receipt.get("elapsed_ms")
+            sampled = receipt.get("sampled_ms")
+            first = receipt.get("first_frame_ms")
+            gap = receipt.get("max_frame_gap_ms")
+            if (type(duration) is not int or not 0 &lt; duration &lt;= 60000
+                    or not all(type(value) in (int, float) and 0 &lt;= value &lt;= sys.float_info.max
+                               for value in (elapsed, sampled, first, gap))
+                    or not 2 &lt;= receipt["frames"] &lt;= 2**53 - 1
+                    or sampled &lt; duration or sampled &gt; elapsed
+                    or first + sampled &gt; elapsed + 1e-6 or gap &lt;= 0):
+                raise ValueError("inconsistent layout checkpoint sampling window")
+            # The producer includes time before the first and after the last frame.
+            # Interior gaps sum to sampled; their maximum is at least their mean.
+            trailing = elapsed - (first + sampled)
+            lower = max(first, trailing, sampled / (receipt["frames"] - 1))
+            upper = max(first, trailing, sampled)
+            if not lower - 1e-6 &lt;= gap &lt;= upper + 1e-6:
+                raise ValueError("inconsistent layout checkpoint sampling window")
+            # A waivable failure must still belong to the sampled frame window.
+            # Every event shares the same producer clock and frame numbering.
+            frame_times = {1: first, receipt["frames"]: first + sampled}
+            for event in receipt["events"]:
+                start, end, count = (event.get(key) for key in ("frame", "last_frame", "affected_frames"))
+                at, last_at = event.get("elapsed_ms"), event.get("last_elapsed_ms")
+                if (not all(type(value) is int for value in (start, end, count))
+                        or not 1 &lt;= start &lt;= end &lt;= receipt["frames"]
+                        or not (1 if start == end else 2) &lt;= count &lt;= end - start + 1
+                        or not all(_finite_number(value) for value in (at, last_at))
+                        or not first &lt;= at &lt;= last_at &lt;= first + sampled + 1e-6
+                        or (start == end and at != last_at)):
+                    raise ValueError("inconsistent layout checkpoint event window")
+                for index, timestamp in ((start, at), (end, last_at)):
+                    if not math.isclose(frame_times.setdefault(index, timestamp), timestamp,
+                                        rel_tol=0, abs_tol=1e-6):
+                        raise ValueError("inconsistent layout checkpoint event window")
+            ordered = sorted(frame_times.items())
+            # Between two known frames, the elapsed span is split among exactly
+            # their index difference in gaps. No fixed frame rate is assumed.
+            max_span = max(first, trailing)
+            for (i, at), (j, later) in zip(ordered, ordered[1:]):
+                span = later - at
+                if span &lt; -1e-6 or span / (j - i) &gt; gap + 1e-6:
+                    raise ValueError("inconsistent layout checkpoint event window")
+                max_span = max(max_span, span)
+            if gap &gt; max_span + 1e-6:
+                raise ValueError("inconsistent layout checkpoint event window")
+        if (native and receipt["complete"]) or "hit_regions" in receipt or expected_layout is not None:
+            # Native receipts always declare the actual hit-test targets, even
+            # when no custom regions were requested. Reuse the plan validator.
+            if not isinstance(receipt.get("targets"), list):
+                raise ValueError("layout checkpoint targets must be a list")
+            if (expected_layout is not None or "reference" in receipt or "flutter_semantics" in receipt
+                    ) and not {"reference", "flutter_semantics"} &lt;= receipt.keys():
+                raise ValueError("layout checkpoint has an unrecorded reference or Flutter mode")
+            actual = layout_options({key: receipt[key] for key in
+                                     ("selectors", "targets", "duration_ms", "reference",
+                                      "flutter_semantics", "hit_regions") if key in receipt})
+        if expected_layout is not None:
+            expected = layout_options(expected_layout)
+            # Reference order is not used by the observer: each selector is unique.
+            if (actual["selectors"] != expected["selectors"]
+                    or set(actual["targets"]) != set(expected["targets"])
+                    or type(receipt.get("duration_ms")) is not int
+                    or actual["duration_ms"] != expected["duration_ms"]
+                    or actual.get("hit_regions", {}) != expected.get("hit_regions", {})
+                    or actual["flutter_semantics"] != expected["flutter_semantics"]
+                    or {box["selector"]: box for box in actual["reference"] or []}
+                       != {box["selector"]: box for box in expected["reference"] or []}):
+                raise ValueError("layout checkpoint declarations differ from expected_layout")
+        pairs = set()
+        allow_all = allow_overlap is True
+        if type(allow_overlap) is not bool:
+            for pair in allow_overlap:
+                if (not isinstance(pair, (tuple, list)) or len(pair) != 2
+                        or not all(isinstance(s, str) and s in receipt["selectors"] for s in pair)
+                        or pair[0] == pair[1]):
+                    raise ValueError("allow_overlap pairs must contain two distinct declared selectors")
+                key = tuple(sorted(pair))
+                if key in pairs:
+                    raise ValueError("allow_overlap pairs must be unique")
+                pairs.add(key)
+            allow_overlap = [list(pair) for pair in sorted(pairs)]
+        if within is not None and (
+                not isinstance(within, dict) or not within
+                or not all(isinstance(name, str) and name.strip() and _positive_box(box)
+                           for name, box in within.items())):
+            raise ValueError("within needs named finite positive container boxes")
+        if local_scroll is not None and within is None:
+            raise ValueError("local_scroll needs explicit containing geometry via within")
+        scroll_rows = {}
+        scroll_valid = False
+        scroll_moved = False
+        if local_scroll is not None:
+            if not isinstance(local_scroll, dict) or type(local_scroll.get("ok")) is not bool:
+                raise ValueError("expected a local scroll checkpoint receipt")
+            if local_scroll.get("page_vertical") is not None:
+                raise ValueError("local_scroll policy needs stationary horizontal evidence, not page_vertical")
+            rows = local_scroll.get("targets")
+            if (not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows)
+                    or [row.get("selector") for row in rows] != receipt["selectors"]):
+                raise ValueError("local_scroll must cover the same declared selectors")
+            if local_scroll["ok"]:
+                # Recheck the actual witness rather than trusting an ok flag.
+                bounds = local_scroll.get("bounds")
+                if (not isinstance(bounds, dict)
+                        or not all(_finite_number(bounds.get(key)) for key in ("left", "right"))
+                        or bounds["right"] &lt;= bounds["left"]
+                        or local_scroll.get("failed") != [] or local_scroll.get("restored") is not True
+                        or local_scroll.get("visible") is not True
+                        or local_scroll.get("overflow") not in ("auto", "scroll")
+                        or local_scroll.get("overflow_y") not in ("auto", "scroll", "visible", "hidden", "clip")
+                        or type(local_scroll.get("moved")) is not bool
+                        or not all(_finite_number(local_scroll.get(key))
+                                   for key in ("width", "extent", "documentWidth", "viewport", "offset",
+                                               "height", "vertical_extent"))
+                        or local_scroll["height"] &lt;= 0
+                        or local_scroll["vertical_extent"] &lt; local_scroll["height"]
+                        or (local_scroll["overflow_y"] in ("hidden", "clip")
+                            and local_scroll["vertical_extent"] &gt; local_scroll["height"] + .5)
+                        or local_scroll["width"] &lt;= 0
+                        or local_scroll["extent"] &lt; local_scroll["width"]
+                        or local_scroll["moved"] != (local_scroll["extent"] &gt; local_scroll["width"] + .5)
+                        or local_scroll["viewport"] &lt;= 0
+                        or local_scroll["documentWidth"] &gt; local_scroll["viewport"] + .5
+                        or bounds["left"] &lt; -.5 or bounds["right"] &gt; local_scroll["viewport"] + .5
+                        or any(row.get("failed") != [] or _scroll_target_failures(row)
+                               or row["wrapper"]["x"] &lt; bounds["left"] - .5
+                               or row["wrapper"]["x"] + row["wrapper"]["width"] &gt; bounds["right"] + .5
+                               or row["wrapper"]["width"] != local_scroll["width"]
+                               or row["wrapper"]["height"] != local_scroll["height"] for row in rows)):
+                    raise ValueError("inconsistent successful local scroll receipt")
+                # scrollWidth/clientWidth are rounded CSS pixels. Allow one pixel
+                # for rounding, and either sign for LTR/RTL scroll coordinates.
+                max_offset = local_scroll["extent"] - local_scroll["width"] + 1
+                if (abs(local_scroll["offset"]) &gt; max_offset
+                        or any(abs(row["offset"]) &gt; max_offset for row in rows)):
+                    raise ValueError("inconsistent successful local scroll receipt")
+                scroll_moved = local_scroll["moved"]
+                scroll_rows = {row["selector"]: row for row in rows}
+                scroll_valid = all(
+                    [box["selector"] for box in receipt[key]] == receipt["selectors"]
+                    and all(_positive_box(box) and all(
+                        abs(box[k] - scroll_rows[box["selector"]]["initial_box"][k]) &lt;= .5
+                        for k in ("x", "y", "width", "height")) for box in receipt[key])
+                    for key in ("boxes", "final_boxes"))
+        accepted = []
+        remaining = []
+        for event in receipt["events"]:
+            reason = event["reason"]
+            witnesses = event.get("overlaps", [])
+            # Only a reason with an actual pairwise witness can be waived.
+            if ((allow_all or pairs) and reason.startswith("overlap:")
+                    and isinstance(witnesses, list) and witnesses
+                    and all(isinstance(w, dict)
+                            and isinstance(w.get("selectors"), list)
+                            and len(w["selectors"]) == 2
+                            and all(isinstance(s, str) and s in receipt["selectors"] for s in w["selectors"])
+                            and w["selectors"][0] != w["selectors"][1]
+                            and _positive_box(w)
+                            and _overlap_matches_event(w, event)
+                            and reason == "overlap:" + ":".join(w["selectors"])
+                            and (allow_all or tuple(sorted(w["selectors"])) in pairs)
+                            for w in witnesses)):
+                accepted.append(reason)
+            elif scroll_valid and scroll_moved and reason.startswith("outside:"):
+                selector = reason[len("outside:"):]
+                row = scroll_rows.get(selector)
+                boxes = event.get("boxes", [])
+                matches = [box for box in boxes if box.get("selector") == selector]
+                if row and len(matches) == 1 and _positive_box(matches[0]):
+                    box, viewport = matches[0], row["viewport"]
+                    initial = row["initial_box"]
+                    # Reject vertical escape and moving/mismatched witnesses.
+                    if (all(abs(box[k] - initial[k]) &lt;= .5 for k in ("x", "y", "width", "height"))
+                            and box["y"] &gt;= viewport["y"] - .5
+                            and box["y"] + box["height"] &lt;= viewport["y"] + viewport["height"] + .5
+                            and (box["x"] &lt; viewport["x"] - .5 or
+                                 box["x"] + box["width"] &gt; viewport["x"] + viewport["width"] + .5)
+                            and all(contains_box(container, box) for container in within.values())):
+                        accepted.append(reason)
+                        continue
+                remaining.append(reason)
+            else:
+                remaining.append(reason)
+        if local_scroll is not None and not scroll_valid:
+            remaining.append("local_scroll_unverified")
+        if within is not None:
+            # Include the first witness of transient failures as well as both
+            # endpoints. Do not repeat browser observation to apply containment.
+            observations = [receipt["boxes"], receipt["final_boxes"],
+                            *(event.get("boxes", []) for event in receipt["events"])]
+            for boxes in observations:
+                for box in boxes:
+                    for name, container in within.items():
+                        reason = f"outside_container:{name}:{box['selector']}"
+                        if not contains_box(container, box) and reason not in remaining:
+                            remaining.append(reason)
+        if receipt["complete"] and not remaining:
+            for key in ("boxes", "final_boxes"):
+                if [box["selector"] for box in receipt[key]] != receipt["selectors"]:
+                    raise ValueError("passing layout needs a box for every declared selector at both endpoints")
+                if not all(_positive_box(box) for box in receipt[key]):
+                    raise ValueError("passing layout needs finite coordinates and positive dimensions at both endpoints")
+            # Waiving one failure cannot hide a missing or malformed observation
+            # of a different declared element in that same recorded frame.
+            for event in receipt["events"]:
+                boxes = event.get("boxes")
+                if (not isinstance(boxes, list)
+                        or not all(_positive_box(box) for box in boxes)
+                        or [box.get("selector") for box in boxes] != receipt["selectors"]):
+                    raise ValueError("passing layout needs complete finite positive boxes in every event")
+            if "reference" in receipt:
+                # Mirror the observer's component-wise 1px shift threshold, not
+                # the edge-delta or containment policy. A supplied baseline may
+                # permit endpoints on opposite sides of the reference.
+                baseline = {box["selector"]: box for box in
+                            (actual["reference"] or receipt["boxes"])}
+                for boxes in (receipt["boxes"], receipt["final_boxes"],
+                              *(event["boxes"] for event in receipt["events"])):
+                    if any(abs(box[key] - baseline[box["selector"]][key]) &gt; 1
+                           for box in boxes for key in ("x", "y", "width", "height")):
+                        raise ValueError("passing layout has unreported reference shift")
+            if native:
+                # One producer frame has one geometry, even when multiple failure
+                # events retain that frame. Compare only the observed coordinates.
+                frames = {}
+                observations = ((1, receipt["boxes"]),
+                                (receipt["frames"], receipt["final_boxes"]),
+                                *((event["frame"], event["boxes"]) for event in receipt["events"]))
+                for index, boxes in observations:
+                    geometry = tuple(tuple(box[key] for key in ("x", "y", "width", "height"))
+                                     for box in boxes)
+                    if frames.setdefault(index, geometry) != geometry:
+                        raise ValueError("inconsistent layout checkpoint frame geometry")
+                # Count each retained frame once, even if several events share it.
+                # Unknown interior frames can still contain unobserved overlaps.
+                reported = {frozenset(w["selectors"]): event for event in receipt["events"]
+                            if event["reason"].startswith("overlap:") for w in event["overlaps"]}
+                positive = {pair: set() for pair in reported}
+                for index, boxes in dict(observations).items():
+                    for i, a in enumerate(boxes):
+                        for b in boxes[i + 1:]:
+                            intersection = _box_intersection(a, b)
+                            if intersection["width"] &gt; .5 and intersection["height"] &gt; .5:
+                                pair = frozenset((a["selector"], b["selector"]))
+                                if pair not in reported:
+                                    raise ValueError("passing layout has unreported overlap")
+                                positive[pair].add(index)
+                for pair, event in reported.items():
+                    start, end, count = (event[key] for key in ("frame", "last_frame", "affected_frames"))
+                    witnessed = positive[pair]
+                    absent = frames.keys() - witnessed
+                    # First is witnessed; last must also overlap if observed.
+                    # Reserve one occurrence for an unobserved last frame.
+                    lower = len(witnessed) + (end not in frames)
+                    upper = end - start + 1 - sum(start &lt;= i &lt;= end for i in absent)
+                    if (any(not start &lt;= i &lt;= end for i in witnessed)
+                            or end in absent or not lower &lt;= count &lt;= upper):
+&gt;                       raise ValueError("inconsistent layout checkpoint overlap frame coverage")
+E                       ValueError: inconsistent layout checkpoint overlap frame coverage
+
+btklib/platform_adapter.py:955: ValueError</failure></testcase></testsuite></testsuites>

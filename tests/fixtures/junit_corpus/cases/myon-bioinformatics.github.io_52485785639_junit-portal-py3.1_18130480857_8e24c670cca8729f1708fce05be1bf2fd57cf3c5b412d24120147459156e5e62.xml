@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="46" tests="1440" time="234.039" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling" name="test_unit_studio_places_aois_calculator_and_its_record_without_restating_units" time="0.069"><failure message="assert ('kwargs: {steps: steps(), unit}' in '&lt;!doctype html&gt;\n&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initia...&quot;words&quot;, &quot;regions&quot;: [&quot;answer&quot;, &quot;keys&quot;, &quot;formulas&quot;, &quot;units&quot;]}]}, &quot;unit-studio-design&quot;], null);&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n')">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw1/test_unit_studio_places_aois_c0')
+
+    def test_unit_studio_places_aois_calculator_and_its_record_without_restating_units(tmp_path):
+        """📐 tools/#unit-studio: the page's words and examples are the manuscript's, the unit list is Aoi's record row for row,
+        and the shipped bundle answers through MAKIMONO's room call exactly as the page asks (unitcalc.answer)."""
+        from pswlib import chrome as psw_chrome
+        import pysaiyanweboo as ui
+        studio = assets.load_module('unit_studio', 'scripts/unit_studio.py')
+        made = studio.unit_panel(ui)
+        assert set(made) == {'tools/#unit-studio', 'tools/python/room.json', studio.SOURCES}
+        page, record = made['tools/#unit-studio'], studio.units_in_use()
+        assert page.count('&lt;h1&gt;') == 1 and '&lt;h1&gt;📐 単位付き算出工房&lt;/h1&gt;' in page
+        assert [row['unit'] for row in record['units'][:6]] == ['m', 'kg', 's', 'A', 'K', 'mol']       # SI base units lead Aoi's record
+        assert page.count('&lt;tr&gt;&lt;td&gt;') == len(record['units']) and f"（{len(record['units'])}）" in page
+        assert 'data-unit-studio-fill="1 mmHg"' in page and 'data-unit-studio-fill="1 u"' not in page   # a unit unitcalc cannot read is not offered
+        assert '&lt;option value="3 kW * 2 h -&amp;gt; kWh"' in page.partition('id="unit-studio-case"')[2].partition('&lt;/select&gt;')[0]   # 📚 the examples are its samples
+        # 🖍️ a unit looks the same as in a sentence: the list marks every unit and dimension, the page carries Markdown's colors for the mark
+        #    and the answer marks unitcalc's own unit and dimension (never a list of units written here)
+        import markdown as md
+        assert '&lt;span class="md-unit"&gt;mmHg&lt;/span&gt;&lt;/button&gt;' in page and '&lt;td&gt;&lt;span class="md-unit"&gt;u&lt;/span&gt;&lt;/td&gt;' in page
+        assert page.count('&lt;td translate="no"&gt;&lt;span class="md-unit"&gt;') == sum(bool(row['dim']) for row in record['units'])
+        assert md.span_stylesheet() in page or re.search(r'\.md-unit\s*\{\s*--md-tone', page)
+        assert 'const dim = got.dimensionless ? "" : got.dim;' in page and '...marked(line, [got.unit, dim])' in page
+        # 🔁 the prefix pull-downs and 💡 the rewrites are unitcalc's own (parts, try); the page asks for another unit and never scales a number
+&gt;       assert 'kwargs: {steps: steps(), unit}' in page and 'got.parts.map(prefix)' in page and '(got.try ?? []).map(' in page
+E       assert ('kwargs: {steps: steps(), unit}' in '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia..."words", "regions": ["answer", "keys", "formulas", "units"]}]}, "unit-studio-design"], null);&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n')
+
+tests/test_tooling.py:629: AssertionError</failure></testcase></testsuite></testsuites>

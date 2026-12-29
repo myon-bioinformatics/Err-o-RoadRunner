@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="5" tests="67" time="339.383" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_a_tool_page_is_its_manuscript_around_the_app_and_the_handbook_says_which_with_a_gif" time="6.782"><failure message="AssertionError: Locator expected to have count '1'&#10;Actual value: 2 &#10;Call log:&#10;  - Expect &quot;to_have_count&quot; locator(&quot;.tool-manuscript[data-manuscript=\&quot;docs/site.md#chat\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;.tool-manuscript[data-manuscript=\&quot;docs/site.md#chat\&quot;]&quot;)&#10;    14 × locator resolved to 2 elements&#10;       - unexpected value &quot;2&quot;">page = &lt;Page url='http://127.0.0.1:38245/tools/#chat'&gt;
+
+    def test_a_tool_page_is_its_manuscript_around_the_app_and_the_handbook_says_which_with_a_gif(page):
+        """📗 A 🧰 tool's page is its manuscript (docs/tool-&lt;id&gt;.md): the prose above its ``app:`` fence stands above the working
+        app and the prose below it under the app; 📗 書き方の手引き lists that manuscript beside the page it makes. Frames go to
+        test-results/tools/tools-manuscript-around-app-and-handbook-&lt;UTC&gt;.gif."""
+        import pysaiyanweboo as ui
+        page.set_viewport_size({"width": 560, "height": 720})
+        cam = gif_recorder.GifCamera(page)
+        page.goto("/tools/#motion")
+        above = page.locator('.tool-manuscript[data-manuscript="docs/site.md#motion"][data-at="top"]')
+        expect(above).to_contain_text("端末内だけで")
+        expect(page.locator("#gif-make")).to_be_visible()
+        assert above.evaluate("(text) =&gt; !!(text.compareDocumentPosition(document.getElementById('gif-make')) &amp; Node.DOCUMENT_POSITION_FOLLOWING)")
+        cam.hold(1200)
+        page.goto("/tools/#chat")
+        words = page.locator('.tool-manuscript[data-manuscript="docs/site.md#chat"]')
+&gt;       expect(words).to_have_count(1)                                      # no prose below its app: no empty section there
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Locator expected to have count '1'
+E       Actual value: 2 
+E       Call log:
+E         - Expect "to_have_count" locator(".tool-manuscript[data-manuscript=\"docs/site.md#chat\"]") with timeout 5000ms
+E         - waiting for locator(".tool-manuscript[data-manuscript=\"docs/site.md#chat\"]")
+E           14 × locator resolved to 2 elements
+E              - unexpected value "2"
+
+tests/test_front_page.py:3449: AssertionError</failure></testcase></testsuite></testsuites>

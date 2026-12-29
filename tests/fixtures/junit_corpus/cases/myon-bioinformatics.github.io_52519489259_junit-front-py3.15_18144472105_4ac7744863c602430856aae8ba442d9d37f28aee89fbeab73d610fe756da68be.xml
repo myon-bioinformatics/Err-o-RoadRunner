@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="3" tests="67" time="296.197" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates[1280]" time="5.999"><failure message="AssertionError: Locator expected to have attribute '値を入力'&#10;Actual value: 氏名・読み &#10;Call log:&#10;  - Expect &quot;to_have_attribute&quot; locator(&quot;[data-pdf-value-case=\&quot;geometry\&quot;] input[name=\&quot;applicantName\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;[data-pdf-value-case=\&quot;geometry\&quot;] input[name=\&quot;applicantName\&quot;]&quot;)&#10;[+5 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:39149/tools/#pdf-studio'&gt;, width = 1280
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_pdf_studio_geometry_remai0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates(page, width, tmp_path):
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        picker = page.locator("#pdf-studio-case")
+        expect(picker).to_have_value("library")
+        expect(picker.locator("option")).to_contain_text(["文書事例集・記入フォーム", "教員免許様式（東京都）", "鑑定申請書（東京都）", "登録申請書（東京都）", "再交付申請書（東京都）", "住所変更届出書（東京都）", "内容変更事項届出書（東京都）", "所有者変更届出書（東京都）"])
+        choose_library(page, "pdf-studio-case", "geometry")
+        expect(picker).to_have_value("geometry")
+        # 📄 #842: the repeated Tokyo lead left the studio panel; the limit is said once above the app, its details in the ❓ manual
+        expect(page.locator("#pdf-studio-panel .ui-studio-lead").filter(has_text="他県では書式が異なります。")).to_have_count(0)
+        expect(page.locator('.tool-manuscript[data-at="top"]:visible article')).to_contain_text("学習用の見本で、提出には使えません。")
+        expect(page.locator('.tool-manuscript[data-at="bottom"]:visible .ui-accordion')).to_have_count(0)   # ❓ the notes on the forms are the manual's
+        expect(page.locator("#pdf-studio-manual .ui-accordion &gt; details")).to_contain_text(
+            ["この工房の様式は東京都版の複製です。", "回転した文字", "東京都教育委員会の PDF"])
+        expect(page.locator("#pdf-studio-source")).to_have_value(re.compile("東京都版の複製で、他県では書式が異なります。"))
+        expect(page.locator("#pdf-studio-fields")).to_be_hidden()
+        frame = page.frame_locator("#pdf-studio-preview")
+        expect(frame.locator(".markdown-page")).to_have_count(2)
+        expect(frame.locator("#page-1 svg rect")).to_have_count(113)
+        expect(frame.locator("#page-1 svg line")).to_have_count(1)
+        expect(frame.locator("#page-2 .pdf-geometry-page-note")).to_have_text("2 / 2 頁")
+        expect(frame.locator("#page-2 svg g[data-pdf-overlay] rect")).to_have_count(2)
+        expect(frame.locator("#page-2 svg g[data-pdf-overlay] path")).to_have_count(2)
+        expect(frame.locator("#page-1 svg text[data-pdf-text-id]")).to_have_count(66)
+        expect(frame.locator("#page-2 svg text")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        menu = page.locator('.ui-chrome [data-menu="save"]')
+        def save(key):
+            if not menu.evaluate("d =&gt; d.open"):
+                menu.locator("&gt; summary").click()
+            menu.locator(f'[data-chrome-action="{key}"]:visible').click()
+    
+        cases = rich.pdf_form_cases()
+        # Exercise the real browser editor with a mocked UI-TOON host delegating to the real locked Python codec.
+        # This does not claim a browser Pyodide runtime startup or OCR inference.
+        page.expose_function("pdfToonFixture", lambda op, value: rich._toon().parse_toon(value)
+                             if op == "parse" else rich._toon().dump_toon(value).removesuffix("\n"))
+        page.evaluate("""document.addEventListener("ui-toon",event=&gt;{
+          event.preventDefault();event.stopImmediatePropagation();
+          const {op,input,resolve,reject}=event.detail;
+          const run=()=&gt;window.pdfToonFixture(op,input).then(resolve,reject);
+          if(window.pdfHoldParse &amp;&amp; op==="parse"){
+            window.pdfHoldParse=false;window.pdfResumeImport=()=&gt;{window.pdfResumeImport=null;run();};
+          }else run();
+        },true)""")
+        editor = page.locator("#pdf-studio-text")
+        editor.locator("summary").click()
+        expect(page.locator("#pdf-studio-text-value")).to_be_disabled()
+        expect(page.locator("#pdf-studio-text-choice")).to_be_disabled()
+        toc = page.locator("#pdf-studio-page-toc button")
+        expect(toc).to_have_count(2)
+        toc.nth(1).evaluate("el=&gt;el.scrollIntoView({block:'center'})")   # clear of the fixed 🚪 footer: the click itself scrolls nothing
+        held = page.evaluate("[scrollX, scrollY]"), toc.nth(1).evaluate("el=&gt;el.getBoundingClientRect().top")
+        toc.nth(1).click()
+        assert frame.locator("#page-2").evaluate("el=&gt;el.getBoundingClientRect().top &lt; innerHeight")
+        # 📄 #808 #832: the page button moves the preview's own frame, not the screen around it
+        assert (page.evaluate("[scrollX, scrollY]"), toc.nth(1).evaluate("el=&gt;el.getBoundingClientRect().top")) == held
+        preview_box = page.locator("#pdf-studio-preview").bounding_box()
+        page2_top = frame.locator("#page-2").evaluate("el=&gt;el.getBoundingClientRect().top")
+        iframe_y = page.evaluate("document.querySelector('#pdf-studio-preview').contentWindow.scrollY")
+        assert iframe_y &gt; 0 or (preview_box and 0 &lt;= page2_top &lt; preview_box["height"])
+        fill = page.locator('[data-pdf-value-case="geometry"] input[name="applicantName"]')
+        expect(fill).to_have_value("")
+&gt;       expect(fill).to_have_attribute("placeholder", "値を入力")
+E       AssertionError: Locator expected to have attribute '値を入力'
+E       Actual value: 氏名・読み 
+E       Call log:
+E         - Expect "to_have_attribute" locator("[data-pdf-value-case=\"geometry\"] input[name=\"applicantName\"]") with timeout 5000ms
+E         - waiting for locator("[data-pdf-value-case=\"geometry\"] input[name=\"applicantName\"]")
+E           14 × locator resolved to &lt;input value="" maxlength="100" class="ui-input" autocomplete="off" placeholder="氏名・読み" name="applicantName" data-ontology="urn:portfolio:document-field:applicantName"/&gt;
+E              - unexpected value "氏名・読み"
+E       
+E       Aria snapshot:
+E       - textbox "氏名・読み"
+
+tests/test_front_page.py:2425: AssertionError</failure></testcase></testsuite></testsuites>

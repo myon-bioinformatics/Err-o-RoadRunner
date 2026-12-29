@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="65" time="444.596" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_every_tool_page_says_its_own_help_from_the_same_side[xprobe]" time="30.359"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.">page = &lt;Page url='http://127.0.0.1:41175/tools/#xprobe'&gt;
+site = (PosixPath('/tmp/portfolio-front-gdlhsu95'), 'http://127.0.0.1:41175')
+tool = 'xprobe'
+
+    @pytest.mark.parametrize("tool", ["top", "home", *re.findall(r"^  ([a-z-]+),(?!.*,\"\"$)", SITE_READ("docs/site.md").partition("\ntools[")[2].partition("\nnames[")[0], re.M)])
+    def test_every_tool_page_says_its_own_help_from_the_same_side(page, site, tool):
+        """❓ 💡 The same side on the top, every 🧰 page and 🏠 (so the side keeps its place from one to the next), its contents the
+        page's own: ❓ and 💡 show, ⋯ keeps no help rows, and each hint's place is on the page (its frame's, for a framed one)."""
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 1280, "height": 800})
+        if tool == "top":                                         # 🏠 the top says the same help as 🧰 Tools' 🏠
+            page.goto("/")
+            page.wait_for_function("document.querySelector('.ui-chrome[data-js]')")
+        else:
+            page.goto(f"/tools/#{tool}")
+&gt;           page.wait_for_function("tool =&gt; uiViews.current === tool &amp;&amp; document.querySelector('.ui-chrome[data-js]')", arg=tool)
+
+tests/test_front_page.py:971: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:21502: in wait_for_function
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/page.py:1611: in wait_for_function
+    return await self._main_frame.wait_for_function(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:1197: in wait_for_function
+    result = await self._channel.waitForFunction(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:410: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_every_tool_page_says_its_own_help_from_the_same_side[myon-bioinformatics]" time="30.220"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.">page = &lt;Page url='http://127.0.0.1:41175/tools/#myon-bioinformatics'&gt;
+site = (PosixPath('/tmp/portfolio-front-gdlhsu95'), 'http://127.0.0.1:41175')
+tool = 'myon-bioinformatics'
+
+    @pytest.mark.parametrize("tool", ["top", "home", *re.findall(r"^  ([a-z-]+),(?!.*,\"\"$)", SITE_READ("docs/site.md").partition("\ntools[")[2].partition("\nnames[")[0], re.M)])
+    def test_every_tool_page_says_its_own_help_from_the_same_side(page, site, tool):
+        """❓ 💡 The same side on the top, every 🧰 page and 🏠 (so the side keeps its place from one to the next), its contents the
+        page's own: ❓ and 💡 show, ⋯ keeps no help rows, and each hint's place is on the page (its frame's, for a framed one)."""
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_viewport_size({"width": 1280, "height": 800})
+        if tool == "top":                                         # 🏠 the top says the same help as 🧰 Tools' 🏠
+            page.goto("/")
+            page.wait_for_function("document.querySelector('.ui-chrome[data-js]')")
+        else:
+            page.goto(f"/tools/#{tool}")
+&gt;           page.wait_for_function("tool =&gt; uiViews.current === tool &amp;&amp; document.querySelector('.ui-chrome[data-js]')", arg=tool)
+
+tests/test_front_page.py:971: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:21502: in wait_for_function
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/page.py:1611: in wait_for_function
+    return await self._main_frame.wait_for_function(
+.venv/lib/python3.15/site-packages/playwright/_impl/frame.py:1197: in wait_for_function
+    result = await self._channel.waitForFunction(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:410: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;playwright._impl.utils.zones.Zone object at 0x&lt;addr&gt;&gt;
+func = &lt;function ChannelOwner._wrap_api_call.&lt;locals&gt;.finish.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -&gt; R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token=&lt;redacted&gt;
+        try:
+&gt;           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: TimeoutError</failure></testcase></testsuite></testsuites>
