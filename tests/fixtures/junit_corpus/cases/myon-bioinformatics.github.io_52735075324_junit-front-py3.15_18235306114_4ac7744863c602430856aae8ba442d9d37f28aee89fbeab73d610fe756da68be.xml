@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="74" time="234.534" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_no_page_column_runs_under_the_side_bar" time="6.644"><failure message="AssertionError: [('/tools/#home', 'procedure-guide', 968, '↔️'), ('/tools/#home', 'procedure-guide', 1000, '↔️'), ('/tools/#home', 'pr...-guide', 1104, '↔️'), ('/tools/#home', 'procedure-guide', 1280, '↔️'), ('/tools/#home', 'procedure-guide', 1400, '↔️')]&#10;[+1 more line; full report in element text]">page = &lt;Page url='http://127.0.0.1:43755/tools/#honesty'&gt;
+
+    def test_no_page_column_runs_under_the_side_bar(page):
+        """📏 The side bar stands on the page from 961px: the front page's and each tool's column ends before it, in one line with the
+        manuscript above, and is centred again where that leaves room; a view as wide as the window ends there too."""
+        columns = """() =&gt; { const side = document.querySelector('.ui-chrome &gt; .ui-world-side').getBoundingClientRect().left;
+          return [...document.querySelectorAll('.ui-page,.tool-manuscript,.container,[data-ui-view]&gt;:is(main,iframe)')].filter(node =&gt; node.getClientRects().length).map(node =&gt; {
+            const box = node.getBoundingClientRect(), room = (node.closest('[data-ui-view]') || document.body).getBoundingClientRect();   // the front page keeps a scrollbar's room, an open 💬 its panel's
+            return {is: node.id || node.className, column: node.matches('.ui-page,.tool-manuscript,.container'), over: Math.max(0, box.right - side), off: Math.abs(box.left - room.left - (room.right - box.right))} }) }"""
+        said = []
+        for address in ("/", "/tools/#home"):
+            page.goto(address)
+            page.wait_for_selector(".ui-chrome[data-js]")
+            views = page.evaluate("[...document.querySelectorAll('section[data-ui-view]')].map(view =&gt; view.id)") or [""]
+            for view in views:
+                if view:
+                    page.evaluate("id =&gt; { location.hash = id }", view)
+                    page.wait_for_function("id =&gt; uiViews.current === id", arg=view, timeout=60_000)
+                for width in (968, 1000, 1104, 1280, 1400):
+                    page.set_viewport_size({"width": width, "height": 800})
+                    found = page.evaluate(columns)
+                    said += [(address, view, width, box) for box in found if box["over"] &gt; 0 or width == 1400 and box["column"] and box["off"] &gt; 1]
+                    if not page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1"):
+                        said.append((address, view, width, "↔️"))
+&gt;       assert not said, said
+E       AssertionError: [('/tools/#home', 'procedure-guide', 968, '↔️'), ('/tools/#home', 'procedure-guide', 1000, '↔️'), ('/tools/#home', 'pr...-guide', 1104, '↔️'), ('/tools/#home', 'procedure-guide', 1280, '↔️'), ('/tools/#home', 'procedure-guide', 1400, '↔️')]
+E       assert not [('/tools/#home', 'procedure-guide', 968, '↔️'), ('/tools/#home', 'procedure-guide', 1000, '↔️'), ('/tools/#home', 'pr...-guide', 1104, '↔️'), ('/tools/#home', 'procedure-guide', 1280, '↔️'), ('/tools/#home', 'procedure-guide', 1400, '↔️')]
+
+tests/test_front_page.py:5607: AssertionError</failure></testcase></testsuite></testsuites>

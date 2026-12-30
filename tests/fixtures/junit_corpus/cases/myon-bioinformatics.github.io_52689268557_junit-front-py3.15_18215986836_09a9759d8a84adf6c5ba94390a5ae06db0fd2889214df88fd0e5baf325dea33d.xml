@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="74" time="208.989" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_motion_example_confirms_before_replacing_tracks" time="5.207"><failure message="AssertionError: Locator expected to have Value 'temporary speech|1000'&#10;Actual value: 画面右上の共有ボタンを押します|4000&#10;PDF形式を選んで保存します|4000&#10;保存したファイルを確認します|4000 &#10;Call log:&#10;  - Expect &quot;to_have_value&quot; locator(&quot;#video-speech&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#video-speech&quot;)&#10;[+83 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:35121/tools/#motion'&gt;
+
+    def test_motion_example_confirms_before_replacing_tracks(page):
+        page.goto("/tools/#motion")
+        page.wait_for_function("uiViews.current === 'motion'")
+        plan = {"schema": "portfolio-video-plan/1",
+                "speech": [{"text": "temporary speech", "duration_us": 1000000}],
+                "text_tracks": [{"id": "display-1", "text": "temporary caption|1000"},
+                                {"id": "narration-2", "text": "temporary narration|1200"}]}
+        page.locator("#video-open-plan").set_input_files(
+            {"name": "temporary.json", "mimeType": "application/json", "buffer": json.dumps(plan).encode()})
+        speech = page.locator("#video-speech")
+        tracks = page.locator("[data-video-track^=display-] textarea,[data-video-track^=narration-] textarea")
+&gt;       expect(speech).to_have_value("temporary speech|1000")
+E       AssertionError: Locator expected to have Value 'temporary speech|1000'
+E       Actual value: 画面右上の共有ボタンを押します|4000
+E       PDF形式を選んで保存します|4000
+E       保存したファイルを確認します|4000 
+E       Call log:
+E         - Expect "to_have_value" locator("#video-speech") with timeout 5000ms
+E         - waiting for locator("#video-speech")
+E           14 × locator resolved to &lt;textarea rows="5" class="ui-input" id="video-speech" autocomplete="off" aria-label="🗣️ 読み上げ" autocapitalize="sentences" data-ui-draft="portfolio-video-speech" placeholder="画面右上の共有ボタンを押します|4000↵PDF形式を選んで保存します|4000↵保存したファイルを確認します|4000"&gt;画面右上の共有ボタンを押します|4000↵PDF形式を選んで保存します|4000↵保存したファイル…&lt;/textarea&gt;
+E              - unexpected value "画面右上の共有ボタンを押します|4000
+E       PDF形式を選んで保存します|4000
+E       保存したファイルを確認します|4000"
+E       
+E       Aria snapshot:
+E       - button "本文へ移動"
+E       - strong: TOOLS
+E       - text: 05:57:41 Markdown＋TOON の原稿の見出しと図をコマに。 読み上げ・効果音と組み、GIF・WebM を端末内で。 🗃️ 例の工房 📝 文書生成工房 📄 PDF工房 📽️ 画像・スライド工房 🧮 表作成工房 📐 単位付き算出工房 🧊 3D工房 📍 地図・座標生成工房 🪐 仮想・拡張エリア 💬 横断チャット
+E       - button "まばたき"
+E       - navigation:
+E         - button "読み上げ": 🔊
+E         - group
+E         - group
+E         - group
+E         - group
+E         - group
+E         - link "ホーム":
+E           - /url: ../index.html#tools
+E       - group
+E       - group: 💤
+E       - group
+E       - group
+E       - group
+E       - group
+E       - group
+E       - group
+E       - main:
+E         - heading "🎬 動画・GIF工房" [level=1]
+E         - paragraph:
+E           - link "この原稿を直す":
+E             - /url: "#better-than-word?edit=motion"
+E             - text: ✏️
+E           - link "書き方の例":
+E             - /url: "#examples-motion"
+E             - text: 🗃️
+E         - article:
+E           - paragraph: 原稿や画像から、字幕と読み上げの付いた動画と GIF を作ります。追加したファイルは端末内だけで使います。
+E         - button "▶ 再生"
+E         - button "■ 停止"
+E         - status: 📝 原稿 → 🎨 でコマに。▶ で再生、🎞 ▶ つくる で GIF。
+E         - text: 🔊 音声も 💾 WebM に入ります。
+E         - figure "動画タイムライン":
+E           - text: 動画タイムライン 0 s 12 s 表示
+E           - list "表示":
+E             - 'listitem "画面右上の共有ボタンを押します: 0–4 s"': 画面右上の共有ボタンを押します
+E             - 'listitem "PDF形式を選んで保存します: 4–8 s"': PDF形式を選んで保存します
+E             - 'listitem "保存したファイルを確認します: 8–12 s"': 保存したファイルを確認します
+E           - text: 🗣️ 読み上げ
+E           - list "🗣️ 読み上げ":
+E             - 'listitem "画面右上の共有ボタンを押します: 0–4 s"': 画面右上の共有ボタンを押します
+E             - 'listitem "PDF形式を選んで保存します: 4–8 s"': PDF形式を選んで保存します
+E             - 'listitem "保存したファイルを確認します: 8–12 s"': 保存したファイルを確認します
+E         - region "プレビューと再生":
+E           - group "プレビュー":
+E             - paragraph: 画面右上の共有ボタンを押します
+E             - paragraph: 🎨 コマにするか画像を追加すると、ここに映像が出ます。字幕だけでも再生できます。
+E         - region "トラック":
+E           - group:
+E             - text: 📝 原稿
+E             - paragraph:
+E               - code: "---"
+E               - text: で場面を区切ります。見出しが字幕、
+E               - code: "|1500"
+E               - text: は長さ（ms）です。
+E             - textbox "📝 原稿":
+E               - /placeholder: "# 見出し|1500\n\n---"
+E               - text: "# 🎬 動画・GIF工房|1500 ```toon video: tracks[1]: - id: speech appearance: size: 40 ``` --- # 📊 道具の数|2500 ```toon bar: labels[3]: 🎬,🎞,📝 values[3]: 1,1,1 title: 1つの工房に ``` --- # 📈 コマが増える|2500 ```toon series: x[5]: 1,2,3,4,5 y[5]: 1,2,4,8,16 title: コマ ```"
+E             - button "🎨 コマにする"
+E           - group: 🔊 サウンド
+E           - group: 🎞 映像
+E           - group: 🎨 見た目
+E           - group: ➕ トラック
+E           - group: 🎞 GIF
+E       - article
+E       - group: 📦 使っている部品
+E       - contentinfo:
+E         - text: ドア to ドア
+E         - combobox "ドア to ドア":
+E           - option "🏠 Tools"
+E         - paragraph:
+E           - button "自己紹介": 🐦
+E           - text: 📦 654 KB
+
+tests/test_front_page.py:3903: AssertionError</failure></testcase></testsuite></testsuites>

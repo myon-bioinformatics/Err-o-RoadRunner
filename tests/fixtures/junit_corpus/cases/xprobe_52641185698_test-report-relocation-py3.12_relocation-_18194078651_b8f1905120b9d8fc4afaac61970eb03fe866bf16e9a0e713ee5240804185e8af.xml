@@ -1,0 +1,764 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="302" time="6.427" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_relocation_probe" name="test_import_deletion_observes_real_consumer[1-calculate-print(42)\n-pass]" time="0.001"><failure message="ValueError: deletion source does not compile">source = b'from .__future__ import calculate\nprint(42)\n', definitions = None
+imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+&gt;           compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+E             File "&lt;xprobe-deletion-source&gt;", line 1
+E           SyntaxError: future feature calculate is not defined
+
+xprobe.py:253: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_import_deletion_observes_3')
+cli = &lt;module 'xprobe_cli_args' from '&lt;runner-work&gt;/vendor/cli_args.py'&gt;
+consumer = 'print(42)\n', status = 'pass', relative_level = 1
+import_clause = 'calculate'
+
+    @pytest.mark.parametrize("consumer, status", [
+        ("print(42)\n", "pass"),
+        ("print(calculate())\n", "deletion_failed"),
+        ("print('calculate' in globals())\n", "output_changed"),
+    ])
+    @pytest.mark.parametrize("relative_level, import_clause", [
+        (0, "calculate"),
+        (1, "calculate"),
+        (1, "annotations as calculate"),
+        (2, "calculate"),
+        (2, "annotations as calculate"),
+    ])
+    def test_import_deletion_observes_real_consumer(tmp_path, cli, consumer, status,
+                                                    relative_level, import_clause):
+        import sys
+    
+        entry = "consumer.py"
+        originals = {
+            "canonical.py": b"def calculate(): return 42\n",
+            entry: ("from canonical import calculate\n" + consumer).encode(),
+        }
+        if relative_level:
+            package = "pkg" if relative_level == 1 else "pkg/sub"
+            entry = package + "/consumer.py"
+            originals = {
+                "pkg/__init__.py": b"",
+                "pkg/__future__.py": b"def calculate(): return 42\nannotations = calculate\n",
+                entry: (f"from {'.' * relative_level}__future__ import {import_clause}\n"
+                        + consumer).encode(),
+            }
+            if relative_level == 2:
+                originals["pkg/sub/__init__.py"] = b""
+        for name, data in originals.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        roots = []
+    
+        def observe(workspace, placements):
+            roots.append(workspace)
+            args = (("-m", entry.removesuffix(".py").replace("/", "."))
+                    if relative_level else (str(placements[entry]),))
+            return cli.run_command_bytes(
+                cli.Command((sys.executable, "-E", "-s", "-S", "-B", *args)),
+                cwd=workspace, env=_isolated_environment(cli, workspace),
+                stdin=b"", timeout=10, max_output_bytes=4096,
+            ).stdout
+    
+&gt;       result = relocation_probe(tmp_path, {name: name for name in originals},
+                                  observe=observe, python_import_deletions={entry: ["calculate"]})
+
+tests/test_relocation_probe.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+xprobe.py:397: in relocation_probe
+    return _relocation_probe(
+xprobe.py:550: in _relocation_probe
+    mutated[name] = (_delete_python_statements(data, definitions.get(name), imports.get(name)), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = b'from .__future__ import calculate\nprint(42)\n', definitions = None
+imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+            compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+&gt;           raise ValueError("deletion source does not compile") from exc
+E           ValueError: deletion source does not compile
+
+xprobe.py:256: ValueError</failure></testcase><testcase classname="tests.test_relocation_probe" name="test_import_deletion_observes_real_consumer[1-calculate-print(calculate())\n-deletion_failed]" time="0.002"><failure message="ValueError: deletion source does not compile">source = b'from .__future__ import calculate\nprint(calculate())\n'
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+&gt;           compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+E             File "&lt;xprobe-deletion-source&gt;", line 1
+E           SyntaxError: future feature calculate is not defined
+
+xprobe.py:253: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_import_deletion_observes_4')
+cli = &lt;module 'xprobe_cli_args' from '&lt;runner-work&gt;/vendor/cli_args.py'&gt;
+consumer = 'print(calculate())\n', status = 'deletion_failed'
+relative_level = 1, import_clause = 'calculate'
+
+    @pytest.mark.parametrize("consumer, status", [
+        ("print(42)\n", "pass"),
+        ("print(calculate())\n", "deletion_failed"),
+        ("print('calculate' in globals())\n", "output_changed"),
+    ])
+    @pytest.mark.parametrize("relative_level, import_clause", [
+        (0, "calculate"),
+        (1, "calculate"),
+        (1, "annotations as calculate"),
+        (2, "calculate"),
+        (2, "annotations as calculate"),
+    ])
+    def test_import_deletion_observes_real_consumer(tmp_path, cli, consumer, status,
+                                                    relative_level, import_clause):
+        import sys
+    
+        entry = "consumer.py"
+        originals = {
+            "canonical.py": b"def calculate(): return 42\n",
+            entry: ("from canonical import calculate\n" + consumer).encode(),
+        }
+        if relative_level:
+            package = "pkg" if relative_level == 1 else "pkg/sub"
+            entry = package + "/consumer.py"
+            originals = {
+                "pkg/__init__.py": b"",
+                "pkg/__future__.py": b"def calculate(): return 42\nannotations = calculate\n",
+                entry: (f"from {'.' * relative_level}__future__ import {import_clause}\n"
+                        + consumer).encode(),
+            }
+            if relative_level == 2:
+                originals["pkg/sub/__init__.py"] = b""
+        for name, data in originals.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        roots = []
+    
+        def observe(workspace, placements):
+            roots.append(workspace)
+            args = (("-m", entry.removesuffix(".py").replace("/", "."))
+                    if relative_level else (str(placements[entry]),))
+            return cli.run_command_bytes(
+                cli.Command((sys.executable, "-E", "-s", "-S", "-B", *args)),
+                cwd=workspace, env=_isolated_environment(cli, workspace),
+                stdin=b"", timeout=10, max_output_bytes=4096,
+            ).stdout
+    
+&gt;       result = relocation_probe(tmp_path, {name: name for name in originals},
+                                  observe=observe, python_import_deletions={entry: ["calculate"]})
+
+tests/test_relocation_probe.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+xprobe.py:397: in relocation_probe
+    return _relocation_probe(
+xprobe.py:550: in _relocation_probe
+    mutated[name] = (_delete_python_statements(data, definitions.get(name), imports.get(name)), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = b'from .__future__ import calculate\nprint(calculate())\n'
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+            compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+&gt;           raise ValueError("deletion source does not compile") from exc
+E           ValueError: deletion source does not compile
+
+xprobe.py:256: ValueError</failure></testcase><testcase classname="tests.test_relocation_probe" name="test_import_deletion_observes_real_consumer[1-calculate-print('calculate' in globals())\n-output_changed]" time="0.002"><failure message="ValueError: deletion source does not compile">source = b"from .__future__ import calculate\nprint('calculate' in globals())\n"
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+&gt;           compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+E             File "&lt;xprobe-deletion-source&gt;", line 1
+E           SyntaxError: future feature calculate is not defined
+
+xprobe.py:253: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_import_deletion_observes_5')
+cli = &lt;module 'xprobe_cli_args' from '&lt;runner-work&gt;/vendor/cli_args.py'&gt;
+consumer = "print('calculate' in globals())\n", status = 'output_changed'
+relative_level = 1, import_clause = 'calculate'
+
+    @pytest.mark.parametrize("consumer, status", [
+        ("print(42)\n", "pass"),
+        ("print(calculate())\n", "deletion_failed"),
+        ("print('calculate' in globals())\n", "output_changed"),
+    ])
+    @pytest.mark.parametrize("relative_level, import_clause", [
+        (0, "calculate"),
+        (1, "calculate"),
+        (1, "annotations as calculate"),
+        (2, "calculate"),
+        (2, "annotations as calculate"),
+    ])
+    def test_import_deletion_observes_real_consumer(tmp_path, cli, consumer, status,
+                                                    relative_level, import_clause):
+        import sys
+    
+        entry = "consumer.py"
+        originals = {
+            "canonical.py": b"def calculate(): return 42\n",
+            entry: ("from canonical import calculate\n" + consumer).encode(),
+        }
+        if relative_level:
+            package = "pkg" if relative_level == 1 else "pkg/sub"
+            entry = package + "/consumer.py"
+            originals = {
+                "pkg/__init__.py": b"",
+                "pkg/__future__.py": b"def calculate(): return 42\nannotations = calculate\n",
+                entry: (f"from {'.' * relative_level}__future__ import {import_clause}\n"
+                        + consumer).encode(),
+            }
+            if relative_level == 2:
+                originals["pkg/sub/__init__.py"] = b""
+        for name, data in originals.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        roots = []
+    
+        def observe(workspace, placements):
+            roots.append(workspace)
+            args = (("-m", entry.removesuffix(".py").replace("/", "."))
+                    if relative_level else (str(placements[entry]),))
+            return cli.run_command_bytes(
+                cli.Command((sys.executable, "-E", "-s", "-S", "-B", *args)),
+                cwd=workspace, env=_isolated_environment(cli, workspace),
+                stdin=b"", timeout=10, max_output_bytes=4096,
+            ).stdout
+    
+&gt;       result = relocation_probe(tmp_path, {name: name for name in originals},
+                                  observe=observe, python_import_deletions={entry: ["calculate"]})
+
+tests/test_relocation_probe.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+xprobe.py:397: in relocation_probe
+    return _relocation_probe(
+xprobe.py:550: in _relocation_probe
+    mutated[name] = (_delete_python_statements(data, definitions.get(name), imports.get(name)), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = b"from .__future__ import calculate\nprint('calculate' in globals())\n"
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+            compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+&gt;           raise ValueError("deletion source does not compile") from exc
+E           ValueError: deletion source does not compile
+
+xprobe.py:256: ValueError</failure></testcase><testcase classname="tests.test_relocation_probe" name="test_import_deletion_observes_real_consumer[2-calculate-print(42)\n-pass]" time="0.002"><failure message="ValueError: deletion source does not compile">source = b'from ..__future__ import calculate\nprint(42)\n', definitions = None
+imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+&gt;           compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+E             File "&lt;xprobe-deletion-source&gt;", line 1
+E           SyntaxError: future feature calculate is not defined
+
+xprobe.py:253: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_import_deletion_observes_9')
+cli = &lt;module 'xprobe_cli_args' from '&lt;runner-work&gt;/vendor/cli_args.py'&gt;
+consumer = 'print(42)\n', status = 'pass', relative_level = 2
+import_clause = 'calculate'
+
+    @pytest.mark.parametrize("consumer, status", [
+        ("print(42)\n", "pass"),
+        ("print(calculate())\n", "deletion_failed"),
+        ("print('calculate' in globals())\n", "output_changed"),
+    ])
+    @pytest.mark.parametrize("relative_level, import_clause", [
+        (0, "calculate"),
+        (1, "calculate"),
+        (1, "annotations as calculate"),
+        (2, "calculate"),
+        (2, "annotations as calculate"),
+    ])
+    def test_import_deletion_observes_real_consumer(tmp_path, cli, consumer, status,
+                                                    relative_level, import_clause):
+        import sys
+    
+        entry = "consumer.py"
+        originals = {
+            "canonical.py": b"def calculate(): return 42\n",
+            entry: ("from canonical import calculate\n" + consumer).encode(),
+        }
+        if relative_level:
+            package = "pkg" if relative_level == 1 else "pkg/sub"
+            entry = package + "/consumer.py"
+            originals = {
+                "pkg/__init__.py": b"",
+                "pkg/__future__.py": b"def calculate(): return 42\nannotations = calculate\n",
+                entry: (f"from {'.' * relative_level}__future__ import {import_clause}\n"
+                        + consumer).encode(),
+            }
+            if relative_level == 2:
+                originals["pkg/sub/__init__.py"] = b""
+        for name, data in originals.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        roots = []
+    
+        def observe(workspace, placements):
+            roots.append(workspace)
+            args = (("-m", entry.removesuffix(".py").replace("/", "."))
+                    if relative_level else (str(placements[entry]),))
+            return cli.run_command_bytes(
+                cli.Command((sys.executable, "-E", "-s", "-S", "-B", *args)),
+                cwd=workspace, env=_isolated_environment(cli, workspace),
+                stdin=b"", timeout=10, max_output_bytes=4096,
+            ).stdout
+    
+&gt;       result = relocation_probe(tmp_path, {name: name for name in originals},
+                                  observe=observe, python_import_deletions={entry: ["calculate"]})
+
+tests/test_relocation_probe.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+xprobe.py:397: in relocation_probe
+    return _relocation_probe(
+xprobe.py:550: in _relocation_probe
+    mutated[name] = (_delete_python_statements(data, definitions.get(name), imports.get(name)), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = b'from ..__future__ import calculate\nprint(42)\n', definitions = None
+imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+            compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+&gt;           raise ValueError("deletion source does not compile") from exc
+E           ValueError: deletion source does not compile
+
+xprobe.py:256: ValueError</failure></testcase><testcase classname="tests.test_relocation_probe" name="test_import_deletion_observes_real_consumer[2-calculate-print(calculate())\n-deletion_failed]" time="0.002"><failure message="ValueError: deletion source does not compile">source = b'from ..__future__ import calculate\nprint(calculate())\n'
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+&gt;           compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+E             File "&lt;xprobe-deletion-source&gt;", line 1
+E           SyntaxError: future feature calculate is not defined
+
+xprobe.py:253: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_import_deletion_observes_10')
+cli = &lt;module 'xprobe_cli_args' from '&lt;runner-work&gt;/vendor/cli_args.py'&gt;
+consumer = 'print(calculate())\n', status = 'deletion_failed'
+relative_level = 2, import_clause = 'calculate'
+
+    @pytest.mark.parametrize("consumer, status", [
+        ("print(42)\n", "pass"),
+        ("print(calculate())\n", "deletion_failed"),
+        ("print('calculate' in globals())\n", "output_changed"),
+    ])
+    @pytest.mark.parametrize("relative_level, import_clause", [
+        (0, "calculate"),
+        (1, "calculate"),
+        (1, "annotations as calculate"),
+        (2, "calculate"),
+        (2, "annotations as calculate"),
+    ])
+    def test_import_deletion_observes_real_consumer(tmp_path, cli, consumer, status,
+                                                    relative_level, import_clause):
+        import sys
+    
+        entry = "consumer.py"
+        originals = {
+            "canonical.py": b"def calculate(): return 42\n",
+            entry: ("from canonical import calculate\n" + consumer).encode(),
+        }
+        if relative_level:
+            package = "pkg" if relative_level == 1 else "pkg/sub"
+            entry = package + "/consumer.py"
+            originals = {
+                "pkg/__init__.py": b"",
+                "pkg/__future__.py": b"def calculate(): return 42\nannotations = calculate\n",
+                entry: (f"from {'.' * relative_level}__future__ import {import_clause}\n"
+                        + consumer).encode(),
+            }
+            if relative_level == 2:
+                originals["pkg/sub/__init__.py"] = b""
+        for name, data in originals.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        roots = []
+    
+        def observe(workspace, placements):
+            roots.append(workspace)
+            args = (("-m", entry.removesuffix(".py").replace("/", "."))
+                    if relative_level else (str(placements[entry]),))
+            return cli.run_command_bytes(
+                cli.Command((sys.executable, "-E", "-s", "-S", "-B", *args)),
+                cwd=workspace, env=_isolated_environment(cli, workspace),
+                stdin=b"", timeout=10, max_output_bytes=4096,
+            ).stdout
+    
+&gt;       result = relocation_probe(tmp_path, {name: name for name in originals},
+                                  observe=observe, python_import_deletions={entry: ["calculate"]})
+
+tests/test_relocation_probe.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+xprobe.py:397: in relocation_probe
+    return _relocation_probe(
+xprobe.py:550: in _relocation_probe
+    mutated[name] = (_delete_python_statements(data, definitions.get(name), imports.get(name)), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = b'from ..__future__ import calculate\nprint(calculate())\n'
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+            compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+&gt;           raise ValueError("deletion source does not compile") from exc
+E           ValueError: deletion source does not compile
+
+xprobe.py:256: ValueError</failure></testcase><testcase classname="tests.test_relocation_probe" name="test_import_deletion_observes_real_consumer[2-calculate-print('calculate' in globals())\n-output_changed]" time="0.002"><failure message="ValueError: deletion source does not compile">source = b"from ..__future__ import calculate\nprint('calculate' in globals())\n"
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+&gt;           compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+E             File "&lt;xprobe-deletion-source&gt;", line 1
+E           SyntaxError: future feature calculate is not defined
+
+xprobe.py:253: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_import_deletion_observes_11')
+cli = &lt;module 'xprobe_cli_args' from '&lt;runner-work&gt;/vendor/cli_args.py'&gt;
+consumer = "print('calculate' in globals())\n", status = 'output_changed'
+relative_level = 2, import_clause = 'calculate'
+
+    @pytest.mark.parametrize("consumer, status", [
+        ("print(42)\n", "pass"),
+        ("print(calculate())\n", "deletion_failed"),
+        ("print('calculate' in globals())\n", "output_changed"),
+    ])
+    @pytest.mark.parametrize("relative_level, import_clause", [
+        (0, "calculate"),
+        (1, "calculate"),
+        (1, "annotations as calculate"),
+        (2, "calculate"),
+        (2, "annotations as calculate"),
+    ])
+    def test_import_deletion_observes_real_consumer(tmp_path, cli, consumer, status,
+                                                    relative_level, import_clause):
+        import sys
+    
+        entry = "consumer.py"
+        originals = {
+            "canonical.py": b"def calculate(): return 42\n",
+            entry: ("from canonical import calculate\n" + consumer).encode(),
+        }
+        if relative_level:
+            package = "pkg" if relative_level == 1 else "pkg/sub"
+            entry = package + "/consumer.py"
+            originals = {
+                "pkg/__init__.py": b"",
+                "pkg/__future__.py": b"def calculate(): return 42\nannotations = calculate\n",
+                entry: (f"from {'.' * relative_level}__future__ import {import_clause}\n"
+                        + consumer).encode(),
+            }
+            if relative_level == 2:
+                originals["pkg/sub/__init__.py"] = b""
+        for name, data in originals.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        roots = []
+    
+        def observe(workspace, placements):
+            roots.append(workspace)
+            args = (("-m", entry.removesuffix(".py").replace("/", "."))
+                    if relative_level else (str(placements[entry]),))
+            return cli.run_command_bytes(
+                cli.Command((sys.executable, "-E", "-s", "-S", "-B", *args)),
+                cwd=workspace, env=_isolated_environment(cli, workspace),
+                stdin=b"", timeout=10, max_output_bytes=4096,
+            ).stdout
+    
+&gt;       result = relocation_probe(tmp_path, {name: name for name in originals},
+                                  observe=observe, python_import_deletions={entry: ["calculate"]})
+
+tests/test_relocation_probe.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+xprobe.py:397: in relocation_probe
+    return _relocation_probe(
+xprobe.py:550: in _relocation_probe
+    mutated[name] = (_delete_python_statements(data, definitions.get(name), imports.get(name)), mode)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source = b"from ..__future__ import calculate\nprint('calculate' in globals())\n"
+definitions = None, imports = ['calculate']
+
+    def _delete_python_statements(source, definitions=None, imports=None):
+        """Remove explicit unique top-level definitions and single-binding imports.
+    
+        Preserve physical line endings for diagnostic locations. Reject any edit
+        that changes the remaining Python AST, including detached decorators,
+        or promotes a remaining string to the module docstring.
+        Both source and candidate must compile before observations, even if the
+        caller's observer would not import the edited file.
+        Source encodings must round-trip the original bytes without normalization.
+        This is not scope-aware dead-code analysis.
+        """
+        import io
+    
+        for names, kind in ((definitions, "definition"), (imports, "import binding")):
+            if names is not None and (
+                    not isinstance(names, (list, tuple)) or not names
+                    or any(not isinstance(name, str) or not name.isascii()
+                           or not name.isidentifier() for name in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError("expected unique explicit Python " + kind + " names")
+        try:
+            compile(source, "&lt;xprobe-deletion-source&gt;", "exec", dont_inherit=True)
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+&gt;           raise ValueError("deletion source does not compile") from exc
+E           ValueError: deletion source does not compile
+
+xprobe.py:256: ValueError</failure></testcase></testsuite></testsuites>

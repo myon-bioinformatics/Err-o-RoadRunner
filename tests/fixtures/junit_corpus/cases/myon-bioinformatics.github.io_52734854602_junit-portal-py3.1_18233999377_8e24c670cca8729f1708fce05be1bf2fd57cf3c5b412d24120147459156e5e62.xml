@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="46" tests="1450" time="206.763" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_science_docs" name="test_the_catalogue_s_tables_meet_in_the_graph_only_on_a_declared_key" time="2.033"><failure message="AssertionError: assert not ['pdf-studio/jp-medical-expense-deduction-ordinary/statement', 'pdf-studio/jp-medical-expense-deduction-ordinary/tax_return', 'pdf-studio/jp-medical-expense-deduction-ordinary/receipts']">def test_the_catalogue_s_tables_meet_in_the_graph_only_on_a_declared_key():
+        """🗝️ The tools, the repositories, the notes, the units and the faces are read from their own tables; a name written in one table is the
+        row of another because a column says it is the key, the node says which, and a name no table has stops the build."""
+        from collections import defaultdict
+        from scripts import project_pages
+        from scripts.cli_support import rich_markdown as rich, toon
+        graph = toon.parse_toon(project_pages.knowledge_documents()["docs/knowledge-graph.toon"].decode("utf-8"))
+        nodes, edges = {node["id"]: node for node in graph["nodes"]}, defaultdict(list)
+        for edge in graph["edges"]:
+            edges[edge["source"], edge["relation"]].append(edge["target"])
+        site, repos = rich._toon_tables(rich.read(rich.SITE)), json.loads((ROOT / "api/repos.json").read_text(encoding="utf-8"))["repos"]
+        for row in site["tools"]:   # 🧰 each row comes back
+            node = nodes[f'Tool:{row["id"]}']
+            assert (node["name"], node.get("text", ""), node.get("text_en", ""), node["key"]) == (row["title"], row["text"], row["text_en"], ["tools.id"])
+            assert edges[node["id"], "madeFrom"] == [f"Repository:{name}" for name in row["from"].split()]
+        curated, short = {row["name"]: row for row in site["projects"]}, {row["name"]: row["label"] for row in site["project_labels"]}
+        assert {node["name"] for node in nodes.values() if node["type"] == "Repository"} == {repo["name"] for repo in repos} | set(curated) | set(short)
+        for repo in repos:   # 📦 three tables, one repository, and the columns that made it one
+            node, own = nodes[f'Repository:{repo["name"]}'], curated.get(repo["name"], {})
+            assert (node.get("description"), node.get("desc"), node.get("label")) == (repo["description"] or None, own.get("desc"), short.get(repo["name"]))
+            assert set(edges[node["id"], "about"]) == {f"Keyword:{topic}" for topic in {*(repo["topics"] or ()), *own.get("topics", ())}}
+            assert node["key"] == [*["projects.name"] * bool(own), *["project_labels.name"] * (repo["name"] in short), "repos.name"]
+        described = {"Tool", "Repository", "Document"}   # nothing points at a tool, a repository or a note that no table describes
+&gt;       assert not [node["id"] for node in nodes.values() if node["type"] in described and "key" not in node]
+E       AssertionError: assert not ['pdf-studio/jp-medical-expense-deduction-ordinary/statement', 'pdf-studio/jp-medical-expense-deduction-ordinary/tax_return', 'pdf-studio/jp-medical-expense-deduction-ordinary/receipts']
+
+tests/test_science_docs.py:1626: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_readme_lists_every_card_as_the_cards_say" time="0.003"><failure message="AssertionError: run: python scripts/project_pages.py --refresh-content&#10;assert '| 🏷️ 道具 | 📝 ...s/#honesty) |' == '| 🏷️ 道具 | 📝 ...s/#honesty) |'&#10;  &#10;  Skipping 554 identical leading characters in diff, use -v to show&#10;    rd) |&#10;  - | 📄 申請・PDF工房 | 行政手続の概算・必要書類と様式の記入・印刷。提出用の公式書式は出典から。 | このサイト | markdown · ascii_artist · DRAgoWing · PySaiyanWeBoo · Ironmate · Aoi | [開く](https://myon-bioinformatics.github.io/tools/#pdf-studio) |&#10;  ?     ---        -------------  ^  ^   ^^  ^^^^^^^^^&#10;[+19 more lines; full report in element text]">def test_readme_lists_every_card_as_the_cards_say():
+        """🧰 README's table of the tools is the cards' (``tools_readme``, written by --refresh-content between its marks): a new card is a new
+        row, with what it does, who makes it and its links."""
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        start, end = (readme.index(mark) for mark in PAGES.README_TOOLS)
+&gt;       assert readme[start + len(PAGES.README_TOOLS[0]):end].strip() == PAGES.tools_readme(), 'run: python scripts/project_pages.py --refresh-content'
+E       AssertionError: run: python scripts/project_pages.py --refresh-content
+E       assert '| 🏷️ 道具 | 📝 ...s/#honesty) |' == '| 🏷️ 道具 | 📝 ...s/#honesty) |'
+E         
+E         Skipping 554 identical leading characters in diff, use -v to show
+E           rd) |
+E         - | 📄 申請・PDF工房 | 行政手続の概算・必要書類と様式の記入・印刷。提出用の公式書式は出典から。 | このサイト | markdown · ascii_artist · DRAgoWing · PySaiyanWeBoo · Ironmate · Aoi | [開く](https://myon-bioinformatics.github.io/tools/#pdf-studio) |
+E         ?     ---        -------------  ^  ^   ^^  ^^^^^^^^^
+E         + | 📄 PDF工房 | 様式を選んで記入し、改ページを確かめて PDF に印刷。学習用の見本。 | このサイト | markdown · ascii_artist · DRAgoWing · PySaiyanWeBoo · Ironmate · Aoi | [開く](https://myon-bioinformatics.github.io/tools/#pdf-studio) |
+E         ?               ^^^^  ^^^^^^^^^^^^^^^^^   ^^  ^^
+E           | 📽️ 画像・スライド工房 | 画像とスライドを1画面で編集し、PNG・SVG・PPTX に出力。 | このサイト | PySaiyanWeBoo · Ironmate | [開く](https://myon-bioinformatics.github.io/tools/#slide-studio) |
+E           | 🧮 表作成工房 | セルの数値・数式を編集。表を保存・コピーし、ヒートマップをプレビュー。 | DRAgoWing | DRAgoWing · Ironmate · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#simplex-cells) |
+E           | 📐 単位付き算出工房 | 単位つきの式をそのまま計算し、単位の合わない式は止める。 | このサイト | Aoi · SciSeqInfSuites · FluidFullSpeedSimulation · MAKIMONO · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#unit-studio) |
+E           | 🧊 3D工房 | 頂点と三角形の面で立体を作り、回転・拡大して確かめる。TOON・JSON を開き、TOON で保存。 | このサイト | MAKIMONO · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#model-studio) |
+E           | 📍 地図・座標生成工房 | 2地点の直線距離と方角を、北が上の見取図で確かめる。近くの駅も目印に出る。 | このサイト | PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#maps) |
+E           | 🪐 仮想・拡張エリア | 緯度・経度ではなく、歩いて回る空間。 | このサイト | PySaiyanWeBoo · OnTautoLogy | [開く](https://myon-bioinformatics.github.io/tools/#worlds) |
+E           | 💬 横断チャット | Markdown・ASCII アート・圧縮・索引・🧭 エラーの手がかり・🔌 MCP を Python と 🤖 LLM で。 | このサイト | markdown · ascii_artist · cli_args · xprobe · TalkCompress · MAKIMONO · Err-o-RoadRunner · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#chat) |
+E           | 🎬 動画・GIF工房 | Markdown＋TOON の原稿の見出しと図をコマに。読み上げ・効果音と組み、GIF・WebM を端末内で。 | このサイト | markdown · DRAgoWing · MAKIMONO · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#motion) |
+E           | 🪄 推定・推移工房 | 物理・化学・生命から資格試験の計算まで35題材。条件を動かすと、図と計算（式・途中の値・結果）が一緒に変わる。 | このサイト | FluidFullSpeedSimulation · DRAgoWing · MAKIMONO · PySaiyanWeBoo · SciSeqInfSuites · Aoi | [開く](https://myon-bioinformatics.github.io/tools/#simulation) |
+E           | 🎵 音楽工房 | 歌詞・コード進行・曲順を組んで作曲。4 種の試験音を無加工・LPF・HPF・BPF で聴き比べる。 | このサイト | SciSeqInfSuites · DRAgoWing · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#listen-compose) |
+E           | ⚛️ 分子ビューア | 分子のファイルか PDB ID を開いて立体を回し、📏 原子の距離を図に。ファイルは端末内だけ。 | このサイト | MAKIMONO · SciSeqInfSuites · DRAgoWing · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#molecule) |
+E           | 🔺 アルゴリズム可視化工房 | 280本の虹色バーを9種のソートでピラミッドに並べ、完了の白い波を流す。 | このサイト | PySaiyanWeBoo · FluidFullSpeedSimulation · DRAgoWing · ONTO · Aoi | [開く](https://myon-bioinformatics.github.io/tools/#pyramid-sort-wave) |
+E           | 🧸 バーチャル玩具 | マジックスケッチ・盤面の再生・一期一会のパズルを気軽に楽しむ。 | このサイト | PySaiyanWeBoo · FluidFullSpeedSimulation · DRAgoWing · SciSeqInfSuites | [✏️ バーチャル・マジックスケッチ](https://myon-bioinformatics.github.io/tools/#etch-sketch) · [🧱 テトリス風盤面](https://myon-bioinformatics.github.io/tools/#tetris-board) · [🧩 バーチャルパズル](https://myon-bioinformatics.github.io/tools/#pixel-toy) |
+E           | 🧍 棒人間工房 | 演者・観客・進行係の位置と目線を変えて舞台の合図と見聞きの違いを練習する。姿勢と五感の模式図も見比べる。 | このサイト | Aoi · SciSeqInfSuites · DRAgoWing · MAKIMONO · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#stick-studio) |
+E           | 🌀 回転工房 | 鉄球やハンドスピナーを回し、抵抗と散逸を比較。任意の画像や文字も端末内で回せる。 | このサイト | Aoi · SciSeqInfSuites · FluidFullSpeedSimulation · DRAgoWing · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#rotation-studio) |
+E           | ⚖️ 多角的判断工房 | テキスト・HTML・画像・PDFを端末で読み、行ごとに判定する。内容は判定サーバーへ送らない。 | このサイト | PySaiyanWeBoo · markdown | [開く](https://myon-bioinformatics.github.io/tools/#judgment) |
+E           | 🪞 セルフ正直工房 | このサイトの点検・重さ・画面の長さを、公開のたびに測ってそのまま出す。 | このサイト | markdown · ascii_artist · DRAgoWing · PySaiyanWeBoo | [開く](https://myon-bioinformatics.github.io/tools/#honesty) |
+
+tests/test_site.py:2210: AssertionError</failure></testcase></testsuite></testsuites>

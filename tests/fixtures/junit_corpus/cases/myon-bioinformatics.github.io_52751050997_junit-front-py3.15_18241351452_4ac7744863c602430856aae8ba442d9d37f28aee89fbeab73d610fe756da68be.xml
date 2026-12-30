@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="73" time="226.071" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_pdf_studio_fills_and_prints_the_shared_casebook[github-like-320]" time="0.429"><failure message="AssertionError: preview must be reachable in the first mobile view&#10;assert 1380.171875 &lt; 848">page = &lt;Page url='http://127.0.0.1:43725/tools/#pdf-studio'&gt;, width = 320
+theme = 'github-like'
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-1/test_pdf_studio_fills_and_prin1')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_pdf_studio_fills_and_prints_the_shared_casebook(page, width, theme, tmp_path):
+        """The separate view uses the same source, literal fields, page CSS and BTK PDF check."""
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        choose(page, COLOURS, theme)
+        panel = page.locator("#pdf-studio-panel")
+        # Direct entry opens the authored casebook, without asking the visitor to make a selection.
+        expect(panel.locator("#pdf-studio-case")).to_have_value("library")
+        library_menu = page.locator('.ui-world-side &gt; details[data-menu="tool"]').filter(has=page.locator('summary', has_text="📚"))
+        if not library_menu.evaluate("d =&gt; d.open"):
+            library_menu.locator("&gt; summary").click()
+        expect(library_menu.locator('[data-library-source="pdf-studio-case"] input:checked')).to_have_value("library")
+        library_menu.locator("&gt; summary").click()
+        fields = panel.locator("#pdf-studio-field-form")
+        expect(fields).to_be_visible()
+        expect(fields.locator("input")).to_have_count(len(rich.document_fields()))
+        assert fields.locator("input").evaluate_all("inputs =&gt; inputs.every(input =&gt; input.value === '')")
+        expect(panel.locator("#pdf-studio-mode")).to_be_hidden()
+        expect(panel.locator("#pdf-studio-text")).to_be_hidden()
+        expect(panel.locator("#pdf-studio-source")).to_have_value(rich.read(rich.DOCUMENT_LIBRARY))
+        frame = page.frame_locator("#pdf-studio-preview")
+        expect(frame.locator(".markdown-page")).to_have_count(2)
+        expect(frame.locator('[data-document-field="licenseType"]')).to_have_text("")
+        panes = panel.locator("#pdf-studio-workspace &gt; div")
+        expect(panes).to_have_count(2)
+        form_box, preview_box = [pane.bounding_box() for pane in panes.all()]
+        if width &lt;= 900:
+            assert form_box["y"] &gt;= preview_box["y"] + preview_box["height"] - 1
+&gt;           assert preview_box["y"] &lt; page.viewport_size["height"], "preview must be reachable in the first mobile view"
+E           AssertionError: preview must be reachable in the first mobile view
+E           assert 1380.171875 &lt; 848
+
+tests/test_front_page.py:3039: AssertionError</failure></testcase></testsuite></testsuites>

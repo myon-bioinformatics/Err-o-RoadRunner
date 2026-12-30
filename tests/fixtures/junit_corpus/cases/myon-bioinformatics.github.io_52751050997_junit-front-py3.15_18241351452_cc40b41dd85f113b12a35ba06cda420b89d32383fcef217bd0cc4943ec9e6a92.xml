@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="6" tests="75" time="209.983" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates[320]" time="5.764"><failure message="AssertionError: Locator expected to contain text '学習用の見本で、提出には使えません。'&#10;Actual value: 制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。 &#10;Call log:&#10;  - Expect &quot;to_contain_text&quot; locator(&quot;.tool-manuscript[data-at=\&quot;top\&quot;]:visible article&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;.tool-manuscript[data-at=\&quot;top\&quot;]:visible article&quot;)&#10;    14 × locator resolved to &lt;article&gt;…&lt;/article&gt;&#10;       - unexpected value &quot;制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。&quot;&#10;&#10;[+3 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:46701/tools/#pdf-studio'&gt;, width = 320
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_geometry_remai0')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates(page, width, tmp_path):
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        picker = page.locator("#pdf-studio-case")
+        expect(picker).to_have_value("library")
+        expect(picker.locator("option")).to_contain_text(["文書事例集・記入フォーム", "教員免許様式（東京都）", "鑑定申請書（東京都）", "登録申請書（東京都）", "再交付申請書（東京都）", "住所変更届出書（東京都）", "内容変更事項届出書（東京都）", "所有者変更届出書（東京都）"])
+        choose_library(page, "pdf-studio-case", "geometry")
+        expect(picker).to_have_value("geometry")
+        # 📄 #842: the repeated Tokyo lead left the studio panel; the limit is said once above the app, its details in the ❓ manual
+        expect(page.locator("#pdf-studio-panel .ui-studio-lead").filter(has_text="他県では書式が異なります。")).to_have_count(0)
+&gt;       expect(page.locator('.tool-manuscript[data-at="top"]:visible article')).to_contain_text("学習用の見本で、提出には使えません。")
+E       AssertionError: Locator expected to contain text '学習用の見本で、提出には使えません。'
+E       Actual value: 制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。 
+E       Call log:
+E         - Expect "to_contain_text" locator(".tool-manuscript[data-at=\"top\"]:visible article") with timeout 5000ms
+E         - waiting for locator(".tool-manuscript[data-at=\"top\"]:visible article")
+E           14 × locator resolved to &lt;article&gt;…&lt;/article&gt;
+E              - unexpected value "制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。"
+E       
+E       Aria snapshot:
+E       - article:
+E         - paragraph: 制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。
+
+tests/test_front_page.py:2607: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates[1280]" time="5.486"><failure message="AssertionError: Locator expected to contain text '学習用の見本で、提出には使えません。'&#10;Actual value: 制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。 &#10;Call log:&#10;  - Expect &quot;to_contain_text&quot; locator(&quot;.tool-manuscript[data-at=\&quot;top\&quot;]:visible article&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;.tool-manuscript[data-at=\&quot;top\&quot;]:visible article&quot;)&#10;    14 × locator resolved to &lt;article&gt;…&lt;/article&gt;&#10;       - unexpected value &quot;制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。&quot;&#10;&#10;[+3 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:46701/tools/#pdf-studio'&gt;, width = 1280
+tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-3/test_pdf_studio_geometry_remai1')
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_pdf_studio_geometry_remains_selectable_and_exports_same_coordinates(page, width, tmp_path):
+        from btk import check_pdf
+        from tools import rich_markdown as rich
+    
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#pdf-studio")
+        page.wait_for_function("uiViews.current === 'pdf-studio' &amp;&amp; document.querySelector('.ui-chrome[data-js]')")
+        picker = page.locator("#pdf-studio-case")
+        expect(picker).to_have_value("library")
+        expect(picker.locator("option")).to_contain_text(["文書事例集・記入フォーム", "教員免許様式（東京都）", "鑑定申請書（東京都）", "登録申請書（東京都）", "再交付申請書（東京都）", "住所変更届出書（東京都）", "内容変更事項届出書（東京都）", "所有者変更届出書（東京都）"])
+        choose_library(page, "pdf-studio-case", "geometry")
+        expect(picker).to_have_value("geometry")
+        # 📄 #842: the repeated Tokyo lead left the studio panel; the limit is said once above the app, its details in the ❓ manual
+        expect(page.locator("#pdf-studio-panel .ui-studio-lead").filter(has_text="他県では書式が異なります。")).to_have_count(0)
+&gt;       expect(page.locator('.tool-manuscript[data-at="top"]:visible article')).to_contain_text("学習用の見本で、提出には使えません。")
+E       AssertionError: Locator expected to contain text '学習用の見本で、提出には使えません。'
+E       Actual value: 制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。 
+E       Call log:
+E         - Expect "to_contain_text" locator(".tool-manuscript[data-at=\"top\"]:visible article") with timeout 5000ms
+E         - waiting for locator(".tool-manuscript[data-at=\"top\"]:visible article")
+E           14 × locator resolved to &lt;article&gt;…&lt;/article&gt;
+E              - unexpected value "制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。"
+E       
+E       Aria snapshot:
+E       - article:
+E         - paragraph: 制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。
+
+tests/test_front_page.py:2607: AssertionError</failure></testcase></testsuite></testsuites>
