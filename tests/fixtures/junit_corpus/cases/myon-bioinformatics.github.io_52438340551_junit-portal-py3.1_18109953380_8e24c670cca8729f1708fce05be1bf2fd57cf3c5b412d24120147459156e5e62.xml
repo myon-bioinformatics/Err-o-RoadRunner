@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="45" tests="1299" time="174.592" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_science_docs" name="test_workshop_manuals_use_real_parts_where_a_mock_stood[worlds-&lt;section class=&quot;ui-gallery&quot;-links1]" time="0.014"><failure message="assert (1 == 1 and ['world', 'sc...'london', ...] == ['world', 'sc...'london', ...]&#10; +  where 1 = &lt;built-in method count of str object at 0xd121fe0&gt;('&lt;section class=&quot;ui-gallery&quot;')&#10; +    where &lt;built-in method count of str object at 0xd121fe0&gt; = '&lt;button type=&quot;button&quot; lang=&quot;ja&quot; class=&quot;ui-button ui-sheet-open&quot; data-ui-sheet-open=&quot;worlds-manual&quot; aria-haspopup=&quot;dia...d&gt;&lt;a href=&quot;#paris&quot;&gt;Fake Paris&lt;/a&gt;&lt;/td&gt;&lt;td&gt;🛗 で移動して地図を見る&lt;/td&gt;&lt;td&gt;別のエリアを確認する&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;&lt;/div&gt;&lt;/dialog&gt;'.count&#10;  &#10;[+19 more lines; full report in element text]">tool = 'worlds', part = '&lt;section class="ui-gallery"'
+links = ['world', 'school', 'nagoya', 'tokyo', 'osaka', 'london', ...]
+
+    @pytest.mark.parametrize("tool, part, links", [
+        ("maps", '&lt;ul class="ui-list"', ["map-place", "map-lat", "map-name", "map-share"]),
+        ("worlds", '&lt;section class="ui-gallery"', ["world", "school", "nagoya", "tokyo", "osaka", "london", "paris"]),
+        ("better-than-word", '&lt;div class="ui-checklist"', []),
+    ])
+    def test_workshop_manuals_use_real_parts_where_a_mock_stood(tool, part, links):
+        """The part works in the help sheet (links to the live fields and areas, boxes to tick); the app itself stays single and untouched."""
+        import pysaiyanweboo as ui
+    
+        source = rich_markdown.read(f"docs/site.md#{tool}")
+        body, (manual, _hint) = rich_markdown.help_parts(ui, source, tool)
+        sheet = manual["html"]
+        assert rich_markdown.app_named(body) == rich_markdown.app_named(source) == [tool]
+        assert "（モック）" not in source and "aa-mock" not in sheet and "blocks[" not in sheet
+&gt;       assert sheet.count(part) == 1 and re.findall(r'&lt;a [^&gt;]*href="#([^"]+)"', sheet) == links
+E       assert (1 == 1 and ['world', 'sc...'london', ...] == ['world', 'sc...'london', ...]
+E        +  where 1 = &lt;built-in method count of str object at 0xd121fe0&gt;('&lt;section class="ui-gallery"')
+E        +    where &lt;built-in method count of str object at 0xd121fe0&gt; = '&lt;button type="button" lang="ja" class="ui-button ui-sheet-open" data-ui-sheet-open="worlds-manual" aria-haspopup="dia...d&gt;&lt;a href="#paris"&gt;Fake Paris&lt;/a&gt;&lt;/td&gt;&lt;td&gt;🛗 で移動して地図を見る&lt;/td&gt;&lt;td&gt;別のエリアを確認する&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;&lt;/div&gt;&lt;/dialog&gt;'.count
+E         
+E         Left contains 7 more items, first extra item: 'world'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'world',
+E               'school',
+E               'nagoya',
+E               'tokyo',
+E               'osaka',
+E               'london',
+E               'paris',
+E         +     'world',
+E         +     'school',
+E         +     'nagoya',
+E         +     'tokyo',
+E         +     'osaka',
+E         +     'london',
+E         +     'paris',
+E           ])
+
+tests/test_science_docs.py:994: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="35" tests="2648" time="46.633" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_tooling.RepositoryDiagnosticsTests" name="test_page_is_the_shared_self_contained_renderer" time="0.109"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'">self = &lt;test_tooling.RepositoryDiagnosticsTests testMethod=test_page_is_the_shared_self_contained_renderer&gt;
+
+    def test_page_is_the_shared_self_contained_renderer(self):
+&gt;       html = diagnostics.page_html()
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def page_html() -&gt; str:
+        """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
+        import pysaiyanweboo  # the pinned git dependency in the dev group
+    
+&gt;       return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'
+
+scripts/ascii_artist_repository_diagnostics.py:40: AttributeError</failure></testcase><testcase classname="tests.test_tooling.RepositoryDiagnosticsTests" name="test_page_rejects_a_repository_name_that_is_not_owner_slash_name" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'">self = &lt;test_tooling.RepositoryDiagnosticsTests testMethod=test_page_rejects_a_repository_name_that_is_not_owner_slash_name&gt;
+
+    def test_page_rejects_a_repository_name_that_is_not_owner_slash_name(self):
+        with mock.patch.object(diagnostics, "REPOSITORY", '&lt;repo &amp; "quoted"&gt;'), self.assertRaises(ValueError):
+&gt;           diagnostics.page_html()
+
+tests/test_tooling.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def page_html() -&gt; str:
+        """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
+        import pysaiyanweboo  # the pinned git dependency in the dev group
+    
+&gt;       return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'
+
+scripts/ascii_artist_repository_diagnostics.py:40: AttributeError</failure></testcase><testcase classname="tests.test_tooling.RepositoryDiagnosticsTests" name="test_write_outputs_roundtrips_metadata" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'">self = &lt;test_tooling.RepositoryDiagnosticsTests testMethod=test_write_outputs_roundtrips_metadata&gt;
+
+    def test_write_outputs_roundtrips_metadata(self):
+        record = _metadata_v1_record()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+            diagnostics, "build_record", return_value=record
+        ):
+            out = Path(tmp) / "site"
+&gt;           payload = diagnostics.write_outputs(out, probe=False)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/ascii_artist_repository_diagnostics.py:46: in write_outputs
+    (Path(out_dir) / HTML_NAME).write_text(page_html(), encoding="utf-8")
+                                           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def page_html() -&gt; str:
+        """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
+        import pysaiyanweboo  # the pinned git dependency in the dev group
+    
+&gt;       return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'
+
+scripts/ascii_artist_repository_diagnostics.py:40: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_minimal_diagnostics_reuses_renderers_and_preserves_source_data" time="0.002"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?">def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
+        import pysaiyanweboo as ui
+        from pswlib import page as pagelib
+    
+        sample = capture_pages.composition_sample()
+        mutations = sample["mutations"]
+        assert mutations["rows"] == [
+            ["ファイル名", 1, 0, 0, 0], ["関数名", 0, 1, 0, 0],
+            ["cwdのみ", 0, 0, 1, 0], ["環境変数名", 0, 0, 0, 2]]
+        assert mutations["stats"] == [
+            ["ルートのみ変更", "PASS", "相対パス変更: 0 / 内容変更: 0"],
+            ["組合せ変異", "PASS", "相対パス変更: 1 / 内容変更: 1"]]
+        assert sample["provenance"] == {
+            "kind": "illustrative",
+            "note": "提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。",
+        }
+        figures = sample["figures"]
+        assert {key: value["kind"] for key, value in figures.items()} == {
+            "ci": "diagram", "setup": "diagram", "inspection": "axis",
+            "schedule": "axis", "responsibility": "diagram", "relations": "panel",
+            "currency": "diagram"}
+        original = json.dumps(sample, ensure_ascii=False)
+        with mock.patch.object(capture_pages.art, "figure_html", wraps=capture_pages.art.figure_html) as render:
+&gt;           fragment = capture_pages.composition_fragment(sample)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:456: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+sample = {'provenance': {'kind': 'illustrative', 'note': '提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。'}, 'title': '最小構成の描画', 'desc...section_titles': {'ci': 'CI障害の流れ', 'setup': 'セットアップ失敗の連鎖', 'inspection': '意図的な異常検査', 'mutations': '変異の実効範囲', ...}, ...}
+
+    def composition_fragment(sample: dict) -&gt; str:
+        """Assemble fixture input within this CI consumer using canonical providers."""
+        import pysaiyanweboo as ui
+        from pswlib import page as pagelib
+    
+        def section(key: str) -&gt; str:
+            return f'&lt;section id="{key}"&gt;' + ui.card(
+                title=sample["section_titles"][key],
+                trusted_html=art.figure_html(sample["figures"][key])) + '&lt;/section&gt;'
+    
+        mutations = sample["mutations"]
+&gt;       table = ui.table(mutations["headers"], mutations["rows"], row_headers=True,
+                ^^^^^^^^
+                         caption=mutations["caption"]) + ui.stat_tiles(mutations["stats"])
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?
+
+scripts/capture_pages.py:2163: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_composition_rejects_invalid_figures_through_canonical_validator[missing-diagram-node]" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?">fault = 'missing-diagram-node'
+
+    @pytest.mark.parametrize("fault", ["missing-diagram-node", "invalid-axis-range"])
+    def test_composition_rejects_invalid_figures_through_canonical_validator(fault):
+        sample = capture_pages.composition_sample()
+        if fault == "missing-diagram-node":
+            sample["figures"]["ci"]["data"]["edges"][0]["target"] = "missing"
+        else:
+            sample["figures"]["inspection"]["data"]["max"] = 0
+        with pytest.raises(ValueError):
+&gt;           capture_pages.composition_document(sample, "modern")
+
+tests/test_tooling.py:512: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/capture_pages.py:2182: in composition_document
+    body = composition_fragment(sample)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+sample = {'provenance': {'kind': 'illustrative', 'note': '提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。'}, 'title': '最小構成の描画', 'desc...section_titles': {'ci': 'CI障害の流れ', 'setup': 'セットアップ失敗の連鎖', 'inspection': '意図的な異常検査', 'mutations': '変異の実効範囲', ...}, ...}
+
+    def composition_fragment(sample: dict) -&gt; str:
+        """Assemble fixture input within this CI consumer using canonical providers."""
+        import pysaiyanweboo as ui
+        from pswlib import page as pagelib
+    
+        def section(key: str) -&gt; str:
+            return f'&lt;section id="{key}"&gt;' + ui.card(
+                title=sample["section_titles"][key],
+                trusted_html=art.figure_html(sample["figures"][key])) + '&lt;/section&gt;'
+    
+        mutations = sample["mutations"]
+&gt;       table = ui.table(mutations["headers"], mutations["rows"], row_headers=True,
+                ^^^^^^^^
+                         caption=mutations["caption"]) + ui.stat_tiles(mutations["stats"])
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?
+
+scripts/capture_pages.py:2163: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_composition_rejects_invalid_figures_through_canonical_validator[invalid-axis-range]" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?">fault = 'invalid-axis-range'
+
+    @pytest.mark.parametrize("fault", ["missing-diagram-node", "invalid-axis-range"])
+    def test_composition_rejects_invalid_figures_through_canonical_validator(fault):
+        sample = capture_pages.composition_sample()
+        if fault == "missing-diagram-node":
+            sample["figures"]["ci"]["data"]["edges"][0]["target"] = "missing"
+        else:
+            sample["figures"]["inspection"]["data"]["max"] = 0
+        with pytest.raises(ValueError):
+&gt;           capture_pages.composition_document(sample, "modern")
+
+tests/test_tooling.py:512: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/capture_pages.py:2182: in composition_document
+    body = composition_fragment(sample)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+sample = {'provenance': {'kind': 'illustrative', 'note': '提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。'}, 'title': '最小構成の描画', 'desc...section_titles': {'ci': 'CI障害の流れ', 'setup': 'セットアップ失敗の連鎖', 'inspection': '意図的な異常検査', 'mutations': '変異の実効範囲', ...}, ...}
+
+    def composition_fragment(sample: dict) -&gt; str:
+        """Assemble fixture input within this CI consumer using canonical providers."""
+        import pysaiyanweboo as ui
+        from pswlib import page as pagelib
+    
+        def section(key: str) -&gt; str:
+            return f'&lt;section id="{key}"&gt;' + ui.card(
+                title=sample["section_titles"][key],
+                trusted_html=art.figure_html(sample["figures"][key])) + '&lt;/section&gt;'
+    
+        mutations = sample["mutations"]
+&gt;       table = ui.table(mutations["headers"], mutations["rows"], row_headers=True,
+                ^^^^^^^^
+                         caption=mutations["caption"]) + ui.stat_tiles(mutations["stats"])
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?
+
+scripts/capture_pages.py:2163: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_composition_escapes_fixture_captions" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?">def test_composition_escapes_fixture_captions():
+        from html import escape
+    
+        sample = capture_pages.composition_sample()
+        unsafe = '&lt;script&gt;alert("fixture &amp; input")&lt;/script&gt;'
+        sample["title"] = unsafe
+        sample["description"] = unsafe
+        sample["provenance"]["note"] = unsafe
+        for theme in ("github-like", "modern"):
+&gt;           document = capture_pages.composition_document(sample, theme)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:524: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/capture_pages.py:2182: in composition_document
+    body = composition_fragment(sample)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+sample = {'provenance': {'kind': 'illustrative', 'note': '&lt;script&gt;alert("fixture &amp; input")&lt;/script&gt;'}, 'title': '&lt;script&gt;alert(...section_titles': {'ci': 'CI障害の流れ', 'setup': 'セットアップ失敗の連鎖', 'inspection': '意図的な異常検査', 'mutations': '変異の実効範囲', ...}, ...}
+
+    def composition_fragment(sample: dict) -&gt; str:
+        """Assemble fixture input within this CI consumer using canonical providers."""
+        import pysaiyanweboo as ui
+        from pswlib import page as pagelib
+    
+        def section(key: str) -&gt; str:
+            return f'&lt;section id="{key}"&gt;' + ui.card(
+                title=sample["section_titles"][key],
+                trusted_html=art.figure_html(sample["figures"][key])) + '&lt;/section&gt;'
+    
+        mutations = sample["mutations"]
+&gt;       table = ui.table(mutations["headers"], mutations["rows"], row_headers=True,
+                ^^^^^^^^
+                         caption=mutations["caption"]) + ui.stat_tiles(mutations["stats"])
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.pagelib.table' instead of '.table'?
+
+scripts/capture_pages.py:2163: AttributeError</failure></testcase></testsuite></testsuites>

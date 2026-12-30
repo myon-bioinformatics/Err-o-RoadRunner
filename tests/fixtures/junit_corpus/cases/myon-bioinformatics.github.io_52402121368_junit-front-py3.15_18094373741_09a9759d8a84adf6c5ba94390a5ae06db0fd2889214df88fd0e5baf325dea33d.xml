@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="2" tests="64" time="684.620" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_rich_markdown_editor_width_and_native_long_formula_scroll[github-like-1280]" time="74.583"><failure message="playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ui-chrome [data-menu=\&quot;settings\&quot;]&quot;)&#10;    - locator resolved to visible &lt;details data-menu=&quot;settings&quot; class=&quot;ui-world-menu&quot; name=&quot;tools-chrome-menus&quot;&gt;…&lt;/details&gt;">page = &lt;Page url='http://127.0.0.1:34741/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("github-like", "modern"))
+    def test_rich_markdown_editor_width_and_native_long_formula_scroll(page, width, theme):
+        """The reading preset keeps a usable editor; native long math scrolls only inside its own block."""
+        page.set_viewport_size({"width": width, "height": 937})
+        page.goto("/tools/#better-than-word")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        every_section(page.locator("#rich-markdown-document"))
+        editor = page.locator("#rich-markdown-source")
+        page.locator("#rich-markdown-workspace details &gt; summary").first.click()
+        expect(editor).to_be_visible()
+        source = editor.input_value()
+        # Choose the whole design via the visible canonical control, not synthetic styling.
+        choice = '[data-chrome-choice="better-than-word-design"]'
+        for design in ("standard", "review", "cards"):
+&gt;           choose(page, choice, design)
+
+tests/test_front_page.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_front_page.py:3701: in choose
+    if not menu.evaluate("d =&gt; d.open"):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11697: in evaluate
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:329: in evaluate
+    return await self._with_element(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:164: in _with_element
+    result = await self._frame._channel.waitForSelector(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = &lt;Future finished exception=TimeoutError('Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(".ui-chrome [da...ator resolved to visible &lt;details data-menu="settings" class="ui-world-menu" name="tools-chrome-menus"&gt;…&lt;/details&gt;\n')&gt;
+mapper = &lt;function FrameChannel.waitForSelector.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -&gt; Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+&gt;       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.
+E       Call log:
+E         - waiting for locator(".ui-chrome [data-menu=\"settings\"]")
+E           - locator resolved to visible &lt;details data-menu="settings" class="ui-world-menu" name="tools-chrome-menus"&gt;…&lt;/details&gt;
+
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:410: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_rich_markdown_preserves_source_and_native_figure_size[1280-github-like]" time="305.532"><failure message="playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.dragowing-figure svg&quot;).nth(2)&#10;    - locator resolved to visible &lt;svg role=&quot;img&quot; width=&quot;700&quot; height=&quot;500&quot; viewBox=&quot;0 0 700 500&quot; aria-label=&quot;OLNM：共通操作窓口&quot; font-family=&quot;Meiryo, メイリオ, sans-serif&quot;&gt;…&lt;/svg&gt;">page = &lt;Page url='http://127.0.0.1:34741/tools/#better-than-word'&gt;, width = 1280
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_rich_markdown_preserves_source_and_native_figure_size(page, width, theme):
+        """The published view renders all providers, preserves native graph text and copies the exact author source."""
+        from xml.etree import ElementTree as ET
+        from btklib.platform_adapter import contains_box, horizontal_scroll_checkpoint, layout_checkpoint
+    
+        from tools import rich_markdown as rich
+    
+        source = rich.preset_documents()[rich.SOURCE]
+        evidence = ROOT / "test-results/rich-markdown"
+        evidence.mkdir(parents=True, exist_ok=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        # Only the host clipboard is replaced; PSWB's shared header reads the live source.
+        page.add_init_script("""window.richMarkdownCopies = [];
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text =&gt; { window.richMarkdownCopies.push(text); }
+    }});""")
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        article = every_section(page.locator("#rich-markdown-document"))
+        expect(article).to_be_visible()
+        expect(page).to_have_title("📝 文書生成工房")
+        choose(page, COLOURS, theme)
+        expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        workspace = page.locator("#rich-markdown-workspace")
+        expect(page.locator("#rich-markdown-source")).to_be_hidden()
+        assert abs(workspace.bounding_box()["width"] - page.locator("#rich-markdown-preview").bounding_box()["width"]) &lt;= 1
+        illustration = article.locator("img.rich-studio-image").first
+        expect(illustration).to_have_js_property("naturalWidth", 400)
+        assert illustration.bounding_box()["width"] &lt;= workspace.bounding_box()["width"] + 1
+        expect(page.locator("#slide-studio iframe")).to_have_count(0)
+        workspace.locator("&gt; details &gt; summary").press("Enter")
+        expect(page.locator("#rich-markdown-source")).to_be_visible()
+        for selector in ("table", ".ascii-artist-checklist", ".dragowing-figure svg", ".ui-card", "math"):
+            assert article.locator(selector).count(), selector
+        for fence in ("ascii-figure", "dragowing-figure", "mathml", "toon"):
+            assert not article.locator(f"code.language-{fence}").count(), fence
+        images = article.locator(".dragowing-figure svg")
+        long_label = "申請状態ABC123長い日本語ラベル"
+        found_label = False
+        illustrations = {}
+        for image in images.all():
+            geometry = image.evaluate("""svg =&gt; ({width: svg.getBoundingClientRect().width, native: svg.viewBox.baseVal.width,
+              card: svg.closest('.ui-montage .ui-card')?.getBoundingClientRect().width ?? null})""")
+            if geometry["card"] is None:   # a figure on its own keeps its native size and scrolls sideways
+                assert geometry["width"] == pytest.approx(geometry["native"], abs=1), geometry
+            else:                          # 🗂 a figure in a montage shrinks to its card instead
+                assert 0 &lt; geometry["width"] &lt;= min(geometry["native"], geometry["card"]) + 1, geometry
+&gt;           svg = ET.fromstring(image.evaluate("svg =&gt; new XMLSerializer().serializeToString(svg)"))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_front_page.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.15/site-packages/playwright/sync_api/_generated.py:11697: in evaluate
+    self._sync(
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:394: in finish
+    raise e from None
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+           ^^^^^^^^^^^^
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:329: in evaluate
+    return await self._with_element(
+.venv/lib/python3.15/site-packages/playwright/_impl/locator.py:164: in _with_element
+    result = await self._frame._channel.waitForSelector(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = &lt;Future finished exception=TimeoutError('Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator("#rich-markdown...h="700" height="500" viewBox="0 0 700 500" aria-label="OLNM：共通操作窓口" font-family="Meiryo, メイリオ, sans-serif"&gt;…&lt;/svg&gt;\n')&gt;
+mapper = &lt;function FrameChannel.waitForSelector.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;
+
+    async def _mapped(awaitable: Awaitable[Any], mapper: Callable[[Any], Any]) -&gt; Any:
+        # Python: the result of a channel call, mapped by the generated channel method.
+&gt;       return mapper(await awaitable)
+                      ^^^^^^^^^^^^^^^
+E       playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.
+E       Call log:
+E         - waiting for locator("#rich-markdown-document").locator(".dragowing-figure svg").nth(2)
+E           - locator resolved to visible &lt;svg role="img" width="700" height="500" viewBox="0 0 700 500" aria-label="OLNM：共通操作窓口" font-family="Meiryo, メイリオ, sans-serif"&gt;…&lt;/svg&gt;
+
+.venv/lib/python3.15/site-packages/playwright/_impl/channel_owner.py:410: TimeoutError</failure></testcase><testcase classname="tests.test_front_page" name="test_phone_mock_designs_show_attachment_progress_and_reply_context[github-like-320]" time="6.851"><failure message="AssertionError: Locator expected to be in viewport&#10;Actual value: viewport ratio 0 &#10;Call log:&#10;  - Expect &quot;to_be_in_viewport&quot; locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;)) with timeout 5000ms&#10;  - waiting for locator(&quot;#rich-markdown-document&quot;).locator(&quot;.aa-guide&quot;).filter(has=locator(&quot;figure[aria-label^=\&quot;キーボード表示／ステータスバー\&quot;]&quot;))&#10;    12 × locator resolved to &lt;form class=&quot;aa-guide&quot; autocomplete=&quot;off&quot;&gt;…&lt;/form&gt;&#10;[+14 more lines; full report in element text]">page = &lt;Page url='http://127.0.0.1:34741/tools/#better-than-word'&gt;, width = 320
+theme = 'github-like'
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    @pytest.mark.parametrize("theme", ("terminal", "github-like"))
+    def test_phone_mock_designs_show_attachment_progress_and_reply_context(page, width, theme):
+        """The handbook's design sketches are inert, with native frames navigation."""
+        page.set_viewport_size({"width": width, "height": 848})
+        page.goto("/tools/#better-than-word")
+        page.wait_for_function("uiViews.current === 'better-than-word'")
+        choose(page, COLOURS, theme)
+        article = every_section(page.locator("#rich-markdown-document"))
+        expect(article).to_be_visible()
+        later = article.locator(".aa-guide").filter(has=page.locator('figure[aria-label^="キーボード表示／ステータスバー"]'))
+        # ▦ the later samples are cards of one row (:::cards): sent sideways, the page does not grow with them
+        article.locator("details").evaluate_all("folds =&gt; folds.forEach(fold =&gt; { fold.open = true })")   # 📂 samples and their notation start folded
+        deck = later.locator('xpath=ancestor::div[contains(@class, "markdown-cards")][starts-with(@aria-label, "見本") or starts-with(@aria-label, "ほかの書き方・見本")]')
+        expect(deck).to_have_count(1)
+        expect(deck).to_have_css("overflow-x", "auto")
+        later.scroll_into_view_if_needed()
+&gt;       expect(later).to_be_in_viewport()
+E       AssertionError: Locator expected to be in viewport
+E       Actual value: viewport ratio 0 
+E       Call log:
+E         - Expect "to_be_in_viewport" locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]")) with timeout 5000ms
+E         - waiting for locator("#rich-markdown-document").locator(".aa-guide").filter(has=locator("figure[aria-label^=\"キーボード表示／ステータスバー\"]"))
+E           12 × locator resolved to &lt;form class="aa-guide" autocomplete="off"&gt;…&lt;/form&gt;
+E              - unexpected value "viewport ratio 0"
+E       
+E       Aria snapshot:
+E       - radio "① キーボード表示" [checked]
+E       - text: ① キーボード表示
+E       - img "キーボード表示／ステータスバー：10:31 ▰ 🔋／アプリバー：☰ 🤖 相談室・資料を確認中 ☎ 🎁／参照資料を整理して／…／入力欄：メッセージ／ボタン：🎙 入力、■ 停止／ボタン：あ、か、さ／ボタン：た、な、は／ボタン：ま、や、ら／ボタン：ABC、わ、⌫":
+E         - text: 10:31 ▰🔋 ☰ 🤖 相談室・資料を確認中 ☎🎁
+E         - paragraph: 参照資料を整理して
+E         - paragraph: …
+E         - text: ＋ メッセージ 🎙 🎙 入力 ■ 停止 あ か さ た な は ま や ら ABC わ ⌫
+E       - strong: キーボード表示
+E       - paragraph: 入力中はかなキーの見本。状態と停止の位置は動かさない。
+E       - radio "② 下部ナビ表示"
+E       - text: ② 下部ナビ表示
+
+tests/test_front_page.py:725: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_every_tools_card_names_its_panel_and_nothing_lies_on_anything" time="6.487"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: hidden &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; locator(&quot;section[data-ui-view][id='pdf-studio']&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;section[data-ui-view][id='pdf-studio']&quot;)&#10;&#10;Aria snapshot:&#10;- button &quot;本文へ移動&quot;&#10;- strong: TOOLS&#10;- text: 22:58:34 様式を選んで記入し、改ページを確かめて PDF に印刷。 学習用の見本。 📝 文書生成工房 📄 PDF工房 📽️ 画像・スライド工房 🧮 表作成工房 📐 単位付き算出工房 🧊 3D工房 📍 地図・座標生成工房 🪐 仮想・拡張エリア 💬 横断チャット 🎬 動画・GIF工房&#10;- button &quot;まばたき&quot;&#10;- navigation:&#10;  - button &quot;読み上げ&quot;: 🔊&#10;[+436 more lines; full report in element text]">site = (PosixPath('/tmp/portfolio-front-yx9my8xv'), 'http://127.0.0.1:34741')
+browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=&lt;runner-work&gt;/playwright-chromium-v1-linux-X64-ubuntu-26.04-full-1.66.1/chromium-1260/chrome-linux64/chrome&gt; version=161.0.8219.4&gt;
+
+    def test_every_tools_card_names_its_panel_and_nothing_lies_on_anything(site, browser):
+        """🧰 Each card opened at 360 and 1280 px: 🏷 its panel's title and heading are the card's one name (PySaiyanWeBoo name_overlay)
+        and 💥 no forbidden overlaps (PSWB overlay_frame → BTK overlay_collisions; the keyboard uses BTK's declared hit regions and pairs).
+        Frames, marked, go to test-results/overlay/tools-panels-&lt;UTC&gt;.gif."""
+        from pswlib import gif as psw_gif
+        from pswlib import guide as psw_guide
+        import pysaiyanweboo as ui
+        from btklib.element_overlay import overlay_collisions
+        from html import escape
+        front = load_module("front_page", "scripts/front_page.py")
+        said, frames = [], []
+        for width, height in ((360, 640), (1280, 800)):
+            context = browser.new_context(base_url=site[1], viewport={"width": width, "height": height})
+            page = context.new_page()
+            for card in front.portal_tools():                                    # 🧰 every tool, also one a card holds
+                page.goto(f"/tools/#{card['id']}")
+                panel = page.locator(f"section[data-ui-view][id='{card['id']}']")
+&gt;               expect(panel).to_be_visible()
+E               AssertionError: Locator expected to be visible
+E               Actual value: hidden 
+E               Call log:
+E                 - Expect "to_be_visible" locator("section[data-ui-view][id='pdf-studio']") with timeout 5000ms
+E                 - waiting for locator("section[data-ui-view][id='pdf-studio']")
+E               
+E               Aria snapshot:
+E               - button "本文へ移動"
+E               - strong: TOOLS
+E               - text: 22:58:34 様式を選んで記入し、改ページを確かめて PDF に印刷。 学習用の見本。 📝 文書生成工房 📄 PDF工房 📽️ 画像・スライド工房 🧮 表作成工房 📐 単位付き算出工房 🧊 3D工房 📍 地図・座標生成工房 🪐 仮想・拡張エリア 💬 横断チャット 🎬 動画・GIF工房
+E               - button "まばたき"
+E               - navigation:
+E                 - button "読み上げ": 🔊
+E                 - group
+E                 - group
+E                 - group
+E                 - group
+E                 - group
+E                 - link "ホーム":
+E                   - /url: ../index.html#tools
+E               - group
+E               - group: 💤
+E               - group
+E               - group
+E               - group
+E               - group
+E               - group
+E               - group
+E               - paragraph:
+E                 - link "この原稿を直す":
+E                   - /url: "#better-than-word?edit=better-than-word"
+E                   - text: ✏️
+E               - article:
+E                 - paragraph: Markdown＋TOON で文章・表・図を書き、Word や HTML などに保存できます。はじめは 📗 書き方の手引きが開き、✍️ を押すと原稿を直せます。
+E               - main:
+E                 - group: ✍️ Markdown 原稿を編集
+E                 - status
+E                 - article:
+E                   - heading "📗 書き方の手引き" [level=1]
+E                   - paragraph:
+E                     - text: 文章は Markdown、表・図・カードは
+E                     - code: toon
+E                     - text: フェンスで書きます。このサイトのページも、この手引きも、同じ書き方の原稿からできています。「✍️ Markdown 原稿を編集」を開くと、書き換えて試し、💾 で保存できます。
+E                   - navigation "手引きの見出し":
+E                     - list:
+E                       - listitem:
+E                         - link "図と式":
+E                           - /url: "#-図表数式の書き方"
+E                       - listitem:
+E                         - link "TOON":
+E                           - /url: "#toon-の書き方早見"
+E                       - listitem:
+E                         - link "関係と手順":
+E                           - /url: "#手順と状態を並べる"
+E                       - listitem:
+E                         - link "観測と波形":
+E                           - /url: "#分光共振を観測位置で読む"
+E                       - listitem:
+E                         - link "分岐と分類":
+E                           - /url: "#分岐と合流を図にする"
+E                       - listitem:
+E                         - link "数式とコード":
+E                           - /url: "#表で比べカードで補足する"
+E                       - listitem:
+E                         - link "部品を探す":
+E                           - /url: "#-書ける部品の一覧総動員"
+E                       - listitem:
+E                         - link "記法":
+E                           - /url: "#-markdown-の記法"
+E                       - listitem:
+E                         - link "文字の図":
+E                           - /url: "#️-文字で組む図ascii_artist"
+E                       - listitem:
+E                         - link "グラフ":
+E                           - /url: "#-グラフdragowing"
+E                       - listitem:
+E                         - link "部品":
+E                           - /url: "#-そのほかの部品"
+E                       - listitem:
+E                         - link "項目":
+E                           - /url: "#-項目の一覧部品ごと全部"
+E                       - listitem:
+E                         - link "道具":
+E                           - /url: "#-道具のページを足す作り直す"
+E                       - listitem:
+E                         - link "直す所":
+E                           - /url: "#️-どこを直すと何が変わるか"
+E                       - listitem:
+E                         - link "決まり":
+E                           - /url: "#-決まりごと"
+E                   - checkbox "📖 全部開く"
+E                   - text: 📖 全部開く
+E                   - group:
+E                     - heading "🧩 図・表・数式の書き方" [level=2]
+E                     - paragraph:
+E                       - code: toon
+E                       - text: フェンスの最初のキーが図の種類です（
+E                       - code: "checklist:"
+E                       - text: ・
+E                       - code: "graph:"
+E                       - text: ・
+E                       - code: "multi-series:"
+E                       - text: など）。キーを書かず、式を1行だけ置いた
+E                       - code: toon
+E                       - text: フェンスは数式になります。📝 文書生成工房では最初に出来上がりが表示されます。「✍️ Markdown 原稿を編集」で原稿を開くと、仕上がりと見比べて直せます。🔍 中間データでブロックや HTML も見られます。
+E                     - heading "Markdown と TOON で書く" [level=3]
+E                     - paragraph:
+E                       - text: 文章は Markdown、図と数式の構造は TOON で指定できます。以下は同じ既存の描画部品を使う模式例です。配列の
+E                       - code: "[n]"
+E                       - text: は要素数、表形式のヘッダーは列名です。HTML・SVG・MathML は専門部品が生成します。
+E                     - paragraph:
+E                       - text: 画像を1枚置くには
+E                       - code: scene
+E                       - text: を使います。位置・大きさ・文字の大きさの数字は px です。下の見本は
+E                       - code: text
+E                       - text: 列を直すと見出しと日付が変わります。サイトの本文にも工房の説明にも同じブロックを貼れます。複数枚を順に見せる
+E                       - code: slides
+E                       - text: の原稿は 📝 文書生成工房の ❓ にあります。
+E                     - img "1 / 1 · 観測記録 · 2026年12月16日"
+E                     - group "数式":
+E                       - math: x 2
+E                     - paragraph:
+E                       - text: キーのない
+E                       - code: toon
+E                       - text: フェンスには、式を1行で書けます。裸の文字は斜体、
+E                       - code: "\" \""
+E                       - text: で囲んだ文字は立体です。
+E                       - code: _
+E                       - text: と
+E                       - code: ^
+E                       - text: は添字、
+E                       - code: /
+E                       - text: は分数、
+E                       - code: sqrt(...)
+E                       - text: は根号です。
+E                       - code: ln(2)/T
+E                       - text: は ln(2) を T で割ります。単位も
+E                       - code: "\" \""
+E                       - text: で囲みます。打ち消す単位は
+E                       - code: ~~ ~~
+E                       - text: で取り消し線にします。これまでの
+E                       - code: "math:"
+E                       - text: の木も、そのまま表示されます。
+E                     - paragraph:
+E                       - text: 学習用の数式には
+E                       - code: checked-equation
+E                       - text: を使うと、記号の定義・成立条件・参照先を明示し、Aoiの単位付き算出で例の左右を厳密に照合してから表示できます。例の値は初期状態で閉じたカードに入ります。色・太字・下線の記号は式と記号表で対応します。記号ありの式には異なる2件以上の前提付き検算が必要です。有限個の検算は一般的な証明ではありません。通常の
+E                       - code: "math:"
+E                       - text: や TeX は表記のための入口で、等式が正しいことを証明しません。
+E                     - code: "```toon checked-equation: title: 長さの単位 condition: 同じ長さの換算（SI定義）。 source: https://www.bipm.org/en/publications/si-brochure equation: 1*km=1000*m symbols[0]: examples[0]: ```"
+E                     - paragraph:
+E                       - text: 記号ありの原稿例は、📚「⚗️ 化学と物理の代表的な式」を開いて確認できます。値は引用符を付けた数値、単位なしは
+E                       - code: "\"1\""
+E                       - text: 。値または次元が不一致・判定不能・前提不足・定義域外・数値が描画時に丸められる場合は、数式を表示せず原稿を直す案内を出します。
+E                     - paragraph:
+E                       - text: 🧮 単位つきの計算は
+E                       - code: calculation
+E                       - text: に書くと、答え・切った分 δ・SI 基本単位での値が表になります。
+E                       - code: symbols
+E                       - text: に値の決まった記号、
+E                       - code: results
+E                       - text: に上から順に計算する式を並べます。
+E                     - code: "```toon calculation: title: 理想気体の体積 condition: 理想気体とみなす。 digits: 6 symbols[3]{symbol,label,value,unit}: n,物質量,2,mol T,温度,25,°C p,圧力,101325,Pa results[2]{symbol,label,expression,unit}: V,体積,n * R_gas * T / p,L m,モル体積,V / n,L/mol ```"
+E                     - paragraph:
+E                       - strong: 理想気体の体積
+E                     - paragraph: 理想気体とみなす。
+E                     - table:
+E                       - rowgroup:
+E                         - row "記号 内容 式 値 δ 🔒 SI 基本単位":
+E                           - columnheader "記号"
+E                           - columnheader "内容"
+E                           - columnheader "式"
+E                           - columnheader "値"
+E                           - columnheader "δ"
+E                           - columnheader "🔒 SI 基本単位"
+E                       - rowgroup:
+E                         - row "n 物質量 2 mol":
+E                           - cell "n":
+E                             - code: "n"
+E                           - cell "物質量"
+E                           - cell
+E                           - cell "2 mol"
+E                           - cell
+E                           - cell
+E                         - row "T 温度 25 °C = 298.15 K":
+E                           - cell "T":
+E                             - code: T
+E                           - cell "温度"
+E                           - cell
+E                           - cell "25 °C"
+E                           - cell
+E                           - cell "= 298.15 K"
+E                         - row "p 圧力 101325 Pa = 101325 kg·m⁻¹·s⁻²":
+E                           - cell "p":
+E                             - code: p
+E                           - cell "圧力"
+E                           - cell
+E                           - cell "101325 Pa"
+E                           - cell
+E                           - cell "= 101325 kg·m⁻¹·s⁻²"
+E                         - row "V 体積 n * R_gas * T / p ≈ 48.9308 L ≈ 7.40×10⁻⁶ L ≈ 0.0489308 m³":
+E                           - cell "V":
+E                             - code: V
+E                           - cell "体積"
+E                           - cell "n * R_gas * T / p":
+E                             - code: n * R_gas * T / p
+E                           - cell "≈ 48.9308 L"
+E                           - cell "≈ 7.40×10⁻⁶ L"
+E                           - cell "≈ 0.0489308 m³"
+E                         - row "m モル体積 V / n ≈ 24.4654 L/mol ≈ 3.70×10⁻⁶ L/mol ≈ 0.0244654 m³·mol⁻¹":
+E                           - cell "m":
+E                             - code: m
+E                           - cell "モル体積"
+E                           - cell "V / n":
+E                             - code: V / n
+E                           - cell "≈ 24.4654 L/mol"
+E                           - cell "≈ 3.70×10⁻⁶ L/mol"
+E                           - cell "≈ 0.0244654 m³·mol⁻¹"
+E                     - paragraph:
+E                       - text: 表に書いた記号は、同じ綴りの単位より優先します（上の
+E                       - code: T
+E                       - text: は温度で、テスラではありません）。取り違えないよう、記号の前後の掛け算は
+E                       - code: "*"
+E                       - text: で書きます。
+E                       - code: unit
+E                       - text: の列はいつも単位で、
+E                       - code: results
+E                       - text: では見せる単位になります。前の行の記号は、丸める前の値のまま次の行で使えます。計算できない行には ❌ と理由が出ます。式の書き方と使える単位は 📐 単位付き算出工房と同じで、工房の見本もこの部品で書いてあります。
+E                     - paragraph:
+E                       - text: 🕸️
+E                       - code: "graph: true"
+E                       - text: を足すと、どの量からどの量が求まるかの図が表の下に付きます。書き足すのはこの1行だけです。サイトの表は、この書き足しがなくても1つの知識グラフにまとまり、
+E                       - link "TOON":
+E                         - /url: https://myon-bioinformatics.github.io/docs/knowledge-graph.toon
+E                       - text: と
+E                       - link "Turtle":
+E                         - /url: https://myon-bioinformatics.github.io/docs/knowledge-graph.ttl
+E                       - text: で公開しています。同じ
+E                       - code: V
+E                       - text: でも、原稿が違えば別の量のままです。
+E                     - paragraph:
+E                       - text: 🗝️ どの列が何かは、表の種類ごとに
+E                       - code: "graph:"
+E                       - text: へ1回だけ書いてあります（道具とプロジェクトは 🧰 Tools の表の下、道具ごとの表はその道具の
+E                       - code: "app:"
+E                       - text: の中）。
+E                       - code: key
+E                       - text: を
+E                       - code: "true"
+E                       - text: にした列は本当の鍵で、道具の
+E                       - code: from
+E                       - text: に書いた名前と、リポジトリの表の同じ名前が1つのノードになります。行を足せばグラフも増えます。
+E                       - code: hints
+E                       - text: ・
+E                       - code: design
+E                       - text: ・
+E                       - code: layout
+E                       - text: ・
+E                       - code: words
+E                       - text: ・
+E                       - code: names
+E                       - text: （翻訳）のような画面のための表と、見本の図の中身は入れていません。
+E                     - paragraph:
+E                       - text: 🎼 音符は
+E                       - code: song
+E                       - text: に書くと、音の高さ（音名と周波数）、長さ、鳴り始める時刻が表になります。1音が1行です。
+E                     - code: "```toon song: title: ドミソド key: C bpm: 120 notes[5]{degree,octave,note_value}: I,4,4 III,4,4 V,4,8 null,null,8 I,5,2 ```"
+E                     - paragraph:
+E                       - strong: ドミソド
+E                     - paragraph: キー C（octave 4 の I は C4）、♩ = 120（1 拍 0.5 s）
+E                     - table:
+E                       - rowgroup:
+E                         - row "音 高さ 周波数 長さ 始まり 鳴る時間":
+E                           - columnheader "音"
+E                           - columnheader "高さ"
+E                           - columnheader "周波数"
+E                           - columnheader "長さ"
+E                           - columnheader "始まり"
+E                           - columnheader "鳴る時間"
+E                       - rowgroup:
+E                         - row "I C4 261.63 Hz 4分音符 0 s 0.5 s":
+E                           - cell "I"
+E                           - cell "C4"
+E                           - cell "261.63 Hz"
+E                           - cell "4分音符"
+E                           - cell "0 s"
+E                           - cell "0.5 s"
+E                         - row "III E4 329.63 Hz 4分音符 0.5 s 0.5 s":
+E                           - cell "III"
+E                           - cell "E4"
+E                           - cell "329.63 Hz"
+E                           - cell "4分音符"
+E                           - cell "0.5 s"
+E                           - cell "0.5 s"
+E                         - row "V G4 392 Hz 8分音符 1 s 0.25 s":
+E                           - cell "V"
+E                           - cell "G4"
+E                           - cell "392 Hz"
+E                           - cell "8分音符"
+E                           - cell "1 s"
+E                           - cell "0.25 s"
+E                         - row "休符 8分音符 1.25 s 0.25 s":
+E                           - cell "休符"
+E                           - cell
+E                           - cell
+E                           - cell "8分音符"
+E                           - cell "1.25 s"
+E                           - cell "0.25 s"
+E                         - row "I C5 523.25 Hz 2分音符 1.5 s 1 s":
+E                           - cell "I"
+E                           - cell "C5"
+E                           - cell "523.25 Hz"
+E                           - cell "2分音符"
+E                           - cell "1.5 s"
+E                           - cell "1 s"
+E                     - list:
+E                       - listitem:
+E                         - strong:
+E                           - code: degree
+E                           - text: ":"
+E                         - text: キーの度数
+E                         - code: I
+E                         - text: 〜
+E                         - code: VII
+E                         - text: 。音階の外の音は前に
+E                         - code: ♭
+E                         - text: を付けます。
+E                         - code: "null"
+E                         - text: は休符です。
+E                       - listitem:
+E                         - strong:
+E                           - code: octave
+E                           - text: ":"
+E                         - text: オクターブの番号。中央のドが
+E                         - code: C4
+E                         - text: で、キーの音
+E                         - code: I
+E                         - text: の高さを数えます。
+E                         - code: II
+E                         - text: 〜
+E                         - code: VII
+E                         - text: は、同じ番号の
+E                         - code: I
+E                         - text: のすぐ上です。
+E                       - listitem:
+E                         - strong:
+E                           - code: note_value
+E                           - text: ":"
+E                         - text: 何分音符か。
+E                         - code: "4"
+E                         - text: は4分音符、
+E                         - code: "8"
+E                         - text: は8分音符です。
+E                         - code: bpm
+E                         - text: は1分あたりの4分音符の数です。
+E                     - paragraph:
+E                       - code: key
+E                       - text: を
+E                       - code: D♭
+E                       - text: に替えると、行はそのままで全部の音が半音上がります。ドラムは
+E                       - code: "notes[2]{sound,note_value}:"
+E                       - text: にして
+E                       - code: kick
+E                       - text: ・
+E                       - code: snare
+E                       - text: のような名前で書きます。何本も重ねる曲は
+E                       - code: tracks
+E                       - text: に分けます。🎵 音楽工房で開く曲も、💾 TOON で書き出す曲もこの
+E                       - code: song
+E                       - text: なので、工房と原稿の間でそのまま写せます。
+E                     - group "数式":
+E                       - math: x 1 2
+E                     - group "数式":
+E                       - math: H 2 O
+E                     - figure:
+E                       - img "復元の完全性（TOON）": 復元の完全性（TOON） 0 1 2 3 4 5 0 0.2 0.4 0.6 0.8 1 セクション番号 正常 異常
+E                     - figure "ワークフローの部分再実行（TOON）":
+E                       - text: ワークフローの部分再実行（TOON）
+E                       - region "入力・変更確認":
+E                         - strong: 入力・変更確認
+E                       - text: 入力・変更確認
+E                       - region "Python検査":
+E                         - strong: Python検査
+E                       - text: 入力・変更確認
+E                       - region "JS検査":
+E                         - strong: JS検査
+E                       - text: Python検査
+E                       - region "関連テスト再実行":
+E                         - strong: 関連テスト再実行
+E                       - text: JS検査
+E                       - region "検証済み結果復元":
+E                         - strong: 検証済み結果復元
+E                       - text: 関連テスト再実行 検証済み結果復元
+E                       - region "検証結果の統合":
+E                         - strong: 検証結果の統合
+E                     - paragraph:
+E                       - text: 先頭に
+E                       - code: math
+E                       - text: ・
+E                       - code: diagram
+E                       - text: ・
+E                       - code: multi-series
+E                       - text: など表示の名前を一つ書き、その下に内容を直接置きます。
+E                       - code: renderer
+E                       - text: ・
+E                       - code: value
+E                       - text: ・
+E                       - code: schema
+E                       - text: ・
+E                       - code: kind
+E                       - text: ・
+E                       - code: data
+E                       - text: ・
+E                       - code: args
+E                       - text: を重ねて指定する必要はありません。複数の図を並べる
+E                       - code: panel
+E                       - text: も、各図の名前と内容だけで書けます。
+E                     - paragraph:
+E                       - text: 📂 既存の入力メニューから
+E                       - code: .toon
+E                       - text: ・
+E                       - code: .mathml
+E                       - text: /
+E                       - code: .mml
+E                       - text: を読み込むと、そのまま対応するフェンスとして編集できます。GraphML・SBML・CellML・phyloXML・MusicXML・SSML・KML・GPX・SVGなどはIronmateの既存XML識別を使い、ルートによる形式候補と原文を表示します。候補はXSD・意味・実行の検証結果ではありません。MathMLは既存の安全な表示経路へ、それ以外のXMLはエスケープしたコードへ渡します。Mermaid等の別レンダラーをこの入口に追加したわけではありません。
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                   - group
+E                 - group: ⋯ 表示設定・中間データ
+E                 - group: HTML → Markdown
+E                 - group: 使っている部品
+E               - contentinfo:
+E                 - text: ドア to ドア
+E                 - combobox "ドア to ドア":
+E                   - option "🏠 Tools"
+E                 - paragraph:
+E                   - button "自己紹介": 🐦
+E                   - text: 📦 591 KB
+
+tests/test_front_page.py:4290: AssertionError</failure></testcase></testsuite></testsuites>

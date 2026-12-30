@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="45" tests="1299" time="270.977" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_rich_markdown_blueprobe_static_and_editor_id_observations" time="0.259"><failure message="ValueError: HTML must be a string of at most 2 MiB">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+blueprobe = &lt;module 'portfolio_site_blueprobe' from '&lt;runner-work&gt;/.test-deps/blueprobe/blueprobe.py'&gt;
+
+    def test_rich_markdown_blueprobe_static_and_editor_id_observations(monkeypatch, blueprobe):
+        """Use BlueProbe's existing DOM observations, not a second ID validator."""
+        rich = _front()._rich_markdown()
+        monkeypatch.syspath_prepend(str(ROOT / 'vendor/dragowing'))
+        monkeypatch.setattr(rich, '_drawn', lambda: {})
+        typed = ('# Foo\n\n&lt;div id="foo-1" markdown="1"&gt;\n\n## Foo\n\n&lt;/div&gt;\n\n'
+                 '&lt;p id="foo"&gt;raw&lt;/p&gt;\n\n## Foo\n\n# rich markdown document\n\n# rich markdown live\n')
+        static = rich.render_fragment(typed, build_time={}, heading_ids=True)
+        edited = rich.preview(typed)
+        assert static == edited
+        panel = PAGES.view_markup(SITE, 'better-than-word')
+        published = re.search(r'&lt;article[^&gt;]*id="rich-markdown-document"[^&gt;]*&gt;(.*)&lt;/article&gt;', panel, re.S)[1]
+        expected = ['foo-2', 'foo-3', 'foo-4', 'rich-markdown-document-1', 'rich-markdown-live-1']
+        # The published-source contract above covers completeness.
+        # For each fragment BlueProbe must see every heading id once, in source order.
+        for fragment, exact in ((published, None), (static, expected), (edited, expected)):
+&gt;           report = blueprobe.references.observe(fragment)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_site.py:761: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.test-deps/blueprobe/blueprobe.py:2217: in _references_observe
+    source_sha256 = hashlib.sha256(_resource_input(html, max_records)).hexdigest()
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+html = '&lt;h1 id="-書き方の手引き"&gt;📗 書き方の手引き&lt;/h1&gt;\n&lt;p&gt;文章は Markdown、表・図・カードは &lt;code&gt;toon&lt;/code&gt; フェンスで書きます。このサイトのページも、この手引きも、同じ書き方の原稿からでき...原稿&lt;/td&gt;&lt;td&gt;📚 書き方の手引きから図を選び、ラベルを変更&lt;/td&gt;&lt;td&gt;✍️ → 💾 Markdown&lt;/td&gt;&lt;td&gt;修正した原稿が保存され、元の見本は変わらない&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;'
+max_records = 5000
+
+    def _resource_input(html, max_records):
+        if not isinstance(html, str):
+            raise ValueError("HTML must be a string of at most 2 MiB")
+        data = html.encode("utf-8")
+        if len(data) &gt; _REFERENCE_HTML_LIMIT:
+&gt;           raise ValueError("HTML must be a string of at most 2 MiB")
+E           ValueError: HTML must be a string of at most 2 MiB
+
+.test-deps/blueprobe/blueprobe.py:2175: ValueError</failure></testcase><testcase classname="tests.test_site" name="test_a_manuscript_says_its_own_help_for_the_side" time="0.260"><failure message="AssertionError: assert ('## ❓' not in '# 📝 文書生成工房\...見本は変わらない |\n'&#10;  &#10;  '## ❓' is contained here:&#10;  ?           -------&#10;    見本は変わらない | and '## 💡' not in '# 📝 文書生成工房\...見本は変わらない |\n'&#10;  &#10;  '## 💡' is contained here:&#10;  ?           -------&#10;[+9 more lines; full report in element text]">def test_a_manuscript_says_its_own_help_for_the_side():
+        """❓ 💡 A manuscript's ``## ❓`` section is its page's manual and ``## 💡`` its hints (a toon ``hints`` table): both leave the prose
+        and come back as PySaiyanWeBoo's sheet and tour, opted into the shared side, so each page says its own help in Markdown＋TOON."""
+        from pswlib import page as psw_page
+        rich = _front()._rich_markdown()
+        import pysaiyanweboo as ui
+        text = SITE_READ('docs/site.md#better-than-word')
+        rest, (manual, hint) = rich.help_parts(ui, text, 'better-than-word')
+&gt;       assert '## ❓' not in rest and '## 💡' not in rest and 'app: better-than-word' in rest and '| 操作 |' not in rest
+E       AssertionError: assert ('## ❓' not in '# 📝 文書生成工房\...見本は変わらない |\n'
+E         
+E         '## ❓' is contained here:
+E         ?           -------
+E           見本は変わらない | and '## 💡' not in '# 📝 文書生成工房\...見本は変わらない |\n'
+E         
+E         '## 💡' is contained here:
+E         ?           -------
+E           見本は変わらない | and 'app: better-than-word' in '# 📝 文書生成工房\n\nMarkdown＋TOON で文章・表・図を書き、Word や HTML などに保存できます。はじめは 📗 書き方の手引きが開き、✍️ を押すと原稿を直せます。\n\n```toon\napp: bette... 改ページプレビュー | 表と水平線後の次ページを別々に確認できる |\n| 画像のない原稿 | 📚 書き方の手引きから図を選び、ラベルを変更 | ✍️ → 💾 Markdown | 修正した原稿が保存され、元の見本は変わらない |\n' and '| 操作 |' not in '# 📝 文書生成工房\...見本は変わらない |\n'
+E         
+E         '| 操作 |' is contained here:
+E           例 | 入力・条件 | 操作 | 確認できること |
+E         ?           ++++++
+E           | --- | --- | --- | --- |
+E           | 見出しと箇条書き | `# 作業記録` の次の行以降に `- 確認する` を書く | 原稿を貼って仕上がりを確認 | 見出しと箇条書きが表示される |
+E           | 表と改ページ | `\| 項目 \| 値 \|` と区切り行・データ行、その後に空行と `---` を置く | 🔍 改ページプレビュー | 表と水平線後の次ページを別々に確認できる |
+E           | 画像のない原稿 | 📚 書き方の手引きから図を選び、ラベルを変更 | ✍️ → 💾 Markdown | 修正した原稿が保存され、元の見本は変わらない |)
+
+tests/test_site.py:7506: AssertionError</failure></testcase></testsuite></testsuites>

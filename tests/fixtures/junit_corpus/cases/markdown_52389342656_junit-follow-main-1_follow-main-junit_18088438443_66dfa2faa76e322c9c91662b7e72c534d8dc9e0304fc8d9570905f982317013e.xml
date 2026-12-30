@@ -1,0 +1,635 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="16" skipped="8" tests="13109" time="25.424" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_benchmarks" name="test_build_report_with_relative_out_does_not_raise_on_as_uri" time="0.035"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_build_report_with_relativ0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_build_report_with_relative_out_does_not_raise_on_as_uri(tmp_path, monkeypatch) -&gt; None:
+        report = real_world_pages_report
+        monkeypatch.chdir(tmp_path)
+        seen_uris = _stub_screenshot(report, monkeypatch)
+    
+&gt;       report.build_report(Path("_site"))
+
+&lt;runner-work&gt;/tests/test_benchmarks.py:507: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;runner-work&gt;/scripts/real_world_pages_report.py:126: in build_report
+    meta = dict(revision) if revision is not None else collect_revision()
+                                                       ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = None
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+&lt;runner-work&gt;/scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_pages_favicon_is_local_and_benchmark_outputs_remain_unbranded" time="0.021"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.partslib.table' instead of '.table'?">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_pages_favicon_is_local_an0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_pages_favicon_is_local_and_benchmark_outputs_remain_unbranded(tmp_path, monkeypatch):
+        report = real_world_pages_report
+        _stub_screenshot(report, monkeypatch)
+        site = tmp_path / "nested" / "_site"
+&gt;       report.build_report(site, revision=_FAKE_REVISION)
+
+tests/test_benchmarks.py:518: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/real_world_pages_report.py:130: in build_report
+    (out_dir / "index.html").write_text(_report_html(rows, meta), encoding="utf-8")
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'id': 'tohoho_web_home', 'source': 'https://www.tohoho-web.com/ (top page, live site, all rights reserved by its aut...tribution)', 'before': {'h1': 1, 'h2': 24, 'a': 263, 'img': 2}, 'after': {'h1': 1, 'h2': 24, 'a': 263, 'img': 2}, ...}]
+revision = {'version': '0.1.0', 'sha': 'abcdef1234567890abcdef1234567890abcdef12', 'shortSha': 'abcdef12', 'ref': 'main', ...}
+
+    def _report_html(rows: list[dict[str, Any]], revision: Mapping[str, Any]) -&gt; str:
+        # The page shell, stylesheet and table come from PySaiyanWeBoo's pysaiyanweboo (pinned in the dev group);
+        # this script only assembles the content.
+        import pysaiyanweboo
+    
+        sections = []
+        for row in rows:
+            fixture_id = row["id"]
+            before, after = row["before"], row["after"]
+&gt;           table = pysaiyanweboo.table(
+                    ^^^^^^^^^^^^^^^^^^^
+                ("tag", "original", "round-tripped"),
+                [(tag, before.get(tag, 0), after.get(tag, 0)) for tag in ("h1", "h2", "a", "img")],
+            )
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.partslib.table' instead of '.table'?
+
+scripts/real_world_pages_report.py:142: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_build_report_embeds_injected_revision_and_writes_build_meta" time="0.021"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.partslib.table' instead of '.table'?">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_build_report_embeds_injec0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_build_report_embeds_injected_revision_and_writes_build_meta(tmp_path, monkeypatch) -&gt; None:
+        report = real_world_pages_report
+        monkeypatch.chdir(tmp_path)
+        seen_uris = _stub_screenshot(report, monkeypatch)
+    
+&gt;       report.build_report(Path("_site"), revision=_FAKE_REVISION)
+
+&lt;runner-work&gt;/tests/test_benchmarks.py:539: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;runner-work&gt;/scripts/real_world_pages_report.py:130: in build_report
+    (out_dir / "index.html").write_text(_report_html(rows, meta), encoding="utf-8")
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'id': 'tohoho_web_home', 'source': 'https://www.tohoho-web.com/ (top page, live site, all rights reserved by its aut...tribution)', 'before': {'h1': 1, 'h2': 24, 'a': 263, 'img': 2}, 'after': {'h1': 1, 'h2': 24, 'a': 263, 'img': 2}, ...}]
+revision = {'version': '0.1.0', 'sha': 'abcdef1234567890abcdef1234567890abcdef12', 'shortSha': 'abcdef12', 'ref': 'main', ...}
+
+    def _report_html(rows: list[dict[str, Any]], revision: Mapping[str, Any]) -&gt; str:
+        # The page shell, stylesheet and table come from PySaiyanWeBoo's pysaiyanweboo (pinned in the dev group);
+        # this script only assembles the content.
+        import pysaiyanweboo
+    
+        sections = []
+        for row in rows:
+            fixture_id = row["id"]
+            before, after = row["before"], row["after"]
+&gt;           table = pysaiyanweboo.table(
+                    ^^^^^^^^^^^^^^^^^^^
+                ("tag", "original", "round-tripped"),
+                [(tag, before.get(tag, 0), after.get(tag, 0)) for tag in ("h1", "h2", "a", "img")],
+            )
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.partslib.table' instead of '.table'?
+
+&lt;runner-work&gt;/scripts/real_world_pages_report.py:142: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_build_report_omits_version_label_when_absent" time="0.021"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.partslib.table' instead of '.table'?">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_build_report_omits_versio0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_build_report_omits_version_label_when_absent(tmp_path, monkeypatch) -&gt; None:
+        report = real_world_pages_report
+        monkeypatch.chdir(tmp_path)
+        _stub_screenshot(report, monkeypatch)
+    
+        revision = {**_FAKE_REVISION, "version": None}
+&gt;       report.build_report(Path("_site"), revision=revision)
+
+&lt;runner-work&gt;/tests/test_benchmarks.py:567: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;runner-work&gt;/scripts/real_world_pages_report.py:130: in build_report
+    (out_dir / "index.html").write_text(_report_html(rows, meta), encoding="utf-8")
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'id': 'tohoho_web_home', 'source': 'https://www.tohoho-web.com/ (top page, live site, all rights reserved by its aut...tribution)', 'before': {'h1': 1, 'h2': 24, 'a': 263, 'img': 2}, 'after': {'h1': 1, 'h2': 24, 'a': 263, 'img': 2}, ...}]
+revision = {'version': None, 'sha': 'abcdef1234567890abcdef1234567890abcdef12', 'shortSha': 'abcdef12', 'ref': 'main', ...}
+
+    def _report_html(rows: list[dict[str, Any]], revision: Mapping[str, Any]) -&gt; str:
+        # The page shell, stylesheet and table come from PySaiyanWeBoo's pysaiyanweboo (pinned in the dev group);
+        # this script only assembles the content.
+        import pysaiyanweboo
+    
+        sections = []
+        for row in rows:
+            fixture_id = row["id"]
+            before, after = row["before"], row["after"]
+&gt;           table = pysaiyanweboo.table(
+                    ^^^^^^^^^^^^^^^^^^^
+                ("tag", "original", "round-tripped"),
+                [(tag, before.get(tag, 0), after.get(tag, 0)) for tag in ("h1", "h2", "a", "img")],
+            )
+E           AttributeError: module 'pysaiyanweboo' has no attribute 'table'. Did you mean '.partslib.table' instead of '.table'?
+
+&lt;runner-work&gt;/scripts/real_world_pages_report.py:142: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_revision_uses_only_canonical_identity_and_separate_status" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_revision_uses_only_canonical_identity_and_separate_status(monkeypatch):
+        report = real_world_pages_report
+        expected = {**_FAKE_REVISION, "version": getattr(report.md, "__version__", None),
+                    "ref": None, "dirty": None}
+        env = {"GITHUB_SHA": "f" * 40, "GITHUB_HEAD_REF": "feature/pages",
+               "GITHUB_REF_NAME": "42/merge", "GITHUB_REPOSITORY": report.REPOSITORY}
+    
+        def canonical(root):
+            assert root == report.ROOT
+            return {"sha": expected["sha"], "branch": None, "detached": True,
+                    "timestamp": expected["committedAt"], "subject": expected["subject"]}
+    
+        monkeypatch.setattr(report.GH_IDENTITY, "checkout_head", canonical)
+        monkeypatch.setattr(report.GH_IDENTITY, "git_status",
+                            lambda root: {"clean": False, "truncated": True})
+&gt;       assert report.collect_revision(env) == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:590: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'GITHUB_SHA': 'ffffffffffffffffffffffffffffffffffffffff', 'GITHUB_HEAD_REF': 'feature/pages', 'GITHUB_REF_NAME': '42/merge', 'GITHUB_REPOSITORY': 'myon-bioinformatics/markdown'}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_real_checkout_clean_dirty_detached_and_actions" time="0.023"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_checkout_clean_dirty0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_real_checkout_clean_dirty_detached_and_actions(tmp_path, monkeypatch):
+        report = real_world_pages_report
+        git = _checkout(tmp_path)
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+        sha = git('rev-parse', 'HEAD')
+&gt;       clean = report.collect_revision({})
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:611: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_unmeasurable_checkout[missing_git]" time="0.002"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_unmeasurable_checkout_mis0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'missing_git'
+
+    @pytest.mark.parametrize('failure', ['missing_git', 'not_worktree', 'unborn'])
+    def test_unmeasurable_checkout(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+        if failure == 'missing_git':
+            monkeypatch.setenv('PATH', str(tmp_path))
+        elif failure == 'unborn':
+            subprocess.run(['git', 'init', str(tmp_path)], check=True, capture_output=True)
+&gt;       meta = report.collect_revision({'GITHUB_SHA': 'a'*40, 'GITHUB_REF_NAME': 'main'})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:648: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'GITHUB_SHA': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'GITHUB_REF_NAME': 'main'}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_unmeasurable_checkout[not_worktree]" time="0.004"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_unmeasurable_checkout_not0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'not_worktree'
+
+    @pytest.mark.parametrize('failure', ['missing_git', 'not_worktree', 'unborn'])
+    def test_unmeasurable_checkout(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+        if failure == 'missing_git':
+            monkeypatch.setenv('PATH', str(tmp_path))
+        elif failure == 'unborn':
+            subprocess.run(['git', 'init', str(tmp_path)], check=True, capture_output=True)
+&gt;       meta = report.collect_revision({'GITHUB_SHA': 'a'*40, 'GITHUB_REF_NAME': 'main'})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:648: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'GITHUB_SHA': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'GITHUB_REF_NAME': 'main'}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_unmeasurable_checkout[unborn]" time="0.008"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_unmeasurable_checkout_unb0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'unborn'
+
+    @pytest.mark.parametrize('failure', ['missing_git', 'not_worktree', 'unborn'])
+    def test_unmeasurable_checkout(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+        if failure == 'missing_git':
+            monkeypatch.setenv('PATH', str(tmp_path))
+        elif failure == 'unborn':
+            subprocess.run(['git', 'init', str(tmp_path)], check=True, capture_output=True)
+&gt;       meta = report.collect_revision({'GITHUB_SHA': 'a'*40, 'GITHUB_REF_NAME': 'main'})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:648: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'GITHUB_SHA': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'GITHUB_REF_NAME': 'main'}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_status_failure_does_not_erase_identity[error]" time="0.019"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_status_failure_does_not_e0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'error'
+
+    @pytest.mark.parametrize('failure', ['error', 'truncated'])
+    def test_status_failure_does_not_erase_identity(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        git = _checkout(tmp_path)
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+    
+        def status(root):
+            if failure == 'error':
+                raise report.GH_IDENTITY.GitInspectionError('failed observation')
+            return {'clean': False, 'truncated': True, 'records': []}
+    
+        monkeypatch.setattr(report.GH_IDENTITY, 'git_status', status)
+&gt;       meta = report.collect_revision({})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:668: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_status_failure_does_not_erase_identity[truncated]" time="0.019"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_status_failure_does_not_e1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'truncated'
+
+    @pytest.mark.parametrize('failure', ['error', 'truncated'])
+    def test_status_failure_does_not_erase_identity(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        git = _checkout(tmp_path)
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+    
+        def status(root):
+            if failure == 'error':
+                raise report.GH_IDENTITY.GitInspectionError('failed observation')
+            return {'clean': False, 'truncated': True, 'records': []}
+    
+        monkeypatch.setattr(report.GH_IDENTITY, 'git_status', status)
+&gt;       meta = report.collect_revision({})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:668: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_canonical_validation_failure_keeps_dirty_observation[validation]" time="0.016"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_canonical_validation_fail0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'validation'
+
+    @pytest.mark.parametrize("failure", ["validation", "git"] )
+    def test_canonical_validation_failure_keeps_dirty_observation(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        _checkout(tmp_path)
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+        (tmp_path / 'tracked.txt').write_text('modified')
+    
+        def fail(*args, **kwargs):
+            if failure == 'git':
+                raise report.GH_IDENTITY.GitInspectionError('git unavailable')
+            raise ValueError('canonical metadata is not valid')
+    
+        monkeypatch.setattr(report.GH_IDENTITY, 'checkout_head', fail)
+        monkeypatch.setattr(report.md, '__version__', '9.9.9', raising=False)
+&gt;       meta = report.collect_revision({'GITHUB_SHA': 'a'*40})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:688: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'GITHUB_SHA': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_benchmarks" name="test_canonical_validation_failure_keeps_dirty_observation[git]" time="0.016"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_canonical_validation_fail1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+failure = 'git'
+
+    @pytest.mark.parametrize("failure", ["validation", "git"] )
+    def test_canonical_validation_failure_keeps_dirty_observation(tmp_path, monkeypatch, failure):
+        report = real_world_pages_report
+        _checkout(tmp_path)
+        monkeypatch.setattr(report, 'ROOT', tmp_path)
+        (tmp_path / 'tracked.txt').write_text('modified')
+    
+        def fail(*args, **kwargs):
+            if failure == 'git':
+                raise report.GH_IDENTITY.GitInspectionError('git unavailable')
+            raise ValueError('canonical metadata is not valid')
+    
+        monkeypatch.setattr(report.GH_IDENTITY, 'checkout_head', fail)
+        monkeypatch.setattr(report.md, '__version__', '9.9.9', raising=False)
+&gt;       meta = report.collect_revision({'GITHUB_SHA': 'a'*40})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_benchmarks.py:688: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = {'GITHUB_SHA': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+
+    def collect_revision(env: Mapping[str, str] | None = None) -&gt; dict[str, Any]:
+        """Collect checkout identity and status with gh_identity; PySaiyanWeBoo's build_meta() assembles the record.
+    
+        Identity is all-or-unknown if the canonical producer cannot measure it.
+        ``dirty`` is null on failed/truncated observation, never falsely clean.
+        See docs/pages-build-metadata.md for the current contract.
+        """
+        import pysaiyanweboo
+    
+        try:
+            head = GH_IDENTITY.checkout_head(ROOT)
+        except (GH_IDENTITY.GitInspectionError, OSError, subprocess.SubprocessError, ValueError) as exc:
+            print(f"Pages canonical identity unavailable: {exc}", file=sys.stderr)
+            head = None
+        try:
+            status = GH_IDENTITY.git_status(ROOT)
+        except (GH_IDENTITY.GitInspectionError, ValueError) as exc:
+            print(f"Pages dirty observation unavailable: {exc}", file=sys.stderr)
+            status = None
+&gt;       return pysaiyanweboo.build_meta(head, status=status, env=env, version=getattr(md, "__version__", None))
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'build_meta'
+
+scripts/real_world_pages_report.py:93: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_payload_not_checked_roundtrip" time="0.001"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_payload_not_checked_round0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_payload_not_checked_roundtrip(tmp_path, monkeypatch):
+        record = diagnostics.GH_IDENTITY.validate_repository_metadata({
+            "schema_version": "1.0",
+            "repository": {"full_name": "myon-bioinformatics/markdown"},
+            "head": {
+                "sha": "a" * 40,
+                "short_sha": "a" * 8,
+                "branch": "main",
+                "timestamp": "2026-09-27T20:00:00+09:00",
+                "subject": "test",
+            },
+            "measurements": {
+                "github_reported_size_bytes": None,
+                "working_tree_bytes": 1,
+                "release_artifact_bytes": None,
+            },
+            "tooling": {"python": "3.12"},
+            "generated_at": "2026-09-27T21:00:00+09:00",
+        })
+        monkeypatch.setattr(diagnostics, "build_record", lambda: record)
+&gt;       payload = diagnostics.write_outputs(tmp_path, probe=False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:321: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/markdown_repository_diagnostics.py:45: in write_outputs
+    (Path(out_dir) / HTML_NAME).write_text(page_html(), encoding="utf-8")
+                                           ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def page_html() -&gt; str:
+        """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
+        import pysaiyanweboo  # the pinned git dependency in the dev group
+    
+&gt;       return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'
+
+scripts/markdown_repository_diagnostics.py:39: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_page_is_the_shared_self_contained_renderer" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'">def test_page_is_the_shared_self_contained_renderer():
+&gt;       html = diagnostics.page_html()
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tooling.py:334: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def page_html() -&gt; str:
+        """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
+        import pysaiyanweboo  # the pinned git dependency in the dev group
+    
+&gt;       return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'
+
+scripts/markdown_repository_diagnostics.py:39: AttributeError</failure></testcase><testcase classname="tests.test_tooling" name="test_page_rejects_a_repository_name_that_is_not_owner_slash_name" time="0.000"><failure message="AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    def test_page_rejects_a_repository_name_that_is_not_owner_slash_name(monkeypatch):
+        import pytest
+        monkeypatch.setattr(diagnostics, "REPOSITORY", '&lt;repo &amp; "quoted"&gt;')
+        with pytest.raises(ValueError):
+&gt;           diagnostics.page_html()
+
+tests/test_tooling.py:346: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def page_html() -&gt; str:
+        """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
+        import pysaiyanweboo  # the pinned git dependency in the dev group
+    
+&gt;       return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'pysaiyanweboo' has no attribute 'repository_diagnostics_page'
+
+scripts/markdown_repository_diagnostics.py:39: AttributeError</failure></testcase></testsuite></testsuites>

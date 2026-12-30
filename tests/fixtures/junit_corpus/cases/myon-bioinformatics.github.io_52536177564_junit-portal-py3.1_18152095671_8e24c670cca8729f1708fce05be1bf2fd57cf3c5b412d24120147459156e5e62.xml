@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="46" tests="1432" time="273.802" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pdf_studio_labels" name="test_pdf_studio_says_the_tokyo_limits_once_above_and_folds_the_details_in_its_manual" time="0.416"><failure message="assert (4 == 3)&#10; +  where 4 = &lt;built-in method count of str object at 0x8f1e9a0&gt;('&lt;details')&#10; +    where &lt;built-in method count of str object at 0x8f1e9a0&gt; = '&lt;dialog class=&quot;ui-sheet&quot; id=&quot;pdf-studio-manual&quot; lang=&quot;ja&quot; aria-labelledby=&quot;pdf-studio-manual-title&quot; data-ui-sheet&gt;&lt;di...はこの工房の編集・印刷の対象には含みません。&lt;/p&gt;&lt;/div&gt;&lt;/details&gt;&lt;/div&gt;\n&lt;p&gt;&lt;a href=&quot;#examples-pdf-studio&quot;&gt;🗃️ 書き方と操作の例&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/dialog&gt;'.count">def test_pdf_studio_says_the_tokyo_limits_once_above_and_folds_the_details_in_its_manual():
+        panel = RICH["pdf_panel"](ui)
+        assert "この工房の様式は東京都版の複製です。" not in panel
+        page = RICH["around_app"](ui, panel, "docs/site.md#pdf-studio", "pdf-studio")
+        top = re.search(r'data-at="top"&gt;(.*?)&lt;/section&gt;', page, re.S)[1]
+        manual = re.search(r'&lt;dialog\b[^&gt;]*id="pdf-studio-manual".*?&lt;/dialog&gt;', page, re.S)[0]
+        assert 'data-at="bottom"' not in page
+        # Above the app: two short sentences, shown (not folded), with the limit a person must know before filling anything in.
+        said = re.sub(r"&lt;[^&gt;]+&gt;|\s|✏️", "", top)
+        assert "東京都の様式などをもとにした学習用の見本で、提出には使えません。" in said and "&lt;details" not in top
+        assert said.count("。") == 2 and len(said) &lt;= 80
+        # In ❓: the whole note, closed.
+        assert page.count("この工房の様式は東京都版の複製です。") == 1 and "この工房の様式は東京都版の複製です。" in manual and "他県では書式が異なります。" in manual
+        assert "銃砲刀剣類の登録は都道府県ごとに行い" in manual and "m_shinsei_11_r0404" in manual
+&gt;       assert manual.count("&lt;details") == 3 and not re.search(r"&lt;details[^&gt;]*\sopen", manual)
+E       assert (4 == 3)
+E        +  where 4 = &lt;built-in method count of str object at 0x8f1e9a0&gt;('&lt;details')
+E        +    where &lt;built-in method count of str object at 0x8f1e9a0&gt; = '&lt;dialog class="ui-sheet" id="pdf-studio-manual" lang="ja" aria-labelledby="pdf-studio-manual-title" data-ui-sheet&gt;&lt;di...はこの工房の編集・印刷の対象には含みません。&lt;/p&gt;&lt;/div&gt;&lt;/details&gt;&lt;/div&gt;\n&lt;p&gt;&lt;a href="#examples-pdf-studio"&gt;🗃️ 書き方と操作の例&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;&lt;/dialog&gt;'.count
+
+tests/test_pdf_studio_labels.py:40: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_the_composer_mounts_with_the_python_song_model_and_pswb_player" time="0.202"><failure message="assert ('Math.min(64, Math.ceil(length / end(row)))' in 'import {setCurrentItem} from &quot;../vendor/pswb/js/current-item.js&quot;;\nimport {downloadText} from &quot;../vendor/pswb/js/reco...t.matches(&quot;[data-track-octave], [data-track-chords]&quot;)) drawAll();   // 👀 the chips\' titles follow the key\n  });\n}\n' and '$(&quot;song-order&quot;).value, track.kit, moved, times);' in 'import {setCurrentItem} from &quot;../vendor/pswb/js/current-item.js&quot;;\nimport {downloadText} from &quot;../vendor/pswb/js/reco...t.matches(&quot;[data-track-o...&#10;[truncated; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw1/test_the_composer_mounts_with_0')
+
+    def test_the_composer_mounts_with_the_python_song_model_and_pswb_player(tmp_path):
+        """🎵 Tracks play together: QueRyu orders a track's parts, SSIS gives pitch and time (through song_toon, which reads the
+        degrees a song keeps), Ironmate keeps the song as MusicXML (Python, in a Pyodide room); PSWB owns playback. No Slide Studio page."""
+        from pswlib import sources as psw_sources
+        import pysaiyanweboo as ui
+        from scripts.publish_composition import audition_js, python_sources
+        from scripts.listen_lab import listen_document
+    
+        lab = listen_document(ui, {"rate": 8000, "clips": []}).encode()
+        lab, panel = lab[lab.index(b'&lt;main'):], b'&lt;details class="ui-panel listen-preview"'
+        assert lab.index(b'id="song-play"') &lt; lab.index(panel) &lt; lab.index(b'/tools/listen/audition.mjs') &lt; lab.index(b'&lt;/body&gt;')
+        assert b'model.js' not in lab and b'workbench-shell' not in lab and b'data-ui-draft="portfolio-song-' not in lab.replace(b'portfolio-song-octave', b'').replace(b'portfolio-song-mark', b'').replace(b'portfolio-song-loop"', b'')
+        player = audition_js('https://runtime.example/pyodide/')
+        assert 'import {pythonRoom} from "../vendor/pswb/js/async-task.js";' in player and '.mjs"' not in player.replace('audition.mjs', '')
+        assert 'from "../vendor/pswb/js/element-appearance.js";' in player and 'portfolio-studio-appearance' not in player
+        assert 'id: track.id || box.dataset.trackId' in player
+        assert player.index('const restored = boxes.map(') &lt; player.index('trackAppearances.clear();')
+        assert player.index('trackAppearances.set(id, appearance);') &lt; player.index('applyTrack(box, restored[index].track)')
+        assert 'id: id || ("track-" + index)' in player
+        assert 'pythonRoom({runtime: "https://runtime.example/pyodide/", sources: ["./python.json"].map(source =&gt; new URL(source, import.meta.url).href)' in player
+        assert 'sources: ["../python/toon.json", "python.json"].map(' in audition_js('https://runtime.example/pyodide/', ('../python/toon.json', 'python.json'))
+        assert [call in player for call in ('python("song_toon", "track_plan", ', 'python("song_toon", "degrees", ', 'python("song_toon", "read_document", ',
+                                            'python("ironlib.music_xml", "write_score", ', 'python("ironlib.music_xml", "read_score", ')] == [True] * 5
+        assert 'python("ssislib.signal", "note_plan"' not in player and "transpose_text" not in player and "data-track-text" not in player   # 🎼 rows, no typed text
+        # 🐍 the room's bundle runs as shipped: the generic entry calls song_toon's track_plan (QueRyu's ordering of the parts, SSIS's
+        # score of the rows, the track an octave up), then Ironmate's MusicXML with the rows as TOON beside the notes, which opens
+        # as it was; a file with note names alone comes in as rows of degrees
+        sources = python_sources(ROOT)
+        assert {'makimono_pyodide.py', 'queryu.py', 'ssislib/signal.py', 'ironlib/music_xml.py', 'ironlib/xml_structure.py',
+                'song_toon.py', 'pswlib/element_appearance.py', 'ironlib/html_structure.py', 'pswlib/__init__.py'} &lt;= set(sources)
+        assert any(name.startswith('toon_format/') for name in sources)
+        for name, text in sources.items():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text(text, encoding='utf-8')
+        row = lambda degree, octave=4, note_value=8: {'degree': degree, 'octave': octave, 'note_value': note_value}   # noqa: E731
+        chords = {'octave_shift': 1, 'chords': True, 'parts': [{'name': 'A', 'notes': [row('I'), row('V')]}, {'name': 'B', 'notes': [row('vi')]}]}
+        melody = {'octave_shift': 0, 'chords': False, 'notes': [row('II', 3, 4), row(None, None), row('IV', 3), row('V')]}
+        asked = ("import sys, json; sys.path.insert(0, sys.argv[1]); import makimono_pyodide as room; chords, melody = json.loads(sys.argv[2]);"
+                 " call = lambda module, name, *args: room.invoke_json(module, name, json.dumps({'args': list(args)}));"
+                 " song = call('song_toon', 'track_plan', chords, 'B♭', 120, '(B A)*1', None, True, 1); print(song);"
+                 " planned = json.loads(call('song_toon', 'track_plan', melody, 'B♭', 120, '', None, False, 1)); print(json.dumps(planned));"
+                 " track = {'name': '🎤', 'voice': 'piano', 'transpose': 12, 'chords': False, 'text': planned['text'], 'notes': planned['notes']};"
+                 " text = call('ironlib.music_xml', 'write_score', {'key': 'B♭', 'bpm': 120, 'order': 'B A', 'lyrics': '', 'tracks': [track]});"
+                 " opened = call('ironlib.music_xml', 'read_score', json.loads(text)); print(opened);"
+                 " print(call('song_toon', 'degrees', json.loads(opened), {}));"
+                 " plain = json.loads(opened); [each.pop('text') for each in plain['tracks']]; print(call('song_toon', 'degrees', plain, {}))")
+        ran = subprocess.run([sys.executable, '-S', '-c', asked, str(tmp_path), json.dumps([chords, melody])], capture_output=True, text=True, timeout=120)
+        assert ran.returncode == 0, ran.stderr
+        song, planned, opened, kept, plain = map(json.loads, ran.stdout.splitlines())
+        assert song['sections'] == {'labels': ['B', 'A'], 'starts_us': [0, 750000]}
+        assert [(note['note'], note['part'], note['start_us']) for note in song['notes']][2:5] == [('D7', 0, 500000), ('Bb5', 1, 750000), ('D6', 1, 1000000)]   # A's I in B♭ (B♭4), the track an octave up: B♭5
+        assert [(note['note'], note['start_us'], note['duration_us']) for note in planned['notes']] == [
+            ('C4', 0, 500000), (None, 500000, 250000), ('Eb4', 750000, 250000), ('F5', 1000000, 250000)]   # II an octave down is C4, IV an octave down E♭4, in B♭
+        assert planned['sections'] is None and planned['text'].startswith('notes[4]{degree,octave,note_value}:\n  II,3,4\n  null,null,8\n')
+        assert (opened['key'], opened['bpm'], opened['order']) == ('B♭', 120, 'B A')
+        assert [(each['voice'], each['transpose'], each['chords'], each['text']) for each in opened['tracks']] == [('piano', 12, False, planned['text'].strip())]
+        assert [(note['note'], note['value']) for note in opened['tracks'][0]['notes']] == [('C4', 4), (None, 8), ('Eb4', 8), ('F5', 8)]
+        for door in (kept, plain):   # 📥 with its rows beside the notes, or from the note names alone: the same rows, the track's octave from its transposition
+            assert [(each['octave_shift'], 'transpose' in each, 'text' in each) for each in door['tracks']] == [(1, False, False)]
+            assert [(note['degree'], note['octave'], note['note_value']) for note in door['tracks'][0]['notes']] == [('II', 3, 4), (None, None, 8), ('IV', 3, 8), ('V', 4, 8)]
+        assert 'import {createAudioPlayer} from "../vendor/pswb/js/studio-audio.js";' in player
+        # 🎚 four tracks to start with, each with its voice (MAKIMONO's name), octave, 🎶, its part controls and its notes (chips the page draws); one keypad for all
+        assert [lab.count(mark) for mark in (b'&lt;fieldset class="ui-field" data-song-track="', b' data-track-octave ', b' data-track-chords ', b' data-track-notes ', b' data-track-loop ', b'data-song-appearance-host', b' data-track-part ', b' data-part-name ')] == [4, 4, 4, 4, 4, 1, 4, 4]
+        assert b'data-track-transpose' not in lab and b'song-transpose-apply' not in lab and b'data-track-text' not in lab
+        assert b'&lt;div class="listen-grid" data-song-tracks role="group"' in lab
+    
+        assert lab.count(b' data-track-loop checked aria-label="\xf0\x9f\xa5\x81') == 1 and lab.count(b' data-track-loop ') == 4   # 🔁 the rhythm loops to start with (the manuscript's song)
+&gt;       assert 'Math.min(64, Math.ceil(length / end(row)))' in player and '$("song-order").value, track.kit, moved, times);' in player
+E       assert ('Math.min(64, Math.ceil(length / end(row)))' in 'import {setCurrentItem} from "../vendor/pswb/js/current-item.js";\nimport {downloadText} from "../vendor/pswb/js/reco...t.matches("[data-track-octave], [data-track-chords]")) drawAll();   // 👀 the chips\' titles follow the key\n  });\n}\n' and '$("song-order").value, track.kit, moved, times);' in 'import {setCurrentItem} from "../vendor/pswb/js/current-item.js";\nimport {downloadText} from "../vendor/pswb/js/reco...t.matches("[data-track-octave], [data-track-chords]")) drawAll();   // 👀 the chips\' titles follow the key\n  });\n}\n')
+
+tests/test_tooling.py:1331: AssertionError</failure></testcase></testsuite></testsuites>
