@@ -7,7 +7,7 @@ import re
 import unicodedata
 from collections import Counter
 
-__all__ = ["text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "numeric_index", "record_graph", "record_from_graph"]
+__all__ = ["text_grams", "vector_index", "search", "hybrid_search", "pack_vector", "unpack_vector", "numeric_index", "record_graph", "record_from_graph"]
 
 
 # 🧮 Vectors for a graph's nodes, so a word finds its node: one lexical index (any host, no model) and, when a host has
@@ -71,6 +71,53 @@ def search(index, query, *, k=5):
         return []
     scored = ((key, sum(weights[g] * w for g, w in vector.items() if g in weights) / norm) for key, vector in index["docs"].items())
     return sorted(((key, round(score, 4)) for key, score in scored if score > 0), key=lambda ks: (-ks[1], ks[0]))[:k]
+
+
+def hybrid_search(index, query, *, keyword_ids=(), eligible_ids=None, k=5, vector_floor=0.0):
+    """Combine caller-verified keyword matches and existing TF-IDF candidates.
+
+    ``keyword_ids`` is the caller's ranked, exact/keyword result (for example
+    from its own title matcher). Preserve that order, even when the compact
+    vector index has dropped the matching term. ``eligible_ids``, if supplied,
+    filters both channels (e.g. an explicit graph topic). Append the remaining
+    vector candidates in ``search`` order, with an optional caller-calibrated
+    cosine floor for *vector-only* matches.
+
+    Rows contain the node id, whether it matched the caller's keywords, and
+    the existing cosine score (None if absent). These are retrieval
+    candidates, never evidence of an ontology relation. No second index or
+    model is built, and the inputs are not changed.
+    """
+    if (not isinstance(index, dict) or index.get("schema") != "kg-vectors/1"
+            or not isinstance(index.get("docs"), dict)):
+        raise ValueError("unsupported text vector index schema")
+    if not isinstance(query, str):
+        raise ValueError("query must be a string")
+    if isinstance(k, bool) or not isinstance(k, int) or k < 0:
+        raise ValueError("k must be a nonnegative integer")
+    if (isinstance(vector_floor, bool) or not isinstance(vector_floor, (int, float))
+            or not 0 <= vector_floor <= 1):
+        raise ValueError("vector_floor must be a number between zero and one")
+    docs = index["docs"]
+
+    def ids(values, name):
+        if (not isinstance(values, (list, tuple))
+                or any(not isinstance(value, str) or value not in docs for value in values)):
+            raise ValueError(name + " must be an ordered sequence of known vector ids")
+        return list(dict.fromkeys(values))
+
+    keywords = ids(keyword_ids, "keyword_ids")
+    eligible = set(docs if eligible_ids is None else ids(eligible_ids, "eligible_ids"))
+    if not query.strip() or not k:
+        return []
+    keyword_set = set(keywords)
+    vector_rows = search(index, query, k=len(docs))
+    scores = dict(vector_rows)
+    ordered = [key for key in keywords if key in eligible]
+    ordered.extend(key for key, score in vector_rows
+                   if key in eligible and key not in keyword_set and score >= vector_floor)
+    return [{"id": key, "keyword_match": key in keyword_set,
+             "vector_score": scores.get(key)} for key in ordered[:k]]
 
 
 def pack_vector(vector):
