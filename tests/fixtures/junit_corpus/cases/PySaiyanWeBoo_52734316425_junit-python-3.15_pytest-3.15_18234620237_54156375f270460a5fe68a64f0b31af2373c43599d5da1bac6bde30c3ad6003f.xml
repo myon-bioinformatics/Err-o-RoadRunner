@@ -1,0 +1,621 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="18" tests="4374" time="16.436" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_distribution" name="test_built_distribution_outside_checkout" time="2.013"><failure message="AssertionError: ({'schema': 'python-distribution-members/1', 'members': ['ironlib/html_structure.py', 'ironlib/json_structure.py', 'ironlib/math-notation.toon', 'ironlib/mathml.py', 'ironlib/page_ooxml.py', 'ironlib/svg_dsl.py', ...], 'missing': [], 'unexpected': [], ...}, ['pswlib/magsafe_ui.py'])&#10;assert (True and not ['pswlib/magsafe_ui.py'])">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw0/test_built_distribution_outsid0')
+
+    @pytest.mark.skipif(os.environ.get("PSWB_DISTRIBUTION_CHECK") != "1",
+                        reason="distribution check is enabled by the existing tooling CI")
+    def test_built_distribution_outside_checkout(tmp_path):
+        """Build once, audit with CCCC, and verify actual installed imports and rendering."""
+        provider = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_gh_identity", ROOT / "vendor/gh_identity.py")
+        staged = tmp_path / "sources"
+        pins = tuple(pin for pin in render_market_pins(provider)
+                     if pin[0] in {"markdown", "toon-format/toon-python"})
+        stage_render_sources(staged, provider, pins=(AUDIT_PIN, *pins))
+        audit = cli_args.load_vendored(
+            "pysaiyanweboo_distribution_audit",
+            staged / AUDIT_PIN[0] / AUDIT_PIN[2],
+        ).audit_distribution
+    
+        def run(*args, cwd=tmp_path):
+            return cli_args.run_command(
+                cli_args.Command(list(map(str, args))), cwd=cwd,
+                check=True, timeout=180,
+            ).stdout
+    
+        dist = tmp_path / "dist"
+        run("uv", "build", "--python", sys.executable, "--out-dir", dist, cwd=ROOT)
+        wheel, = dist.glob("*.whl")
+        sdist, = dist.glob("*.tar.gz")
+    
+        def payload_contract(artifact, required, codec=WHEEL_CODEC):
+            # CCCC owns archive observation. PSWB owns the exact runtime file
+            # allowlist, so a newly added module needs an explicit distribution decision.
+            # The sdist carries the codec under vendor/; every other vendor/ member stays forbidden.
+            forbidden = FORBIDDEN if codec == WHEEL_CODEC else tuple(p for p in FORBIDDEN if p != "vendor/*")
+            receipt = audit(artifact, required=(*required, *codec), forbidden=forbidden)
+            extra_python = sorted(
+                path for path in receipt["members"]
+                if (path.endswith((".py", ".pyi")) or path.startswith("vendor/"))
+                and path not in LIBRARY_PATHS and path not in codec
+            )
+            return receipt, extra_python
+    
+        for archive, required, codec in (
+            (wheel, LIBRARY_PATHS, WHEEL_CODEC),
+            (sdist, (*LIBRARY_PATHS, "pyproject.toml", "LICENSE"), SDIST_CODEC),
+        ):
+            report, extra_python = payload_contract(archive, required, codec)
+&gt;           assert report["passed"] and not extra_python, (report, extra_python)
+E           AssertionError: ({'schema': 'python-distribution-members/1', 'members': ['ironlib/html_structure.py', 'ironlib/json_structure.py', 'ironlib/math-notation.toon', 'ironlib/mathml.py', 'ironlib/page_ooxml.py', 'ironlib/svg_dsl.py', ...], 'missing': [], 'unexpected': [], ...}, ['pswlib/magsafe_ui.py'])
+E           assert (True and not ['pswlib/magsafe_ui.py'])
+
+tests/test_distribution.py:94: AssertionError</failure></testcase><testcase classname="tests.test_sfx" name="test_one_web_audio_implementation" time="0.005"><failure message="AssertionError: magsafe_ui.py&#10;assert ('createOscillator' not in '&quot;&quot;&quot;Python-a...eturn html\n'&#10;  &#10;  'createOscillator' is contained here:&#10;    &quot;&quot;&quot;Python-assembled MagSafe interactive UI component (no standalone .js/.css files).&#10;    &#10;    Pure presentation layer for ``/tools/#simulation`` (#846):&#10;    - Owns pointer drag/capture, parameter sliders, presets, KPI/state readout,&#10;      ``prefers-reduced-motion`` suppression, idle/offscreen ``rAF`` stop,&#10;      error fallback banner, optional Web Audio snap click, and single-registry&#10;      ``mount`` / ``unmount`` lifecycle (``window.PSWMagSafe``).&#10;    - Owns ZERO physics, potential equations, or time-integration solvers: callers&#10;      supply precomputed radial lookup samples (from ``Aoi``) and ``render.curve/1``&#10;      geometry (from ``DRAgoWing``), or rely on the static default lookup table.&#10;    &quot;&quot;&quot;&#10;    &#10;    from __future__ import annotations&#10;    &#10;    import json&#10;    import math&#10;    from typing import Any, Mapping, Sequence&#10;    &#10;    from pswlib.object_part_colors import _validate_part_scope&#10;    from pswlib.shared import UI_FONT, _attr_json, _refuse_style_end&#10;    from pswlib.theme import _attr_text, _design_regions&#10;    &#10;    __all__ = [&#10;        &quot;DEFAULT_CAPTURE_RADIUS_MM&quot;,&#10;        &quot;DEFAULT_OUTER_RADIUS_MM&quot;,&#10;        &quot;DEFAULT_INNER_RADIUS_MM&quot;,&#10;        &quot;DEFAULT_SNAP_RADIUS_EPS_MM&quot;,&#10;        &quot;DEFAULT_SNAP_ANGLE_EPS_DEG&quot;,&#10;        &quot;DEFAULT_SAMPLES&quot;,&#10;        &quot;magsafe_ui_html&quot;,&#10;    ]&#10;    &#10;    DEFAULT_CAPTURE_RADIUS_MM = 18.0&#10;    DEFAULT_OUTER_RADIUS_MM = 27.5&#10;    DEFAULT_INNER_RADIUS_MM = 22.5&#10;    DEFAULT_SNAP_RADIUS_EPS_MM = 0.5&#10;    DEFAULT_SNAP_ANGLE_EPS_DEG = 1.5&#10;    &#10;    # Precomputed dimensionless radial envelope lookup (r_mm, w_radial, w_align)&#10;    # corresponding to a Gaussian capture envelope of scale 8.1 mm.&#10;    # Callers integrating Aoi directly may pass updated samples via ``samples=``.&#10;    DEFAULT_SAMPLES: tuple[tuple[float, float, float], ...] = (&#10;        (0.0, 1.0, 1.0),&#10;        (2.0, 0.96998, 0.96998),&#10;        (4.0, 0.88524, 0.88524),&#10;        (6.0, 0.76007, 0.76007),&#10;        (8.1, 0.60653, 0.60653),&#10;        (10.0, 0.46669, 0.46669),&#10;        (12.0, 0.33374, 0.33374),&#10;        (14.0, 0.22456, 0.22456),&#10;        (16.0, 0.14223, 0.14223),&#10;        (18.0, 0.08469, 0.08469),&#10;        (21.0, 0.03468, 0.03468),&#10;        (24.0, 0.01242, 0.01242),&#10;        (28.0, 0.00255, 0.00255),&#10;        (36.0, 0.00005, 0.00005),&#10;        (42.0, 0.0, 0.0),&#10;    )&#10;    &#10;    _DEFAULT_WORDS: dict[str, str] = {&#10;        &quot;aria_label&quot;: &quot;MagSafe 磁気スナップ・整列ステージ&quot;,&#10;        &quot;drag_hint&quot;: &quot;リングをドラッグして捕捉ゾーン内外へ移動できます&quot;,&#10;        &quot;state_outside&quot;: &quot;捕捉外 (outside)&quot;,&#10;        &quot;state_capturing&quot;: &quot;捕捉中 (capturing)&quot;,&#10;        &quot;state_snapped&quot;: &quot;吸着完了 (snapped)&quot;,&#10;        &quot;kpi_offset&quot;: &quot;中心ズレ&quot;,&#10;        &quot;kpi_angle&quot;: &quot;角度ズレ&quot;,&#10;        &quot;kpi_energy&quot;: &quot;結合 U&quot;,&#10;        &quot;param_strength&quot;: &quot;磁力強度&quot;,&#10;        &quot;param_angle&quot;: &quot;初期角度&quot;,&#10;        &quot;param_damping&quot;: &quot;減衰係数&quot;,&#10;        &quot;preset_near&quot;: &quot;近傍スナップ&quot;,&#10;        &quot;preset_outside&quot;: &quot;捕捉外&quot;,&#10;        &quot;preset_snapped&quot;: &quot;整列済み&quot;,&#10;        &quot;sound_label&quot;: &quot;吸着音&quot;,&#10;        &quot;error_prefix&quot;: &quot;表示エラー&quot;,&#10;    }&#10;    &#10;    &#10;    def _positive_float(value: object, name: str) -&gt; float:&#10;        if isinstance(value, bool) or not isinstance(value, (int, float)):&#10;            raise ValueError(f&quot;{name} must be a finite number &gt; 0, got {value!r}&quot;)&#10;        out = float(value)&#10;        if not math.isfinite(out) or out &lt;= 0.0:&#10;            raise ValueError(f&quot;{name} must be a finite number &gt; 0, got {value!r}&quot;)&#10;        return out&#10;    &#10;    &#10;    def _non_negative_float(value: object, name: str) -&gt; float:&#10;        if isinstance(value, bool) or not isinstance(value, (int, float)):&#10;            raise ValueError(f&quot;{name} must be a finite number &gt;= 0, got {value!r}&quot;)&#10;        out = float(value)&#10;        if not math.isfinite(out) or out &lt; 0.0:&#10;            raise ValueError(f&quot;{name} must be a finite number &gt;= 0, got {value!r}&quot;)&#10;        return out&#10;    &#10;    &#10;    def _validate_samples(samples: Sequence[Sequence[float]]) -&gt; list[list[float]]:&#10;        if isinstance(samples, (str, bytes)) or not isinstance(samples, Sequence) or len(samples) &lt; 2:&#10;            raise ValueError(&quot;samples must be a sequence of at least 2 (r_mm, w_radial, w_align) rows&quot;)&#10;        parsed: list[list[float]] = []&#10;        prev_r = -1.0&#10;        for idx, row in enumerate(samples):&#10;            if isinstance(row, (str, bytes)) or not isinstance(row, Sequence) or len(row) != 3:&#10;                raise ValueError(f&quot;samples[{idx}] must have exactly 3 numbers: (r_mm, w_radial, w_align)&quot;)&#10;            r = _non_negative_float(row[0], f&quot;samples[{idx}][0]&quot;)&#10;            if r &lt;= prev_r:&#10;                raise ValueError(&quot;samples r_mm values must be strictly increasing&quot;)&#10;            wr = float(row[1])&#10;            wa = float(row[2])&#10;            if any(isinstance(v, bool) for v in row) or not math.isfinite(wr) or not math.isfinite(wa):&#10;                raise ValueError(f&quot;samples[{idx}] values must be finite numbers&quot;)&#10;            prev_r = r&#10;            parsed.append([round(r, 4), round(wr, 5), round(wa, 5)])&#10;        return parsed&#10;    &#10;    &#10;    def _validate_curves(curves: Mapping[str, Any] | None) -&gt; dict[str, Any] | None:&#10;        if curves is None:&#10;            return None&#10;        if not isinstance(curves, Mapping) or curves.get(&quot;schema&quot;) != &quot;render.curve/1&quot;:&#10;            raise ValueError(&quot;curves must be a render.curve/1 mapping or None&quot;)&#10;        items = curves.get(&quot;curves&quot;)&#10;        if not isinstance(items, list):&#10;            raise ValueError(&quot;curves['curves'] must be a list&quot;)&#10;        return json.loads(json.dumps(dict(curves)))&#10;    &#10;    &#10;    def _merge_words(words: Mapping[str, str] | None) -&gt; dict[str, str]:&#10;        merged = dict(_DEFAULT_WORDS)&#10;        if words is None:&#10;            return merged&#10;        if not isinstance(words, Mapping):&#10;            raise ValueError(&quot;words must be a mapping or None&quot;)&#10;        for key, val in words.items():&#10;            if key not in merged:&#10;                raise ValueError(f&quot;unknown word key: {key!r}&quot;)&#10;            if not isinstance(val, str):&#10;                raise ValueError(f&quot;words[{key!r}] must be str&quot;)&#10;            merged[key] = val&#10;        return merged&#10;    &#10;    &#10;    def magsafe_ui_html(&#10;        *,&#10;        title: str = &quot;MagSafe 磁気スナップ・整列&quot;,&#10;        element_id: str = &quot;magsafe-sim&quot;,&#10;        capture_radius_mm: float = DEFAULT_CAPTURE_RADIUS_MM,&#10;        outer_radius_mm: float = DEFAULT_OUTER_RADIUS_MM,&#10;        inner_radius_mm: float = DEFAULT_INNER_RADIUS_MM,&#10;        snap_radius_eps_mm: float = DEFAULT_SNAP_RADIUS_EPS_MM,&#10;        snap_angle_eps_deg: float = DEFAULT_SNAP_ANGLE_EPS_DEG,&#10;        initial_x_mm: float = 10.0,&#10;        initial_y_mm: float = 4.0,&#10;        initial_angle_deg: float = 35.0,&#10;        initial_strength: float = 1.0,&#10;        initial_damping: float = 0.7,&#10;        samples: Sequence[Sequence[float]] = DEFAULT_SAMPLES,&#10;        curves: Mapping[str, Any] | None = None,&#10;        font: str = UI_FONT,&#10;        words: Mapping[str, str] | None = None,&#10;        design: bool = False,&#10;        show_title: bool = True,&#10;    ) -&gt; str:&#10;        &quot;&quot;&quot;Return a self-contained HTML fragment with inline CSS/JS for a MagSafe simulation widget.&quot;&quot;&quot;&#10;        if not isinstance(design, bool):&#10;            raise ValueError(&quot;design must be bool&quot;)&#10;        if not isinstance(show_title, bool):&#10;            raise ValueError(&quot;show_title must be bool&quot;)&#10;        if not isinstance(font, str) or not font.strip() or any(c in &quot;{};&lt;&gt;\\&quot; or c &lt; &quot; &quot; for c in font):&#10;            raise ValueError(f&quot;font must be a CSS font-family stack, got {font!r}&quot;)&#10;    &#10;        eid = _validate_part_scope(element_id, &quot;element_id&quot;)&#10;        cap_r = _positive_float(capture_radius_mm, &quot;capture_radius_mm&quot;)&#10;        out_r = _positive_float(outer_radius_mm, &quot;outer_radius_mm&quot;)&#10;        in_r = _positive_float(inner_radius_mm, &quot;inner_radius_mm&quot;)&#10;        if in_r &gt;= out_r:&#10;            raise ValueError(&quot;inner_radius_mm must be &lt; outer_radius_mm&quot;)&#10;        snap_r = _non_negative_float(snap_radius_eps_mm, &quot;snap_radius_eps_mm&quot;)&#10;        snap_a = _non_negative_float(snap_angle_eps_deg, &quot;snap_angle_eps_deg&quot;)&#10;        sample_rows = _validate_samples(samples)&#10;        curve_payload = _validate_curves(curves)&#10;        copy = _merge_words(words)&#10;    &#10;        for label, num in (&#10;            (&quot;initial_x_mm&quot;, initial_x_mm),&#10;            (&quot;initial_y_mm&quot;, initial_y_mm),&#10;            (&quot;initial_angle_deg&quot;, initial_angle_deg),&#10;            (&quot;initial_strength&quot;, initial_strength),&#10;            (&quot;initial_damping&quot;, initial_damping),&#10;        ):&#10;            if isinstance(num, bool) or not isinstance(num, (int, float)) or not math.isfinite(float(num)):&#10;                raise ValueError(f&quot;{label} must be a finite number, got {num!r}&quot;)&#10;    &#10;        workspace, workspace_end, head_design, stage_design, control_design = _design_regions(design, controls=&quot;live&quot;)&#10;        safe_title = _attr_text(title)&#10;        visible_title = f'&lt;strong class=&quot;ms-title&quot;&gt;{safe_title}&lt;/strong&gt;' if show_title else &quot;&quot;&#10;        section_aria = &quot;&quot; if show_title else f' aria-label=&quot;{safe_title}&quot;'&#10;    &#10;        config: dict[str, Any] = {&#10;            &quot;id&quot;: eid,&#10;            &quot;captureRadiusMm&quot;: round(cap_r, 4),&#10;            &quot;outerRadiusMm&quot;: round(out_r, 4),&#10;            &quot;innerRadiusMm&quot;: round(in_r, 4),&#10;            &quot;snapRadiusEpsMm&quot;: round(snap_r, 4),&#10;            &quot;snapAngleEpsDeg&quot;: round(snap_a, 4),&#10;            &quot;initial&quot;: {&#10;                &quot;x_mm&quot;: round(float(initial_x_mm), 4),&#10;                &quot;y_mm&quot;: round(float(initial_y_mm), 4),&#10;                &quot;theta_deg&quot;: round(float(initial_angle_deg), 4),&#10;                &quot;strength&quot;: round(float(initial_strength), 4),&#10;                &quot;damping&quot;: round(float(initial_damping), 4),&#10;            },&#10;            &quot;presets&quot;: {&#10;                &quot;near&quot;: {&quot;x_mm&quot;: 10.0, &quot;y_mm&quot;: 4.0, &quot;theta_deg&quot;: 35.0},&#10;                &quot;outside&quot;: {&quot;x_mm&quot;: 26.0, &quot;y_mm&quot;: 8.0, &quot;theta_deg&quot;: 60.0},&#10;                &quot;snapped&quot;: {&quot;x_mm&quot;: 0.0, &quot;y_mm&quot;: 0.0, &quot;theta_deg&quot;: 0.0},&#10;            },&#10;            &quot;samples&quot;: sample_rows,&#10;            &quot;words&quot;: {&#10;                &quot;outside&quot;: copy[&quot;state_outside&quot;],&#10;                &quot;capturing&quot;: copy[&quot;state_capturing&quot;],&#10;                &quot;snapped&quot;: copy[&quot;state_snapped&quot;],&#10;                &quot;errorPrefix&quot;: copy[&quot;error_prefix&quot;],&#10;            },&#10;        }&#10;        if curve_payload is not None:&#10;            config[&quot;curves&quot;] = curve_payload&#10;    &#10;        config_attr = _attr_json(config)&#10;        css = _refuse_style_end(&#10;            f&quot;#{eid}{{box-sizing:border-box;width:100%;max-width:680px;margin:0 auto;padding:12px;&quot;&#10;            f&quot;border:1px solid #cbd5e1;border-radius:12px;background:#ffffff;color:#0f172a;&quot;&#10;            f&quot;font-family:{font};line-height:1.4}}&quot;&#10;            f&quot;#{eid} *, #{eid} *::before, #{eid} *::after{{box-sizing:border-box}}&quot;&#10;            f&quot;#{eid} .ms-head{{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}}&quot;&#10;            f&quot;#{eid} .ms-title{{font-size:1rem;font-weight:700}}&quot;&#10;            f&quot;#{eid} .ms-pill{{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;&quot;&#10;            f&quot;font-size:.82rem;font-weight:600;border:1px solid #94a3b8;background:#f1f5f9;color:#0f172a;white-space:nowrap}}&quot;&#10;            f&quot;#{eid} .ms-pill[data-magsafe-state='snapped']{{background:#dcfce7;border-color:#16a34a;color:#14532d}}&quot;&#10;            f&quot;#{eid} .ms-pill[data-magsafe-state='capturing']{{background:#dbeafe;border-color:#2563eb;color:#1e3a8a}}&quot;&#10;            f&quot;#{eid} .ms-pill[data-magsafe-state='outside']{{background:#fef3c7;border-color:#d97706;color:#78350f}}&quot;&#10;            f&quot;#{eid} .ms-error{{margin:0 0 8px;padding:8px 10px;border:1px solid #dc2626;border-radius:8px;&quot;&#10;            f&quot;background:#fef2f2;color:#991b1b;font-size:.86rem}}&quot;&#10;            f&quot;#{eid} .ms-stage{{position:relative;width:100%;max-width:420px;margin:0 auto 10px;aspect-ratio:1/1;&quot;&#10;            f&quot;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;overflow:hidden;&quot;&#10;            f&quot;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}}&quot;&#10;            f&quot;#{eid} .ms-stage:active{{cursor:grabbing}}&quot;&#10;            f&quot;#{eid} .ms-svg{{display:block;width:100%;height:100%;touch-action:none}}&quot;&#10;            f&quot;#{eid} .ms-hint{{margin:0 0 10px;font-size:.82rem;color:#475569;text-align:center}}&quot;&#10;            f&quot;#{eid} .ms-kpis{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}}&quot;&#10;            f&quot;#{eid} .ms-kpi{{padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;text-align:center;min-width:0}}&quot;&#10;            f&quot;#{eid} .ms-kpi-label{{display:block;font-size:.74rem;color:#475569;margin-bottom:2px}}&quot;&#10;            f&quot;#{eid} .ms-kpi-val{{display:block;font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums;color:#0f172a}}&quot;&#10;            f&quot;#{eid} .ms-controls{{display:grid;gap:8px}}&quot;&#10;            f&quot;#{eid} .ms-param{{display:grid;grid-template-columns:72px minmax(0,1fr) 52px;align-items:center;gap:8px;font-size:.85rem}}&quot;&#10;            f&quot;#{eid} .ms-param input[type='range']{{width:100%;min-width:0;margin:0}}&quot;&#10;            f&quot;#{eid} .ms-param output{{text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;color:#334155}}&quot;&#10;            f&quot;#{eid} .ms-actions{{display:flex;flex-wrap:wrap;align-items:center;gap:6px}}&quot;&#10;            f&quot;#{eid} .ms-btn{{padding:6px 10px;border:1px solid #94a3b8;border-radius:8px;background:#ffffff;color:#0f172a;&quot;&#10;            f&quot;font:inherit;font-size:.82rem;cursor:pointer}}&quot;&#10;            f&quot;#{eid} .ms-btn:hover{{background:#f1f5f9}}&quot;&#10;            f&quot;#{eid} .ms-sound{{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:.82rem;color:#334155;cursor:pointer}}&quot;&#10;            f&quot;@media (max-width:520px){{#{eid}{{padding:10px}}#{eid} .ms-kpis{{gap:6px}}&quot;&#10;            f&quot;#{eid} .ms-kpi{{padding:6px 4px}}#{eid} .ms-kpi-val{{font-size:.88rem}}&quot;&#10;            f&quot;#{eid} .ms-param{{grid-template-columns:64px minmax(0,1fr) 48px;gap:6px}}}}&quot;&#10;            f&quot;@media (prefers-reduced-motion:reduce){{#{eid} .ms-ripple{{display:none}}#{eid} *{{transition:none!important;animation:none!important}}}}&quot;&#10;        )&#10;    &#10;        js = (&#10;            &quot;(function(){&quot;&#10;            &quot;if(window.PSWMagSafe)return;&quot;&#10;            &quot;const REG=new Map();&quot;&#10;            &quot;const SVG_NS='http://www.w3.org/2000/svg';&quot;&#10;            &quot;const wrapDeg=function(a){let d=((a+180)%360+360)%360-180;return d===-180?180:d;};&quot;&#10;            &quot;const lookupPair=function(samples,r){&quot;&#10;            &quot;if(!samples||!samples.length)return[0,0];&quot;&#10;            &quot;if(r&lt;=samples[0][0])return[samples[0][1],samples[0][2]];&quot;&#10;            &quot;const last=samples[samples.length-1];&quot;&#10;            &quot;if(r&gt;=last[0])return[last[1],last[2]];&quot;&#10;            &quot;for(let i=1;i&lt;samples.length;i++){&quot;&#10;            &quot;const a=samples[i-1],b=samples[i];&quot;&#10;            &quot;if(r&lt;=b[0]){const t=(r-a[0])/(b[0]-a[0]);&quot;&#10;            &quot;return[a[1]+t*(b[1]-a[1]),a[2]+t*(b[2]-a[2])];}}&quot;&#10;            &quot;return[0,0];};&quot;&#10;            &quot;const fmt=function(v,d){const n=Math.abs(v)&lt;1e-9?0:v;return n.toFixed(d);};&quot;&#10;            &quot;const polyStr=function(pts){return pts.map(function(p){return p[0]+','+(-p[1]);}).join(' ');};&quot;&#10;            &quot;const mount=function(root,options){&quot;&#10;            &quot;if(!root)return null;&quot;&#10;            &quot;const id=root.id||'magsafe';&quot;&#10;            &quot;if(REG.has(id))unmount(root);&quot;&#10;            &quot;const errBox=root.querySelector('[data-magsafe-error]');&quot;&#10;            &quot;const showError=function(msg){if(errBox){errBox.textContent=msg;errBox.hidden=false;}};&quot;&#10;            &quot;let cfg;&quot;&#10;            &quot;try{cfg=JSON.parse(root.getAttribute('data-magsafe-config')||'{}');}&quot;&#10;            &quot;catch(err){showError('設定の読み込みに失敗しました: '+(err&amp;&amp;err.message||String(err)));return null;}&quot;&#10;            &quot;const stage=root.querySelector('[data-sim-stage]');&quot;&#10;            &quot;const svg=root.querySelector('svg');&quot;&#10;            &quot;const pill=root.querySelector('[data-magsafe-state]');&quot;&#10;            &quot;const kpiOffset=root.querySelector('[data-magsafe-kpi=\&quot;offset_mm\&quot;]');&quot;&#10;            &quot;const kpiAngle=root.querySelector('[data-magsafe-kpi=\&quot;angle_deg\&quot;]');&quot;&#10;            &quot;const kpiEnergy=root.querySelector('[data-magsafe-kpi=\&quot;potential_u\&quot;]');&quot;&#10;            &quot;const ringGroup=root.querySelector('[data-magsafe-movable]');&quot;&#10;            &quot;const capCircle=root.querySelector('[data-magsafe-capture]');&quot;&#10;            &quot;const trajEl=root.querySelector('[data-trajectory]');&quot;&#10;            &quot;const vecEl=root.querySelector('[data-vector]');&quot;&#10;            &quot;const arcEl=root.querySelector('[data-arc]');&quot;&#10;            &quot;const rippleEl=root.querySelector('[data-ripple]');&quot;&#10;            &quot;const soundToggle=root.querySelector('[data-magsafe-sound]');&quot;&#10;            &quot;const inStrength=root.querySelector('[data-magsafe-param=\&quot;strength\&quot;]');&quot;&#10;            &quot;const inAngle=root.querySelector('[data-magsafe-param=\&quot;initial_angle\&quot;]');&quot;&#10;            &quot;const inDamping=root.querySelector('[data-magsafe-param=\&quot;damping\&quot;]');&quot;&#10;            &quot;const outStrength=root.querySelector('[data-magsafe-out=\&quot;strength\&quot;]');&quot;&#10;            &quot;const outAngle=root.querySelector('[data-magsafe-out=\&quot;initial_angle\&quot;]');&quot;&#10;            &quot;const outDamping=root.querySelector('[data-magsafe-out=\&quot;damping\&quot;]');&quot;&#10;            &quot;const words=cfg.words||{};&quot;&#10;            &quot;const mq=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;&quot;&#10;            &quot;const inst={&quot;&#10;            &quot;id:id,root:root,listeners:[],rafId:0,observer:null,audioCtx:null,dragging:false,pointerId:null,&quot;&#10;            &quot;visible:true,reduced:!!(mq&amp;&amp;mq.matches),rafFrames:0,rippleSuppressed:false,&quot;&#10;            &quot;x:Number((cfg.initial&amp;&amp;cfg.initial.x_mm)||0),&quot;&#10;            &quot;y:Number((cfg.initial&amp;&amp;cfg.initial.y_mm)||0),&quot;&#10;            &quot;theta:wrapDeg(Number((cfg.initial&amp;&amp;cfg.initial.theta_deg)||0)),&quot;&#10;            &quot;strength:Number((cfg.initial&amp;&amp;cfg.initial.strength)||1),&quot;&#10;            &quot;damping:Number((cfg.initial&amp;&amp;cfg.initial.damping)||0.7),&quot;&#10;            &quot;state:'outside',prevState:'outside',trail:[],ease:null,rippleProg:1&quot;&#10;            &quot;};&quot;&#10;            &quot;root.dataset.reducedMotion=inst.reduced?'true':'false';&quot;&#10;            &quot;const addL=function(target,type,fn,opts){if(!target)return;target.addEventListener(type,fn,opts);&quot;&#10;            &quot;inst.listeners.push([target,type,fn,opts]);};&quot;&#10;            &quot;const stopRaf=function(){if(inst.rafId){cancelAnimationFrame(inst.rafId);inst.rafId=0;}};&quot;&#10;            &quot;const playClick=function(){&quot;&#10;            &quot;if(!soundToggle||!soundToggle.checked)return;&quot;&#10;            &quot;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;&quot;&#10;            &quot;if(!inst.audioCtx)inst.audioCtx=new AC();&quot;&#10;            &quot;if(inst.audioCtx.state==='suspended')inst.audioCtx.resume();&quot;&#10;            &quot;const t0=inst.audioCtx.currentTime,osc=inst.audioCtx.createOscillator(),gain=inst.audioCtx.createGain();&quot;&#10;  ?                                                               ++++++++++++++++&#10;            &quot;osc.type='triangle';osc.frequency.setValueAtTime(1400,t0);osc.frequency.exponentialRampToValueAtTime(420,t0+0.018);&quot;&#10;            &quot;gain.gain.setValueAtTime(0.08,t0);gain.gain.exponentialRampToValueAtTime(0.001,t0+0.02);&quot;&#10;            &quot;osc.connect(gain);gain.connect(inst.audioCtx.destination);osc.start(t0);osc.stop(t0+0.022);&quot;&#10;            &quot;}catch(_){}};&quot;&#10;            &quot;const computeState=function(){&quot;&#10;            &quot;const r=Math.hypot(inst.x,inst.y);&quot;&#10;            &quot;const capR=Number(cfg.captureRadiusMm||18);&quot;&#10;            &quot;const snapR=Number(cfg.snapRadiusEpsMm||0.5);&quot;&#10;            &quot;const snapA=Number(cfg.snapAngleEpsDeg||1.5);&quot;&#10;            &quot;const th=wrapDeg(inst.theta);&quot;&#10;            &quot;if(r&lt;=snapR&amp;&amp;Math.abs(th)&lt;=snapA&amp;&amp;!inst.dragging&amp;&amp;!inst.ease)return'snapped';&quot;&#10;            &quot;if(r&lt;=capR)return'capturing';&quot;&#10;            &quot;return'outside';};&quot;&#10;            &quot;const render=function(){&quot;&#10;            &quot;const r=Math.hypot(inst.x,inst.y);&quot;&#10;            &quot;const th=wrapDeg(inst.theta);&quot;&#10;            &quot;const pair=lookupPair(cfg.samples,r);&quot;&#10;            &quot;const radScore=pair[0]*inst.strength;&quot;&#10;            &quot;const alignScore=pair[1]*0.35*inst.strength*Math.cos(th*Math.PI/180);&quot;&#10;            &quot;const uVal=-(radScore+alignScore);&quot;&#10;            &quot;inst.state=computeState();&quot;&#10;            &quot;if(inst.state==='snapped'&amp;&amp;inst.prevState!=='snapped')playClick();&quot;&#10;            &quot;inst.prevState=inst.state;&quot;&#10;            &quot;if(capCircle)capCircle.setAttribute('r',String(cfg.captureRadiusMm||18));&quot;&#10;            &quot;if(ringGroup)ringGroup.setAttribute('transform','translate('+fmt(inst.x,2)+' '+fmt(-inst.y,2)+') rotate('+fmt(-th,2)+')');&quot;&#10;            &quot;if(trajEl)trajEl.setAttribute('points',inst.trail.length&gt;=2?polyStr(inst.trail):'');&quot;&#10;            &quot;if(vecEl){if(inst.state==='capturing'&amp;&amp;r&gt;0.4){&quot;&#10;            &quot;const scale=Math.min(1.0,Math.max(0.35,pair[0]*inst.strength));&quot;&#10;            &quot;const tx=inst.x*(1-scale*0.65),ty=inst.y*(1-scale*0.65);&quot;&#10;            &quot;vecEl.setAttribute('d','M '+fmt(inst.x,2)+' '+fmt(-inst.y,2)+' L '+fmt(tx,2)+' '+fmt(-ty,2));&quot;&#10;            &quot;}else{vecEl.setAttribute('d','');}}&quot;&#10;            &quot;if(arcEl){if(inst.state!=='outside'&amp;&amp;Math.abs(th)&gt;1.5){&quot;&#10;            &quot;const rad=th*Math.PI/180,ar=12;&quot;&#10;            &quot;const x0=inst.x+ar,y0=-inst.y,x1=inst.x+ar*Math.cos(rad),y1=-inst.y-ar*Math.sin(rad);&quot;&#10;            &quot;const la=Math.abs(th)&gt;180?1:0,sw=th&gt;0?0:1;&quot;&#10;            &quot;arcEl.setAttribute('d','M '+fmt(x0,2)+' '+fmt(y0,2)+' A '+ar+' '+ar+' 0 '+la+' '+sw+' '+fmt(x1,2)+' '+fmt(y1,2));&quot;&#10;            &quot;}else{arcEl.setAttribute('d','');}}&quot;&#10;            &quot;if(rippleEl){if(!inst.reduced&amp;&amp;inst.rippleProg&lt;1){&quot;&#10;            &quot;const rr=(cfg.outerRadiusMm||27.5)*(0.85+0.4*inst.rippleProg);&quot;&#10;            &quot;rippleEl.setAttribute('r',fmt(rr,2));&quot;&#10;            &quot;rippleEl.setAttribute('opacity',fmt(1-inst.rippleProg,2));&quot;&#10;            &quot;}else{rippleEl.setAttribute('r','0');rippleEl.setAttribute('opacity','0');}}&quot;&#10;            &quot;if(pill){pill.setAttribute('data-magsafe-state',inst.state);&quot;&#10;            &quot;pill.textContent=words[inst.state]||inst.state;}&quot;&#10;            &quot;if(kpiOffset)kpiOffset.textContent=fmt(r,2)+' mm';&quot;&#10;            &quot;if(kpiAngle)kpiAngle.textContent=fmt(th,1)+' °';&quot;&#10;            &quot;if(kpiEnergy)kpiEnergy.textContent=fmt(uVal,3);&quot;&#10;            &quot;if(outStrength)outStrength.textContent=fmt(inst.strength,2);&quot;&#10;            &quot;if(outAngle)outAngle.textContent=fmt(th,0)+'°';&quot;&#10;            &quot;if(outDamping)outDamping.textContent=fmt(inst.damping,2);&quot;&#10;            &quot;if(inStrength)inStrength.value=String(inst.strength);&quot;&#10;            &quot;if(inDamping)inDamping.value=String(inst.damping);&quot;&#10;            &quot;root.dataset.magsafeState=inst.state;&quot;&#10;            &quot;root.dataset.rippleSuppressed=inst.rippleSuppressed?'true':'false';&quot;&#10;            &quot;};&quot;&#10;            &quot;const step=function(ts){&quot;&#10;            &quot;inst.rafId=0;&quot;&#10;            &quot;if(!inst.visible||document.hidden){return;}&quot;&#10;            &quot;inst.rafFrames+=1;&quot;&#10;            &quot;if(inst.ease){&quot;&#10;            &quot;if(!inst.ease.t0)inst.ease.t0=ts;&quot;&#10;            &quot;const p=Math.min(1,(ts-inst.ease.t0)/inst.ease.dur);&quot;&#10;            &quot;const k=1-Math.pow(1-p,3);&quot;&#10;            &quot;inst.x=inst.ease.x0*(1-k);inst.y=inst.ease.y0*(1-k);inst.theta=inst.ease.a0*(1-k);&quot;&#10;            &quot;inst.trail.push([inst.x,inst.y]);if(inst.trail.length&gt;40)inst.trail.shift();&quot;&#10;            &quot;if(p&gt;=1){inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;inst.rippleProg=inst.reduced?1:0;inst.rippleSuppressed=inst.reduced;}&quot;&#10;            &quot;}else if(!inst.reduced&amp;&amp;inst.rippleProg&lt;1){&quot;&#10;            &quot;inst.rippleProg=Math.min(1,inst.rippleProg+0.06);&quot;&#10;            &quot;}&quot;&#10;            &quot;render();&quot;&#10;            &quot;if(inst.ease||(!inst.reduced&amp;&amp;inst.rippleProg&lt;1)){inst.rafId=requestAnimationFrame(step);}&quot;&#10;            &quot;};&quot;&#10;            &quot;const startEase=function(){&quot;&#10;            &quot;stopRaf();&quot;&#10;            &quot;inst.rafFrames=0;&quot;&#10;            &quot;if(inst.reduced){&quot;&#10;            &quot;inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;inst.rippleProg=1;inst.rippleSuppressed=true;&quot;&#10;            &quot;inst.trail.push([0,0]);render();return;}&quot;&#10;            &quot;inst.rippleSuppressed=false;&quot;&#10;            &quot;const dur=Math.max(180,Math.min(600,Math.round(320*Math.max(0.5,inst.damping))));&quot;&#10;            &quot;inst.ease={t0:0,dur:dur,x0:inst.x,y0:inst.y,a0:inst.theta};&quot;&#10;            &quot;if(inst.visible&amp;&amp;!document.hidden){inst.rafId=requestAnimationFrame(step);}&quot;&#10;            &quot;else{inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;render();}&quot;&#10;            &quot;};&quot;&#10;            &quot;const toStageMm=function(ev){&quot;&#10;            &quot;const rect=svg.getBoundingClientRect();&quot;&#10;            &quot;const w=rect.width||1,h=rect.height||1;&quot;&#10;            &quot;const x=((ev.clientX-rect.left)/w)*84-42;&quot;&#10;            &quot;const y=42-((ev.clientY-rect.top)/h)*84;&quot;&#10;            &quot;return[Math.max(-36,Math.min(36,x)),Math.max(-36,Math.min(36,y))];};&quot;&#10;            &quot;const onRelease=function(){&quot;&#10;            &quot;const r=Math.hypot(inst.x,inst.y);&quot;&#10;            &quot;const capR=Number(cfg.captureRadiusMm||18);&quot;&#10;            &quot;if(r&lt;=capR){startEase();}else{stopRaf();inst.ease=null;render();}};&quot;&#10;            &quot;addL(stage,'pointerdown',function(ev){&quot;&#10;            &quot;stopRaf();inst.ease=null;inst.dragging=true;inst.pointerId=ev.pointerId;&quot;&#10;            &quot;if(stage.setPointerCapture){try{stage.setPointerCapture(ev.pointerId);}catch(_){}}&quot;&#10;            &quot;const pt=toStageMm(ev);inst.x=pt[0];inst.y=pt[1];inst.trail=[[inst.x,inst.y]];render();});&quot;&#10;            &quot;addL(stage,'pointermove',function(ev){&quot;&#10;            &quot;if(!inst.dragging)return;if(inst.pointerId!==null&amp;&amp;ev.pointerId!==inst.pointerId)return;&quot;&#10;            &quot;const pt=toStageMm(ev);inst.x=pt[0];inst.y=pt[1];&quot;&#10;            &quot;inst.trail.push([inst.x,inst.y]);if(inst.trail.length&gt;40)inst.trail.shift();render();});&quot;&#10;            &quot;const finishDrag=function(ev){&quot;&#10;            &quot;if(!inst.dragging)return;inst.dragging=false;&quot;&#10;            &quot;if(stage.releasePointerCapture&amp;&amp;ev&amp;&amp;ev.pointerId!==undefined){try{stage.releasePointerCapture(ev.pointerId);}catch(_){}}&quot;&#10;            &quot;inst.pointerId=null;onRelease();};&quot;&#10;            &quot;addL(stage,'pointerup',finishDrag);&quot;&#10;            &quot;addL(stage,'pointercancel',finishDrag);&quot;&#10;            &quot;addL(inStrength,'input',function(){inst.strength=Number(inStrength.value)||1;render();});&quot;&#10;            &quot;addL(inAngle,'input',function(){inst.theta=wrapDeg(Number(inAngle.value)||0);render();});&quot;&#10;            &quot;addL(inDamping,'input',function(){inst.damping=Number(inDamping.value)||0.7;render();});&quot;&#10;            &quot;root.querySelectorAll('[data-magsafe-preset]').forEach(function(btn){&quot;&#10;            &quot;addL(btn,'click',function(){&quot;&#10;            &quot;const key=btn.getAttribute('data-magsafe-preset');&quot;&#10;            &quot;const p=(cfg.presets||{})[key];if(!p)return;&quot;&#10;            &quot;stopRaf();inst.ease=null;inst.x=Number(p.x_mm);inst.y=Number(p.y_mm);inst.theta=wrapDeg(Number(p.theta_deg));&quot;&#10;            &quot;if(inAngle)inAngle.value=String(inst.theta);&quot;&#10;            &quot;inst.trail=[[inst.x,inst.y]];&quot;&#10;            &quot;if(key==='near'){startEase();}else{inst.rippleProg=1;render();}});});&quot;&#10;            &quot;addL(document,'visibilitychange',function(){if(document.hidden)stopRaf();});&quot;&#10;            &quot;if(mq&amp;&amp;mq.addEventListener){const onMq=function(e){inst.reduced=!!e.matches;root.dataset.reducedMotion=inst.reduced?'true':'false';&quot;&#10;            &quot;if(inst.reduced&amp;&amp;inst.ease){stopRaf();inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;inst.rippleProg=1;inst.rippleSuppressed=true;render();}};&quot;&#10;            &quot;mq.addEventListener('change',onMq);&quot;&#10;            &quot;inst.listeners.push([mq,'change',onMq,undefined]);}&quot;&#10;            &quot;if(window.IntersectionObserver){inst.observer=new IntersectionObserver(function(entries){&quot;&#10;            &quot;for(const entry of entries){inst.visible=entry.isIntersecting;if(!inst.visible)stopRaf();}});&quot;&#10;            &quot;inst.observer.observe(root);}&quot;&#10;            &quot;if(inAngle)inAngle.value=String(inst.theta);&quot;&#10;            &quot;if(options&amp;&amp;options.autoSnap)startEase();else render();&quot;&#10;            &quot;REG.set(id,inst);&quot;&#10;            &quot;return inst;};&quot;&#10;            &quot;const unmount=function(rootOrId){&quot;&#10;            &quot;const id=typeof rootOrId==='string'?rootOrId:(rootOrId&amp;&amp;rootOrId.id);&quot;&#10;            &quot;const inst=REG.get(id);if(!inst)return false;&quot;&#10;            &quot;if(inst.rafId){cancelAnimationFrame(inst.rafId);inst.rafId=0;}&quot;&#10;            &quot;for(const item of inst.listeners){try{item[0].removeEventListener(item[1],item[2],item[3]);}catch(_){}}&quot;&#10;            &quot;inst.listeners.length=0;&quot;&#10;            &quot;if(inst.observer){inst.observer.disconnect();inst.observer=null;}&quot;&#10;            &quot;if(inst.audioCtx){try{inst.audioCtx.close();}catch(_){}inst.audioCtx=null;}&quot;&#10;            &quot;REG.delete(id);return true;};&quot;&#10;            &quot;window.PSWMagSafe={&quot;&#10;            &quot;mount:mount,unmount:unmount,&quot;&#10;            &quot;getState:function(id){const i=REG.get(id);if(!i)return null;&quot;&#10;            &quot;return{id:i.id,state:i.state,x_mm:i.x,y_mm:i.y,r_mm:Math.hypot(i.x,i.y),delta_theta_deg:wrapDeg(i.theta),&quot;&#10;            &quot;rafFrames:i.rafFrames,reducedMotion:i.reduced,rippleSuppressed:i.rippleSuppressed};},&quot;&#10;            &quot;reset:function(id){const i=REG.get(id);if(!i)return null;return mount(i.root);},&quot;&#10;            &quot;stats:function(){let raf=0,lis=0;REG.forEach(function(i){if(i.rafId)raf+=1;lis+=i.listeners.length;});&quot;&#10;            &quot;return{mountedCount:REG.size,activeRafCount:raf,listenerCount:lis};}&quot;&#10;            &quot;};&quot;&#10;            &quot;const boot=function(){document.querySelectorAll('[data-magsafe-root]').forEach(function(el){mount(el);});};&quot;&#10;            &quot;if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot,{once:true});}else{boot();}&quot;&#10;            &quot;})();&quot;&#10;        )&#10;    &#10;        safe_hint = _attr_text(copy[&quot;drag_hint&quot;])&#10;        safe_aria = _attr_text(copy[&quot;aria_label&quot;])&#10;        safe_outside = _attr_text(copy[&quot;state_outside&quot;])&#10;        bar_half_w = round((out_r - in_r) * 0.5, 2)&#10;        bar_y = round(in_r + 3.0, 2)&#10;    &#10;        html = (&#10;            f'&lt;section id=&quot;{eid}&quot; class=&quot;ms-root&quot; data-magsafe-root data-magsafe-config=&quot;{config_attr}&quot;{section_aria}{workspace}&gt;'&#10;            f&quot;&lt;style&gt;{css}&lt;/style&gt;&quot;&#10;            f'&lt;header class=&quot;ms-head&quot;{head_design}&gt;'&#10;            f&quot;{visible_title}&quot;&#10;            f'&lt;span class=&quot;ms-pill&quot; data-magsafe-state=&quot;outside&quot; aria-live=&quot;polite&quot;&gt;{safe_outside}&lt;/span&gt;'&#10;            f&quot;&lt;/header&gt;&quot;&#10;            f'&lt;div class=&quot;ms-error&quot; role=&quot;alert&quot; data-magsafe-error hidden&gt;&lt;/div&gt;'&#10;            f'&lt;div class=&quot;ms-stage magsafe-stage&quot; data-sim-stage=&quot;magsafe&quot; data-drag-target=&quot;magsafe&quot;{stage_design}&gt;'&#10;            f'&lt;svg class=&quot;ms-svg magsafe-stage-svg&quot; viewBox=&quot;-42 -42 84 84&quot; role=&quot;img&quot; aria-label=&quot;{safe_aria}&quot;&gt;'&#10;            f'&lt;circle class=&quot;ms-capture capture-zone&quot; data-magsafe-capture data-ring cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;{cap_r:.2f}&quot; fill=&quot;none&quot; stroke=&quot;#93c5fd&quot; stroke-width=&quot;0.6&quot; stroke-dasharray=&quot;2.2 1.8&quot;/&gt;'&#10;            f'&lt;circle class=&quot;ms-contour&quot; data-contour cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;{round(cap_r * 0.55, 2):.2f}&quot; fill=&quot;none&quot; stroke=&quot;#cbd5e1&quot; stroke-width=&quot;0.45&quot;/&gt;'&#10;            f'&lt;circle class=&quot;ms-ring-outer&quot; data-ring cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;{out_r:.2f}&quot; fill=&quot;none&quot; stroke=&quot;#64748b&quot; stroke-width=&quot;0.6&quot; stroke-dasharray=&quot;1.5 1.5&quot;/&gt;'&#10;            f'&lt;circle class=&quot;ms-ring-inner&quot; data-ring cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;{in_r:.2f}&quot; fill=&quot;none&quot; stroke=&quot;#64748b&quot; stroke-width=&quot;0.5&quot;/&gt;'&#10;            f'&lt;rect class=&quot;ms-align-target&quot; data-hollow x=&quot;{-bar_half_w:.2f}&quot; y=&quot;{bar_y:.2f}&quot; width=&quot;{bar_half_w * 2:.2f}&quot; height=&quot;10&quot; rx=&quot;2&quot; fill=&quot;none&quot; stroke=&quot;#64748b&quot; stroke-width=&quot;0.6&quot;/&gt;'&#10;            f'&lt;polyline class=&quot;ms-trajectory&quot; data-trajectory fill=&quot;none&quot; stroke=&quot;#0284c7&quot; stroke-width=&quot;0.7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; points=&quot;&quot;/&gt;'&#10;            f'&lt;path class=&quot;ms-vector&quot; data-vector fill=&quot;none&quot; stroke=&quot;#e11d48&quot; stroke-width=&quot;0.9&quot; stroke-linecap=&quot;round&quot; d=&quot;&quot;/&gt;'&#10;            f'&lt;path class=&quot;ms-arc&quot; data-arc fill=&quot;none&quot; stroke=&quot;#7c3aed&quot; stroke-width=&quot;0.8&quot; stroke-linecap=&quot;round&quot; d=&quot;&quot;/&gt;'&#10;            f'&lt;circle class=&quot;ms-ripple&quot; data-ripple cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;0&quot; fill=&quot;none&quot; stroke=&quot;#16a34a&quot; stroke-width=&quot;1.2&quot; opacity=&quot;0&quot;/&gt;'&#10;            f'&lt;g data-magsafe-movable&gt;'&#10;            f'&lt;circle class=&quot;ms-magnet-outer&quot; data-ring cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;{out_r:.2f}&quot; fill=&quot;none&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;1.2&quot;/&gt;'&#10;            f'&lt;circle class=&quot;ms-magnet-inner&quot; data-ring cx=&quot;0&quot; cy=&quot;0&quot; r=&quot;{in_r:.2f}&quot; fill=&quot;none&quot; stroke=&quot;#334155&quot; stroke-width=&quot;1.0&quot;/&gt;'&#10;            f'&lt;rect class=&quot;ms-align-bar&quot; data-hollow x=&quot;{-bar_half_w:.2f}&quot; y=&quot;{bar_y:.2f}&quot; width=&quot;{bar_half_w * 2:.2f}&quot; height=&quot;10&quot; rx=&quot;2&quot; fill=&quot;none&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;1.0&quot;/&gt;'&#10;            f'&lt;line class=&quot;ms-center-mark&quot; x1=&quot;-2.5&quot; y1=&quot;0&quot; x2=&quot;2.5&quot; y2=&quot;0&quot; fill=&quot;none&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;0.6&quot;/&gt;'&#10;            f'&lt;line class=&quot;ms-center-mark&quot; x1=&quot;0&quot; y1=&quot;-2.5&quot; x2=&quot;0&quot; y2=&quot;2.5&quot; fill=&quot;none&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;0.6&quot;/&gt;'&#10;            f&quot;&lt;/g&gt;&quot;&#10;            f&quot;&lt;/svg&gt;&quot;&#10;            f&quot;&lt;/div&gt;&quot;&#10;            f'&lt;p class=&quot;ms-hint&quot;&gt;{safe_hint}&lt;/p&gt;'&#10;            f'&lt;div class=&quot;ms-kpis&quot;&gt;'&#10;            f'&lt;div class=&quot;ms-kpi&quot;&gt;&lt;span class=&quot;ms-kpi-label&quot;&gt;{_attr_text(copy[&quot;kpi_offset&quot;])}&lt;/span&gt;&lt;span class=&quot;ms-kpi-val&quot; data-magsafe-kpi=&quot;offset_mm&quot;&gt;0.00 mm&lt;/span&gt;&lt;/div&gt;'&#10;            f'&lt;div class=&quot;ms-kpi&quot;&gt;&lt;span class=&quot;ms-kpi-label&quot;&gt;{_attr_text(copy[&quot;kpi_angle&quot;])}&lt;/span&gt;&lt;span class=&quot;ms-kpi-val&quot; data-magsafe-kpi=&quot;angle_deg&quot;&gt;0.0 °&lt;/span&gt;&lt;/div&gt;'&#10;            f'&lt;div class=&quot;ms-kpi&quot;&gt;&lt;span class=&quot;ms-kpi-label&quot;&gt;{_attr_text(copy[&quot;kpi_energy&quot;])}&lt;/span&gt;&lt;span class=&quot;ms-kpi-val&quot; data-magsafe-kpi=&quot;potential_u&quot;&gt;0.000&lt;/span&gt;&lt;/div&gt;'&#10;            f&quot;&lt;/div&gt;&quot;&#10;            f'&lt;div class=&quot;ms-controls&quot;{control_design}&gt;'&#10;            f'&lt;label class=&quot;ms-param&quot;&gt;&lt;span&gt;{_attr_text(copy[&quot;param_strength&quot;])}&lt;/span&gt;'&#10;            f'&lt;input type=&quot;range&quot; min=&quot;0.5&quot; max=&quot;2.0&quot; step=&quot;0.05&quot; value=&quot;{initial_strength:.2f}&quot; data-magsafe-param=&quot;strength&quot;/&gt;'&#10;            f'&lt;output data-magsafe-out=&quot;strength&quot;&gt;{initial_strength:.2f}&lt;/output&gt;&lt;/label&gt;'&#10;            f'&lt;label class=&quot;ms-param&quot;&gt;&lt;span&gt;{_attr_text(copy[&quot;param_angle&quot;])}&lt;/span&gt;'&#10;            f'&lt;input type=&quot;range&quot; min=&quot;-180&quot; max=&quot;180&quot; step=&quot;1&quot; value=&quot;{int(round(initial_angle_deg))}&quot; data-magsafe-param=&quot;initial_angle&quot;/&gt;'&#10;            f'&lt;output data-magsafe-out=&quot;initial_angle&quot;&gt;{int(round(initial_angle_deg))}°&lt;/output&gt;&lt;/label&gt;'&#10;            f'&lt;label class=&quot;ms-param&quot;&gt;&lt;span&gt;{_attr_text(copy[&quot;param_damping&quot;])}&lt;/span&gt;'&#10;            f'&lt;input type=&quot;range&quot; min=&quot;0.2&quot; max=&quot;1.5&quot; step=&quot;0.05&quot; value=&quot;{initial_damping:.2f}&quot; data-magsafe-param=&quot;damping&quot;/&gt;'&#10;            f'&lt;output data-magsafe-out=&quot;damping&quot;&gt;{initial_damping:.2f}&lt;/output&gt;&lt;/label&gt;'&#10;            f'&lt;div class=&quot;ms-actions&quot;&gt;'&#10;            f'&lt;button type=&quot;button&quot; class=&quot;ms-btn&quot; data-magsafe-preset=&quot;near&quot;&gt;{_attr_text(copy[&quot;preset_near&quot;])}&lt;/button&gt;'&#10;            f'&lt;button type=&quot;button&quot; class=&quot;ms-btn&quot; data-magsafe-preset=&quot;outside&quot;&gt;{_attr_text(copy[&quot;preset_outside&quot;])}&lt;/button&gt;'&#10;            f'&lt;button type=&quot;button&quot; class=&quot;ms-btn&quot; data-magsafe-preset=&quot;snapped&quot;&gt;{_attr_text(copy[&quot;preset_snapped&quot;])}&lt;/button&gt;'&#10;            f'&lt;label class=&quot;ms-sound&quot;&gt;&lt;input type=&quot;checkbox&quot; data-magsafe-sound/&gt; {_attr_text(copy[&quot;sound_label&quot;])}&lt;/label&gt;'&#10;            f&quot;&lt;/div&gt;&quot;&#10;            f&quot;&lt;/div&gt;&quot;&#10;            f&quot;&lt;script&gt;{js}&lt;/script&gt;&quot;&#10;            f&quot;&lt;/section&gt;{workspace_end}&quot;&#10;        )&#10;        return html)">def test_one_web_audio_implementation():
+        """#602: sfx.js is the one place that builds Web Audio nodes; pswlib pages (the sensory face's 🔊) import it."""
+        from pathlib import Path
+    
+        from support import ROOT
+    
+        owners = {name for name, js in sourceslib._JS.items() if "createOscillator" in js or "AudioContext" in js}
+        assert owners == {"sfx.js"}
+        for path in sorted((ROOT / "pswlib").glob("*.py")):
+            text = path.read_text(encoding="utf-8")
+&gt;           assert "createOscillator" not in text and "AudioContext" not in text, path.name
+E           AssertionError: magsafe_ui.py
+E           assert ('createOscillator' not in '"""Python-a...eturn html\n'
+E             
+E             'createOscillator' is contained here:
+E               """Python-assembled MagSafe interactive UI component (no standalone .js/.css files).
+E               
+E               Pure presentation layer for ``/tools/#simulation`` (#846):
+E               - Owns pointer drag/capture, parameter sliders, presets, KPI/state readout,
+E                 ``prefers-reduced-motion`` suppression, idle/offscreen ``rAF`` stop,
+E                 error fallback banner, optional Web Audio snap click, and single-registry
+E                 ``mount`` / ``unmount`` lifecycle (``window.PSWMagSafe``).
+E               - Owns ZERO physics, potential equations, or time-integration solvers: callers
+E                 supply precomputed radial lookup samples (from ``Aoi``) and ``render.curve/1``
+E                 geometry (from ``DRAgoWing``), or rely on the static default lookup table.
+E               """
+E               
+E               from __future__ import annotations
+E               
+E               import json
+E               import math
+E               from typing import Any, Mapping, Sequence
+E               
+E               from pswlib.object_part_colors import _validate_part_scope
+E               from pswlib.shared import UI_FONT, _attr_json, _refuse_style_end
+E               from pswlib.theme import _attr_text, _design_regions
+E               
+E               __all__ = [
+E                   "DEFAULT_CAPTURE_RADIUS_MM",
+E                   "DEFAULT_OUTER_RADIUS_MM",
+E                   "DEFAULT_INNER_RADIUS_MM",
+E                   "DEFAULT_SNAP_RADIUS_EPS_MM",
+E                   "DEFAULT_SNAP_ANGLE_EPS_DEG",
+E                   "DEFAULT_SAMPLES",
+E                   "magsafe_ui_html",
+E               ]
+E               
+E               DEFAULT_CAPTURE_RADIUS_MM = 18.0
+E               DEFAULT_OUTER_RADIUS_MM = 27.5
+E               DEFAULT_INNER_RADIUS_MM = 22.5
+E               DEFAULT_SNAP_RADIUS_EPS_MM = 0.5
+E               DEFAULT_SNAP_ANGLE_EPS_DEG = 1.5
+E               
+E               # Precomputed dimensionless radial envelope lookup (r_mm, w_radial, w_align)
+E               # corresponding to a Gaussian capture envelope of scale 8.1 mm.
+E               # Callers integrating Aoi directly may pass updated samples via ``samples=``.
+E               DEFAULT_SAMPLES: tuple[tuple[float, float, float], ...] = (
+E                   (0.0, 1.0, 1.0),
+E                   (2.0, 0.96998, 0.96998),
+E                   (4.0, 0.88524, 0.88524),
+E                   (6.0, 0.76007, 0.76007),
+E                   (8.1, 0.60653, 0.60653),
+E                   (10.0, 0.46669, 0.46669),
+E                   (12.0, 0.33374, 0.33374),
+E                   (14.0, 0.22456, 0.22456),
+E                   (16.0, 0.14223, 0.14223),
+E                   (18.0, 0.08469, 0.08469),
+E                   (21.0, 0.03468, 0.03468),
+E                   (24.0, 0.01242, 0.01242),
+E                   (28.0, 0.00255, 0.00255),
+E                   (36.0, 0.00005, 0.00005),
+E                   (42.0, 0.0, 0.0),
+E               )
+E               
+E               _DEFAULT_WORDS: dict[str, str] = {
+E                   "aria_label": "MagSafe 磁気スナップ・整列ステージ",
+E                   "drag_hint": "リングをドラッグして捕捉ゾーン内外へ移動できます",
+E                   "state_outside": "捕捉外 (outside)",
+E                   "state_capturing": "捕捉中 (capturing)",
+E                   "state_snapped": "吸着完了 (snapped)",
+E                   "kpi_offset": "中心ズレ",
+E                   "kpi_angle": "角度ズレ",
+E                   "kpi_energy": "結合 U",
+E                   "param_strength": "磁力強度",
+E                   "param_angle": "初期角度",
+E                   "param_damping": "減衰係数",
+E                   "preset_near": "近傍スナップ",
+E                   "preset_outside": "捕捉外",
+E                   "preset_snapped": "整列済み",
+E                   "sound_label": "吸着音",
+E                   "error_prefix": "表示エラー",
+E               }
+E               
+E               
+E               def _positive_float(value: object, name: str) -&gt; float:
+E                   if isinstance(value, bool) or not isinstance(value, (int, float)):
+E                       raise ValueError(f"{name} must be a finite number &gt; 0, got {value!r}")
+E                   out = float(value)
+E                   if not math.isfinite(out) or out &lt;= 0.0:
+E                       raise ValueError(f"{name} must be a finite number &gt; 0, got {value!r}")
+E                   return out
+E               
+E               
+E               def _non_negative_float(value: object, name: str) -&gt; float:
+E                   if isinstance(value, bool) or not isinstance(value, (int, float)):
+E                       raise ValueError(f"{name} must be a finite number &gt;= 0, got {value!r}")
+E                   out = float(value)
+E                   if not math.isfinite(out) or out &lt; 0.0:
+E                       raise ValueError(f"{name} must be a finite number &gt;= 0, got {value!r}")
+E                   return out
+E               
+E               
+E               def _validate_samples(samples: Sequence[Sequence[float]]) -&gt; list[list[float]]:
+E                   if isinstance(samples, (str, bytes)) or not isinstance(samples, Sequence) or len(samples) &lt; 2:
+E                       raise ValueError("samples must be a sequence of at least 2 (r_mm, w_radial, w_align) rows")
+E                   parsed: list[list[float]] = []
+E                   prev_r = -1.0
+E                   for idx, row in enumerate(samples):
+E                       if isinstance(row, (str, bytes)) or not isinstance(row, Sequence) or len(row) != 3:
+E                           raise ValueError(f"samples[{idx}] must have exactly 3 numbers: (r_mm, w_radial, w_align)")
+E                       r = _non_negative_float(row[0], f"samples[{idx}][0]")
+E                       if r &lt;= prev_r:
+E                           raise ValueError("samples r_mm values must be strictly increasing")
+E                       wr = float(row[1])
+E                       wa = float(row[2])
+E                       if any(isinstance(v, bool) for v in row) or not math.isfinite(wr) or not math.isfinite(wa):
+E                           raise ValueError(f"samples[{idx}] values must be finite numbers")
+E                       prev_r = r
+E                       parsed.append([round(r, 4), round(wr, 5), round(wa, 5)])
+E                   return parsed
+E               
+E               
+E               def _validate_curves(curves: Mapping[str, Any] | None) -&gt; dict[str, Any] | None:
+E                   if curves is None:
+E                       return None
+E                   if not isinstance(curves, Mapping) or curves.get("schema") != "render.curve/1":
+E                       raise ValueError("curves must be a render.curve/1 mapping or None")
+E                   items = curves.get("curves")
+E                   if not isinstance(items, list):
+E                       raise ValueError("curves['curves'] must be a list")
+E                   return json.loads(json.dumps(dict(curves)))
+E               
+E               
+E               def _merge_words(words: Mapping[str, str] | None) -&gt; dict[str, str]:
+E                   merged = dict(_DEFAULT_WORDS)
+E                   if words is None:
+E                       return merged
+E                   if not isinstance(words, Mapping):
+E                       raise ValueError("words must be a mapping or None")
+E                   for key, val in words.items():
+E                       if key not in merged:
+E                           raise ValueError(f"unknown word key: {key!r}")
+E                       if not isinstance(val, str):
+E                           raise ValueError(f"words[{key!r}] must be str")
+E                       merged[key] = val
+E                   return merged
+E               
+E               
+E               def magsafe_ui_html(
+E                   *,
+E                   title: str = "MagSafe 磁気スナップ・整列",
+E                   element_id: str = "magsafe-sim",
+E                   capture_radius_mm: float = DEFAULT_CAPTURE_RADIUS_MM,
+E                   outer_radius_mm: float = DEFAULT_OUTER_RADIUS_MM,
+E                   inner_radius_mm: float = DEFAULT_INNER_RADIUS_MM,
+E                   snap_radius_eps_mm: float = DEFAULT_SNAP_RADIUS_EPS_MM,
+E                   snap_angle_eps_deg: float = DEFAULT_SNAP_ANGLE_EPS_DEG,
+E                   initial_x_mm: float = 10.0,
+E                   initial_y_mm: float = 4.0,
+E                   initial_angle_deg: float = 35.0,
+E                   initial_strength: float = 1.0,
+E                   initial_damping: float = 0.7,
+E                   samples: Sequence[Sequence[float]] = DEFAULT_SAMPLES,
+E                   curves: Mapping[str, Any] | None = None,
+E                   font: str = UI_FONT,
+E                   words: Mapping[str, str] | None = None,
+E                   design: bool = False,
+E                   show_title: bool = True,
+E               ) -&gt; str:
+E                   """Return a self-contained HTML fragment with inline CSS/JS for a MagSafe simulation widget."""
+E                   if not isinstance(design, bool):
+E                       raise ValueError("design must be bool")
+E                   if not isinstance(show_title, bool):
+E                       raise ValueError("show_title must be bool")
+E                   if not isinstance(font, str) or not font.strip() or any(c in "{};&lt;&gt;\\" or c &lt; " " for c in font):
+E                       raise ValueError(f"font must be a CSS font-family stack, got {font!r}")
+E               
+E                   eid = _validate_part_scope(element_id, "element_id")
+E                   cap_r = _positive_float(capture_radius_mm, "capture_radius_mm")
+E                   out_r = _positive_float(outer_radius_mm, "outer_radius_mm")
+E                   in_r = _positive_float(inner_radius_mm, "inner_radius_mm")
+E                   if in_r &gt;= out_r:
+E                       raise ValueError("inner_radius_mm must be &lt; outer_radius_mm")
+E                   snap_r = _non_negative_float(snap_radius_eps_mm, "snap_radius_eps_mm")
+E                   snap_a = _non_negative_float(snap_angle_eps_deg, "snap_angle_eps_deg")
+E                   sample_rows = _validate_samples(samples)
+E                   curve_payload = _validate_curves(curves)
+E                   copy = _merge_words(words)
+E               
+E                   for label, num in (
+E                       ("initial_x_mm", initial_x_mm),
+E                       ("initial_y_mm", initial_y_mm),
+E                       ("initial_angle_deg", initial_angle_deg),
+E                       ("initial_strength", initial_strength),
+E                       ("initial_damping", initial_damping),
+E                   ):
+E                       if isinstance(num, bool) or not isinstance(num, (int, float)) or not math.isfinite(float(num)):
+E                           raise ValueError(f"{label} must be a finite number, got {num!r}")
+E               
+E                   workspace, workspace_end, head_design, stage_design, control_design = _design_regions(design, controls="live")
+E                   safe_title = _attr_text(title)
+E                   visible_title = f'&lt;strong class="ms-title"&gt;{safe_title}&lt;/strong&gt;' if show_title else ""
+E                   section_aria = "" if show_title else f' aria-label="{safe_title}"'
+E               
+E                   config: dict[str, Any] = {
+E                       "id": eid,
+E                       "captureRadiusMm": round(cap_r, 4),
+E                       "outerRadiusMm": round(out_r, 4),
+E                       "innerRadiusMm": round(in_r, 4),
+E                       "snapRadiusEpsMm": round(snap_r, 4),
+E                       "snapAngleEpsDeg": round(snap_a, 4),
+E                       "initial": {
+E                           "x_mm": round(float(initial_x_mm), 4),
+E                           "y_mm": round(float(initial_y_mm), 4),
+E                           "theta_deg": round(float(initial_angle_deg), 4),
+E                           "strength": round(float(initial_strength), 4),
+E                           "damping": round(float(initial_damping), 4),
+E                       },
+E                       "presets": {
+E                           "near": {"x_mm": 10.0, "y_mm": 4.0, "theta_deg": 35.0},
+E                           "outside": {"x_mm": 26.0, "y_mm": 8.0, "theta_deg": 60.0},
+E                           "snapped": {"x_mm": 0.0, "y_mm": 0.0, "theta_deg": 0.0},
+E                       },
+E                       "samples": sample_rows,
+E                       "words": {
+E                           "outside": copy["state_outside"],
+E                           "capturing": copy["state_capturing"],
+E                           "snapped": copy["state_snapped"],
+E                           "errorPrefix": copy["error_prefix"],
+E                       },
+E                   }
+E                   if curve_payload is not None:
+E                       config["curves"] = curve_payload
+E               
+E                   config_attr = _attr_json(config)
+E                   css = _refuse_style_end(
+E                       f"#{eid}{{box-sizing:border-box;width:100%;max-width:680px;margin:0 auto;padding:12px;"
+E                       f"border:1px solid #cbd5e1;border-radius:12px;background:#ffffff;color:#0f172a;"
+E                       f"font-family:{font};line-height:1.4}}"
+E                       f"#{eid} *, #{eid} *::before, #{eid} *::after{{box-sizing:border-box}}"
+E                       f"#{eid} .ms-head{{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}}"
+E                       f"#{eid} .ms-title{{font-size:1rem;font-weight:700}}"
+E                       f"#{eid} .ms-pill{{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;"
+E                       f"font-size:.82rem;font-weight:600;border:1px solid #94a3b8;background:#f1f5f9;color:#0f172a;white-space:nowrap}}"
+E                       f"#{eid} .ms-pill[data-magsafe-state='snapped']{{background:#dcfce7;border-color:#16a34a;color:#14532d}}"
+E                       f"#{eid} .ms-pill[data-magsafe-state='capturing']{{background:#dbeafe;border-color:#2563eb;color:#1e3a8a}}"
+E                       f"#{eid} .ms-pill[data-magsafe-state='outside']{{background:#fef3c7;border-color:#d97706;color:#78350f}}"
+E                       f"#{eid} .ms-error{{margin:0 0 8px;padding:8px 10px;border:1px solid #dc2626;border-radius:8px;"
+E                       f"background:#fef2f2;color:#991b1b;font-size:.86rem}}"
+E                       f"#{eid} .ms-stage{{position:relative;width:100%;max-width:420px;margin:0 auto 10px;aspect-ratio:1/1;"
+E                       f"border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;overflow:hidden;"
+E                       f"touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}}"
+E                       f"#{eid} .ms-stage:active{{cursor:grabbing}}"
+E                       f"#{eid} .ms-svg{{display:block;width:100%;height:100%;touch-action:none}}"
+E                       f"#{eid} .ms-hint{{margin:0 0 10px;font-size:.82rem;color:#475569;text-align:center}}"
+E                       f"#{eid} .ms-kpis{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}}"
+E                       f"#{eid} .ms-kpi{{padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;text-align:center;min-width:0}}"
+E                       f"#{eid} .ms-kpi-label{{display:block;font-size:.74rem;color:#475569;margin-bottom:2px}}"
+E                       f"#{eid} .ms-kpi-val{{display:block;font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums;color:#0f172a}}"
+E                       f"#{eid} .ms-controls{{display:grid;gap:8px}}"
+E                       f"#{eid} .ms-param{{display:grid;grid-template-columns:72px minmax(0,1fr) 52px;align-items:center;gap:8px;font-size:.85rem}}"
+E                       f"#{eid} .ms-param input[type='range']{{width:100%;min-width:0;margin:0}}"
+E                       f"#{eid} .ms-param output{{text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;color:#334155}}"
+E                       f"#{eid} .ms-actions{{display:flex;flex-wrap:wrap;align-items:center;gap:6px}}"
+E                       f"#{eid} .ms-btn{{padding:6px 10px;border:1px solid #94a3b8;border-radius:8px;background:#ffffff;color:#0f172a;"
+E                       f"font:inherit;font-size:.82rem;cursor:pointer}}"
+E                       f"#{eid} .ms-btn:hover{{background:#f1f5f9}}"
+E                       f"#{eid} .ms-sound{{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:.82rem;color:#334155;cursor:pointer}}"
+E                       f"@media (max-width:520px){{#{eid}{{padding:10px}}#{eid} .ms-kpis{{gap:6px}}"
+E                       f"#{eid} .ms-kpi{{padding:6px 4px}}#{eid} .ms-kpi-val{{font-size:.88rem}}"
+E                       f"#{eid} .ms-param{{grid-template-columns:64px minmax(0,1fr) 48px;gap:6px}}}}"
+E                       f"@media (prefers-reduced-motion:reduce){{#{eid} .ms-ripple{{display:none}}#{eid} *{{transition:none!important;animation:none!important}}}}"
+E                   )
+E               
+E                   js = (
+E                       "(function(){"
+E                       "if(window.PSWMagSafe)return;"
+E                       "const REG=new Map();"
+E                       "const SVG_NS='http://www.w3.org/2000/svg';"
+E                       "const wrapDeg=function(a){let d=((a+180)%360+360)%360-180;return d===-180?180:d;};"
+E                       "const lookupPair=function(samples,r){"
+E                       "if(!samples||!samples.length)return[0,0];"
+E                       "if(r&lt;=samples[0][0])return[samples[0][1],samples[0][2]];"
+E                       "const last=samples[samples.length-1];"
+E                       "if(r&gt;=last[0])return[last[1],last[2]];"
+E                       "for(let i=1;i&lt;samples.length;i++){"
+E                       "const a=samples[i-1],b=samples[i];"
+E                       "if(r&lt;=b[0]){const t=(r-a[0])/(b[0]-a[0]);"
+E                       "return[a[1]+t*(b[1]-a[1]),a[2]+t*(b[2]-a[2])];}}"
+E                       "return[0,0];};"
+E                       "const fmt=function(v,d){const n=Math.abs(v)&lt;1e-9?0:v;return n.toFixed(d);};"
+E                       "const polyStr=function(pts){return pts.map(function(p){return p[0]+','+(-p[1]);}).join(' ');};"
+E                       "const mount=function(root,options){"
+E                       "if(!root)return null;"
+E                       "const id=root.id||'magsafe';"
+E                       "if(REG.has(id))unmount(root);"
+E                       "const errBox=root.querySelector('[data-magsafe-error]');"
+E                       "const showError=function(msg){if(errBox){errBox.textContent=msg;errBox.hidden=false;}};"
+E                       "let cfg;"
+E                       "try{cfg=JSON.parse(root.getAttribute('data-magsafe-config')||'{}');}"
+E                       "catch(err){showError('設定の読み込みに失敗しました: '+(err&amp;&amp;err.message||String(err)));return null;}"
+E                       "const stage=root.querySelector('[data-sim-stage]');"
+E                       "const svg=root.querySelector('svg');"
+E                       "const pill=root.querySelector('[data-magsafe-state]');"
+E                       "const kpiOffset=root.querySelector('[data-magsafe-kpi=\"offset_mm\"]');"
+E                       "const kpiAngle=root.querySelector('[data-magsafe-kpi=\"angle_deg\"]');"
+E                       "const kpiEnergy=root.querySelector('[data-magsafe-kpi=\"potential_u\"]');"
+E                       "const ringGroup=root.querySelector('[data-magsafe-movable]');"
+E                       "const capCircle=root.querySelector('[data-magsafe-capture]');"
+E                       "const trajEl=root.querySelector('[data-trajectory]');"
+E                       "const vecEl=root.querySelector('[data-vector]');"
+E                       "const arcEl=root.querySelector('[data-arc]');"
+E                       "const rippleEl=root.querySelector('[data-ripple]');"
+E                       "const soundToggle=root.querySelector('[data-magsafe-sound]');"
+E                       "const inStrength=root.querySelector('[data-magsafe-param=\"strength\"]');"
+E                       "const inAngle=root.querySelector('[data-magsafe-param=\"initial_angle\"]');"
+E                       "const inDamping=root.querySelector('[data-magsafe-param=\"damping\"]');"
+E                       "const outStrength=root.querySelector('[data-magsafe-out=\"strength\"]');"
+E                       "const outAngle=root.querySelector('[data-magsafe-out=\"initial_angle\"]');"
+E                       "const outDamping=root.querySelector('[data-magsafe-out=\"damping\"]');"
+E                       "const words=cfg.words||{};"
+E                       "const mq=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;"
+E                       "const inst={"
+E                       "id:id,root:root,listeners:[],rafId:0,observer:null,audioCtx:null,dragging:false,pointerId:null,"
+E                       "visible:true,reduced:!!(mq&amp;&amp;mq.matches),rafFrames:0,rippleSuppressed:false,"
+E                       "x:Number((cfg.initial&amp;&amp;cfg.initial.x_mm)||0),"
+E                       "y:Number((cfg.initial&amp;&amp;cfg.initial.y_mm)||0),"
+E                       "theta:wrapDeg(Number((cfg.initial&amp;&amp;cfg.initial.theta_deg)||0)),"
+E                       "strength:Number((cfg.initial&amp;&amp;cfg.initial.strength)||1),"
+E                       "damping:Number((cfg.initial&amp;&amp;cfg.initial.damping)||0.7),"
+E                       "state:'outside',prevState:'outside',trail:[],ease:null,rippleProg:1"
+E                       "};"
+E                       "root.dataset.reducedMotion=inst.reduced?'true':'false';"
+E                       "const addL=function(target,type,fn,opts){if(!target)return;target.addEventListener(type,fn,opts);"
+E                       "inst.listeners.push([target,type,fn,opts]);};"
+E                       "const stopRaf=function(){if(inst.rafId){cancelAnimationFrame(inst.rafId);inst.rafId=0;}};"
+E                       "const playClick=function(){"
+E                       "if(!soundToggle||!soundToggle.checked)return;"
+E                       "try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;"
+E                       "if(!inst.audioCtx)inst.audioCtx=new AC();"
+E                       "if(inst.audioCtx.state==='suspended')inst.audioCtx.resume();"
+E                       "const t0=inst.audioCtx.currentTime,osc=inst.audioCtx.createOscillator(),gain=inst.audioCtx.createGain();"
+E             ?                                                               ++++++++++++++++
+E                       "osc.type='triangle';osc.frequency.setValueAtTime(1400,t0);osc.frequency.exponentialRampToValueAtTime(420,t0+0.018);"
+E                       "gain.gain.setValueAtTime(0.08,t0);gain.gain.exponentialRampToValueAtTime(0.001,t0+0.02);"
+E                       "osc.connect(gain);gain.connect(inst.audioCtx.destination);osc.start(t0);osc.stop(t0+0.022);"
+E                       "}catch(_){}};"
+E                       "const computeState=function(){"
+E                       "const r=Math.hypot(inst.x,inst.y);"
+E                       "const capR=Number(cfg.captureRadiusMm||18);"
+E                       "const snapR=Number(cfg.snapRadiusEpsMm||0.5);"
+E                       "const snapA=Number(cfg.snapAngleEpsDeg||1.5);"
+E                       "const th=wrapDeg(inst.theta);"
+E                       "if(r&lt;=snapR&amp;&amp;Math.abs(th)&lt;=snapA&amp;&amp;!inst.dragging&amp;&amp;!inst.ease)return'snapped';"
+E                       "if(r&lt;=capR)return'capturing';"
+E                       "return'outside';};"
+E                       "const render=function(){"
+E                       "const r=Math.hypot(inst.x,inst.y);"
+E                       "const th=wrapDeg(inst.theta);"
+E                       "const pair=lookupPair(cfg.samples,r);"
+E                       "const radScore=pair[0]*inst.strength;"
+E                       "const alignScore=pair[1]*0.35*inst.strength*Math.cos(th*Math.PI/180);"
+E                       "const uVal=-(radScore+alignScore);"
+E                       "inst.state=computeState();"
+E                       "if(inst.state==='snapped'&amp;&amp;inst.prevState!=='snapped')playClick();"
+E                       "inst.prevState=inst.state;"
+E                       "if(capCircle)capCircle.setAttribute('r',String(cfg.captureRadiusMm||18));"
+E                       "if(ringGroup)ringGroup.setAttribute('transform','translate('+fmt(inst.x,2)+' '+fmt(-inst.y,2)+') rotate('+fmt(-th,2)+')');"
+E                       "if(trajEl)trajEl.setAttribute('points',inst.trail.length&gt;=2?polyStr(inst.trail):'');"
+E                       "if(vecEl){if(inst.state==='capturing'&amp;&amp;r&gt;0.4){"
+E                       "const scale=Math.min(1.0,Math.max(0.35,pair[0]*inst.strength));"
+E                       "const tx=inst.x*(1-scale*0.65),ty=inst.y*(1-scale*0.65);"
+E                       "vecEl.setAttribute('d','M '+fmt(inst.x,2)+' '+fmt(-inst.y,2)+' L '+fmt(tx,2)+' '+fmt(-ty,2));"
+E                       "}else{vecEl.setAttribute('d','');}}"
+E                       "if(arcEl){if(inst.state!=='outside'&amp;&amp;Math.abs(th)&gt;1.5){"
+E                       "const rad=th*Math.PI/180,ar=12;"
+E                       "const x0=inst.x+ar,y0=-inst.y,x1=inst.x+ar*Math.cos(rad),y1=-inst.y-ar*Math.sin(rad);"
+E                       "const la=Math.abs(th)&gt;180?1:0,sw=th&gt;0?0:1;"
+E                       "arcEl.setAttribute('d','M '+fmt(x0,2)+' '+fmt(y0,2)+' A '+ar+' '+ar+' 0 '+la+' '+sw+' '+fmt(x1,2)+' '+fmt(y1,2));"
+E                       "}else{arcEl.setAttribute('d','');}}"
+E                       "if(rippleEl){if(!inst.reduced&amp;&amp;inst.rippleProg&lt;1){"
+E                       "const rr=(cfg.outerRadiusMm||27.5)*(0.85+0.4*inst.rippleProg);"
+E                       "rippleEl.setAttribute('r',fmt(rr,2));"
+E                       "rippleEl.setAttribute('opacity',fmt(1-inst.rippleProg,2));"
+E                       "}else{rippleEl.setAttribute('r','0');rippleEl.setAttribute('opacity','0');}}"
+E                       "if(pill){pill.setAttribute('data-magsafe-state',inst.state);"
+E                       "pill.textContent=words[inst.state]||inst.state;}"
+E                       "if(kpiOffset)kpiOffset.textContent=fmt(r,2)+' mm';"
+E                       "if(kpiAngle)kpiAngle.textContent=fmt(th,1)+' °';"
+E                       "if(kpiEnergy)kpiEnergy.textContent=fmt(uVal,3);"
+E                       "if(outStrength)outStrength.textContent=fmt(inst.strength,2);"
+E                       "if(outAngle)outAngle.textContent=fmt(th,0)+'°';"
+E                       "if(outDamping)outDamping.textContent=fmt(inst.damping,2);"
+E                       "if(inStrength)inStrength.value=String(inst.strength);"
+E                       "if(inDamping)inDamping.value=String(inst.damping);"
+E                       "root.dataset.magsafeState=inst.state;"
+E                       "root.dataset.rippleSuppressed=inst.rippleSuppressed?'true':'false';"
+E                       "};"
+E                       "const step=function(ts){"
+E                       "inst.rafId=0;"
+E                       "if(!inst.visible||document.hidden){return;}"
+E                       "inst.rafFrames+=1;"
+E                       "if(inst.ease){"
+E                       "if(!inst.ease.t0)inst.ease.t0=ts;"
+E                       "const p=Math.min(1,(ts-inst.ease.t0)/inst.ease.dur);"
+E                       "const k=1-Math.pow(1-p,3);"
+E                       "inst.x=inst.ease.x0*(1-k);inst.y=inst.ease.y0*(1-k);inst.theta=inst.ease.a0*(1-k);"
+E                       "inst.trail.push([inst.x,inst.y]);if(inst.trail.length&gt;40)inst.trail.shift();"
+E                       "if(p&gt;=1){inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;inst.rippleProg=inst.reduced?1:0;inst.rippleSuppressed=inst.reduced;}"
+E                       "}else if(!inst.reduced&amp;&amp;inst.rippleProg&lt;1){"
+E                       "inst.rippleProg=Math.min(1,inst.rippleProg+0.06);"
+E                       "}"
+E                       "render();"
+E                       "if(inst.ease||(!inst.reduced&amp;&amp;inst.rippleProg&lt;1)){inst.rafId=requestAnimationFrame(step);}"
+E                       "};"
+E                       "const startEase=function(){"
+E                       "stopRaf();"
+E                       "inst.rafFrames=0;"
+E                       "if(inst.reduced){"
+E                       "inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;inst.rippleProg=1;inst.rippleSuppressed=true;"
+E                       "inst.trail.push([0,0]);render();return;}"
+E                       "inst.rippleSuppressed=false;"
+E                       "const dur=Math.max(180,Math.min(600,Math.round(320*Math.max(0.5,inst.damping))));"
+E                       "inst.ease={t0:0,dur:dur,x0:inst.x,y0:inst.y,a0:inst.theta};"
+E                       "if(inst.visible&amp;&amp;!document.hidden){inst.rafId=requestAnimationFrame(step);}"
+E                       "else{inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;render();}"
+E                       "};"
+E                       "const toStageMm=function(ev){"
+E                       "const rect=svg.getBoundingClientRect();"
+E                       "const w=rect.width||1,h=rect.height||1;"
+E                       "const x=((ev.clientX-rect.left)/w)*84-42;"
+E                       "const y=42-((ev.clientY-rect.top)/h)*84;"
+E                       "return[Math.max(-36,Math.min(36,x)),Math.max(-36,Math.min(36,y))];};"
+E                       "const onRelease=function(){"
+E                       "const r=Math.hypot(inst.x,inst.y);"
+E                       "const capR=Number(cfg.captureRadiusMm||18);"
+E                       "if(r&lt;=capR){startEase();}else{stopRaf();inst.ease=null;render();}};"
+E                       "addL(stage,'pointerdown',function(ev){"
+E                       "stopRaf();inst.ease=null;inst.dragging=true;inst.pointerId=ev.pointerId;"
+E                       "if(stage.setPointerCapture){try{stage.setPointerCapture(ev.pointerId);}catch(_){}}"
+E                       "const pt=toStageMm(ev);inst.x=pt[0];inst.y=pt[1];inst.trail=[[inst.x,inst.y]];render();});"
+E                       "addL(stage,'pointermove',function(ev){"
+E                       "if(!inst.dragging)return;if(inst.pointerId!==null&amp;&amp;ev.pointerId!==inst.pointerId)return;"
+E                       "const pt=toStageMm(ev);inst.x=pt[0];inst.y=pt[1];"
+E                       "inst.trail.push([inst.x,inst.y]);if(inst.trail.length&gt;40)inst.trail.shift();render();});"
+E                       "const finishDrag=function(ev){"
+E                       "if(!inst.dragging)return;inst.dragging=false;"
+E                       "if(stage.releasePointerCapture&amp;&amp;ev&amp;&amp;ev.pointerId!==undefined){try{stage.releasePointerCapture(ev.pointerId);}catch(_){}}"
+E                       "inst.pointerId=null;onRelease();};"
+E                       "addL(stage,'pointerup',finishDrag);"
+E                       "addL(stage,'pointercancel',finishDrag);"
+E                       "addL(inStrength,'input',function(){inst.strength=Number(inStrength.value)||1;render();});"
+E                       "addL(inAngle,'input',function(){inst.theta=wrapDeg(Number(inAngle.value)||0);render();});"
+E                       "addL(inDamping,'input',function(){inst.damping=Number(inDamping.value)||0.7;render();});"
+E                       "root.querySelectorAll('[data-magsafe-preset]').forEach(function(btn){"
+E                       "addL(btn,'click',function(){"
+E                       "const key=btn.getAttribute('data-magsafe-preset');"
+E                       "const p=(cfg.presets||{})[key];if(!p)return;"
+E                       "stopRaf();inst.ease=null;inst.x=Number(p.x_mm);inst.y=Number(p.y_mm);inst.theta=wrapDeg(Number(p.theta_deg));"
+E                       "if(inAngle)inAngle.value=String(inst.theta);"
+E                       "inst.trail=[[inst.x,inst.y]];"
+E                       "if(key==='near'){startEase();}else{inst.rippleProg=1;render();}});});"
+E                       "addL(document,'visibilitychange',function(){if(document.hidden)stopRaf();});"
+E                       "if(mq&amp;&amp;mq.addEventListener){const onMq=function(e){inst.reduced=!!e.matches;root.dataset.reducedMotion=inst.reduced?'true':'false';"
+E                       "if(inst.reduced&amp;&amp;inst.ease){stopRaf();inst.x=0;inst.y=0;inst.theta=0;inst.ease=null;inst.rippleProg=1;inst.rippleSuppressed=true;render();}};"
+E                       "mq.addEventListener('change',onMq);"
+E                       "inst.listeners.push([mq,'change',onMq,undefined]);}"
+E                       "if(window.IntersectionObserver){inst.observer=new IntersectionObserver(function(entries){"
+E                       "for(const entry of entries){inst.visible=entry.isIntersecting;if(!inst.visible)stopRaf();}});"
+E                       "inst.observer.observe(root);}"
+E                       "if(inAngle)inAngle.value=String(inst.theta);"
+E                       "if(options&amp;&amp;options.autoSnap)startEase();else render();"
+E                       "REG.set(id,inst);"
+E                       "return inst;};"
+E                       "const unmount=function(rootOrId){"
+E                       "const id=typeof rootOrId==='string'?rootOrId:(rootOrId&amp;&amp;rootOrId.id);"
+E                       "const inst=REG.get(id);if(!inst)return false;"
+E                       "if(inst.rafId){cancelAnimationFrame(inst.rafId);inst.rafId=0;}"
+E                       "for(const item of inst.listeners){try{item[0].removeEventListener(item[1],item[2],item[3]);}catch(_){}}"
+E                       "inst.listeners.length=0;"
+E                       "if(inst.observer){inst.observer.disconnect();inst.observer=null;}"
+E                       "if(inst.audioCtx){try{inst.audioCtx.close();}catch(_){}inst.audioCtx=null;}"
+E                       "REG.delete(id);return true;};"
+E                       "window.PSWMagSafe={"
+E                       "mount:mount,unmount:unmount,"
+E                       "getState:function(id){const i=REG.get(id);if(!i)return null;"
+E                       "return{id:i.id,state:i.state,x_mm:i.x,y_mm:i.y,r_mm:Math.hypot(i.x,i.y),delta_theta_deg:wrapDeg(i.theta),"
+E                       "rafFrames:i.rafFrames,reducedMotion:i.reduced,rippleSuppressed:i.rippleSuppressed};},"
+E                       "reset:function(id){const i=REG.get(id);if(!i)return null;return mount(i.root);},"
+E                       "stats:function(){let raf=0,lis=0;REG.forEach(function(i){if(i.rafId)raf+=1;lis+=i.listeners.length;});"
+E                       "return{mountedCount:REG.size,activeRafCount:raf,listenerCount:lis};}"
+E                       "};"
+E                       "const boot=function(){document.querySelectorAll('[data-magsafe-root]').forEach(function(el){mount(el);});};"
+E                       "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot,{once:true});}else{boot();}"
+E                       "})();"
+E                   )
+E               
+E                   safe_hint = _attr_text(copy["drag_hint"])
+E                   safe_aria = _attr_text(copy["aria_label"])
+E                   safe_outside = _attr_text(copy["state_outside"])
+E                   bar_half_w = round((out_r - in_r) * 0.5, 2)
+E                   bar_y = round(in_r + 3.0, 2)
+E               
+E                   html = (
+E                       f'&lt;section id="{eid}" class="ms-root" data-magsafe-root data-magsafe-config="{config_attr}"{section_aria}{workspace}&gt;'
+E                       f"&lt;style&gt;{css}&lt;/style&gt;"
+E                       f'&lt;header class="ms-head"{head_design}&gt;'
+E                       f"{visible_title}"
+E                       f'&lt;span class="ms-pill" data-magsafe-state="outside" aria-live="polite"&gt;{safe_outside}&lt;/span&gt;'
+E                       f"&lt;/header&gt;"
+E                       f'&lt;div class="ms-error" role="alert" data-magsafe-error hidden&gt;&lt;/div&gt;'
+E                       f'&lt;div class="ms-stage magsafe-stage" data-sim-stage="magsafe" data-drag-target="magsafe"{stage_design}&gt;'
+E                       f'&lt;svg class="ms-svg magsafe-stage-svg" viewBox="-42 -42 84 84" role="img" aria-label="{safe_aria}"&gt;'
+E                       f'&lt;circle class="ms-capture capture-zone" data-magsafe-capture data-ring cx="0" cy="0" r="{cap_r:.2f}" fill="none" stroke="#93c5fd" stroke-width="0.6" stroke-dasharray="2.2 1.8"/&gt;'
+E                       f'&lt;circle class="ms-contour" data-contour cx="0" cy="0" r="{round(cap_r * 0.55, 2):.2f}" fill="none" stroke="#cbd5e1" stroke-width="0.45"/&gt;'
+E                       f'&lt;circle class="ms-ring-outer" data-ring cx="0" cy="0" r="{out_r:.2f}" fill="none" stroke="#64748b" stroke-width="0.6" stroke-dasharray="1.5 1.5"/&gt;'
+E                       f'&lt;circle class="ms-ring-inner" data-ring cx="0" cy="0" r="{in_r:.2f}" fill="none" stroke="#64748b" stroke-width="0.5"/&gt;'
+E                       f'&lt;rect class="ms-align-target" data-hollow x="{-bar_half_w:.2f}" y="{bar_y:.2f}" width="{bar_half_w * 2:.2f}" height="10" rx="2" fill="none" stroke="#64748b" stroke-width="0.6"/&gt;'
+E                       f'&lt;polyline class="ms-trajectory" data-trajectory fill="none" stroke="#0284c7" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points=""/&gt;'
+E                       f'&lt;path class="ms-vector" data-vector fill="none" stroke="#e11d48" stroke-width="0.9" stroke-linecap="round" d=""/&gt;'
+E                       f'&lt;path class="ms-arc" data-arc fill="none" stroke="#7c3aed" stroke-width="0.8" stroke-linecap="round" d=""/&gt;'
+E                       f'&lt;circle class="ms-ripple" data-ripple cx="0" cy="0" r="0" fill="none" stroke="#16a34a" stroke-width="1.2" opacity="0"/&gt;'
+E                       f'&lt;g data-magsafe-movable&gt;'
+E                       f'&lt;circle class="ms-magnet-outer" data-ring cx="0" cy="0" r="{out_r:.2f}" fill="none" stroke="#0f172a" stroke-width="1.2"/&gt;'
+E                       f'&lt;circle class="ms-magnet-inner" data-ring cx="0" cy="0" r="{in_r:.2f}" fill="none" stroke="#334155" stroke-width="1.0"/&gt;'
+E                       f'&lt;rect class="ms-align-bar" data-hollow x="{-bar_half_w:.2f}" y="{bar_y:.2f}" width="{bar_half_w * 2:.2f}" height="10" rx="2" fill="none" stroke="#0f172a" stroke-width="1.0"/&gt;'
+E                       f'&lt;line class="ms-center-mark" x1="-2.5" y1="0" x2="2.5" y2="0" fill="none" stroke="#0f172a" stroke-width="0.6"/&gt;'
+E                       f'&lt;line class="ms-center-mark" x1="0" y1="-2.5" x2="0" y2="2.5" fill="none" stroke="#0f172a" stroke-width="0.6"/&gt;'
+E                       f"&lt;/g&gt;"
+E                       f"&lt;/svg&gt;"
+E                       f"&lt;/div&gt;"
+E                       f'&lt;p class="ms-hint"&gt;{safe_hint}&lt;/p&gt;'
+E                       f'&lt;div class="ms-kpis"&gt;'
+E                       f'&lt;div class="ms-kpi"&gt;&lt;span class="ms-kpi-label"&gt;{_attr_text(copy["kpi_offset"])}&lt;/span&gt;&lt;span class="ms-kpi-val" data-magsafe-kpi="offset_mm"&gt;0.00 mm&lt;/span&gt;&lt;/div&gt;'
+E                       f'&lt;div class="ms-kpi"&gt;&lt;span class="ms-kpi-label"&gt;{_attr_text(copy["kpi_angle"])}&lt;/span&gt;&lt;span class="ms-kpi-val" data-magsafe-kpi="angle_deg"&gt;0.0 °&lt;/span&gt;&lt;/div&gt;'
+E                       f'&lt;div class="ms-kpi"&gt;&lt;span class="ms-kpi-label"&gt;{_attr_text(copy["kpi_energy"])}&lt;/span&gt;&lt;span class="ms-kpi-val" data-magsafe-kpi="potential_u"&gt;0.000&lt;/span&gt;&lt;/div&gt;'
+E                       f"&lt;/div&gt;"
+E                       f'&lt;div class="ms-controls"{control_design}&gt;'
+E                       f'&lt;label class="ms-param"&gt;&lt;span&gt;{_attr_text(copy["param_strength"])}&lt;/span&gt;'
+E                       f'&lt;input type="range" min="0.5" max="2.0" step="0.05" value="{initial_strength:.2f}" data-magsafe-param="strength"/&gt;'
+E                       f'&lt;output data-magsafe-out="strength"&gt;{initial_strength:.2f}&lt;/output&gt;&lt;/label&gt;'
+E                       f'&lt;label class="ms-param"&gt;&lt;span&gt;{_attr_text(copy["param_angle"])}&lt;/span&gt;'
+E                       f'&lt;input type="range" min="-180" max="180" step="1" value="{int(round(initial_angle_deg))}" data-magsafe-param="initial_angle"/&gt;'
+E                       f'&lt;output data-magsafe-out="initial_angle"&gt;{int(round(initial_angle_deg))}°&lt;/output&gt;&lt;/label&gt;'
+E                       f'&lt;label class="ms-param"&gt;&lt;span&gt;{_attr_text(copy["param_damping"])}&lt;/span&gt;'
+E                       f'&lt;input type="range" min="0.2" max="1.5" step="0.05" value="{initial_damping:.2f}" data-magsafe-param="damping"/&gt;'
+E                       f'&lt;output data-magsafe-out="damping"&gt;{initial_damping:.2f}&lt;/output&gt;&lt;/label&gt;'
+E                       f'&lt;div class="ms-actions"&gt;'
+E                       f'&lt;button type="button" class="ms-btn" data-magsafe-preset="near"&gt;{_attr_text(copy["preset_near"])}&lt;/button&gt;'
+E                       f'&lt;button type="button" class="ms-btn" data-magsafe-preset="outside"&gt;{_attr_text(copy["preset_outside"])}&lt;/button&gt;'
+E                       f'&lt;button type="button" class="ms-btn" data-magsafe-preset="snapped"&gt;{_attr_text(copy["preset_snapped"])}&lt;/button&gt;'
+E                       f'&lt;label class="ms-sound"&gt;&lt;input type="checkbox" data-magsafe-sound/&gt; {_attr_text(copy["sound_label"])}&lt;/label&gt;'
+E                       f"&lt;/div&gt;"
+E                       f"&lt;/div&gt;"
+E                       f"&lt;script&gt;{js}&lt;/script&gt;"
+E                       f"&lt;/section&gt;{workspace_end}"
+E                   )
+E                   return html)
+
+tests/test_sfx.py:269: AssertionError</failure></testcase></testsuite></testsuites>

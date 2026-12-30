@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="46" tests="1448" time="211.013" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_examples" name="test_pdf_toon_examples_open_or_are_refused_as_the_page_does_it" time="0.072"><failure message="AssertionError: assert (['文字編集に対応する様式...標または頁が一致しません'] == ['文字編集に対応する様式...標または頁が一致しません']&#10;  &#10;  At index 1 diff: 'pdfLocalSupplementValid is not defined' != '文字データが一致しません'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        '文字編集に対応する様式ではありません',&#10;  -     '文字データが一致しません',&#10;  +     'pdfLocalSupplementValid is not defined',&#10;        '記入欄の値が一致しません',&#10;        '原本の座標または頁が一致しません',&#10;    ])">@needs_node
+    def test_pdf_toon_examples_open_or_are_refused_as_the_page_does_it() -&gt; None:
+        body = cut(rich_markdown.PDF_STUDIO_JS, 'const incoming=await askToon("parse",await file.text());', "if (picker.value!==selectedBefore")
+        script = ('const cut=' + json.dumps(body) + ';const Run=Object.getPrototypeOf(async()=&gt;{}).constructor;'
+                  'const main=({cases,files})=&gt;Promise.all(files.map(async parsed=&gt;{try{return await new Run("config","file","askToon",cut+'
+                  '"return {id:item.id,edits:[...edits],values:[...values]}")({geometries:cases},{text:async()=&gt;"file"},'
+                  'async(op,text)=&gt;structuredClone(text==="file"?parsed:JSON.parse(text)))}catch(error){return error.message}}))')
+        cases = [{"id": doc["id"], "toon": json.dumps(doc), "texts": [1]} for doc in rich_markdown.pdf_form_documents()]
+        good, bad = example_entries("pdf-studio", "開ける TOON"), example_entries("pdf-studio", "断られる TOON")
+        assert {entry["into"] for entry in good + bad} == {"#pdf-studio-text-file"} and all(entry["file"].endswith(".toon") for entry in good + bad)
+        results = node(script, {"cases": cases, "files": [TOON.parse_toon(entry["write"]) for entry in good + bad]})
+        assert results[0] == {"id": "jusho", "edits": [], "values": [["applicantName", ""], ["address", ""]]}
+        said = re.findall(r"「([^」]+)」と出ます", example_section("pdf-studio", gathered=True))
+&gt;       assert results[len(good):] == said and set(said) == set(re.findall(r'throw new Error\("([^"]+)"\)', body))
+E       AssertionError: assert (['文字編集に対応する様式...標または頁が一致しません'] == ['文字編集に対応する様式...標または頁が一致しません']
+E         
+E         At index 1 diff: 'pdfLocalSupplementValid is not defined' != '文字データが一致しません'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               '文字編集に対応する様式ではありません',
+E         -     '文字データが一致しません',
+E         +     'pdfLocalSupplementValid is not defined',
+E               '記入欄の値が一致しません',
+E               '原本の座標または頁が一致しません',
+E           ])
+
+tests/test_examples.py:1676: AssertionError</failure></testcase></testsuite></testsuites>

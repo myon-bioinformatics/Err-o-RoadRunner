@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="18" tests="4374" time="21.577" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pages.RecordsBoardTests" name="test_a_spell_in_digits_and_a_preset_dictionary_agree_in_both_languages" time="0.016"><failure message="AssertionError: ValueError not raised">self = &lt;test_pages.RecordsBoardTests testMethod=test_a_spell_in_digits_and_a_preset_dictionary_agree_in_both_languages&gt;
+
+    def test_a_spell_in_digits_and_a_preset_dictionary_agree_in_both_languages(self):
+        """🔳 kinds 10 is what a QR code holds: digits alone, 7 bytes in 17, refused with any one digit wrong or missing. A preset dictionary
+        (MAKIMONO's qr brings zlibSync; Node's zlib stands in here) makes a short state shorter, and is needed again to read it."""
+        rng = random.Random()
+        words = json.dumps({"scope": "site", "📜": {"hero": {"level": 1, "gold": 0, "bag": ["やくそう"]}}}, ensure_ascii=False)
+        cases = []
+        for size in [*range(16), rng.randint(500, 2900)]:
+            data = rng.randbytes(size)
+            line = partslib.spell_text(data, 10)
+            self.assertRegex(line, r"^[0-9]+$")
+            self.assertEqual(partslib.spell_bytes(line, 10), data)
+            state = {"scope": "site", "📜": {"hero": {"level": size, "gold": rng.randrange(10**6), "bag": ["やくそう"] * rng.randint(0, 9)}}}
+            save = partslib.save_text(state, 10, dictionary=words.encode())
+            self.assertEqual(partslib.save_state(save, 10, dictionary=words.encode()), state)
+            self.assertLess(len(save), len(partslib.save_text(state, 10)))
+            cases.append({"bytes": list(data), "spell": line, "state": state, "save": save})
+        line = partslib.spell_text(rng.randbytes(20), 10)
+        wrong = [line[:i] + digit + line[i + 1:] for i in range(len(line)) for digit in "0123456789" if digit != line[i]]
+        wrong += [line[:-1], line + "0", "", "x" + line, "9" * 17]
+        for text in wrong:
+&gt;           with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: ValueError not raised
+
+tests/test_pages.py:7545: AssertionError</failure></testcase></testsuite></testsuites>

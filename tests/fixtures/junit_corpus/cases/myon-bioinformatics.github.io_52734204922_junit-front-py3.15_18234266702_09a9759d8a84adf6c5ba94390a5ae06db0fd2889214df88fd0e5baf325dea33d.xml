@@ -1,0 +1,494 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="2" tests="76" time="290.524" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_front_page_english_locale_cross_repo[320-terminal]" time="1.194"><failure message="AssertionError: {&#10;    &quot;report&quot;: {&#10;      &quot;verdict&quot;: &quot;Rejected&quot;,&#10;      &quot;target_lang&quot;: &quot;en&quot;,&#10;      &quot;steps_run&quot;: 2,&#10;      &quot;steps_total&quot;: 6,&#10;      &quot;propositions&quot;: [&#10;        {&#10;          &quot;id&quot;: &quot;locale:en:source&quot;,&#10;          &quot;target_id&quot;: &quot;source&quot;,&#10;          &quot;kind&quot;: &quot;static&quot;,&#10;          &quot;locator&quot;: &quot;/&quot;,&#10;          &quot;target_lang&quot;: &quot;en&quot;,&#10;          &quot;scope&quot;: {&#10;            &quot;route&quot;: &quot;/&quot;,&#10;            &quot;scope&quot;: &quot;English declarations&quot;&#10;          },&#10;          &quot;strength&quot;: &quot;always&quot;,&#10;[+128 more lines; full report in element text]">request = &lt;FixtureRequest for &lt;Function test_front_page_english_locale_cross_repo[320-terminal]&gt;&gt;
+site = (PosixPath('/tmp/portfolio-front-0mv7b67q'), 'http://127.0.0.1:40827')
+locale_front = ('&lt;!doctype html&gt;\n&lt;html lang="en"&gt;\n&lt;head&gt;\n  &lt;meta charset="utf-8"&gt;\n  &lt;meta name="viewport" content="width=device-w...rt$', '^Aoi$', '^BTK$', '^BlueProbe$', '^BrowserTestKit\\ のフィクスチャ・操作確認・環境マトリクスを\\ Chromium\\ で動かした様子$', '^CCCC$', ...))
+locale_providers = ({'__name__': '&lt;run_path&gt;', '__doc__': 'BlueProbe — 観測する。解釈はあとで。\n\n取得元（source）に依存しない部分だけを置く。\n  - normalize(): 表記揺れの吸...ne, ...}, &lt;function observe_locale_items at 0x&lt;addr&gt;&gt;, &lt;function evaluate_locale_propositions at 0x&lt;addr&gt;&gt;)
+locale_contract = ([], Counter({('text', 'strong', None, 'Examples studio'): 1, ('text', 'strong', None, 'Document generation studio'): ... studio'): 1, ('text', 'strong', None, 'Judgment workshop'): 1, ('text', 'strong', None, 'Self-honesty workshop'): 1}))
+width = 320, theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_front_page_english_locale_cross_repo(request, site, locale_front, locale_providers, locale_contract, width, theme):
+        """Static first; one BTK collection per completed state, classified by BlueProbe."""
+        from collections import Counter
+    
+        blueprobe, observe, evaluate = locale_providers
+        markup, front, _, allowed = locale_front
+        findings, expected = locale_contract
+        states = ("settings", "spots", "favorites", "more", "reload")
+        targets = [{"id": "source", "kind": "static", "route": "/", "scope": "English declarations"}]
+        targets += [{"id": state, "kind": "browser", "route": "/", "action": state,
+                     "viewport": [width, 800], "theme": theme} for state in states]
+        errors, page, tools_spot = {}, None, None
+    
+        def run_browser(prop):
+            nonlocal page, tools_spot
+            state = prop["target_id"]
+            if errors:
+                errors[state] = "previous state not observed; transition unavailable"
+                return None
+            try:
+                if state == "settings":
+                    page = request.getfixturevalue("page")
+                    page.route(site[1] + "/", lambda route: route.fulfill(content_type="text/html; charset=utf-8", body=markup))
+                    gif = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+                    page.route("**/media/pages/**/*.gif", lambda route: route.fulfill(body=gif, content_type="image/gif"))
+                    page.route("**/media/guide-demos/**", lambda route: route.fulfill(body=gif, content_type="image/gif"))
+                    page.set_viewport_size({"width": width, "height": 800})
+                    page.emulate_media(color_scheme="dark" if theme == "terminal" else "light")
+                    page.goto("/")
+                    chrome = page.locator("#tools-chrome")
+                    expect(chrome).to_have_attribute("data-js", "")
+                    choose(page, COLOURS, theme)
+                    choose(page, "[data-lang]", "ja")
+                    expect(page.locator("html")).to_have_attribute("lang", "ja")
+                    expect(page.locator(".ui-door-card p")).to_contain_text("Pythonの標準ライブラリ")   # 🐦 who made the site, in the foot
+                    expect(page.locator("#intro")).to_have_count(0)
+                    expect(page.locator('#tools a.ui-console[href="./tools/#maps"] .ui-console-name')).to_have_text("地図・座標生成工房")
+                    expect(page.locator('#project-topic-filter option[value=""]')).to_have_text("すべて")
+                    choose(page, "[data-lang]", "en")
+                    expect(chrome.locator('option[value="ja"]')).to_have_text("日本語")
+                    expect(page.locator('#project-topic-filter option[value=""]')).to_have_text("All")
+                    demo = page.locator("#guide-demos li").filter(has=page.locator('a[href="./media/guide-demos/browsertestkit/01.gif"]'))
+                    expect(demo.locator("a")).to_have_text("BrowserTestKit · GIF 1")
+                    # The source caption is retained verbatim and explicitly in its source language.
+                    pin = next(row for row in map(json.loads, (ROOT / "docs/guide-demos.jsonl").read_text(encoding="utf-8").splitlines())
+                               if row["repository"] == "BrowserTestKit")
+                    expect(demo.locator('p[lang="ja"]')).to_have_text(pin["stored"][0]["label"])
+                elif state == "spots":
+                    settings = page.locator('.ui-chrome [data-menu="settings"]')
+                    settings.locator(":scope &gt; summary").click()
+                    expect(settings).not_to_have_attribute("open", "")
+                    page.locator('.ui-chrome [data-menu="spots"] &gt; summary').click()
+                    heading_id = page.locator("#tools &gt; h2").get_attribute("id")
+                    assert heading_id
+                    tools_spot = page.locator(f'.ui-world-spots [data-head="{heading_id}"]')
+                    expect(tools_spot).to_be_visible()
+                elif state == "favorites":
+                    tools_spot.locator("..").locator(".ui-world-star").click()
+                    page.locator('.ui-chrome [data-menu="favorites"] &gt; summary').click()
+                    expect(page.locator(".ui-world-favs a").filter(has_text="Tools")).to_be_visible()
+                elif state == "more":
+                    page.locator('.ui-chrome [data-menu="more"] &gt; summary').click()
+                    expect(page.locator('.ui-chrome [data-menu="more"] .ui-world-panel')).to_be_visible()
+                else:
+                    page.reload()
+                expect(page.locator("#tools-chrome [data-lang]")).to_have_value("en")
+                expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+                expect(page.locator(".ui-door-card p")).to_contain_text("standard-library Python")
+                expect(page.locator("#tools a.ui-console")).to_have_count(len(front.tool_consoles()))
+                items = observe(page, target_lang="en")
+            except (sync_api.Error, AssertionError, ValueError) as error:
+                errors[state] = str(error)
+                return None
+            actual = Counter((item["kind"], item["tag"], item["attr"], item["text"]) for item in items)
+            required = expected
+            if state == "settings":
+                # PSWB owns spell translations; also require the options to be observed,
+                # rather than letting absent/hidden options satisfy the leak classifier.
+                required = expected + Counter(
+                    ("text", "option", None, label) for label in (
+                        "Hiragana", "Hiragana + Katakana",
+                        "Hiragana + Katakana + Latin letters", "All (+ Kanji)",
+                    )
+                )
+            return [*blueprobe["locale"].filter_items(items, allow_patterns=allowed),
+                    *({"kind": "missing_expected", "item": list(key), "count": count}
+                      for key, count in (required - actual).items())]
+    
+        report = evaluate(targets, run_static=lambda _: findings, run_browser=run_browser)
+        assert not findings, json.dumps(findings, ensure_ascii=False, indent=2)
+&gt;       assert report["verdict"] == "Supported", json.dumps({"report": report, "browser_errors": errors}, ensure_ascii=False, indent=2)
+E       AssertionError: {
+E           "report": {
+E             "verdict": "Rejected",
+E             "target_lang": "en",
+E             "steps_run": 2,
+E             "steps_total": 6,
+E             "propositions": [
+E               {
+E                 "id": "locale:en:source",
+E                 "target_id": "source",
+E                 "kind": "static",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "scope": "English declarations"
+E                 },
+E                 "strength": "always",
+E                 "statement": "source (static:/) has no findings in the configured en observation",
+E                 "verdict": true,
+E                 "findings": [],
+E                 "skipped": false
+E               },
+E               {
+E                 "id": "locale:en:settings",
+E                 "target_id": "settings",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "settings",
+E                   "viewport": [
+E                     320,
+E                     800
+E                   ],
+E                   "theme": "terminal"
+E                 },
+E                 "strength": "always",
+E                 "statement": "settings (browser:/) has no findings in the configured en observation",
+E                 "verdict": false,
+E                 "findings": [
+E                   {
+E                     "kind": "text",
+E                     "tag": "label",
+E                     "attr": null,
+E                     "text": "📝 原稿・入力",
+E                     "matches": [
+E                       "原稿・入力"
+E                     ]
+E                   }
+E                 ],
+E                 "skipped": false
+E               },
+E               {
+E                 "id": "locale:en:spots",
+E                 "target_id": "spots",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "spots",
+E                   "viewport": [
+E                     320,
+E                     800
+E                   ],
+E                   "theme": "terminal"
+E                 },
+E                 "strength": "always",
+E                 "statement": "spots (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               },
+E               {
+E                 "id": "locale:en:favorites",
+E                 "target_id": "favorites",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "favorites",
+E                   "viewport": [
+E                     320,
+E                     800
+E                   ],
+E                   "theme": "terminal"
+E                 },
+E                 "strength": "always",
+E                 "statement": "favorites (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               },
+E               {
+E                 "id": "locale:en:more",
+E                 "target_id": "more",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "more",
+E                   "viewport": [
+E                     320,
+E                     800
+E                   ],
+E                   "theme": "terminal"
+E                 },
+E                 "strength": "always",
+E                 "statement": "more (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               },
+E               {
+E                 "id": "locale:en:reload",
+E                 "target_id": "reload",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "reload",
+E                   "viewport": [
+E                     320,
+E                     800
+E                   ],
+E                   "theme": "terminal"
+E                 },
+E                 "strength": "always",
+E                 "statement": "reload (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               }
+E             ]
+E           },
+E           "browser_errors": {}
+E         }
+E       assert 'Rejected' == 'Supported'
+E         
+E         - Supported
+E         + Rejected
+
+tests/test_front_page.py:5487: AssertionError</failure></testcase><testcase classname="tests.test_front_page" name="test_front_page_english_locale_cross_repo[1280-github-like]" time="0.362"><failure message="AssertionError: {&#10;    &quot;report&quot;: {&#10;      &quot;verdict&quot;: &quot;Rejected&quot;,&#10;      &quot;target_lang&quot;: &quot;en&quot;,&#10;      &quot;steps_run&quot;: 2,&#10;      &quot;steps_total&quot;: 6,&#10;      &quot;propositions&quot;: [&#10;        {&#10;          &quot;id&quot;: &quot;locale:en:source&quot;,&#10;          &quot;target_id&quot;: &quot;source&quot;,&#10;          &quot;kind&quot;: &quot;static&quot;,&#10;          &quot;locator&quot;: &quot;/&quot;,&#10;          &quot;target_lang&quot;: &quot;en&quot;,&#10;          &quot;scope&quot;: {&#10;            &quot;route&quot;: &quot;/&quot;,&#10;            &quot;scope&quot;: &quot;English declarations&quot;&#10;          },&#10;          &quot;strength&quot;: &quot;always&quot;,&#10;[+128 more lines; full report in element text]">request = &lt;FixtureRequest for &lt;Function test_front_page_english_locale_cross_repo[1280-github-like]&gt;&gt;
+site = (PosixPath('/tmp/portfolio-front-0mv7b67q'), 'http://127.0.0.1:40827')
+locale_front = ('&lt;!doctype html&gt;\n&lt;html lang="en"&gt;\n&lt;head&gt;\n  &lt;meta charset="utf-8"&gt;\n  &lt;meta name="viewport" content="width=device-w...rt$', '^Aoi$', '^BTK$', '^BlueProbe$', '^BrowserTestKit\\ のフィクスチャ・操作確認・環境マトリクスを\\ Chromium\\ で動かした様子$', '^CCCC$', ...))
+locale_providers = ({'__name__': '&lt;run_path&gt;', '__doc__': 'BlueProbe — 観測する。解釈はあとで。\n\n取得元（source）に依存しない部分だけを置く。\n  - normalize(): 表記揺れの吸...ne, ...}, &lt;function observe_locale_items at 0x&lt;addr&gt;&gt;, &lt;function evaluate_locale_propositions at 0x&lt;addr&gt;&gt;)
+locale_contract = ([], Counter({('text', 'strong', None, 'Examples studio'): 1, ('text', 'strong', None, 'Document generation studio'): ... studio'): 1, ('text', 'strong', None, 'Judgment workshop'): 1, ('text', 'strong', None, 'Self-honesty workshop'): 1}))
+width = 1280, theme = 'github-like'
+
+    @pytest.mark.parametrize("width, theme", [(320, "terminal"), (1280, "github-like")])   # each width once, each theme once
+    def test_front_page_english_locale_cross_repo(request, site, locale_front, locale_providers, locale_contract, width, theme):
+        """Static first; one BTK collection per completed state, classified by BlueProbe."""
+        from collections import Counter
+    
+        blueprobe, observe, evaluate = locale_providers
+        markup, front, _, allowed = locale_front
+        findings, expected = locale_contract
+        states = ("settings", "spots", "favorites", "more", "reload")
+        targets = [{"id": "source", "kind": "static", "route": "/", "scope": "English declarations"}]
+        targets += [{"id": state, "kind": "browser", "route": "/", "action": state,
+                     "viewport": [width, 800], "theme": theme} for state in states]
+        errors, page, tools_spot = {}, None, None
+    
+        def run_browser(prop):
+            nonlocal page, tools_spot
+            state = prop["target_id"]
+            if errors:
+                errors[state] = "previous state not observed; transition unavailable"
+                return None
+            try:
+                if state == "settings":
+                    page = request.getfixturevalue("page")
+                    page.route(site[1] + "/", lambda route: route.fulfill(content_type="text/html; charset=utf-8", body=markup))
+                    gif = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+                    page.route("**/media/pages/**/*.gif", lambda route: route.fulfill(body=gif, content_type="image/gif"))
+                    page.route("**/media/guide-demos/**", lambda route: route.fulfill(body=gif, content_type="image/gif"))
+                    page.set_viewport_size({"width": width, "height": 800})
+                    page.emulate_media(color_scheme="dark" if theme == "terminal" else "light")
+                    page.goto("/")
+                    chrome = page.locator("#tools-chrome")
+                    expect(chrome).to_have_attribute("data-js", "")
+                    choose(page, COLOURS, theme)
+                    choose(page, "[data-lang]", "ja")
+                    expect(page.locator("html")).to_have_attribute("lang", "ja")
+                    expect(page.locator(".ui-door-card p")).to_contain_text("Pythonの標準ライブラリ")   # 🐦 who made the site, in the foot
+                    expect(page.locator("#intro")).to_have_count(0)
+                    expect(page.locator('#tools a.ui-console[href="./tools/#maps"] .ui-console-name')).to_have_text("地図・座標生成工房")
+                    expect(page.locator('#project-topic-filter option[value=""]')).to_have_text("すべて")
+                    choose(page, "[data-lang]", "en")
+                    expect(chrome.locator('option[value="ja"]')).to_have_text("日本語")
+                    expect(page.locator('#project-topic-filter option[value=""]')).to_have_text("All")
+                    demo = page.locator("#guide-demos li").filter(has=page.locator('a[href="./media/guide-demos/browsertestkit/01.gif"]'))
+                    expect(demo.locator("a")).to_have_text("BrowserTestKit · GIF 1")
+                    # The source caption is retained verbatim and explicitly in its source language.
+                    pin = next(row for row in map(json.loads, (ROOT / "docs/guide-demos.jsonl").read_text(encoding="utf-8").splitlines())
+                               if row["repository"] == "BrowserTestKit")
+                    expect(demo.locator('p[lang="ja"]')).to_have_text(pin["stored"][0]["label"])
+                elif state == "spots":
+                    settings = page.locator('.ui-chrome [data-menu="settings"]')
+                    settings.locator(":scope &gt; summary").click()
+                    expect(settings).not_to_have_attribute("open", "")
+                    page.locator('.ui-chrome [data-menu="spots"] &gt; summary').click()
+                    heading_id = page.locator("#tools &gt; h2").get_attribute("id")
+                    assert heading_id
+                    tools_spot = page.locator(f'.ui-world-spots [data-head="{heading_id}"]')
+                    expect(tools_spot).to_be_visible()
+                elif state == "favorites":
+                    tools_spot.locator("..").locator(".ui-world-star").click()
+                    page.locator('.ui-chrome [data-menu="favorites"] &gt; summary').click()
+                    expect(page.locator(".ui-world-favs a").filter(has_text="Tools")).to_be_visible()
+                elif state == "more":
+                    page.locator('.ui-chrome [data-menu="more"] &gt; summary').click()
+                    expect(page.locator('.ui-chrome [data-menu="more"] .ui-world-panel')).to_be_visible()
+                else:
+                    page.reload()
+                expect(page.locator("#tools-chrome [data-lang]")).to_have_value("en")
+                expect(page.locator("body")).to_have_attribute("data-ui-theme", theme)
+                expect(page.locator(".ui-door-card p")).to_contain_text("standard-library Python")
+                expect(page.locator("#tools a.ui-console")).to_have_count(len(front.tool_consoles()))
+                items = observe(page, target_lang="en")
+            except (sync_api.Error, AssertionError, ValueError) as error:
+                errors[state] = str(error)
+                return None
+            actual = Counter((item["kind"], item["tag"], item["attr"], item["text"]) for item in items)
+            required = expected
+            if state == "settings":
+                # PSWB owns spell translations; also require the options to be observed,
+                # rather than letting absent/hidden options satisfy the leak classifier.
+                required = expected + Counter(
+                    ("text", "option", None, label) for label in (
+                        "Hiragana", "Hiragana + Katakana",
+                        "Hiragana + Katakana + Latin letters", "All (+ Kanji)",
+                    )
+                )
+            return [*blueprobe["locale"].filter_items(items, allow_patterns=allowed),
+                    *({"kind": "missing_expected", "item": list(key), "count": count}
+                      for key, count in (required - actual).items())]
+    
+        report = evaluate(targets, run_static=lambda _: findings, run_browser=run_browser)
+        assert not findings, json.dumps(findings, ensure_ascii=False, indent=2)
+&gt;       assert report["verdict"] == "Supported", json.dumps({"report": report, "browser_errors": errors}, ensure_ascii=False, indent=2)
+E       AssertionError: {
+E           "report": {
+E             "verdict": "Rejected",
+E             "target_lang": "en",
+E             "steps_run": 2,
+E             "steps_total": 6,
+E             "propositions": [
+E               {
+E                 "id": "locale:en:source",
+E                 "target_id": "source",
+E                 "kind": "static",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "scope": "English declarations"
+E                 },
+E                 "strength": "always",
+E                 "statement": "source (static:/) has no findings in the configured en observation",
+E                 "verdict": true,
+E                 "findings": [],
+E                 "skipped": false
+E               },
+E               {
+E                 "id": "locale:en:settings",
+E                 "target_id": "settings",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "settings",
+E                   "viewport": [
+E                     1280,
+E                     800
+E                   ],
+E                   "theme": "github-like"
+E                 },
+E                 "strength": "always",
+E                 "statement": "settings (browser:/) has no findings in the configured en observation",
+E                 "verdict": false,
+E                 "findings": [
+E                   {
+E                     "kind": "text",
+E                     "tag": "label",
+E                     "attr": null,
+E                     "text": "📝 原稿・入力",
+E                     "matches": [
+E                       "原稿・入力"
+E                     ]
+E                   }
+E                 ],
+E                 "skipped": false
+E               },
+E               {
+E                 "id": "locale:en:spots",
+E                 "target_id": "spots",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "spots",
+E                   "viewport": [
+E                     1280,
+E                     800
+E                   ],
+E                   "theme": "github-like"
+E                 },
+E                 "strength": "always",
+E                 "statement": "spots (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               },
+E               {
+E                 "id": "locale:en:favorites",
+E                 "target_id": "favorites",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "favorites",
+E                   "viewport": [
+E                     1280,
+E                     800
+E                   ],
+E                   "theme": "github-like"
+E                 },
+E                 "strength": "always",
+E                 "statement": "favorites (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               },
+E               {
+E                 "id": "locale:en:more",
+E                 "target_id": "more",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "more",
+E                   "viewport": [
+E                     1280,
+E                     800
+E                   ],
+E                   "theme": "github-like"
+E                 },
+E                 "strength": "always",
+E                 "statement": "more (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               },
+E               {
+E                 "id": "locale:en:reload",
+E                 "target_id": "reload",
+E                 "kind": "browser",
+E                 "locator": "/",
+E                 "target_lang": "en",
+E                 "scope": {
+E                   "route": "/",
+E                   "action": "reload",
+E                   "viewport": [
+E                     1280,
+E                     800
+E                   ],
+E                   "theme": "github-like"
+E                 },
+E                 "strength": "always",
+E                 "statement": "reload (browser:/) has no findings in the configured en observation",
+E                 "verdict": null,
+E                 "findings": null,
+E                 "skipped": true
+E               }
+E             ]
+E           },
+E           "browser_errors": {}
+E         }
+E       assert 'Rejected' == 'Supported'
+E         
+E         - Supported
+E         + Rejected
+
+tests/test_front_page.py:5487: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="46" tests="1460" time="361.867" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_pdf_studio_labels" name="test_pdf_studio_says_the_tokyo_limits_once_above_and_folds_the_details_in_its_manual" time="0.861"><failure message="AssertionError: assert ('東京都の様式などをもとにした学習用の見本で、提出には使えません。' in '🗃️制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。')">def test_pdf_studio_says_the_tokyo_limits_once_above_and_folds_the_details_in_its_manual():
+        panel = RICH["pdf_panel"](ui)
+        assert "この工房の様式は東京都版の複製です。" not in panel
+        page = RICH["around_app"](ui, panel, "docs/site.md#pdf-studio", "pdf-studio")
+        top = re.search(r'data-at="top"&gt;(.*?)&lt;/section&gt;', page, re.S)[1]
+        manual = re.search(r'&lt;dialog\b[^&gt;]*id="pdf-studio-manual".*?&lt;/dialog&gt;', page, re.S)[0]
+        assert 'data-at="bottom"' not in page
+        # Above the app: two short sentences, shown (not folded), with the limit a person must know before filling anything in.
+        said = re.sub(r"&lt;[^&gt;]+&gt;|\s|✏️", "", top)
+&gt;       assert "東京都の様式などをもとにした学習用の見本で、提出には使えません。" in said and "&lt;details" not in top
+E       AssertionError: assert ('東京都の様式などをもとにした学習用の見本で、提出には使えません。' in '🗃️制度名を知らなくても、出来事から行政手続を探せます。正式様式は公式の出典へ。下の記入・印刷は東京都の様式などをもとにした学習用見本です。')
+
+tests/test_pdf_studio_labels.py:36: AssertionError</failure></testcase><testcase classname="tests.test_fleet" name="test_pages_studio_install_and_tests_share_one_locked_environment" time="0.007"><failure message="AssertionError: assert [call(['uv', ...ole_draft)'])] == [call(['uv', ...ole_draft)'])]&#10;  &#10;[+13 more lines; full report in element text]">def test_pages_studio_install_and_tests_share_one_locked_environment():
+        from unittest.mock import call, patch
+        from scripts import ci_checks
+    
+        environment = ["uv", "run", "--locked", "--only-group", "browser", "python", "-m"]
+        with patch.dict(ci_checks.os.environ, {"STUDIO_BROWSERS": "chromium,firefox,webkit"}), \
+             patch.object(ci_checks, "_run") as run:
+            assert ci_checks.cmd_pages_clipboard_install(None) == 0
+            assert ci_checks.cmd_pages_clipboard(None) == 0
+&gt;           assert run.call_args_list == [
+                call([*environment, "playwright", "install", "--with-deps", "chromium", "firefox", "webkit"]),
+                call([*environment, "pytest", "tests/studio_routes_browser.py", "-q", "-rs", "--durations=10", "-n", "2",
+                      "-k", "takes_the_clipboard and not chromium or (tone_composer or read_aloud or restore_spell_code or molecule or model_studio or rich_markdown_live_esm or reviewed_equations_across_three_workshops or unit_studio_handwriting_and_pc_candidates or pdf_studio_application_assistance or line_chart_time or spectral_readouts or video_archify or workshop_draws or switching_tools)"
+                            " and not (tone_composer_toon or tone_composer_restores_swapped or tone_composer_keeps_whole_draft)"]),
+            ]
+E           AssertionError: assert [call(['uv', ...ole_draft)'])] == [call(['uv', ...ole_draft)'])]
+E             
+E             At index 1 diff: call(['uv', 'run', '--locked', '--only-group', 'browser', 'python', '-m', 'pytest', 'tests/studio_routes_browser.py', '-q', '-rs', '--durations=10', '-n', '2', '-k', 'takes_the_clipboard and not chromium or (tone_composer or read_aloud or restore_spell_code or molecule or model_studio or rich_markdown_live_esm or reviewed_equations_across_three_workshops or unit_studio_handwriting_and_pc_candidates or pdf_studio_application_assistance or procedure_guide_leads_from_words or line_chart_time or spectral_readouts or video_archify or workshop_draws or switching_tools) and not (tone_composer_toon or tone_composer_restores_swapped or tone_composer_keeps_whole_draft)']) != call(['uv', 'run', '--locked', '--only-group', 'browser', 'python', '-m', 'pytest', 'tests/studio_routes_browser.py', '-q', '-rs', '--durations=10', '-n', '2', '-k', 'takes_the_clipboard and not chromium or (tone_composer or read_aloud or restore_spell_code or molecule or model_studio or rich_markdown_live_esm or reviewed_equations_across_three_workshops or unit_studio_handwriting_and_pc_candidates or pdf_studio_application_assistance or line_chart_time or spectral_readouts or video_archify or workshop_draws or switching_tools) and not (tone_composer_toon or tone_composer_restores_swapped or tone_composer_keeps_whole_draft)'])
+E             
+E             Full diff: (-: missing in left side, +: extra in left side)
+E             - [
+E             -     call(['uv', 'run', '--locked', '--only-group', 'browser', 'python', '-m', 'playwright', 'install', '--with-deps', 'chromium', 'firefox', 'webkit']),
+E             ? ^^^^
+E             + [call(['uv', 'run', '--locked', '--only-group', 'browser', 'python', '-m', 'playwright', 'install', '--with-deps', 'chromium', 'firefox', 'webkit']),
+E             ? ^
+E             -     call(['uv', 'run', '--locked', '--only-group', 'browser', 'python', '-m', 'pytest', 'tests/studio_routes_browser.py', '-q', '-rs', '--durations=10', '-n', '2', '-k', 'takes_the_clipboard and not chromium or (tone_composer or read_aloud or restore_spell_code or molecule or model_studio or rich_markdown_live_esm or reviewed_equations_across_three_workshops or unit_studio_handwriting_and_pc_candidates or pdf_studio_application_assistance or line_chart_time or spectral_readouts or video_archify or workshop_draws or switching_tools) and not (tone_composer_toon or tone_composer_restores_swapped or tone_composer_keeps_whole_draft)']),
+E             ? ---                                                                                                                                                                                                                                                                                                                                                                                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                                                                                                                         ^
+E             +  call(['uv', 'run', '--locked', '--only-group', 'browser', 'python', '-m', 'pytest', 'tests/studio_routes_browser.py', '-q', '-rs', '--durations=10', '-n', '2', '-k', 'takes_the_clipboard and not chromium or (tone_composer or read_aloud or restore_spell_code or molecule or model_studio or rich_markdown_live_esm or reviewed_equations_across_three_workshops or unit_studio_handwriting_and_pc_candidates or pdf_studio_application_assistance or procedure_guide_leads_from_words or line_chart_time or spectral_readouts or video_archify or workshop_draws or switching_tools) and not (tone_composer_toon or tone_composer_restores_swapped or tone_composer_keeps_whole_draft)'])]
+E             ?                                                                                                                                                                                                                                                                                                                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                                                                                                                         ^
+E             - ]
+
+tests/test_fleet.py:531: AssertionError</failure></testcase><testcase classname="tests.test_examples" name="test_examples_go_where_the_tool_has_a_field[pdf-studio-pdf_panel]" time="0.641"><failure message="AssertionError: #procedure-guide-go&#10;assert 'id=&quot;procedure-guide-go&quot;' in '&lt;!doctype html&gt;\n&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initia...note&quot;: &quot;&quot;, &quot;labels&quot;: &quot;words&quot;, &quot;regions&quot;: [&quot;form&quot;, &quot;preview&quot;]}]}, &quot;pdf-studio-design&quot;], null);&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'">tool = 'pdf-studio', make = &lt;function pdf_panel at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("tool, make", [("pdf-studio", rich_markdown.pdf_panel), ("judgment", search_tool.search_panel),
+                                            ("model-studio", lambda ui: model_studio.model_panel(ui)["tools/#model-studio"])])
+    def test_examples_go_where_the_tool_has_a_field(tool, make) -&gt; None:
+        import pysaiyanweboo as ui
+    
+        page = make(ui)
+        aims = {entry[key] for entry in example_entries(tool) for key in ("into", "run") if entry[key]}
+        assert aims
+        for aim in aims:
+            for part in re.findall(r"#([\w-]+)", aim):
+&gt;               assert f'id="{part}"' in page, aim
+E               AssertionError: #procedure-guide-go
+E               assert 'id="procedure-guide-go"' in '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initia...note": "", "labels": "words", "regions": ["form", "preview"]}]}, "pdf-studio-design"], null);&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n'
+
+tests/test_examples.py:1929: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_document_design_presets_are_fixed_and_keep_print_and_private_payloads" time="0.280"><failure message="AssertionError: assert ['☑️ あったこと（いく...登録台帳のレイアウト見本'] == ['申請する免許状', '...登録台帳のレイアウト見本']&#10;  &#10;  At index 0 diff: '☑️ あったこと（いくつでも）' != '申請する免許状'&#10;  Left contains one more item: '文化財資料：登録台帳のレイアウト見本'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;  +     '☑️ あったこと（いくつでも）',&#10;        '申請する免許状',&#10;        '申請者の連絡先',&#10;        '受付側の記録欄',&#10;        '文化財資料：登録台帳のレイアウト見本',&#10;    ]">def test_document_design_presets_are_fixed_and_keep_print_and_private_payloads():
+        from pswlib import theme as psw_theme
+        import copy
+        import pysaiyanweboo as ui
+        rich = _front()._rich_markdown()
+        for tool, region, field, frame in (
+            ("better-than-word", "editor", "rich-markdown-source", "rich-markdown-live"),
+            ("pdf-studio", "form", "pdf-studio-field-form", "pdf-studio-preview"),
+        ):
+            manuscript = SITE_READ(f"docs/site.md#{tool}")
+            layout = rich.app_layout(manuscript, tool, "page", "workspace")
+            vocabulary = {"regions": (region, "preview"), "movable": (), "variables": ("--ui-document-gap","--ui-document-preview")}
+            spec = rich.app_designs(ui, manuscript, tool)
+            design = rich.app_design(ui, manuscript, tool, layout["workspace"], movable=(), variables=vocabulary["variables"])
+            assert [p["id"] for p in design["data"]["presets"]] == ["standard","review","cards"]
+            assert all(p["regions"] == [region,"preview"] for p in design["data"]["presets"])
+            cards = design["data"]["presets"][-1]
+            assert cards["labels"] == "words" and cards["vars"] == {"--ui-document-gap": "16px", "--ui-document-preview": "1.5fr"}
+            assert design["data"]["movable"] == []
+            for mutate in (lambda row: row.update(regions=["preview", region]),
+                           lambda row: row.update(vars={"--ui-document-gap":"url(x)","--ui-document-preview":"2fr"})):
+                for index in (1,2):
+                    invalid = copy.deepcopy(spec)
+                    mutate(invalid["presets"][index])
+                    with pytest.raises(ValueError):
+                        psw_theme.validate_design_presets(invalid, **vocabulary)
+            page = shell_panel(tool)
+            assert page.count(f'data-ui-design-region="{region}" data-ui-design-live') == 1
+            assert page.count('data-ui-design-region="preview" data-ui-design-live') == 1
+            assert 'data-ui-design-movable' not in page
+            assert page.count(f'data-ui-draft="{tool}-design"') == 1
+            assert page.count(f'id="{field}"') == 1 and page.count(f'id="{frame}"') == 1
+            assert 'bindDesignPresets(root,spec' in page
+            assert '[data-ui-design=cards]' in page
+            assert ':is(form,fieldset)&gt;label{border:1px solid var(--ui-border)' in page
+            assert '.object-element-appearance{\n  display:grid' in page
+            if tool == "pdf-studio":
+                payload = json.loads(re.search(r'&lt;script type="application/json" id="pdf-studio-config"&gt;(.*?)&lt;/script&gt;', page, re.S)[1])
+                assert "data-ui-design" not in payload["paged"] and "data-ui-design" not in payload["css"]
+                # 🗂️ one card per heading of the casebook, holding the fields whose cells stand under it, each field once
+                groups = re.findall(r"&lt;fieldset&gt;&lt;legend&gt;(.*?)&lt;/legend&gt;(.*?)&lt;/fieldset&gt;", page, re.S)
+&gt;               assert [title for title, _ in groups] == ["申請する免許状", "申請者の連絡先", "受付側の記録欄", "文化財資料：登録台帳のレイアウト見本"]
+E               AssertionError: assert ['☑️ あったこと（いく...登録台帳のレイアウト見本'] == ['申請する免許状', '...登録台帳のレイアウト見本']
+E                 
+E                 At index 0 diff: '☑️ あったこと（いくつでも）' != '申請する免許状'
+E                 Left contains one more item: '文化財資料：登録台帳のレイアウト見本'
+E                 
+E                 Full diff: (-: missing in left side, +: extra in left side)
+E                   [
+E                 +     '☑️ あったこと（いくつでも）',
+E                       '申請する免許状',
+E                       '申請者の連絡先',
+E                       '受付側の記録欄',
+E                       '文化財資料：登録台帳のレイアウト見本',
+E                   ]
+
+tests/test_site.py:1144: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_every_tool_s_help_leads_to_its_examples_and_holds_none_itself" time="1.336"><failure message="AssertionError: assert 22 == 21&#10; +  where 22 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('🧭 操作の例')&#10; +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;style&gt;.ui-media-timeline{--ui-media-position:0%;margin:var(--ui-space) 0;min-width:0}.ui-media-track{display:grid;gr...n&lt;tr&gt;&lt;td&gt;移管の記録&lt;/td&gt;&lt;td&gt;制約と負債の札&lt;/td&gt;&lt;td&gt;✅ 移管完了を選ぶ&lt;/td&gt;&lt;td&gt;完了と未解決事項を区別して見られる&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;\n&lt;/details&gt;\n'.count&#10;[+1 more line; full report in element text]">def test_every_tool_s_help_leads_to_its_examples_and_holds_none_itself():
+        """🧭 What to try with each tool (what to enter, what to do, what to see) is on 🗃️ 例の工房 alone; the tool's ❓ ends with the link to it."""
+        import pysaiyanweboo as ui
+        rich = _front()._rich_markdown()
+        sections = rich.example_sections(rich.read('docs/site.md#examples'))
+        page = PAGES.view_markup(SITE, 'examples')   # 🪶 with each tool's and kind's file it fetches when opened (#1061)
+        page += ''.join((SITE / 'tools' / far).read_text(encoding='utf-8') for far in re.findall(r'&lt;template data-src="([^"]*)"&gt;&lt;/template&gt;', page))
+        for tool, (_, section) in sections.items():
+            table = section.partition(':::details 🧭 操作の例\n')[2].partition('\n:::')[0]
+            assert len(re.findall(r'^\| ', table, re.M)) &gt;= 5, tool   # the heading, the rule, three rows
+            manual = rich.help_parts(ui, rich.read(f'docs/site.md#{tool}'), tool)[1][0]['html']
+            assert manual.count(f'href="#examples-{tool}"') == 1 and '記載例' not in manual, tool
+&gt;       assert page.count('🧭 操作の例') == len(sections)
+E       AssertionError: assert 22 == 21
+E        +  where 22 = &lt;built-in method count of str object at 0x&lt;addr&gt;&gt;('🧭 操作の例')
+E        +    where &lt;built-in method count of str object at 0x&lt;addr&gt;&gt; = '&lt;style&gt;.ui-media-timeline{--ui-media-position:0%;margin:var(--ui-space) 0;min-width:0}.ui-media-track{display:grid;gr...n&lt;tr&gt;&lt;td&gt;移管の記録&lt;/td&gt;&lt;td&gt;制約と負債の札&lt;/td&gt;&lt;td&gt;✅ 移管完了を選ぶ&lt;/td&gt;&lt;td&gt;完了と未解決事項を区別して見られる&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;\n&lt;/details&gt;\n'.count
+E        +  and   21 = len({'better-than-word': ('📝 文書生成工房', '## 📝 文書生成工房\n\n文章は Markdown、図や部品は `toon` フェンスで書きます。種類を選ぶと、図と原稿が横に並びます。\n\n### 🔎 部品を...(A1:B1)` | 式を入力して統計を見る | C1に3が表示される |\n| 配色と値 | 1、2、3の表で白とCividisを切り替える | 🌈 配色パレット | 見た目だけが変わり、数値は同じ |\n:::\n\n'), ...})
+
+tests/test_site.py:7653: AssertionError</failure></testcase></testsuite></testsuites>

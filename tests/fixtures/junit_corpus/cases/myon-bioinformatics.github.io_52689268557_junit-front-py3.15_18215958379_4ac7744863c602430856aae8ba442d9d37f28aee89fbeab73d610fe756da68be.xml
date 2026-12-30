@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="74" time="386.562" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_simplex_cells_opens_the_existing_editor_table_first[1280]" time="25.037"><failure message="AssertionError: Locator expected to have text '3'&#10;Actual value: ⏳ &#10;Call log:&#10;  - Expect &quot;to_have_text&quot; locator(&quot;#simplex-cells #table-details&quot;).locator(&quot;td[title^=\&quot;A1 \&quot;][data-formula=\&quot;=B1+C1\&quot;]&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#simplex-cells #table-details&quot;).locator(&quot;td[title^=\&quot;A1 \&quot;][data-formula=\&quot;=B1+C1\&quot;]&quot;)&#10;    14 × locator resolved to &lt;td data-num=&quot;&quot; title=&quot;A1 =B1+C1&quot; data-paint=&quot;#FFCC00&quot; data-formula=&quot;=B1+C1&quot; contenteditable=&quot;plaintext-only&quot;&gt;⏳&lt;/td&gt;&#10;[+4 more lines; full report in element text]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=&lt;runner-work&gt;/playwright-chromium-v1-linux-X64-ubuntu-26.04-full-1.66.1/chromium-1260/chrome-linux64/chrome&gt; version=161.0.8219.4&gt;
+page = &lt;Page url='http://127.0.0.1:33435/tools/#simplex-cells'&gt;
+site = (PosixPath('/tmp/portfolio-front-936xqsd9'), 'http://127.0.0.1:33435')
+width = 1280
+
+    @pytest.mark.parametrize("width", (320, 1280))
+    def test_simplex_cells_opens_the_existing_editor_table_first(browser, page, site, width):
+        receipt = site[0] / "media/tools/receipt.json"
+        if not receipt.is_file() or "simplex-cells" not in json.loads(receipt.read_text())["made"]:
+            pytest.skip("DRAgoWing checkout not staged")
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto("/tools/#simplex-cells")
+        page.wait_for_function("uiViews.current === 'simplex-cells'")
+        assert page.url.endswith("#simplex-cells")
+        assert page.locator("section[data-ui-view]#heatmap").count() == 0
+        table = page.locator("#simplex-cells #table-details")
+        cells = table.locator("td[contenteditable]")
+        matrix_input = {"name": "fixture.json", "mimeType": "application/json",
+                        "buffer": b"[[0,1,2],[3,null,4]]"}
+        expect(cells.first).to_be_visible()   # ⏳ the editor has drawn its own first table: from here it hears a chosen file
+        page.locator("#simplex-cells #file").set_input_files(matrix_input)
+        expect(cells.last).to_have_text("4")
+        expect(cells.first).to_be_visible()
+        fold = page.locator("#simplex-cells #heatmap-settings")   # 🗂️ データ入力と配色: folded until asked for, the figure drawn all the same
+        expect(page.locator("#simplex-cells #palette")).to_be_hidden()
+        assert table.bounding_box()["y"] &lt; fold.bounding_box()["y"]
+        figure = page.locator("#simplex-cells #view svg")
+        expect(figure).to_be_visible()
+        if width &gt;= 800:   # 🧮 | 🌡️ side by side: the figure is beside the table, above the data controls
+            shown, cells_box = figure.bounding_box(), table.bounding_box()
+            assert shown["x"] &gt;= cells_box["x"] + cells_box["width"] - 1, (shown, cells_box)
+            assert shown["y"] &lt; fold.bounding_box()["y"], (shown, cells_box)
+        fold.locator(":scope &gt; summary").click()
+        expect(page.locator("#simplex-cells #palette")).to_be_visible()
+        # DRAgoWing owns the visible wording; its existing IDs and option values still drive the same controls.
+        expect(page.locator('#simplex-cells label[for="zmin"]')).to_have_text("色の下限（空欄は自動）")
+        expect(page.locator('#simplex-cells label[for="zmax"]')).to_have_text("色の上限（空欄は自動）")
+        expect(page.locator('#simplex-cells #palette option[value="viridis"]')).to_have_text("Viridis 風")
+        actions = page.locator("#simplex-cells #heatmap-form .hm-actions:has(#draw-btn) &gt; button").evaluate_all(
+            "buttons =&gt; buttons.filter(b =&gt; b.offsetParent).map(b =&gt; Math.round(b.getBoundingClientRect().top))")
+        if width &gt;= 800:   # ⚙️ the four setting buttons share one row, none left alone on a second
+            assert len(set(actions)) == 1, actions
+        if page.locator("#simplex-cells #export-axes").is_checked():   # 🏷️ the figure's own legend is the only one
+            expect(page.locator("#simplex-cells #legend")).to_be_hidden()
+        assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+        assert page.locator("#simplex-cells [data-waiting]").count() == 0     # numbers alone are drawn at once
+        cells.first.fill("=B1+C1")
+        page.locator("#preview-heading").click()
+        expect(cells.first).to_have_text("3", timeout=180000)                  # 🐍 the first formula starts the room (⏳ until then)
+        assert "=B1+C1" in page.locator("#source").input_value()
+        # The provider's computed CSV keeps its existing format, while the raw
+        # expression remains in the input.
+        csv = page.locator('#downloads a[download$=".csv"]')
+        expect(csv).to_have_count(1)
+        data = csv.evaluate("async a =&gt; (await fetch(a.href)).text()")
+        assert "3,1,2" in data
+        matrix = page.locator('#downloads a[download="matrix.toon"]')   # 📜 the screen's 💾 room answers ui-toon
+        expect(matrix).to_have_count(1)
+        expect(matrix).to_be_hidden()
+        save = page.locator('.ui-chrome [data-menu="save"]')
+        save.locator('summary').click()
+        expect(save.get_by_role('button', name='🧮 CSV', exact=True)).to_be_visible()
+        # The provider row must be the only Excel action and keep the formula-aware export.
+        excel = save.get_by_role('button', name='📊 Excel', exact=True)
+        expect(excel).to_have_count(1)
+        expect(excel).to_be_visible()
+        expect(save.locator('[data-chrome-io-row]').get_by_role('button', name='📊 Excel', exact=True)).to_be_visible()
+        save.locator('summary').click()
+        cells.nth(1).focus()                                  # 🎨 one cell painted, apart from the value palette
+        page.locator("#simplex-cells #paint-cell").click()
+        expect(cells.nth(1)).to_have_attribute("data-paint", "#FFCC00")
+        expect(cells.first).to_have_text("3")
+        assert page.locator('#downloads a[download$=".csv"]').evaluate("async a =&gt; (await fetch(a.href)).text()") == data
+        # A whole design changes only layout and complete labels, not the live
+        # contenteditable table, formula, painting, selection, or actual export.
+        root = page.locator("#simplex-design-panel")
+        settings = page.locator('.ui-chrome [data-menu="settings"]')
+        chooser = settings.locator('[data-chrome-choice="simplex-cells-design"]')
+        expect(root).to_have_attribute("data-ui-design", "standard")
+        expect(root.locator("#simplex-cells-design-choice")).to_be_hidden()
+        raw = page.locator("#source").input_value()
+        page.evaluate("""() =&gt; {
+            window.tableBeforeDesign = {table:document.querySelector('#data-table'),
+              cell:document.querySelector('td[data-formula="=B1+C1"]'),
+              figure:document.querySelector('#view'), source:document.querySelector('#source')};
+        }""")
+        for theme in ("github-like", "modern"):
+            if not settings.evaluate("el=&gt;el.open"):
+                settings.locator(":scope &gt; summary").click()
+            settings.locator("[data-ui-theme-switch]").select_option(theme)
+            for preset, label, gap in (("wide","行","8px"),("standard","➕ 行","16px")):
+                chooser.select_option(preset)
+                expect(root).to_have_attribute("data-ui-design", preset)
+                expect(page.locator("#add-row")).to_have_text(label)
+                assert root.locator("[data-simplex-workspace]").evaluate("el =&gt; getComputedStyle(el).gap") == gap
+                assert page.evaluate("""() =&gt; {
+                  const before=window.tableBeforeDesign;
+                  return before.table===document.querySelector('#data-table') &amp;&amp;
+                    before.cell===document.querySelector('td[data-formula="=B1+C1"]') &amp;&amp;
+                    before.figure===document.querySelector('#view') &amp;&amp; before.source===document.querySelector('#source');
+                }""")
+                assert page.locator("#source").input_value() == raw
+                expect(cells.first).to_have_text("3")
+                expect(cells.nth(1)).to_have_attribute("data-paint", "#FFCC00")
+                assert csv.evaluate("async a =&gt; (await fetch(a.href)).text()") == data
+                if preset == "wide":
+                    assert figure.bounding_box()["y"] &gt;= table.bounding_box()["y"] + table.bounding_box()["height"] - 1
+                assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1")
+            settings.locator(":scope &gt; summary").click()
+        # Paint a formula and a missing cell as well, then change only the rendered order.
+        table.locator('td[data-formula="=B1+C1"]').focus()
+        page.locator("#simplex-cells #paint-cell").click()
+        missing = table.locator('td[title="B2"][data-missing]')
+        missing.focus()
+        page.locator("#simplex-cells #paint-cell").click()
+        page.locator("#simplex-cells #transpose").check()
+        page.locator("#simplex-cells #flip-y").check()
+        reordered = csv.evaluate("async a =&gt; (await fetch(a.href)).text()")
+        assert reordered != data
+        save.locator('summary').click()
+        matrix_save = save.get_by_role('button', name='行列 TOON（元の順序・数式付き）', exact=True)
+        with page.expect_download(timeout=180000) as saved:   # 🐍 the room starts on this press and writes Ironmate's TOON
+            matrix_save.click()
+        assert saved.value.suggested_filename == 'matrix.toon'
+        toon = saved.value.path().read_text(encoding='utf-8')
+        assert '=B1+C1' in toon and 'colors[' in toon and '"#FFCC00"' in toon   # 🎨 Ironmate's `colors` beside z
+        with browser.new_context(base_url=site[1], viewport={"width": width, "height": 800}) as fresh:
+            reopened = fresh.new_page()
+            reopened.goto("/tools/#simplex-cells")
+            reopened.wait_for_function("uiViews.current === 'simplex-cells'")
+            # A current hash names the view before its imported module binds input
+            # events. Use the existing provider readiness marker before file input.
+            expect(reopened.locator("#simplex-cells")).to_have_attribute("data-ui-view-ran", "", timeout=30000)
+            reopened.locator("#simplex-cells #file").set_input_files({
+                "name": saved.value.suggested_filename,
+                "mimeType": "text/plain",
+                "buffer": saved.value.path().read_bytes(),
+            })
+            reopened_table = reopened.locator("#simplex-cells #table-details")
+            formula = reopened_table.locator('td[title^="A1 "][data-formula="=B1+C1"]')
+            expect(formula).to_have_attribute("data-paint", "#FFCC00", timeout=180000)
+&gt;           expect(formula).to_have_text("3")
+E           AssertionError: Locator expected to have text '3'
+E           Actual value: ⏳ 
+E           Call log:
+E             - Expect "to_have_text" locator("#simplex-cells #table-details").locator("td[title^=\"A1 \"][data-formula=\"=B1+C1\"]") with timeout 5000ms
+E             - waiting for locator("#simplex-cells #table-details").locator("td[title^=\"A1 \"][data-formula=\"=B1+C1\"]")
+E               14 × locator resolved to &lt;td data-num="" title="A1 =B1+C1" data-paint="#FFCC00" data-formula="=B1+C1" contenteditable="plaintext-only"&gt;⏳&lt;/td&gt;
+E                  - unexpected value "⏳"
+E           
+E           Aria snapshot:
+E           - cell "⏳"
+
+tests/test_front_page.py:1247: AssertionError</failure></testcase></testsuite></testsuites>
