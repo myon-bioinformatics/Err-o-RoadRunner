@@ -48,6 +48,37 @@ def test_the_guide_is_json_on_the_exception_hierarchy_with_no_loop(real):
     assert all(k["steps"] for k in real["kinds"].values())
 
 
+def test_real_guide_and_cycle_witness_do_not_import_onto(real):
+    # Compare the same actual fixture in a fresh stdlib process, where even
+    # importing either provider package is forbidden. This verifies the
+    # vendored module's import boundary as well as its exercised guide path.
+    import subprocess
+    import sys
+
+    code = """
+import importlib.abc
+import json
+import sys
+from pathlib import Path
+
+class RejectOnto(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split('.')[0] in ('onto', 'ontolib'):
+            raise AssertionError('unexpected ONTO import: ' + fullname)
+
+sys.meta_path.insert(0, RejectOnto())
+from errlib import guide, graph_algorithms
+assert graph_algorithms.relation_cycles([
+    {'source': 'a', 'target': 'b'}, {'source': 'b', 'target': 'a'}
+]) == [['a', 'b', 'a']]
+result = guide.build(Path('tests/fixtures/junit_corpus'),
+                     siblings={'QueRyu', 'gh_identity', 'Aoi', 'DRAgoWing'})
+sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False, sort_keys=True).encode())
+"""
+    observed = subprocess.check_output([sys.executable, "-S", "-c", code], cwd=ROOT)
+    assert observed == json.dumps(real, ensure_ascii=False, sort_keys=True).encode()
+
+
 @pytest.mark.parametrize(("text", "first", "filled"), [
     ("No module named 'yaml'", "import.third_party", "uv add PyYAML"),
     ("ModuleNotFoundError: No module named 'neighbors'", "import.local", "*neighbors*"),
