@@ -198,20 +198,26 @@ class ScriptsDescribeThemselves(unittest.TestCase):
 
     def test_root_scripts_import_only_the_standard_library(self):
         # 🏷 errlib/xml_structure.py is Ironmate's (fixed-SHA vendor); only its own CLI main() reaches ironlib.
-        # 🏷 errlib/graph_algorithms.py is ONTO's; relation_cycles is stdlib-only, only dependency_report imports ontolib.knowledgegraph lazily.
+        # 🏷 errlib/graph_algorithms.py is ONTO's; the guide's relation_cycles is stdlib-only.
+        # ONTO's unused typed-graph operations may import their canonical normalizer lazily.
         fleet.check_imports(fleet.repo_root(__file__), "*.py", allow=("ironlib", "onto", "ontolib"))
 
-    def test_ontolib_import_is_local_to_unused_dependency_report(self):
+    def test_ontolib_imports_are_local_to_unused_typed_graph_operations(self):
         tree = ast.parse((ROOT / "errlib/graph_algorithms.py").read_text(encoding="utf-8"))
-        report, = (node for node in tree.body if isinstance(node, ast.FunctionDef)
-                   and node.name == "dependency_report")
+        functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
         imports = [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
                    and (node.module or "").split(".")[0] == "ontolib"]
-        self.assertEqual(len(imports), 1)
-        self.assertIn(imports[0], report.body)
-        self.assertEqual(imports[0].module, "ontolib.knowledgegraph")
+        expected = ("dependency_report", "_graph_permutation_matches")
+        self.assertEqual(len(imports), len(expected))
+        for name in expected:
+            local = [node for node in imports if node in ast.walk(functions[name])]
+            self.assertEqual(len(local), 1, name)
+            self.assertEqual(local[0].module, "ontolib.knowledgegraph")
+            self.assertEqual([(alias.name, alias.asname) for alias in local[0].names],
+                             [("build_graph", None)])
         self.assertFalse(any(alias.name.split(".")[0] == "ontolib" for node in ast.walk(tree)
                              if isinstance(node, ast.Import) for alias in node.names))
+
 
 
 class SharedFailureHandoffTests(unittest.TestCase):
