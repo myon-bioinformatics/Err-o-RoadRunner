@@ -2057,6 +2057,21 @@ def _digest_receipt(name: str, data: bytes, keys: Sequence[str], width: int,
         return f"json {name}: {type(doc).__name__}"
     if doc.get("schema") == "btk-evidence-gif/2" and evidence_failures is not None:
         return _digest_browser_evidence(name, doc, width, evidence_failures)
+    if doc.get("schema") == "erroroadrunner-work-receipt/1":
+        from errlib.vital_monitor import validate_work_receipt
+        validate_work_receipt(doc)
+        lines = [f"work {name}: advisory complete={doc['complete']} omitted_operation_calls={doc['omitted_operation_calls']} "
+                 f"omitted_operation_exclusive_ns={doc['omitted_operation_exclusive_ns']} "
+                 f"identity_limit={doc['identity_limit']} operation_limit={doc['operation_limit']}",
+                 f"  source_commit_sha={doc['source_commit_sha']} execution_identity_sha256={doc['execution_identity_sha256']}",
+                 "  measured exclusive operation durations; repeat candidates are not proven savings"]
+        for row in sorted(doc["operations"], key=lambda r: (-(r["repeat_exclusive_ns"] - r["expected_repeat_exclusive_ns"]), r["operation"])):
+            lines.append(f"  {row['operation']}: calls={row['calls']} unique_inputs={row['unique_inputs']} repeats={row['repeat_calls']} "
+                         f"expected={row['expected_repeat_calls']} unknown={row['unknown_input_calls']} capped={row['capacity_excluded_calls']} "
+                         f"exclusive_ns={row['exclusive_ns']} repeat_ns={row['repeat_exclusive_ns']} "
+                         f"review_calls={row['repeat_calls'] - row['expected_repeat_calls']} "
+                         f"review_ns={row['repeat_exclusive_ns'] - row['expected_repeat_exclusive_ns']}")
+        return "\n".join(lines)
     picked = {k: doc[k] for k in keys if k in doc}
     payload = redact_text(json.dumps(picked, ensure_ascii=False, sort_keys=False))
     return f"json {name}: " + _digest_collapse(payload, width * 2)

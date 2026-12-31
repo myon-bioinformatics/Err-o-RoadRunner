@@ -168,6 +168,50 @@ Per JUnit XML: one observed-counts line and one `FAIL class::name: message` line
 | `1` | At least one failing testcase |
 | `2` | Input error or unverifiable input (missing path, bad zip, malformed/unsafe XML or JSON, or oversized member) |
 
+### Repeated successful work: explicit boundary observations
+
+An ordinary sentinel run log, testcase time or process resource sample cannot
+identify identical function inputs. A producer can opt in at a known operation
+boundary using `errlib.vital_monitor.WorkObservation` for one attempt. It
+records only completed calls, deduplicating *the supplied complete identity*
+within that attempt. A run-local secret and keyed input digests stay in RAM;
+only aggregate metrics and optional **existing** source commit / execution
+identity file SHA are exported. Never use a user input as the operation name.
+The following is a synthetic example, not automatic tracing:
+
+```python
+from errlib.vital_monitor import WorkObservation
+from pathlib import Path
+import json
+
+work = WorkObservation()  # one observer per attempt
+work.record("markdown.classify", b"exact complete public example identity", 100_000)
+work.record("markdown.classify", b"exact complete public example identity", 90_000)
+with Path("work-receipt.json").open("x", encoding="utf-8") as report:
+    json.dump(work.receipt(), report, allow_nan=False)
+```
+
+Use measured elapsed nanoseconds **exclusive of any other observed child
+spans**. A single nonoverlapping selected boundary may use its ordinary
+inclusive duration (no other observed child). The observer does not sample or
+inspect locals; the caller supplies exact identity bytes incorporating all
+relevant inputs, options and context, or `None` if that identity is unknown.
+For a deliberate repeated check, pass `expected_repeat=True` to classify its
+observed repeat separately. Counts use completion order; the elapsed sums are
+not wall-clock critical-path time or proven savings. The `complete` flag
+covers only the calls the producer actually recorded; empty/unknown/capped
+observations remain incomplete. Memory is bounded by the identity/operation
+limits, and new over-capacity calls are counted without stopping the run.
+
+`erroroadrunner digest work-receipt.json` reports the operation's observed call
+count, known distinct inputs, repeated calls and cumulative elapsed time,
+separating declared expected repeats from review candidates. The existing
+artifact digest also accepts the receipt inside an archive. A valid advisory
+never causes a CI failure just for repetitions or elapsed time; malformed
+receipts remain unverifiable input. Repetition does not prove identical outputs,
+purity, safety of caching, or unnecessary work. Keep the existing execution
+receipt separately; the optional SHA refers to it and is not revalidated here.
+
 ### Shared browser-evidence failure aggregation
 
 `digest` also reads BrowserTestKit `btk-evidence-gif/2` receipts named
@@ -753,6 +797,7 @@ run may still leave a missing report.
 | `erroroadrunner.py` | CLI dispatch, error-triggered control flow, triage/squad coordination, report assembly and output. This is the installed console entry. |
 | `errlib/sentinel.py` | Command execution and streaming capture, bounded ring buffers, timeout/signal handling, stop/go detection, and the read-only process-group probe used by 🐺 nudges. |
 | `errlib/triage.py` | Evidence parsing and classification, the plain report, and artifact digest. |
+| `errlib/vital_monitor.py` | Numeric vital signs and explicit attempt-local repeated-work observations (aggregate advisories, no watcher). |
 | `errlib/squad.py` | JUnit failure records, code/history/web investigations, and hypothesis merging. |
 | `errlib/` | Also houses shared error-input, Actions-log, redaction, and version helpers, and the 🧭 error guide (with ONTO's knowledge graph). |
 

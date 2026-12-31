@@ -27,6 +27,7 @@ MODULES = {
     'errlib.xml_structure': 'errlib/xml_structure.py',
     'errlib.guide': 'errlib/guide.py',
     'errlib.triage': 'errlib/triage.py',
+    'errlib.vital_monitor': 'errlib/vital_monitor.py',
     'errlib.sentinel': 'errlib/sentinel.py',
     'errlib.squad': 'errlib/squad.py',
 }

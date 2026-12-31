@@ -53,6 +53,36 @@ def test_zip_digest_counts_failures_and_picks_receipt_keys(tmp_path: Path) -> No
     assert "other: .png×1" in text
 
 
+def test_work_receipt_digest_is_advisory_and_does_not_expose_inputs(tmp_path: Path) -> None:
+    from errlib.vital_monitor import WorkObservation
+
+    observer = WorkObservation(source_commit_sha='1'*40, execution_identity_sha256='2'*64)
+    for elapsed in (100, 200, 300):
+        observer.record('markdown.classify', b'synthetic private raw', elapsed)
+    observer.record('markdown.classify', b'synthetic private raw', 400, expected_repeat=True)
+    receipt = observer.receipt()
+    path = tmp_path / 'work-receipt.json'
+    path.write_text(json.dumps(receipt))
+    lines, failing, problems = digest([str(path)])
+    report = '\n'.join(lines)
+    assert (failing, problems) == (0, 0)
+    assert 'advisory complete=True' in report and 'not proven savings' in report
+    assert 'calls=4 unique_inputs=1 repeats=3 expected=1' in report
+    assert 'exclusive_ns=1000 repeat_ns=900 review_calls=2 review_ns=500' in report
+    assert 'synthetic private raw' not in report and '2' * 64 in report
+    result = run_cli(TRIAGE, 'digest', str(path), python_options=('-S',), cwd=ROOT)
+    assert result.returncode == 0 and report.strip() == result.stdout.strip()
+    # Existing failed outcomes still fail; an advisory never masks them or becomes one itself.
+    zipped = tmp_path / 'ordinary.zip'
+    make_zip(zipped, **{'work-receipt.json':path.read_bytes(), 'junit.xml':JUNIT})
+    assert digest([str(zipped)])[1:] == (2, 0)
+    receipt['operations'][0]['repeat_calls'] = 100
+    path.write_text(json.dumps(receipt))
+    assert digest([str(path)])[1:] == (0, 1)
+    result = run_cli(TRIAGE, 'digest', str(path), python_options=('-S',), cwd=ROOT)
+    assert result.returncode == 2 and 'work observation counts or durations disagree' in result.stdout
+
+
 @pytest.mark.parametrize("suffix", [".zip", ".ZIP"])
 @pytest.mark.parametrize("damage", ["empty", "not-zip", "truncated"])
 def test_explicit_corrupt_zip_is_an_input_error(tmp_path: Path, suffix: str, damage: str) -> None:
