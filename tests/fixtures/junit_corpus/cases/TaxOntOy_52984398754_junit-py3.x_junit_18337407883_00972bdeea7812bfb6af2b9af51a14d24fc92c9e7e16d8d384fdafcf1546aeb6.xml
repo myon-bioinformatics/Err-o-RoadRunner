@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="4" tests="237" time="24.638" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_paths.LayoutTests" name="test_onto_graph_procedures_are_locked_copies_and_the_resolver_is_gone" time="0.001"><failure message="AssertionError: 2 != 1">self = &lt;test_paths.LayoutTests testMethod=test_onto_graph_procedures_are_locked_copies_and_the_resolver_is_gone&gt;
+
+    def test_onto_graph_procedures_are_locked_copies_and_the_resolver_is_gone(self):
+        lock = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
+        rows = {row["destination"]: row for row in lock["files"] if row["repository"] == "myon-bioinformatics/ONTO"}
+        self.assertEqual({name: row["source"] for name, row in rows.items()}, {
+            "taxolib/graph_algorithms.py": "ontolib/graph_algorithms.py",
+            "taxolib/ontology.py": "ontolib/ontology.py",
+            "taxolib/ONTO-LICENSE": "LICENSE",
+            "tests/onto.py": "onto.py",
+        })
+        for name, row in rows.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), row["sha256"], name)
+&gt;       self.assertEqual(len({row["commit"] for row in rows.values()}), 1)   # one ONTO revision, not a mix
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 2 != 1
+
+tests/test_paths.py:71: AssertionError</failure></testcase></testsuite></testsuites>

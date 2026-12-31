@@ -1,0 +1,526 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="11" skipped="50" tests="1538" time="222.086" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_examples" name="test_a_page_example_builds_its_tool_and_a_refused_one_does_not[rotation-studio]" time="0.761"><failure message="AssertionError: ➕ デザインを1つ足す&#10;assert '&lt;main' in {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n&quot;}}'}&#10;[+1 more line; full report in element text]">tool = 'rotation-studio'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x&lt;addr&gt;&gt;
+
+    @pytest.mark.parametrize("tool", MAKE)
+    def test_a_page_example_builds_its_tool_and_a_refused_one_does_not(tool, monkeypatch):
+        real, taken = rich_markdown.read, []
+        for caption, _, body in cards(tool):
+            if not body.startswith("app: "):
+                continue
+            page = laid_over(tool, body)
+            monkeypatch.setattr(rich_markdown, "read", lambda where: page if where == f"docs/site.md#{tool}" else real(where))
+            if "❌" in caption:
+                with pytest.raises((ValueError, KeyError)):
+                    MAKE[tool](ui)
+            else:
+&gt;               assert "&lt;main" in MAKE[tool](ui), caption
+E               AssertionError: ➕ デザインを1つ足す
+E               assert '&lt;main' in {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'}
+E                +  where {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'} = &lt;function rotation_panel at 0x&lt;addr&gt;&gt;(ui)
+
+tests/test_examples.py:2032: AssertionError</failure></testcase><testcase classname="tests.test_examples" name="test_every_word_of_a_page_is_in_an_example[rotation-studio]" time="0.013"><failure message="AssertionError: assert {'angle', 'ap...'custom', ...} == {'angle', 'ap..._angles', ...}&#10;  &#10;  Extra items in the right set:&#10;  'complex_rectangular'&#10;  'complex_norm_error'&#10;  'complex_square_gaussian'&#10;  'complex_integer_coordinate'&#10;  'complex_not_returned'&#10;  'complex_title'&#10;  'complex_bloch_ev'&#10;  'complex_coordinates'&#10;  'complex_loading'&#10;  'complex_hexagonal_eisenstein'&#10;  'complex_operator_order'&#10;  'complex_bloch_note'&#10;  'complex_initial'&#10;  'complex_integer'&#10;  'complex_bloch_title'&#10;[+95 more lines; full report in element text]">tool = 'rotation-studio'
+
+    @pytest.mark.parametrize("tool", MAKE)
+    def test_every_word_of_a_page_is_in_an_example(tool):
+        said = [words(tool, body) for caption, _, body in cards(tool) if body.startswith("app: ") and "❌" not in caption]
+        page = rich_markdown._said_flat(rich_markdown.app_data(rich_markdown.read(f"docs/site.md#{tool}"), tool)["words"], "words", tool)
+        names = [name for one in said for name in one]
+&gt;       assert set(names) == set(page) | ({"noscript"} if tool != "pixel-toy" else set())   # 🧩 its page says random_noscript instead
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'angle', 'ap...'custom', ...} == {'angle', 'ap..._angles', ...}
+E         
+E         Extra items in the right set:
+E         'complex_rectangular'
+E         'complex_norm_error'
+E         'complex_square_gaussian'
+E         'complex_integer_coordinate'
+E         'complex_not_returned'
+E         'complex_title'
+E         'complex_bloch_ev'
+E         'complex_coordinates'
+E         'complex_loading'
+E         'complex_hexagonal_eisenstein'
+E         'complex_operator_order'
+E         'complex_bloch_note'
+E         'complex_initial'
+E         'complex_integer'
+E         'complex_bloch_title'
+E         'complex_generator'
+E         'complex_bloch_error'
+E         'complex_trace'
+E         'complex_nonlattice'
+E         'complex_phase'
+E         'complex_real'
+E         'complex_unavailable'
+E         'complex_identity'
+E         'complex_imag'
+E         'complex_projection'
+E         'complex_intro'
+E         'complex_bloch_rate'
+E         'complex_angles'
+E         'complex_vector_period'
+E         'complex_lattice'
+E         'complex_source'
+E         'complex_choose'
+E         'complex_action'
+E         'complex_orbit'
+E         'complex_oblique'
+E         'complex_closure'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'angle',
+E               'appearance',
+E               'ball',
+E               'comparisons',
+E         -     'complex_action',
+E         -     'complex_angles',
+E         -     'complex_bloch_error',
+E         -     'complex_bloch_ev',
+E         -     'complex_bloch_note',
+E         -     'complex_bloch_rate',
+E         -     'complex_bloch_title',
+E         -     'complex_choose',
+E         -     'complex_closure',
+E         -     'complex_coordinates',
+E         -     'complex_generator',
+E         -     'complex_hexagonal_eisenstein',
+E         -     'complex_identity',
+E         -     'complex_imag',
+E         -     'complex_initial',
+E         -     'complex_integer',
+E         -     'complex_integer_coordinate',
+E         -     'complex_intro',
+E         -     'complex_lattice',
+E         -     'complex_loading',
+E         -     'complex_nonlattice',
+E         -     'complex_norm_error',
+E         -     'complex_not_returned',
+E         -     'complex_oblique',
+E         -     'complex_operator_order',
+E         -     'complex_orbit',
+E         -     'complex_phase',
+E         -     'complex_projection',
+E         -     'complex_real',
+E         -     'complex_rectangular',
+E         -     'complex_source',
+E         -     'complex_square_gaussian',
+E         -     'complex_title',
+E         -     'complex_trace',
+E         -     'complex_unavailable',
+E         -     'complex_vector_period',
+E               'controls',
+E               'custom',
+E               'damped',
+E               'drag',
+E               'drag_b',
+E               'energy',
+E               'energy_axis',
+E               'fast',
+E               'golden',
+E               'golden_note',
+E               'ideal',
+E               'image',
+E               'inertia',
+E               'invalid',
+E               'loss',
+E               'loss_axis',
+E               'near',
+E               'noscript',
+E               'note',
+E               'omega',
+E               'play',
+E               'power',
+E               'restart',
+E               'scrub',
+E               'shape',
+E               'spinner',
+E               'text',
+E               'time',
+E               'time_axis',
+E               'unsupported',
+E           }
+
+tests/test_examples.py:2043: AssertionError</failure></testcase><testcase classname="tests.test_examples" name="test_every_field_of_a_page_has_an_example[rotation-studio]" time="0.371"><failure message="TypeError: expected string or bytes-like object, got 'dict'">tool = 'rotation-studio'
+
+    @pytest.mark.parametrize("tool", [*MAKE, "honesty"])
+    def test_every_field_of_a_page_has_an_example(tool):
+        """Boxes to tick are pressed, not written; the scene slider is its select again."""
+&gt;       page = re.sub(r"&lt;(script|style)\b.*?&lt;/\1&gt;", "", panel(tool), flags=re.S) if tool in MAKE else ""
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_examples.py:2050: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pattern = '&lt;(script|style)\\b.*?&lt;/\\1&gt;', repl = ''
+string = {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'}
+count = 0, flags = re.DOTALL, args = ()
+
+    def sub(pattern, repl, string, *args, count=_zero_sentinel, flags=_zero_sentinel):
+        """Return the string obtained by replacing the leftmost
+        non-overlapping occurrences of the pattern in string by the
+        replacement repl.  repl can be either a string or a callable;
+        if a string, backslash escapes in it are processed.  If it is
+        a callable, it's passed the Match object and must return
+        a replacement string to be used."""
+        if args:
+            if count is not _zero_sentinel:
+                raise TypeError("sub() got multiple values for argument 'count'")
+            count, *args = args
+            if args:
+                if flags is not _zero_sentinel:
+                    raise TypeError("sub() got multiple values for argument 'flags'")
+                flags, *args = args
+                if args:
+                    raise TypeError("sub() takes from 3 to 5 positional arguments "
+                                    "but %d were given" % (5 + len(args)))
+    
+            import warnings
+            warnings.warn(
+                "'count' is passed as positional argument",
+                DeprecationWarning, stacklevel=2
+            )
+    
+&gt;       return _compile(pattern, flags).sub(repl, string, count)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: expected string or bytes-like object, got 'dict'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/re/__init__.py:210: TypeError</failure></testcase><testcase classname="tests.test_examples" name="test_every_option_of_a_select_has_its_row[rotation-studio-[data-rotor-shape]]" time="0.001"><failure message="TypeError: expected string or bytes-like object, got 'dict'">tool = 'rotation-studio', into = '[data-rotor-shape]'
+
+    @pytest.mark.parametrize("tool,into", [("stick-studio", "#stick-studio-role"), ("stick-studio", "#stick-studio-step"), ("stick-studio", "[data-choice]"),
+                                           ("rotation-studio", "[data-rotor-shape]"), ("rotation-studio", "[data-rotor-drag]"),
+                                           *((tool, f"#{tool}-design-choice") for tool in DESIGNED)])
+    def test_every_option_of_a_select_has_its_row(tool, into):
+&gt;       box = re.search(r"&lt;select\b[^&gt;]*" + re.escape(into.strip("#[]")) + r"\b.*?&lt;/select&gt;", panel(tool), re.S)[0]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_examples.py:2073: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pattern = '&lt;select\\b[^&gt;]*data\\-rotor\\-shape\\b.*?&lt;/select&gt;'
+string = {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'}
+flags = re.DOTALL
+
+    def search(pattern, string, flags=0):
+        """Scan through string looking for a match to the pattern, returning
+        a Match object, or None if no match was found."""
+&gt;       return _compile(pattern, flags).search(string)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: expected string or bytes-like object, got 'dict'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/re/__init__.py:179: TypeError</failure></testcase><testcase classname="tests.test_examples" name="test_every_option_of_a_select_has_its_row[rotation-studio-[data-rotor-drag]]" time="0.001"><failure message="TypeError: expected string or bytes-like object, got 'dict'">tool = 'rotation-studio', into = '[data-rotor-drag]'
+
+    @pytest.mark.parametrize("tool,into", [("stick-studio", "#stick-studio-role"), ("stick-studio", "#stick-studio-step"), ("stick-studio", "[data-choice]"),
+                                           ("rotation-studio", "[data-rotor-shape]"), ("rotation-studio", "[data-rotor-drag]"),
+                                           *((tool, f"#{tool}-design-choice") for tool in DESIGNED)])
+    def test_every_option_of_a_select_has_its_row(tool, into):
+&gt;       box = re.search(r"&lt;select\b[^&gt;]*" + re.escape(into.strip("#[]")) + r"\b.*?&lt;/select&gt;", panel(tool), re.S)[0]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_examples.py:2073: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pattern = '&lt;select\\b[^&gt;]*data\\-rotor\\-drag\\b.*?&lt;/select&gt;'
+string = {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'}
+flags = re.DOTALL
+
+    def search(pattern, string, flags=0):
+        """Scan through string looking for a match to the pattern, returning
+        a Match object, or None if no match was found."""
+&gt;       return _compile(pattern, flags).search(string)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: expected string or bytes-like object, got 'dict'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/re/__init__.py:179: TypeError</failure></testcase><testcase classname="tests.test_examples" name="test_every_option_of_a_select_has_its_row[rotation-studio-#rotation-studio-design-choice]" time="0.001"><failure message="TypeError: expected string or bytes-like object, got 'dict'">tool = 'rotation-studio', into = '#rotation-studio-design-choice'
+
+    @pytest.mark.parametrize("tool,into", [("stick-studio", "#stick-studio-role"), ("stick-studio", "#stick-studio-step"), ("stick-studio", "[data-choice]"),
+                                           ("rotation-studio", "[data-rotor-shape]"), ("rotation-studio", "[data-rotor-drag]"),
+                                           *((tool, f"#{tool}-design-choice") for tool in DESIGNED)])
+    def test_every_option_of_a_select_has_its_row(tool, into):
+&gt;       box = re.search(r"&lt;select\b[^&gt;]*" + re.escape(into.strip("#[]")) + r"\b.*?&lt;/select&gt;", panel(tool), re.S)[0]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_examples.py:2073: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pattern = '&lt;select\\b[^&gt;]*rotation\\-studio\\-design\\-choice\\b.*?&lt;/select&gt;'
+string = {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'}
+flags = re.DOTALL
+
+    def search(pattern, string, flags=0):
+        """Scan through string looking for a match to the pattern, returning
+        a Match object, or None if no match was found."""
+&gt;       return _compile(pattern, flags).search(string)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: expected string or bytes-like object, got 'dict'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/re/__init__.py:179: TypeError</failure></testcase><testcase classname="tests.test_examples" name="test_the_rotor_rows_are_the_record_s_numbers" time="0.025"><failure message="TypeError: expected string or bytes-like object, got 'dict'">def test_the_rotor_rows_are_the_record_s_numbers():
+        record = rotation_lab.read_record()
+        models = {model["assumptions"]["id"]: {case["id"]: case for case in model["cases"]} for model in record["models"]}
+        number = lambda value: f"{value:.7g}" if value &gt;= 1e-4 or not value else f"{value:.10f}".rstrip("0")   # 🔢 as the page writes seven digits
+        for shape, row in field_rows("rotation-studio", "[data-rotor-shape]").items():
+            assert row["shows"] == f'慣性モーメント {number(models["custom" if shape == "golden" else shape]["ideal"]["inertia_kg_m2"])} kg m²'
+        for drag, row in field_rows("rotation-studio", "[data-rotor-drag]").items():
+            assert {f'{number(cases[drag]["rows"][-1]["omega_rad_s"])} rad/s' for cases in models.values()} == {row["shows"]}
+        times = [observed["time_s"] for observed in models["ball"]["ideal"]["rows"]]
+        steps = field_rows("rotation-studio", "[data-rotor-step]")
+        assert {"0", str(len(times) - 1)} &lt;= set(steps)
+        for index, row in steps.items():
+            assert row["shows"] == f"{number(times[int(index)])} s"
+&gt;       longest = int(re.search(r'data-rotor-custom[^&gt;]*maxlength="(\d+)"', panel("rotation-studio"))[1])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_examples.py:2222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pattern = 'data-rotor-custom[^&gt;]*maxlength="(\\d+)"'
+string = {'tools/#rotation-studio': '&lt;!doctype html&gt;\n&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content...923879532511, -0.382683432365)&lt;/td&gt;&lt;/tr&gt;\\n&lt;tr&gt;&lt;td&gt;0 · 一周後&lt;/td&gt;&lt;td&gt;(1, 0)&lt;/td&gt;&lt;/tr&gt;\\n&lt;/tbody&gt;\\n&lt;/table&gt;&lt;/div&gt;\\n"}}'}
+flags = 0
+
+    def search(pattern, string, flags=0):
+        """Scan through string looking for a match to the pattern, returning
+        a Match object, or None if no match was found."""
+&gt;       return _compile(pattern, flags).search(string)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: expected string or bytes-like object, got 'dict'
+
+../../_temp/uv-python-dir/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/re/__init__.py:179: TypeError</failure></testcase><testcase classname="tests.test_science_docs" name="test_the_catalogue_lists_every_field_a_figure_takes" time="0.235"><failure message="AssertionError: series&#10;assert not ({'annotations', 'axes', 'equal_axes', 'font_size', 'height', 'mode', ...} - {'annotations', 'axes', 'lines', 'lines+markers', 'markers', 'mode', ...})&#10;[+4 more lines; full report in element text]">def test_the_catalogue_lists_every_field_a_figure_takes() -&gt; None:
+        """📖 The catalogue's 項目の一覧 is the whole list of what a ``toon`` figure can carry: every field name ascii_artist's
+        validators accept is in its table, and each DRAgoWing constructor's row names all of its arguments, the ones without a
+        default under 必ず書く. A field a provider adds fails here until the catalogue lists it."""
+        from pswlib import page as psw_page
+        import ast
+        import inspect
+    
+        import ascii_artist as aa
+    
+        dragowing = rich_markdown._dragowing()
+        source = rich_markdown.catalogue()
+        listed = source[source.index("### 📖 項目の一覧"):source.index("### 🏷️ フェンスの言語")]
+        tables = dict(re.findall(r"^#### ([^\n]+)\n(.*?)(?=^#### |\Z)", listed, re.M | re.S))
+        ticked = lambda text: set(re.findall(r"`([^`]+)`", text))  # noqa: E731
+    
+        fields = {"title", "sources_label", "sources", "steps", "connector", "align", *aa._FLOW_FIELDS, *aa._FRAME_BODIES}
+        for call in ast.walk(ast.parse(inspect.getsource(aa))):
+            if isinstance(call, ast.Call) and getattr(call.func, "id", "") in ("_figure_fields", "_axis_fields"):
+                fields |= {node.value for arg in call.args[1:] for node in ast.walk(arg)
+                           if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        for kind, (required, optional) in aa._MOCK_PART_FIELDS.items():
+            fields |= {kind, *required, *optional}
+        assert len(fields) &gt; 100 and not fields - {"schema", "data"} - ticked(tables["✏️ 文字の図"])
+        # A global union would miss a field documented under the wrong part.
+        mock_table = tables["✏️ 文字の図"].split("`ui-mock` の `parts` は", 1)[1].split("`grid` は", 1)[0]
+        mock_rows = {}
+        for line in mock_table.splitlines():
+            if not line.startswith("| `") or line.startswith("| `kind` |"):
+                continue
+            _, kind, required, optional, _ = line.split("|")
+            for name in ticked(kind):
+                mock_rows[name] = (ticked(required), ticked(optional))
+        assert set(mock_rows) == set(aa._MOCK_PART_FIELDS)
+        for kind, (required, optional) in aa._MOCK_PART_FIELDS.items():
+            documented_required, documented_optional = mock_rows[kind]
+            top_level = set(required) | set(optional)
+            assert documented_required &amp; top_level == set(required), kind
+            assert documented_optional &amp; top_level == set(optional), kind
+        # 🧱 a page block: its row names every field it takes (a tool-screen's fields go by its pattern), under the halves that hold
+        import pysaiyanweboo as ui
+        block_table = tables["🧱 そのほかの部品"].split("`blocks` の1件は", 1)[1].split("クイズの選択番号", 1)[0]
+        block_rows = {}
+        for line in re.findall(r"^\| `.*$", block_table, re.M):
+            _, kinds, required, optional, _ = line.split("|")
+            for name in ticked(kinds) - {"type"}:
+                assert name not in block_rows, name
+                block_rows[name] = ticked(required) | ticked(optional)
+        assert set(block_rows) == set(psw_page._STATIC_PAGE_BLOCKS) | {"quiz"}
+        for kind in psw_page._STATIC_PAGE_BLOCKS - {"tool-screen"}:
+            assert not {name for name in psw_page._PAGE_BLOCK_FIELDS[kind] if name[0] != "_"} - {"type"} - block_rows[kind], kind
+        assert {"clear", "strong", "shadow"} == psw_page._BLOCK_LOOKS &lt;= ticked(block_table)
+    
+        rows = {row[1]: row[0].split("|") for row in re.finditer(r"^\| `([a-z-]+)` \|.*$", tables["📈 グラフの部品"], re.M)}
+        assert set(rows) == set(dragowing.FIGURE_KINDS)
+        for kind, build in dragowing.FIGURE_KINDS.items():
+            takes = inspect.signature(build).parameters
+&gt;           assert not set(takes) - ticked("|".join(rows[kind])), kind
+E           AssertionError: series
+E           assert not ({'annotations', 'axes', 'equal_axes', 'font_size', 'height', 'mode', ...} - {'annotations', 'axes', 'lines', 'lines+markers', 'markers', 'mode', ...})
+E            +  where {'annotations', 'axes', 'equal_axes', 'font_size', 'height', 'mode', ...} = set(mappingproxy(OrderedDict({'x': &lt;Parameter "x"&gt;, 'y': &lt;Parameter "y"&gt;, 'name': &lt;Parameter "name=''"&gt;, 'title': &lt;Paramet...&gt;, 'width': &lt;Parameter "width=None"&gt;, 'height': &lt;Parameter "height=None"&gt;, 'font_size': &lt;Parameter "font_size=None"&gt;})))
+E            +  and   {'annotations', 'axes', 'lines', 'lines+markers', 'markers', 'mode', ...} = &lt;function test_the_catalogue_lists_every_field_a_figure_takes.&lt;locals&gt;.&lt;lambda&gt; at 0x&lt;addr&gt;&gt;('| `series` | `x`・`y` | `name`、`title`、`x_title`、`y_title`、`mode`（`lines+markers`、ほかに `lines`・`markers`）、`x_guides`・`y_guides`（下・中央・上の3つを小さい順に）、`point_labels`、`axes`、`annotations` |')
+E            +    where '| `series` | `x`・`y` | `name`、`title`、`x_title`、`y_title`、`mode`（`lines+markers`、ほかに `lines`・`markers`）、`x_guides`・`y_guides`（下・中央・上の3つを小さい順に）、`point_labels`、`axes`、`annotations` |' = &lt;built-in method join of str object at 0xe53548&gt;(['', ' `series` ', ' `x`・`y` ', ' `name`、`title`、`x_title`、`y_title`、`mode`（`lines+markers`、ほかに `lines`・`markers`）、`x_guides`・`y_guides`（下・中央・上の3つを小さい順に）、`point_labels`、`axes`、`annotations` ', ''])
+E            +      where &lt;built-in method join of str object at 0xe53548&gt; = '|'.join
+
+tests/test_science_docs.py:1886: AssertionError</failure></testcase><testcase classname="tests.test_examples" name="test_plans_open_or_are_refused_by_the_page_s_own_check" time="0.053"><failure message="AssertionError: [eval]:28&#10;  window.addEventListener(&quot;hashchange&quot;, () =&gt; closeVideoHandwriting());&#10;  ^&#10;  &#10;  ReferenceError: window is not defined&#10;      at [eval]:28:1&#10;      at runScriptInThisContext (node:internal/vm:219:10)&#10;      at node:internal/process/execution:485:12&#10;      at [eval]-wrapper:6:24&#10;      at runScriptInContext (node:internal/process/execution:483:60)&#10;      at evalFunction (node:internal/process/execution:317:30)&#10;      at evalTypeScript (node:internal/process/execution:329:3)&#10;[+6 more lines; full report in element text]">@needs_node
+    def test_plans_open_or_are_refused_by_the_page_s_own_check() -&gt; None:
+        page = motion_lab.studio_js()
+        check = between(page, "    if (plan?.schema !==", "    stopPlayback();\n    if (state.source)")
+        script = (between(page, "const extraKind", "const trackLabel") + between(page, "const MARKS", "const addMarkFields") + "const read = plan =&gt; {" + check
+                  + 'return {speech, kinds: savedTracks.map(row =&gt; extraKind(row.id))}};'
+                  'const rows = JSON.parse(require("fs").readFileSync(0,"utf8")).map(plan =&gt; { try { return read(plan) } catch (error) { return {error: error.message} } });'
+                  'process.stdout.write(JSON.stringify({rows, marks: MARKS, fields: Object.keys(markFields)}))')
+        rows = [(row, parse(row["write"])) for row in taken("motion", "#video-open-plan")]
+        plans = [(row, plan) for row, plan in rows if "diagram" not in plan and "diagram_type" not in plan]
+&gt;       out = run_node(script, [plan for _, plan in plans])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_examples.py:1095: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = 'const extraKind = id =&gt; /^(display|narration|annotation)-[1-9][0-9]{0,8}$/.exec(id)?.[1];\nconst MARKS = ["text", "bo...error: error.message} } });process.stdout.write(JSON.stringify({rows, marks: MARKS, fields: Object.keys(markFields)}))'
+value = [{'schema': 'portfolio-video-plan/1', 'speech': [{'text': '箱を開けます', 'duration_us': 1500000}, {'text': '説明書を出します', 'dur...': '右へ曲がります', 'duration_us': 1600000}], 'text_tracks': [{'id': 'display-1', 'text': '→ 右|1600'}]}, {'speech': []}, ...]
+
+    def run_node(script: str, value):
+        done = subprocess.run(["node", "-e", script], input=json.dumps(value), capture_output=True, text=True, timeout=30)
+&gt;       assert done.returncode == 0, done.stderr[-2000:]
+E       AssertionError: [eval]:28
+E         window.addEventListener("hashchange", () =&gt; closeVideoHandwriting());
+E         ^
+E         
+E         ReferenceError: window is not defined
+E             at [eval]:28:1
+E             at runScriptInThisContext (node:internal/vm:219:10)
+E             at node:internal/process/execution:485:12
+E             at [eval]-wrapper:6:24
+E             at runScriptInContext (node:internal/process/execution:483:60)
+E             at evalFunction (node:internal/process/execution:317:30)
+E             at evalTypeScript (node:internal/process/execution:329:3)
+E             at node:internal/main/eval_string:71:3
+E         
+E         Node.js v26.15.1
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['node', '-e', 'const extraKind = id =&gt; /^(display|narration|annotation)-[1-9][0-9]{0,8}$/.exec(...lTypeScript (node:internal/process/execution:329:3)\n    at node:internal/main/eval_string:71:3\n\nNode.js v26.15.1\n').returncode
+
+tests/test_examples.py:953: AssertionError</failure></testcase><testcase classname="tests.test_site" name="test_every_tool_lists_its_repositories_once_at_its_end_and_not_in_its_words" time="0.953"><failure message="AssertionError: docs/site.md#rotation-studio&#10;assert not ['SSIS', 'FFSS', 'SSIS', 'FFSS', 'Aoi', 'SSIS', ...]&#10;[+2 more lines; full report in element text]">def test_every_tool_lists_its_repositories_once_at_its_end_and_not_in_its_words():
+        """📦 A repository's own name is no term of the trade: a tool's words do without it, and the closed list at the page's end names it."""
+        rich, front = PAGES._rich(), _front().manuscript(ROOT)
+        roles = {row['name'] for row in front['made_of']}
+        tools = [row for row in front['tools'] if row['from']]
+        assert {name for row in tools for name in row['from'].split()} == roles
+        for row in tools:
+            listed = rich.made_of(row['id'])['html']
+            assert '&lt;details' in listed and '&lt;details open' not in listed
+            assert re.findall(r'href="https://github\.com/myon-bioinformatics/([^"]+)"', listed) == row['from'].split()
+        own = r'(?&lt;![A-Za-z])(?:SSIS|FFSS|PSWB|Aoi|ONTO|SciSeqInfSuites|FluidFullSpeedSimulation|DRAgoWing|PythDRagoras|TaxOntOy)(?![A-Za-z])'
+        notes = [(path, rich.read(path)) for path, _ in rich.simulation_entries()]
+        for path, text in [(f"docs/site.md#{row['id']}", rich.read(f"docs/site.md#{row['id']}")) for row in tools
+                           if row['id'] not in {'chat', 'honesty'}] + notes:   # 🔎 a search over the repositories, and the list of what is owed to them
+            shown = re.sub(r'https?://[^\s)"]+', '', re.sub(r'^python -S .+$', '', text, flags=re.M))
+&gt;           assert not re.findall(own, shown), path
+E           AssertionError: docs/site.md#rotation-studio
+E           assert not ['SSIS', 'FFSS', 'SSIS', 'FFSS', 'Aoi', 'SSIS', ...]
+E            +  where ['SSIS', 'FFSS', 'SSIS', 'FFSS', 'Aoi', 'SSIS', ...] = &lt;function findall at 0x&lt;addr&gt;&gt;('(?&lt;![A-Za-z])(?:SSIS|FFSS|PSWB|Aoi|ONTO|SciSeqInfSuites|FluidFullSpeedSimulation|DRAgoWing|PythDRagoras|TaxOntOy)(?![A-Za-z])', '# 🌀 回転工房\n\n球やハンドスピナーを回して、軸の抵抗で回転が弱まる様子を比べます。文字や画像（端末の外へ出ません）に替えても、変わるのは見た目だけです。\n\n```toon\napp: rotation-studio\nla...[data-rotor-drag]",🧪 抵抗,抵抗があると、回転のエネルギーが減っていきます。\n  "#rotation-comparisons",📈 抵抗を比べる,開くと、同じ物体の4つの抵抗をグラフで比べられます。\n```\n')
+E            +    where &lt;function findall at 0x&lt;addr&gt;&gt; = re.findall
+
+tests/test_site.py:8668: AssertionError</failure></testcase><testcase classname="tests.test_tooling" name="test_refresh_and_cli_output_are_reproducible" time="14.714"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 4564, in &lt;module&gt;&#10;      raise SystemExit(main())&#10;                       ~~~~^^&#10;    File &quot;&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py&quot;, line 4554, in main&#10;      build(args.output)&#10;      ~~~~~^^^^^^^^^^^^^&#10;[+38 more lines; full report in element text]">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0')
+
+    def test_refresh_and_cli_output_are_reproducible(tmp_path):
+        root = tmp_path / 'source'
+        for relative in (
+            'pyproject.toml', 'uv.lock', 'vendor.lock.json', 'profile.json', 'services.json', 'projects.json',
+            'api/repos.json', 'api/honesty.json', 'api/procedures.json',
+            'scripts/project_pages.py', 'scripts/front_page.py', 'scripts/map_tool.py', 'scripts/search_tool.py', 'scripts/cli_support.py',   # 📦 the sibling-module loader (#622)
+            'tools/rich_markdown.py', 'docs/better-than-word-presets.toon', 'docs/site.md', 'docs/intro.ja.md',
+            'assets/spell-dictionary.zlib',                                                    # 🔳 the words 📜 spells are deflated with
+            *(path for path, _ in load_module('fixture_rich_markdown_presets', 'tools/rich_markdown.py').preset_entries() if '#' not in path),
+            *(path for path, _ in load_module('fixture_rich_markdown_simulations', 'tools/rich_markdown.py').simulation_entries()),
+            'scripts/london-dragon.toon', 'scripts/chat.py', 'scripts/discovery.py', 'scripts/honesty.py', 'scripts/publish_composition.py', 'scripts/song_toon.py',
+            'tools/vendor/lab/mcp_inprocess.py', 'tools/vendor/lab/html_snapshot.py', 'tools/vendor/lab/LICENSE',                    # the chat's required stdlib provider
+            'vendor/xprobe.py', 'vendor/xprobe-LICENSE',                                      # the chat's canonical search provider
+            'vendor/fleet_check.py',                                                          # 🔍 the parent's check_imports: which errlib modules the chat's room needs
+            'scripts/listen_lab.py', 'vendor/ssislib/__init__.py', 'vendor/ssislib/wave.py', 'vendor/ssislib/result_summary.py', 'vendor/ssislib/signal.py',   # 🎧 the listen card's maker and what it loads
+            'scripts/motion_lab.py', 'scripts/model_studio.py', 'scripts/model_workspace.py', 'scripts/hair_mesh.py', 'scripts/pocket_lab.py', 'scripts/sort_wave_lab.py',                                                               # 🎬 the video &amp; GIF workshop panel
+            'vendor/ssislib/math_primitives.py', 'vendor/ssislib/vacuum_validation.py',  # 🧮 the workshop's exact divided differences
+            'vendor/speech/openjtalk-wasm-wrapper.source', 'vendor/speech/openjtalk-wasm.wasm', 'vendor/speech/open_jtalk_dic_utf_8-1.11.tar.gz',
+            'vendor/speech/mei_normal.htsvoice', 'vendor/speech/LICENSE.openjtalkjs', 'vendor/speech/LICENSE.hts_engine',
+            'vendor/speech/LICENSE.mei_normal.htsvoice', 'vendor/speech/COPYING.open_jtalk_dic', 'vendor/speech/NOTICE',                         # 🗣️ narration audio the workshop publishes
+            *(row['destination'] for row in json.loads((ROOT / 'vendor.lock.json').read_text())['files']
+              if row['destination'].startswith('vendor/dragowing/')),  # same locked drawing layout as the editor room
+            'vendor/quiz-ui.toon',  # FFSS's generated quiz UI payload
+            'vendor/ontolib/knowledgegraph.py',                                                     # 🕸️ ONTO checks an onto fence
+            'vendor/onto.py', 'vendor/ontolib/graph_algorithms.py',                                # 📈 ONTO scores each subpage from the published links
+            'vendor/taxolib/emoji_moods.py', 'vendor/taxolib/emoji-moods.toon',                            # 💭 TaxOntOy's emoji vocabulary (a face's mood)
+            'vendor/taxolib/emoji_signs.py', 'vendor/taxolib/emoji-signs.toon', 'vendor/taxolib/fluentui-system-icons-LICENSE',   # 🪧 TaxOntOy's emoji signs (the switches' emoji and words)
+            'vendor/emoji_names.toon',                                                              # 🔤 QueRyu's emoji names (the knowledge graph)
+            'vendor/pyramid_sort_wave_ffss.py',                                                     # 🔺 FFSS's sort traces (sort_wave_lab.py)
+            'scripts/stick_studio.py', 'vendor/stick_layout.py', 'vendor/stick-experience.md', 'vendor/ssislib/sound_intensity_reference.py',
+            'scripts/math_replay.py', 'vendor/math-replay.md', 'scripts/pixel_toy.py', 'vendor/stick-scene-replay.md',                     # verified replay and virtual toy makers
+            'scripts/rotation_lab.py', 'vendor/rotor-replay.md', 'vendor/estimate-transition-scrolls.md',                                  # 🌀 verified Aoi rotor observations
+            'vendor/tetris-board-trace.json',                                                      # 🧱 FFSS's board frames (sort_wave_lab.py)
+            'scripts/procedure_guide.py', 'docs/procedures.md', 'vendor/pythdragoras_conditions.py', 'vendor/pythdragoras_observable_choice.py',   # 🧭 the procedures guide and PythDRagoras's decisions
+            'scripts/unit_studio.py', 'vendor/unitcalc.py', 'vendor/units-in-use.toon', 'vendor/wolfram.py',   # 📐 Aoi's unit calculator, its record of the units in use, 🐺 MAKIMONO's way to Wolfram|Alpha
+            'vendor/ssislib/centroid.py', 'vendor/ssislib/structure_tools.py',                        # 📏 the molecule viewer's Python (python.json)
+            'vendor/browser_entry.py',                                                             # ⚛️ the molecule viewer's entry (MAKIMONO)
+            'vendor/queryu.py', 'vendor/ironlib/music_xml.py', 'vendor/ironlib/xml_structure.py',  # 🎵 the composer's row ordering and MusicXML (python.json)
+            'vendor/ironlib/page_ooxml.py', 'vendor/ironlib/xlsx_ooxml.py', 'vendor/ironlib/xlsx_spec.py',   # 💾 Ironmate's page writer (tools/save/python.json)
+            'scripts/application_assistance_ui.py', 'vendor/aoi_application_assistance.py', 'vendor/aoi_application_assistance.md',
+            'vendor/aoi_pdf_text_coverage.py',  # PDF review receipt in the existing save room
+            'vendor/aoi_mesh3d.py',  # 🧊 3D Studio inspection and GLB/STL export in the existing save room
+            'vendor/ironlib/json_structure.py',                                                    # 📜 Ironmate's TOON reader/writer (🧊 🎬 originals)
+            'vendor/ironlib/pptx_mapping.py', 'vendor/ironlib/slide_shell.json',                  # 📝 and its slide writer (tools/rich-markdown/python.json)
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'scripts').glob('world*.py'))), 'scripts/osaka_guide.py',
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'docs').glob('world-*.md'))),   # 📝 the worlds' manuscripts
+            'docs/icons.md',                                                                       # 🛖 the world's own icon registry (scripts/world.py)
+            *(source.relative_to(ROOT) for source in sorted((ROOT / 'docs').rglob('*.md'))),        # 🪞 every manuscript the honesty page counts TOON fences in (its 見本以外 column)
+            'pipelines/pages-browser-modules.toml',                                                # 📜 which modules' OSS the side's 🚪 lists
+        ):
+            directory = (root / relative).parent
+            directory.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / relative, directory)
+        # The isolated build must load the same pinned TOON package as the full checkout.
+        shutil.copytree(ROOT / 'vendor/toon_format', root / 'vendor/toon_format',
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        if (ROOT / '.test-deps/makimono').is_dir():        # 🎨🧮 the same build-time renderers for both builds, when this checkout has them
+            (root / '.test-deps').mkdir()
+            (root / '.test-deps/makimono').symlink_to(ROOT / '.test-deps/makimono', target_is_directory=True)
+        output = tmp_path / 'cli-output'
+        result = run_cli(root / 'scripts/project_pages.py',
+                         '--refresh-content', '--output', str(output))
+&gt;       assert result.returncode == 0, result.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 4564, in &lt;module&gt;
+E             raise SystemExit(main())
+E                              ~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 4554, in main
+E             build(args.output)
+E             ~~~~~^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 3451, in build
+E             _write_site(output, root, generate(root))
+E                                       ~~~~~~~~^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 3427, in generate
+E             for name, data in render_pages(ui, root).items()}
+E                               ~~~~~~~~~~~~^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 3029, in render_pages
+E             return card_parts(ui)
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/project_pages.py", line 3014, in card_parts
+E             made = make(ui, output) if recorded else make(ui, card['source']) if alone else make(ui)
+E                                                                                             ~~~~^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/rotation_lab.py", line 208, in rotation_panel
+E             page = _panel(ui, "rotation-studio", make, ("head", "controls", "stage"))
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/sort_wave_lab.py", line 55, in _panel
+E             + make(title, words)
+E               ~~~~^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/rotation_lab.py", line 203, in make
+E             cyclic, assets[CYCLIC_ASSET] = cyclotomic_comparison(words)
+E                                            ~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/rotation_lab.py", line 157, in cyclotomic_comparison
+E             record, digest, href = read_cyclotomic_record()
+E                                    ~~~~~~~~~~~~~~~~~~~~~~^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/scripts/rotation_lab.py", line 34, in read_cyclotomic_record
+E             return rich.locked_record("vendor/cyclotomic-replay.md", "aoi-cyclotomic-replay/2")
+E                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/tools/rich_markdown.py", line 3790, in locked_record
+E             record = toon_block((ROOT / destination).read_text(encoding="utf-8"), f"expected one record in {destination}")
+E                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+E             with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+E                  ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "&lt;runner-work&gt;/cpython-3.15.3-linux-x86_64-gnu/lib/python3.15/pathlib/__init__.py", line 970, in open
+E             return io.open(self, mode, buffering, encoding, errors, newline)
+E                    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         FileNotFoundError: [Errno 2] No such file or directory: '&lt;pytest-tmp&gt;/pytest-0/popen-gw2/test_refresh_and_cli_output_ar0/source/vendor/cyclotomic-replay.md'
+E         
+E       assert 1 == 0
+E        +  where 1 = CliResult(argv=('&lt;runner-work&gt;/.venv/bin/python', '/tm...fresh_and_cli_output_ar0/source/vendor/cyclotomic-replay.md\'\n', executed=True, timed_out=False, output_limited=False).returncode
+
+tests/test_tooling.py:1040: AssertionError</failure></testcase></testsuite></testsuites>

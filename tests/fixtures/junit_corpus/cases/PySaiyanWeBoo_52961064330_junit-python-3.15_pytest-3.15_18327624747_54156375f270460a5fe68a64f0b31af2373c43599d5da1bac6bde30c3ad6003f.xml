@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="4500" time="27.599" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_workbench_controls" name="test_studio_html_contains_unique_controls_used_by_initialization" time="0.009"><failure message="AssertionError: ['slides-hand-host', 'slides-hand-open', 'slides-hand-template']&#10;assert False&#10; +  where False = all(&lt;generator object test_studio_html_contains_unique_controls_used_by_initialization.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)">def test_studio_html_contains_unique_controls_used_by_initialization():
+        html = ASSETS["index.html"].decode("utf-8")
+        assets = ASSETS
+        ids = [node.attributes['id'] for node in blueprobe.HtmlTree(html).css('[id]')]
+        editor_ui = SCRIPT[SCRIPT.index('(data-page~="slides")'):]            # the editor's UI block is headed by its page name
+        required = set(re.findall(r'(?:\$|byId)\("([a-z][a-z0-9-]*)"\)', editor_ui))
+        required.update({"pixel-editor", "pixel-status", "pixels"})          # 👾 the dot-art editor is on the editor (ONE-EDITOR P4)
+        assert not {"digest", "message", "images"} &amp; set(ids)          # 🧹 the retired tools page's controls are not here
+&gt;       assert all(ids.count(name) == 1 for name in required), sorted(n for n in required if ids.count(n) != 1)
+E       AssertionError: ['slides-hand-host', 'slides-hand-open', 'slides-hand-template']
+E       assert False
+E        +  where False = all(&lt;generator object test_studio_html_contains_unique_controls_used_by_initialization.&lt;locals&gt;.&lt;genexpr&gt; at 0x&lt;addr&gt;&gt;)
+
+tests/test_workbench_controls.py:183: AssertionError</failure></testcase></testsuite></testsuites>
