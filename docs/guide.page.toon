@@ -19,22 +19,23 @@ blocks[3]:
               output,"git clone https://github.com/myon-bioinformatics/Err-o-RoadRunner.git\ncd Err-o-RoadRunner"
           - type: section
             title: ▶️ 実行
-            blocks[3]:
-              - type: card
-                title: 📦 準備
-                text: 依存を入れます。
-                blocks[1]{type,text}:
-                  output,$ uv sync
-              - type: card
-                title: 🔎 失敗を調べる
-                text: 🔎 今は原因の候補を探す段階です。「検証ガイド」では、yaml が見つからないという架空のエラーを作って試せます。自分のログは不要です。実際の調査では、元のエラーと表示された候補を一緒に残します。候補が出たら、次は実行した人が元のエラーと照合します。修復を確かめるのは、対処後に同じ操作をもう一度試したときです。
-                blocks[1]{type,text}:
-                  output,"$ uv run erroroadrunner --exit-code \"$?\" --stderr /path/to/stderr.txt --junit reports/junit.xml"
-              - type: card
-                title: ❓ ヘルプ
-                text: 引数の一覧です。
-                blocks[1]{type,text}:
-                  output,$ uv run erroroadrunner --help
+            blocks[1]:
+              - type: gallery
+                label: 実行の例
+                look: wide
+                items[3]:
+                  - title: 📦 準備
+                    note: 依存を入れます。
+                    blocks[1]{type,text}:
+                      output,$ uv sync
+                  - title: 🔎 失敗を調べる
+                    note: 🔎 今は原因の候補を探す段階です。「検証ガイド」では、yaml が見つからないという架空のエラーを作って試せます。自分のログは不要です。実際の調査では、元のエラーと表示された候補を一緒に残します。候補が出たら、次は実行した人が元のエラーと照合します。修復を確かめるのは、対処後に同じ操作をもう一度試したときです。
+                    blocks[1]{type,text}:
+                      output,"$ uv run erroroadrunner --exit-code \"$?\" --stderr /path/to/stderr.txt --junit reports/junit.xml"
+                  - title: ❓ ヘルプ
+                    note: 引数の一覧です。
+                    blocks[1]{type,text}:
+                      output,$ uv run erroroadrunner --help
       - label: 🔬 検証ガイド
         blocks[1]:
           - type: runbook
