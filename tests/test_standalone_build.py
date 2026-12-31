@@ -103,6 +103,24 @@ assert 'possible Python exception' in result.stdout
     assert proc.returncode == 0, proc.stderr
 
 
+def test_bundled_digest_preserves_work_receipt_as_advisory(tmp_path):
+    import json
+    from errlib.vital_monitor import WorkObservation
+
+    target = tmp_path / 'ErroRR.py'
+    build(target)
+    observer = WorkObservation()
+    observer.record('public.operation', b'synthetic private', 10)
+    observer.record('public.operation', b'synthetic private', 20)
+    receipt = tmp_path / 'work-receipt.json'
+    receipt.write_text(json.dumps(observer.receipt()))
+    result = run_cli(target, 'digest', str(receipt), python_options=('-S',), cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert 'calls=2 unique_inputs=1 repeats=1' in result.stdout
+    assert 'review_calls=1 review_ns=20' in result.stdout
+    assert 'synthetic private' not in result.stdout
+
+
 # ──── uv_tool_build ───────────────────────────────────────────────
 
 def test_common_package_preserves_bundle_and_command_names(tmp_path):
