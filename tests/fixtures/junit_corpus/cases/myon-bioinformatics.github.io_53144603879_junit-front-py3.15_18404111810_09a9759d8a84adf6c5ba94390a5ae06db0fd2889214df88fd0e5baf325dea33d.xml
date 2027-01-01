@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="83" time="308.071" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_front_page" name="test_the_workshop_shows_one_topic_at_a_time_with_its_calculation[320-terminal]" time="3.797"><failure message="AssertionError: {'ok': False, 'before': 28, 'after': 28, 'added': 0, ...}&#10;assert False">page = &lt;Page url='http://127.0.0.1:41123/tools/#simulation-oral-dose'&gt;
+width = 320, theme = 'terminal'
+
+    @pytest.mark.parametrize("width, theme", ((320, "terminal"), (1280, "github-like")))
+    def test_the_workshop_shows_one_topic_at_a_time_with_its_calculation(page, width, theme):
+        """🪄 One picker, one topic: a field's button, a topic's button, the quiz and the notes all move it, and each topic already shows its
+        calculation. (This stage holds the host, not Pages' Plotly: the figures and the page's Python are
+        test_the_workshop_draws_and_recalculates_in_the_page's, on the Pages artifact.)"""
+        from collections import Counter
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto("/tools/#simulation")
+        choose(page, COLOURS, theme)
+        page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+        pocket = page.locator("#simulation")
+        picker, nav, shown = pocket.locator("#simulation-case"), pocket.locator("[data-pocket-navigation]"), pocket.locator("[data-library-of='simulation-case']:visible")
+        authored = [row["case"] for row in rich_markdown.app_data(SITE_READ("docs/site.md#simulation"), "simulation")["library"]]
+        assert Counter(picker.locator("option").evaluate_all("options =&gt; options.map(option =&gt; option.value)")) == Counter(authored)
+        expect(picker).to_have_value("heat")
+        pressed = lambda kind: nav.locator(f"[data-pick-{kind}][aria-pressed=true]")
+        for category, first in (("chemistry", "titration"), ("health", "oral-dose"), ("earth", "forest"), ("systems", "queue"), ("study", "dilution")):
+            nav.locator(f"[data-pick-category='{category}']").click()
+            expect(picker).to_have_value(first)
+            expect(shown).to_have_count(1)
+            expect(shown).to_have_attribute("data-library-case", first)
+            expect(pressed("category")).to_have_attribute("data-pick-category", category)
+            expect(pressed("experiment")).to_have_attribute("data-pick-experiment", first)
+            expect(shown.locator(".pocket-values tbody tr[data-result]")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth &lt;= innerWidth + 1"), first
+        # ↔️ the topics of a field run sideways in their own box: the page does not grow with them
+        row = nav.locator("[data-experiment-group='study']")
+        assert row.evaluate("el =&gt; el.scrollWidth &gt; el.clientWidth &amp;&amp; getComputedStyle(el).overflowX === 'auto'")
+        assert len(set(row.locator("button").evaluate_all("all =&gt; all.map(el =&gt; Math.round(el.getBoundingClientRect().top))"))) == 1
+        # 🎚️ a slider and its number are one quantity
+        dilution = pocket.locator("[data-sim='dilution']")
+        dilution.locator("input[type=range][data-param=V2]").fill("100")
+        expect(dilution.locator("input[type=number][data-param=V2]")).to_have_value("100")
+        # 📝 the generated FFSS pack is the actual quiz; 🪄 on a question opens its topic with the question's own numbers
+        nav.locator("[data-pick-experiment='pharmacist-exam-quiz']").click()
+        cards = shown.locator("[data-ui-quiz] .ui-quiz-card")
+        expect(cards).to_have_count(3)
+        for at, answer in enumerate((lambda card: card.locator("[data-quiz-number]").fill("2"), lambda card: card.locator("fieldset input[type=radio]").nth(2).check(),
+                                     lambda card: card.locator("[data-quiz-text]").fill("Henderson–Hasselbalch"))):
+            answer(cards.nth(at))
+            cards.nth(at).locator("[data-quiz-submit]").click()
+            expect(cards.nth(at).locator("[data-quiz-feedback]")).to_have_text("正解")
+            if at == 1:
+                cards.nth(at).locator("[data-quiz-open-case]").click()
+                expect(picker).to_have_value("oral-dose")
+                expect(shown.locator("input[type=number][data-param=T]")).to_have_value("8")
+                nav.locator("[data-pick-category='study']").click()
+                nav.locator("[data-pick-experiment='pharmacist-exam-quiz']").click()
+            cards.nth(at).locator("[data-quiz-submit]").click()
+        expect(shown.locator("[data-quiz-score]")).to_have_text("3 / 3 正解")
+        # 📖 a note opens in the same place, its circuit's views in one strip
+        choose_library(page, "simulation-case", "first-order-relaxation")
+        expect(pressed("category")).to_have_attribute("data-pick-category", "systems")
+        expect(shown).to_have_count(1)
+        expect(shown.locator(".ffss-axis .ffss-view-label")).to_have_text(["経過時間", "計算ステップ"])
+        expect(shown.locator(".ffss-state")).to_be_visible()
+        # 🎨 a design moves the same controls: a number half typed stays while editing. Reload keeps the design and the URL's
+        # actual topic, not the edited numerical condition.
+        nav.locator("[data-pick-category='health']").click()
+        dose, field = pocket.locator("[data-sim='oral-dose']"), pocket.locator("[data-sim='oral-dose'] input[type=number][data-param=D]")
+        main, regions = pocket.locator("main[data-ui-design]"), dose.locator("[data-ui-design-workspace] &gt; [data-ui-design-region]")
+        field.fill("120")
+        with preserved_native_controls(dose, attributes=("data-param", "data-reset", "data-csv", "data-chrome-io")) as native:
+            for design, order in (("textual", ["observation", "conditions"]), ("compact", ["conditions", "observation"]), ("iconic", ["conditions", "observation"])):
+                choose(page, '[data-chrome-choice="simulation-design"]', design)
+                page.locator('.ui-chrome [data-menu="settings"] &gt; summary').click()
+                expect(main).to_have_attribute("data-ui-design", design)
+                assert regions.evaluate_all("all =&gt; all.map(el =&gt; el.dataset.uiDesignRegion)") == order
+&gt;               _assert_preserved_native_controls(native)
+
+tests/test_front_page.py:3607: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+snapshot = &lt;JSHandle preview=() =&gt; {
+      const after = new Set(nodes()), changes = [];
+      let index = 0, added = 0;
+      fo...t.isConnected &amp;&amp; !added &amp;&amp; !changes.length, before: before.size,
+              after: after.size, added, changes};
+  }&gt;
+
+    def _assert_preserved_native_controls(snapshot):
+        receipt = compare_native_controls(snapshot)
+&gt;       assert receipt["ok"], receipt  # only field names/indices, never the controls' values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: {'ok': False, 'before': 28, 'after': 28, 'added': 0, ...}
+E       assert False
+
+tests/test_front_page.py:1489: AssertionError</failure></testcase></testsuite></testsuites>

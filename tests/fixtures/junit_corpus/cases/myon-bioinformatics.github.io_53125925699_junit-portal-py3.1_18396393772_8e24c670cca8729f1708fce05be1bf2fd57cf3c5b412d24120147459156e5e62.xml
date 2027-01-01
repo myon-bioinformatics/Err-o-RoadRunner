@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="50" tests="1573" time="338.834" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_site" name="test_dropping_a_room_piece_on_another_swaps_only_their_places" time="0.264"><failure message="AssertionError: [eval]:806&#10;        const [desk,chair,bed]=room.objects,at=o=&gt;down(o.pose.position[0],o.pose.position[1]);&#10;                                            ^&#10;  &#10;  SyntaxError: Identifier 'at' has already been declared&#10;      at makeContextifyScript (node:internal/vm:194:14)&#10;      at compileScript (node:internal/process/execution:422:10)&#10;      at evalTypeScript (node:internal/process/execution:304:24)&#10;      at node:internal/main/eval_string:71:3&#10;  &#10;  Node.js v26.15.1&#10;  &#10;assert 1 == 0&#10;[+1 more line; full report in element text]">def test_dropping_a_room_piece_on_another_swaps_only_their_places():
+        """🔀 A pinched or flicked piece let go over another names that partner; empty floor, the bag and the pan do not."""
+        from scripts import model_studio as model
+    
+        made = model.furnished_rooms(PAGES._rich().app_data(SITE_READ(model.SOURCE), "model-studio"))
+&gt;       got = workspace_answers("""
+          const room=applyWorkspaceOp(start(),{type:"furnish",...value.home}).state,down=(x,y)=&gt;({from:[x,y,9],way:[0,0,-1]});
+          const [desk,chair,bed]=room.objects,at=o=&gt;down(o.pose.position[0],o.pose.position[1]);
+          const partner=dropSwapTarget(room,desk.id,at(chair)),empty=dropSwapTarget(room,desk.id,down(2.6,2.6));
+          const swapped=applyWorkspaceOp(room,{type:"swap",id:desk.id,other:partner}).state;
+          const kept=o=&gt;JSON.stringify([o.shape,o.pose.rotation,o.pose.scale,o.pose.position[2]]);
+          const gym=applyWorkspaceOp(room,{type:"furnish",...value.gym}).state,bag=gym.objects.find(o=&gt;o.kind==="bag");
+          const kitchen=applyWorkspaceOp(room,{type:"furnish",...value.kitchen}).state,pan=kitchen.objects.find(o=&gt;o.kind==="pan"),food=kitchen.objects.find(o=&gt;o.kind==="food");
+          console.log(JSON.stringify({partner,chair:chair.id,empty,places:[swapped.objects[0].pose.position,swapped.objects[1].pose.position],
+            was:[desk.pose.position,chair.pose.position],kept:[kept(swapped.objects[0])===kept(desk),kept(swapped.objects[1])===kept(chair)],
+            noRoom:dropSwapTarget(start(),"obj-1",down(0,0)),bag:dropSwapTarget(gym,bag.id,at(bag)),pan:dropSwapTarget(kitchen,food.id,at(pan)),
+            bedSofa:applyWorkspaceOp(room,{type:"swap",id:bed.id,other:room.objects.find(o=&gt;o.label.includes("ソファ")).id}).ok}));""", made)
+
+tests/test_site.py:2271: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+script = '\n      const room=applyWorkspaceOp(start(),{type:"furnish",...value.home}).state,down=(x,y)=&gt;({from:[x,y,9],way:[0,0...  bedSofa:applyWorkspaceOp(room,{type:"swap",id:bed.id,other:room.objects.find(o=&gt;o.label.includes("ソファ")).id}).ok}));'
+value = {'home': {'room': {'half': 2.8, 'unit': 'm'}, 'pieces': [{'name': '🖥️ 机', 'paint': '#b08968', 'x': 0.9, 'y': 2.4, ...}...'gym': {'room': {'half': 1.5, 'unit': 'm'}, 'pieces': [{'name': '🥊 サンドバッグ', 'paint': '#a33b2f', 'x': 0, 'y': 0, ...}]}}
+
+    def workspace_answers(script, value=None):
+        """🧰 The workspace's rules (scripts/model_workspace.py) in Node, with the manuscript's words."""
+        if not shutil.which("node"):
+            pytest.skip("workspace JS check needs Node")
+        from scripts import model_studio as model
+        from scripts import model_workspace as ws
+        say = PAGES._rich().app_data(SITE_READ(model.SOURCE), "model-studio")["say"]
+        head = ("const say=" + json.dumps(say) + ",sample=" + json.dumps(model.SAMPLE) + ";" + ws.WORKSPACE_JS +
+                "const value=JSON.parse(require('node:fs').readFileSync(0,'utf8')),start=()=&gt;createWorkspace(sample),"
+                "tell=(state,text,right)=&gt;{const got=parseWorkspaceCommand(text,state,say,right);return got.ok?applyWorkspaceOp(state,got.op):got},"
+                "at=(state,n=0)=&gt;{const {pose,stowed}=state.objects[n];return [pose.position,pose.rotation,pose.scale,stowed]};")
+        run = subprocess.run(["node", "-e", head + script], input=json.dumps(value), text=True, capture_output=True)
+&gt;       assert run.returncode == 0, run.stderr
+E       AssertionError: [eval]:806
+E               const [desk,chair,bed]=room.objects,at=o=&gt;down(o.pose.position[0],o.pose.position[1]);
+E                                                   ^
+E         
+E         SyntaxError: Identifier 'at' has already been declared
+E             at makeContextifyScript (node:internal/vm:194:14)
+E             at compileScript (node:internal/process/execution:422:10)
+E             at evalTypeScript (node:internal/process/execution:304:24)
+E             at node:internal/main/eval_string:71:3
+E         
+E         Node.js v26.15.1
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['node', '-e', 'const say=[{"op": "hush", "words": "\\u30de\\u30a4\\u30af \\u805e\\u304f\\u306e\...TypeScript (node:internal/process/execution:304:24)\n    at node:internal/main/eval_string:71:3\n\nNode.js v26.15.1\n").returncode
+
+tests/test_site.py:1913: AssertionError</failure></testcase></testsuite></testsuites>

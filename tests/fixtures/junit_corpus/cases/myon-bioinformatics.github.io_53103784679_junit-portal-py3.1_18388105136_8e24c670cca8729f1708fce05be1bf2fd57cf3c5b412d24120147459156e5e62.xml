@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="50" tests="1566" time="208.063" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_fleet" name="test_pages_clipboard_reuses_build_attempt_artifacts_and_checkout" time="0.001"><failure message="ValueError: substring not found">def test_pages_clipboard_reuses_build_attempt_artifacts_and_checkout():
+        build = fleet.workflow_job(ROOT, "build", "pages.yml")
+        clipboard = fleet.workflow_job(ROOT, "clipboard", "pages.yml")
+        assert "needs: build" in clipboard
+        assert 'staged_checkout: ${{ steps.checkout.outputs.commit }}' in build
+        assert 'ref: ${{ needs.build.outputs.staged_checkout }}' in clipboard
+        for key, stem in (("staged_artifact", "staged-site"), ("rich_modules_artifact", "rich-modules")):
+            name = "${{ format('" + stem + "-{0}', github.run_attempt) }}"
+            assert f"{key}: {name}" in build
+            assert f"name: {name}" in build
+            assert "name: ${{ needs.build.outputs." + key + " }}" in clipboard
+        assert "github.run_attempt" not in clipboard
+        dictionary = "_site/tools/vendor/speech/open_jtalk_dic_utf_8-1.11.tar.gz"
+        staging = build.split("- name: Upload the staged site for the clipboard regression", 1)[1].split("- name:", 1)[0]
+        assert "path: |" in staging and "_site/" in staging and f"!{dictionary}" in staging
+        assert build.count(f"!{dictionary}") == 1
+        assert "pages-verify-narration-dictionary --scope full" in build
+        assert "pages-verify-narration-dictionary --scope clipboard" in clipboard
+        deployment = build.split("- name: Upload artifact", 1)[1]
+        assert "actions/upload-pages-artifact@" in deployment and dictionary not in deployment
+        assert 'node-version: "26.15.1"' in clipboard
+        chromium = clipboard.split("- name: Prepare Chromium for the staged-site checks", 1)[1].split("- name:", 1)[0]
+        assert "if: matrix.browser == 'chromium'" in chromium
+        assert f"uses: {fleet.PARENT}/.github/actions/setup-chromium@{PARENT_CHROMIUM_PIN}" in chromium
+        assert "cli: uv run --locked --only-group browser python -m playwright" in chromium
+        assert "profile: full" in chromium
+        assert 'cache: "true"' in chromium
+        other_engines = clipboard.split("- name: Prepare Firefox or WebKit", 1)[1].split("- name:", 1)[0]
+        assert "if: matrix.browser != 'chromium'" in other_engines
+        assert "pages-clipboard-install" in other_engines
+&gt;       assert clipboard.index("Prepare Chromium for the staged-site checks") &lt; clipboard.index("timeout-minutes: 10")
+                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_fleet.py:631: ValueError</failure></testcase></testsuite></testsuites>
