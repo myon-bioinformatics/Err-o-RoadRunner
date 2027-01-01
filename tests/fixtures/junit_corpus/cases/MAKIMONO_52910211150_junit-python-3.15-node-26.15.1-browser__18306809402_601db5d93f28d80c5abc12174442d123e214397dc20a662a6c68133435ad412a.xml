@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="144.483" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_real_browser_modules_qr" time="1.874"><failure message="subprocess.CalledProcessError: Command ('node', '--input-type=module', '-e', &quot;\nimport assert from 'node:assert/strict';\nimport {qrMatrix, readQR, zlibSync, unzlibSync} from './qr.mjs';\nlet seed = 618612609; const random = () =&gt; (seed = (Math.imul(seed, 1103515245) + 12345) &amp; 0x&lt;addr&gt;) / 0x&lt;addr&gt;;\nconst digits = n =&gt; Array.from({length: n}, () =&gt; Math.floor(random() * 10)).join('');\n// the modules with 4 light ones around them, drawn at `scale` pixels a module and turned by quarter turns\nconst draw = (rows, scale, turn = 0) =&gt; {\n    const side = rows.length + 8, size = Math.floor(side * scale), data = new Uint8ClampedArray(size * size * 4).fill(255);\n    for (let y = 0; y &lt; size; y++) for (let x = 0; x &lt; size; x++) {\n        const [u, v] = [[x, y], [y, size - 1 - x], [size - 1 - x, size - 1 - y], [size - 1 - y, x]][turn];\n        if (rows[Math.floor(v / scale) - 4]?.[Math.floor(u / scale) - 4] === '1') data.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3);\n    }\n    return {data, width: size, height: size};\n};\nconst address = 'https://example.org/#spell=';\nfor (const length of [1, 17, 400, 1000 + Math.floor(random() * 2000), 5000, 7000]) {\n    const text = digits(length), code = qrMatrix([[address, 'Byte'], [text, 'Numeric']]);\n    assert.equal(readQR(draw(code, 2 + random() * 4, Math.floor(random() * 4))), address + text, `${length} digits, ${code.length} modules`);\n}\nassert.equal(qrMatrix([[address, 'Byte'], [digits(7089), 'Numeric']]), null);\nconst picture = draw(qrMatrix([[address, 'Byte'], [digits(900), 'Numeric']]), 3);\npicture.data.fill(255, 0, picture.data.length / 2);\nassert.equal(readQR(picture), null);\nassert.equal(readQR({data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64}), null);\nconst hex = text =&gt; Uint8Array.from(Buffer.from(text, 'hex')), dictionary = hex('e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520'), raw = hex('e8a8ade5ae9a20616476656e7475726520f09f90892073657474696e6773');\nassert.deepEqual(unzlibSync(hex('78f9997bddaa83284112f8307f42275c2100f6b60eb2'), {dictionary}), raw);\nprocess.stdout.write(Buffer.from(zlibSync(raw, {level: 9, dictionary})).toString('hex'));\n&quot;) returned non-zero exit status 1.">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_real_browser_modules_qr0')
+locked_browser_modules = None
+
+    def test_real_browser_modules_qr(tmp_path, locked_browser_modules):
+        """🔳 Two independent libraries: what qrcode-generator writes (an address, then digits), qr's reader reads, at sizes and turns drawn
+        at random; a damaged picture and one with no code give null, and Python's zlib reads and writes the preset-dictionary stream."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real browser module lane not requested")
+        module = runpy.run_path(str(BUILDER / "build.py"))
+        adopt, out = tmp_path / "adopt", tmp_path / "output"
+        module["prepare_adopted"]("qr", adopt, tool)
+        receipt = module["build_adopted"]("qr", out, adopt, tool)
+        assert receipt["exports"] == ["qrMatrix", "readQR", "zlibSync", "unzlibSync"] and receipt["bundle"]["gzip_bytes"] &lt; 32000
+        notices = (out / "qr.LICENSE.txt").read_text(encoding="utf-8")
+        assert all(name in notices for name in ("Kazuhiko Arase", "Paul Miller", "Arjun Barrett"))
+        dictionary, raw = "名前と設定の辞書 settings adventure ".encode() * 9, "設定 adventure 🐉 settings".encode()
+        coder = zlib.compressobj(9, zdict=dictionary)
+        seed = random.SystemRandom().randrange(2**31)
+        print("seed", seed)
+        script = """
+    import assert from 'node:assert/strict';
+    import {qrMatrix, readQR, zlibSync, unzlibSync} from './qr.mjs';
+    let seed = %d; const random = () =&gt; (seed = (Math.imul(seed, 1103515245) + 12345) &amp; 0x&lt;addr&gt;) / 0x&lt;addr&gt;;
+    const digits = n =&gt; Array.from({length: n}, () =&gt; Math.floor(random() * 10)).join('');
+    // the modules with 4 light ones around them, drawn at `scale` pixels a module and turned by quarter turns
+    const draw = (rows, scale, turn = 0) =&gt; {
+        const side = rows.length + 8, size = Math.floor(side * scale), data = new Uint8ClampedArray(size * size * 4).fill(255);
+        for (let y = 0; y &lt; size; y++) for (let x = 0; x &lt; size; x++) {
+            const [u, v] = [[x, y], [y, size - 1 - x], [size - 1 - x, size - 1 - y], [size - 1 - y, x]][turn];
+            if (rows[Math.floor(v / scale) - 4]?.[Math.floor(u / scale) - 4] === '1') data.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3);
+        }
+        return {data, width: size, height: size};
+    };
+    const address = 'https://example.org/#spell=';
+    for (const length of [1, 17, 400, 1000 + Math.floor(random() * 2000), 5000, 7000]) {
+        const text = digits(length), code = qrMatrix([[address, 'Byte'], [text, 'Numeric']]);
+        assert.equal(readQR(draw(code, 2 + random() * 4, Math.floor(random() * 4))), address + text, `${length} digits, ${code.length} modules`);
+    }
+    assert.equal(qrMatrix([[address, 'Byte'], [digits(7089), 'Numeric']]), null);
+    const picture = draw(qrMatrix([[address, 'Byte'], [digits(900), 'Numeric']]), 3);
+    picture.data.fill(255, 0, picture.data.length / 2);
+    assert.equal(readQR(picture), null);
+    assert.equal(readQR({data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64}), null);
+    const hex = text =&gt; Uint8Array.from(Buffer.from(text, 'hex')), dictionary = hex('%s'), raw = hex('%s');
+    assert.deepEqual(unzlibSync(hex('%s'), {dictionary}), raw);
+    process.stdout.write(Buffer.from(zlibSync(raw, {level: 9, dictionary})).toString('hex'));
+    """ % (seed, dictionary.hex(), raw.hex(), (coder.compress(raw) + coder.flush()).hex())
+&gt;       written = CLI.run_command(CLI.Command(["node", "--input-type=module", "-e", script]), cwd=out, timeout=60, check=True).stdout
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_browser_modules.py:1006: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+vendor/cli_args.py:709: in run_command
+    _require_command_exit(result, timeout, result.stdout, result.stderr, (0,))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CommandResult(argv=('node', '--input-type=module', '-e', "\nimport assert from 'node:assert/strict';\nimport {qrMatrix...ator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.15.1\n", executed=True, timed_out=False, output_limited=False)
+timeout = 60, stdout = ''
+stderr = "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: 7000 digi...823136838056672367543811814177130699398552905',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.15.1\n"
+allowed_codes = (0,)
+
+    def _require_command_exit(result, timeout, stdout, stderr, allowed_codes):
+        if result.timed_out:
+            raise subprocess.TimeoutExpired(result.argv, timeout, output=stdout, stderr=stderr)
+        if result.output_limited:
+            raise subprocess.SubprocessError("command exceeded the output byte limit")
+        if result.returncode is None:
+            raise subprocess.SubprocessError("command has no observed exit status")
+        if result.returncode not in allowed_codes:
+&gt;           raise subprocess.CalledProcessError(
+                result.returncode, result.argv, output=stdout, stderr=stderr,
+            )
+E           subprocess.CalledProcessError: Command ('node', '--input-type=module', '-e', "\nimport assert from 'node:assert/strict';\nimport {qrMatrix, readQR, zlibSync, unzlibSync} from './qr.mjs';\nlet seed = 618612609; const random = () =&gt; (seed = (Math.imul(seed, 1103515245) + 12345) &amp; 0x&lt;addr&gt;) / 0x&lt;addr&gt;;\nconst digits = n =&gt; Array.from({length: n}, () =&gt; Math.floor(random() * 10)).join('');\n// the modules with 4 light ones around them, drawn at `scale` pixels a module and turned by quarter turns\nconst draw = (rows, scale, turn = 0) =&gt; {\n    const side = rows.length + 8, size = Math.floor(side * scale), data = new Uint8ClampedArray(size * size * 4).fill(255);\n    for (let y = 0; y &lt; size; y++) for (let x = 0; x &lt; size; x++) {\n        const [u, v] = [[x, y], [y, size - 1 - x], [size - 1 - x, size - 1 - y], [size - 1 - y, x]][turn];\n        if (rows[Math.floor(v / scale) - 4]?.[Math.floor(u / scale) - 4] === '1') data.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3);\n    }\n    return {data, width: size, height: size};\n};\nconst address = 'https://example.org/#spell=';\nfor (const length of [1, 17, 400, 1000 + Math.floor(random() * 2000), 5000, 7000]) {\n    const text = digits(length), code = qrMatrix([[address, 'Byte'], [text, 'Numeric']]);\n    assert.equal(readQR(draw(code, 2 + random() * 4, Math.floor(random() * 4))), address + text, `${length} digits, ${code.length} modules`);\n}\nassert.equal(qrMatrix([[address, 'Byte'], [digits(7089), 'Numeric']]), null);\nconst picture = draw(qrMatrix([[address, 'Byte'], [digits(900), 'Numeric']]), 3);\npicture.data.fill(255, 0, picture.data.length / 2);\nassert.equal(readQR(picture), null);\nassert.equal(readQR({data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64}), null);\nconst hex = text =&gt; Uint8Array.from(Buffer.from(text, 'hex')), dictionary = hex('e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520e5908de5898de381a8e8a8ade5ae9ae381aee8be9ee69bb82073657474696e677320616476656e7475726520'), raw = hex('e8a8ade5ae9a20616476656e7475726520f09f90892073657474696e6773');\nassert.deepEqual(unzlibSync(hex('78f9997bddaa83284112f8307f42275c2100f6b60eb2'), {dictionary}), raw);\nprocess.stdout.write(Buffer.from(zlibSync(raw, {level: 9, dictionary})).toString('hex'));\n") returned non-zero exit status 1.
+
+vendor/cli_args.py:721: CalledProcessError</failure></testcase></testsuite></testsuites>

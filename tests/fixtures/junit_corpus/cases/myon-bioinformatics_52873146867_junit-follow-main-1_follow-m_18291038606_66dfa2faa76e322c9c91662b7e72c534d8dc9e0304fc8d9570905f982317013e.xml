@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="22" tests="3620" time="132.568" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_vendor_child_heads" name="test_web_ui_pr39_intermediate_pin_rejected_on_github" time="8.867"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'not merged'&#10;  Actual message: 'public Git fetch/read failed'">@pytest.mark.skipif(
+        not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")),
+        reason="needs GitHub API token",
+    )
+    def test_web_ui_pr39_intermediate_pin_rejected_on_github():
+        token=&lt;redacted&gt;"GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        intermediate = sync._github_json(
+            "https://api.github.com/repos/myon-bioinformatics/PySaiyanWeBoo/commits/77ff511", token,
+        )["sha"]
+        merge_commit = sync._github_json(
+            "https://api.github.com/repos/myon-bioinformatics/PySaiyanWeBoo/commits/349b1f5", token,
+        )["sha"]
+&gt;       with pytest.raises(ValueError, match="not merged"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'not merged'
+E         Actual message: 'public Git fetch/read failed'
+
+tests/test_vendor_child_heads.py:172: AssertionError</failure></testcase></testsuite></testsuites>

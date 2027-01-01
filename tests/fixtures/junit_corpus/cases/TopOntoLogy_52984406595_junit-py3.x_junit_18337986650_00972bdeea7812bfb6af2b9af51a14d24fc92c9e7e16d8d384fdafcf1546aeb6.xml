@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="5346" time="29.459" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_paths.LayoutTests" name="test_providers_are_locked_copies_and_the_resolver_is_gone" time="0.003"><failure message="AssertionError: 2 != 1">self = &lt;test_paths.LayoutTests testMethod=test_providers_are_locked_copies_and_the_resolver_is_gone&gt;
+
+    def test_providers_are_locked_copies_and_the_resolver_is_gone(self):
+        lock = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
+        rows = {row["destination"]: row for row in lock["files"]}
+        for destination, (repository, source) in PROVIDERS.items():
+            with self.subTest(destination=destination):
+                row = rows[destination]
+                self.assertEqual((row["repository"], row["source"]), ("myon-bioinformatics/" + repository, source))
+                self.assertEqual(hashlib.sha256((ROOT / destination).read_bytes()).hexdigest(), row["sha256"])
+        onto = {row["commit"] for row in lock["files"] if row["repository"] == "myon-bioinformatics/ONTO"}
+&gt;       self.assertEqual(len(onto), 1)   # one ONTO revision, not a mix
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 2 != 1
+
+tests/test_paths.py:43: AssertionError</failure></testcase></testsuite></testsuites>
