@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="203" time="42.317" timestamp="&lt;timestamp&gt;" hostname="&lt;redacted-host&gt;"><testcase classname="tests.test_browser_modules" name="test_hand_landmarker_browser" time="5.176"><failure message="NameError: name 're' is not defined. Did you forget to import 're'?">tmp_path = PosixPath('&lt;pytest-tmp&gt;/pytest-0/test_hand_landmarker_browser0')
+observe_module = functools.partial(&lt;function _observe_module at 0x&lt;addr&gt;&gt;, browser_for=&lt;function _module_browsers.&lt;locals&gt;.browser_for at 0x&lt;addr&gt;&gt;)
+locked_browser_modules = None
+
+    def test_hand_landmarker_browser(tmp_path, observe_module, locked_browser_modules):
+        """✋ The detector runs in Chromium from the delivered folder alone: every other address is refused and would fail the test. It finds the raised finger of each
+        picture, and no hand where there is none."""
+        tool = os.environ.get("MAKIMONO_JS_ADOPT")
+        if not tool:
+            pytest.skip("real npm asset lane not requested")
+        builder = runpy.run_path(str(BUILDER / "build.py"))
+        output, adopt = tmp_path / "site", tmp_path / "adopt"
+        builder["prepare_adopted"]("hand-landmarker", adopt, tool)
+        built = builder["build_adopted"]("hand-landmarker", output, adopt, tool)
+        bundle = (output / "hand-landmarker/vision_bundle.mjs").read_text(encoding="utf-8")
+&gt;       assert not re.search(r"https?://|sendBeacon|setInterval", bundle)   # no address of its own, and nothing on a timer
+                   ^^
+E       NameError: name 're' is not defined. Did you forget to import 're'?
+
+tests/test_browser_modules.py:597: NameError</failure></testcase></testsuite></testsuites>
