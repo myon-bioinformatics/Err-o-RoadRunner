@@ -385,3 +385,18 @@ def test_default_harvest_policy_without_external_json(tmp_path):
     assert implicit == explicit
     assert (tmp_path / "implicit.jsonl").read_bytes() == (tmp_path / "explicit.jsonl").read_bytes()
     assert not (ROOT / "scripts" / "harvest_sources.json").exists()
+
+
+def test_historical_rendered_case_example_is_retained():
+    """Keep the historical text and all links, without a second Markdown file."""
+    import hashlib, re
+
+    assert not (ROOT / "docs/usage/case-example.md").exists()
+    doc = (ROOT / "docs/errorr-footprint.md").read_text(encoding="utf-8")
+    marker = '### Rendered case example\n'
+    assert doc.count(marker) == 1
+    _, _, rest = doc.partition(marker)
+    assert "9fdad48691b96e5a14ca36b8f02d2dc9b6d1f512/docs/usage/case-example.md" in rest
+    _, _, retained = rest.lstrip("\n").partition("\n\n")
+    original = re.sub(r"(?m)^###(#+ )", r"\1", retained)
+    assert hashlib.sha256(original.encode("utf-8")).hexdigest() == "0beaa2ffe296c62f7e94a777b0118c4a1516a0314dd021d857061189a04a6124"

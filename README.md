@@ -73,7 +73,7 @@ python3 -S scripts/usage_graph.py case-graph \
 ```
 Use `--repository OWNER/NAME` for a smaller JSON graph. The Markdown view links
 the original Actions run, the redacted JUnit XML and saved triage output.
-See [case graph semantics](docs/errorr-footprint.md#case-level-provenance). See the [rendered case example](docs/usage/case-example.md).
+See [case graph semantics](docs/errorr-footprint.md#case-level-provenance). See the [rendered case example](docs/errorr-footprint.md#rendered-case-example).
 
 ## CLI usage
 
