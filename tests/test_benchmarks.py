@@ -10,12 +10,13 @@
 
 from __future__ import annotations
 
-import json, re
+import hashlib, json, re
 
 import pytest
 
 from errlib import squad
 from errlib.squad import parse_matrix_variant
+from scripts.cli_support import read_toon
 from tests.support import (
     CORPUS_CASES,
     corpus_cases,
@@ -26,6 +27,35 @@ from tests.support import (
     ROOT,
     run_benchmark,
 )
+
+
+BENCHMARK_REPORTS = ROOT / "tests/golden/benchmarks/reports.toon"
+BENCHMARK_NAMES = {
+    "aoi_37561005125", "cli_args_windows", "eorr_version_matrix",
+    "flutter_core", "yourself_matrix",
+}
+
+
+def _restore_benchmark_reports(document):
+    """Restore the normalized historical report fixtures in their original JSON layout."""
+    if (not isinstance(document, dict) or set(document) != {"schema", "reports"}
+            or document["schema"] != "eorr-benchmark-goldens/1"
+            or not isinstance(document["reports"], dict)
+            or set(document["reports"]) != BENCHMARK_NAMES):
+        raise ValueError("invalid benchmark TOON report inventory")
+    reports = {}
+    for name, row in document["reports"].items():
+        if not isinstance(row, dict) or set(row) != {"sha256", "report"} or not isinstance(row["report"], dict):
+            raise ValueError("invalid benchmark report: " + name)
+        text = json.dumps(row["report"], ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != row["sha256"]:
+            raise ValueError("benchmark report digest mismatch: " + name)
+        reports[name] = text
+    return reports
+
+
+def _benchmark_report(directory):
+    return json.loads(_restore_benchmark_reports(read_toon(BENCHMARK_REPORTS))[directory.name])
 
 
 # ──── bench_flutter ───────────────────────────────────────────────
@@ -57,7 +87,7 @@ def test_flutter_core_benchmark_short_stdout_matches_golden() -> None:
 @pytest.mark.sentinel
 def test_flutter_core_benchmark_records_match_golden_except_language() -> None:
     _short_text, report = run_benchmark(_flutter_core_paths())
-    golden_doc = json.loads((FLUTTER_GOLDEN / "report.json").read_text(encoding="utf-8"))
+    golden_doc = _benchmark_report(FLUTTER_GOLDEN)
     assert records_without(report, "language") == records_without(golden_doc, "language")
     records = report.get("records") or []
     assert len(records) == 12
@@ -130,7 +160,7 @@ def test_eorr_benchmark_short_stdout_matches_golden() -> None:
 @pytest.mark.sentinel
 def test_eorr_benchmark_report_matches_golden_core_fields() -> None:
     _short_text, report = run_benchmark([str(EORR_CASE)], squads="code,history")
-    golden_doc = json.loads((EORR_GOLDEN / "report.json").read_text(encoding="utf-8"))
+    golden_doc = _benchmark_report(EORR_GOLDEN)
 
     assert len(report.get("records") or []) == 64
     assert all(rec.get("assert_left") and rec.get("assert_right") for rec in report["records"])
@@ -240,7 +270,7 @@ def test_yourself_matrix_report_has_invariant_hypothesis_and_matrix() -> None:
     assert len(invariant) == 1
     assert invariant[0].get("classification") == "invariant"
     assert "M fails on all 7 variants (os: 3/3, python: 5/5)" in short_text
-    golden_doc = json.loads((YOURSELF_GOLDEN / "report.json").read_text(encoding="utf-8"))
+    golden_doc = _benchmark_report(YOURSELF_GOLDEN)
     normalized = normalize_report_benchmark(report)
     assert normalized.get("matrix") == golden_doc.get("matrix")
     assert normalized.get("hypotheses") == golden_doc.get("hypotheses")
@@ -271,7 +301,7 @@ def test_windows_cli_args_benchmark_short_stdout_matches_golden() -> None:
 @pytest.mark.sentinel
 def test_windows_cli_args_benchmark_records_match_golden() -> None:
     _short_text, report = run_benchmark(corpus_cases(WINDOWS_GLOB))
-    golden_doc = json.loads((WINDOWS_GOLDEN / "report.json").read_text(encoding="utf-8"))
+    golden_doc = _benchmark_report(WINDOWS_GOLDEN)
     assert records_without(report, "language") == records_without(golden_doc, "language")
     records = report.get("records") or []
     assert len(records) == 1
@@ -324,7 +354,7 @@ def test_aoi_benchmark_short_stdout_matches_golden() -> None:
 @pytest.mark.sentinel
 def test_aoi_benchmark_records_match_golden_except_language() -> None:
     _short_text, report = run_benchmark(corpus_cases(AOI_GLOB))
-    golden_doc = json.loads((AOI_GOLDEN / "report.json").read_text(encoding="utf-8"))
+    golden_doc = _benchmark_report(AOI_GOLDEN)
     assert records_without(report, "language", "assert_left", "assert_right") == records_without(golden_doc, "language", "assert_left", "assert_right")
     languages = {rec.get("language") for rec in report.get("records") or []}
     assert languages == {"python"}
@@ -332,7 +362,6 @@ def test_aoi_benchmark_records_match_golden_except_language() -> None:
 
 # ──── benchmark_util ──────────────────────────────────────────────
 
-BENCHMARK_REPORT_GLOB = "tests/golden/benchmarks/*/report.json"
 _FORBIDDEN_ENV_VALUE_RE = re.compile(
     r'"(?:HOME|PATH|PWD|OLDPWD|CURSOR_[A-Z0-9_]+)":\s*"(?!<(?:masked|redacted)>)[^"]+'
 )
@@ -369,13 +398,26 @@ def test_normalize_report_benchmark_clears_environment_values() -> None:
 
 @pytest.mark.sentinel
 def test_benchmark_golden_reports_contain_no_raw_env_values() -> None:
-    paths = sorted(ROOT.glob(BENCHMARK_REPORT_GLOB))
-    assert paths, "expected benchmark report goldens"
-    for path in paths:
-        text = path.read_text(encoding="utf-8")
+    reports = _restore_benchmark_reports(read_toon(BENCHMARK_REPORTS))
+    assert set(reports) == BENCHMARK_NAMES
+    assert not list(BENCHMARK_REPORTS.parent.glob("*/report.json"))
+    for name, text in reports.items():
         assert not _FORBIDDEN_ENV_VALUE_RE.search(text), (
-            f"{path.relative_to(ROOT)} contains raw HOME/PATH/CURSOR_* env values"
+            f"{name} contains raw HOME/PATH/CURSOR_* env values"
         )
         doc = json.loads(text)
         values = (doc.get("environment") or {}).get("values_redacted") or {}
-        assert values == {}, f"{path.name} values_redacted must be empty"
+        assert values == {}, f"{name} values_redacted must be empty"
+
+
+@pytest.mark.sentinel
+def test_native_benchmark_reports_reject_missing_and_changed_evidence() -> None:
+    document = read_toon(BENCHMARK_REPORTS)
+    name = sorted(BENCHMARK_NAMES)[0]
+    old = document["reports"].pop(name)
+    with pytest.raises(ValueError, match="inventory"):
+        _restore_benchmark_reports(document)
+    document["reports"][name] = old
+    old["report"]["unexpected"] = True
+    with pytest.raises(ValueError, match="digest"):
+        _restore_benchmark_reports(document)
